@@ -52,7 +52,7 @@ func present(data:Dictionary,images:Dictionary={}):
 		return
 	current = data
 	frame.clear()
-	if not data.welcome and frame.texture:
+	if not data.welcome and (frame.texture or frame.kit):
 		panel.hide()
 		welcome.clear()
 		color = Color(0,0,0,1.0/3)

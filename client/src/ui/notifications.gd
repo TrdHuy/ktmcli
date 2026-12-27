@@ -6,6 +6,10 @@ const FADE := 2.0
 const SPEED := 200.0
 const PAUSE := 2.0
 const Markup = preload("markup.gd")
+# Hình của bộ Thủy Mặc cần cho dòng báo và dải chạy ngang, xem kit.gd.
+const ART := ["chung/toast","chung/marquee"]
+const TOAST_ENDS := 240.0                                     # đầu bút lông và mây ở mỗi đầu hình, chữ không đè lên
+var kit = null
 var messages := []
 var action_top := INF
 var tip_scale := 1.0
@@ -38,6 +42,20 @@ func _ready():
 	window.add_child(caption)
 	set_process(false)
 
+# Dải chạy ngang rộng thêm hai đầu mây, khoảng chữ chạy giữ nguyên.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	marquee.texture = null
+	var band:Panel = kit.panel("chung/marquee",Rect2(-75,8,1325,68))
+	marquee.add_child(band)
+	marquee.move_child(band,0)
+	kit.write(caption,kit.TEXT,42,kit.CREAM)
+	for entry in messages:
+		resize_tip(entry.node)
+
 func layout(view:Vector2):
 	size = view
 	var factor := minf(view.x/2230,view.y/1080)
@@ -50,9 +68,29 @@ func layout(view:Vector2):
 			resize_tip(entry.node)
 
 func resize_tip(node:RichTextLabel):
+	if kit:
+		fit_toast(node)
+		return
 	node.add_theme_font_size_override("normal_font_size",maxi(1,roundi(30*tip_scale)))
 	node.size = Vector2(800*tip_scale,0)
 	node.size.y = node.get_content_height()
+
+# Dải mực dài vừa câu chữ. Chữ vẫn xuống dòng ở 800 như trước, cao bao nhiêu thì hình phóng theo bấy nhiêu.
+func fit_toast(node:RichTextLabel):
+	var ground = kit.box("chung/toast")
+	var lift := 5*tip_scale
+	kit.write(node,kit.TEXT,maxi(1,roundi(34*tip_scale)),kit.CREAM)
+	node.add_theme_constant_override("outline_size",0)
+	node.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+	node.size = Vector2(800*tip_scale,0)
+	var extent := Vector2(node.get_content_width()+4,node.get_content_height()+2*lift)
+	var ends:float = TOAST_ENDS*extent.y/ground.picture.get_height()
+	ground.content_margin_left = ends
+	ground.content_margin_right = ends
+	ground.content_margin_top = lift
+	ground.content_margin_bottom = lift
+	node.add_theme_stylebox_override("normal",ground)
+	node.size = extent+Vector2(2*ends,0)
 
 func push(message:String):
 	if message.is_empty():

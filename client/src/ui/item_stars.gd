@@ -27,6 +27,8 @@ var half := false
 var style := "green"
 var tint := Color.WHITE
 var sheet := {}
+# Hai hình [đủ, nửa] của bộ Thủy Mặc, xem kit.gd. Rỗng thì dùng dãy hình theo phẩm chất.
+var drawn := []
 var whole_cycle := Sequence.new(1)
 var half_cycle := Sequence.new(1)
 
@@ -43,7 +45,7 @@ func configure(units:int,quality:String,color:Color,textures:Dictionary,tooltip:
 	whole_cycle = Sequence.new(7 if custom else count)
 	half_cycle = Sequence.new(3,2) if custom else Sequence.new(count)
 	visible = units>0
-	set_process(visible and style!="green")
+	set_process(visible and style!="green" and not drawn)
 	queue_redraw()
 
 func frame(partial:bool) -> String:
@@ -65,7 +67,7 @@ func _draw():
 	for i in full+int(half):
 		var partial := i==full
 		var pos := Vector2(i*24+11,12)
-		var image:Texture2D = sheet.get(frame(partial))
+		var image:Texture2D = drawn[int(partial)] if drawn else sheet.get(frame(partial))
 		if image:
 			draw_texture_rect(image,Rect2(pos-Vector2(11,11),Vector2(22,22)),false)
 		else:

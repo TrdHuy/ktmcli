@@ -8,6 +8,14 @@ const BODY_TOP := 199.25
 const MAX_BODY := 700.0
 const BUTTON_SIZE := Vector2(92.12,147.394)
 const STEP := 197.394
+# Hình của bộ Thủy Mặc khung này cần, xem kit.gd.
+const ART := Kit.RIMS+["chung/khung_chi_tiet","chung/nut_dong","chung/nut_nho","chung/nhan_nho","chung/sao_vang","chung/sao_trong",
+	"chung/duong_ke","chung/day_treo","chung/cuon_nen","chung/cuon_num"]
+const QUALITY := ["","green","blue","purple","orange","yellow"]
+const HEADER := 159.0                                        # phần mực trên đầu hình khung_chi_tiet, theo điểm của hình
+const TIGHT := 10                                            # dòng của font này rộng, khít lại để hiện đủ dòng như trước
+const INSET := 16.0                                          # chữ lùi vào khỏi viền khung
+var kit = null
 var events := []
 var cards := []
 var actions := Control.new()
@@ -52,8 +60,9 @@ func create_card(current:bool) -> Dictionary:
 	var short := caption(box,Rect2(20,122.25,647,40),26,Color("adadad"))
 	var backing := image(box,Rect2(667,67,120,120))
 	var icon := image(box,Rect2(677,77,100,100))
+	var worn:Label
 	if current:
-		var worn := caption(box,Rect2(653,7,169.72,47),36,Color("ff00d9"))
+		worn = caption(box,Rect2(653,7,169.72,47),36,Color("ff00d9"))
 		worn.text = "Hiện tại"
 		worn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		worn.rotation_degrees = 30
@@ -79,7 +88,7 @@ func create_card(current:bool) -> Dictionary:
 	price.clip_text = false
 	price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return {"box":box,"icon":icon,"backing":backing,"title":title,"stars":stars,
+	return {"box":box,"worn":worn,"icon":icon,"backing":backing,"title":title,"stars":stars,
 		"short":short,"body":body,"author":author,"price":price,"footer":footer,"line":line}
 
 func _ready():
@@ -94,6 +103,50 @@ func _ready():
 	group.add_child(actions)
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	layout(Vector2(1280,720))
+
+# Tên và sao nằm trên nền mực ở đầu khung, thuộc tính trên giấy. Nút giữ nguyên chỗ và cỡ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for card in cards:
+		card.box.color = Color.TRANSPARENT
+		card.paper = Panel.new()
+		card.box.add_child(card.paper)
+		card.box.move_child(card.paper,0)
+		card.paper.mouse_filter = MOUSE_FILTER_IGNORE
+		card.paper.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		card.ground = kit.box("chung/khung_chi_tiet",1.0)
+		card.paper.add_theme_stylebox_override("panel",card.ground)
+		card.stars.drawn = [kit.image("chung/sao_vang"),kit.image("chung/sao_trong")]
+		kit.write(card.title,kit.TITLE,42,kit.CREAM)
+		kit.write(card.short,kit.TEXT,31,kit.CREAM)
+		kit.write(card.body,kit.TEXT,34)
+		card.body.add_theme_constant_override("line_separation",-TIGHT)
+		for label in [card.author,card.price]:
+			kit.write(label,kit.TEXT,34,kit.GOLD)
+		kit.scrollbar(card.body.get_v_scroll_bar())
+		for node in [card.title,card.short,card.stars,card.body,card.author]:
+			node.position.x += INSET
+			node.size.x -= INSET
+		for node in [card.body,card.price]:
+			node.size.x -= INSET
+		card.line.texture = kit.image("chung/duong_ke")
+		card.line.position.y = -8
+		card.line.size.y = 18
+		if card.worn:
+			kit.write(card.worn,kit.TITLE,28,kit.CREAM)
+			card.worn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			card.worn.add_theme_stylebox_override("normal",kit.box("chung/nhan_nho"))
+	close.text = ""
+	close.flat = true
+	close_icon.texture = kit.image("chung/nut_dong")
+	close_icon.position = Vector2(34,10)
+	close_icon.size = Vector2(59,60)
+	rail.texture = kit.upright_image("chung/cuon_nen")
+	tassel.texture = kit.image("chung/day_treo")
+	tassel.size.y = 229
 
 func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> Texture2D:
 	if data.get("skill",false):
@@ -131,17 +184,24 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	card.title.add_theme_color_override("font_color",data.color)
 	card.stars.configure(data.units,data.quality,data.color,textures,true)
 	card.short.text = data.get("short","")
+	if kit:
+		card.ground.ratio = (BODY_TOP+extra)/HEADER
+		card.paper.queue_redraw()
 	card.icon.texture = item_icon(data,icons,textures)
 	var skill:bool = data.get("skill",false)
 	card.backing.visible = not skill
-	card.backing.texture = Region.region(textures.tooltip,Rect2(16,174,120,120)) if textures.get("tooltip") else null
+	if kit:
+		card.backing.texture = kit.image(Kit.RIMS[clampi(QUALITY.find(data.quality),0,4)])
+	else:
+		card.backing.texture = Region.region(textures.tooltip,Rect2(16,174,120,120)) if textures.get("tooltip") else null
 	var native:Vector2 = card.icon.texture.get_size() if card.icon.texture and not skill else Vector2(100,100)
 	card.icon.size = native
 	card.icon.position = Vector2(727,127)-native/2
 	card.footer.visible = data.get("show_bottom",true)
-	card.line.texture = Region.region(textures.tooltip,Rect2(16,300,498,5)) if textures.get("tooltip") else null
+	if not kit:
+		card.line.texture = Region.region(textures.tooltip,Rect2(16,300,498,5)) if textures.get("tooltip") else null
 	card.author.text = data.author
-	card.author.add_theme_color_override("font_color",Color.RED if data.get("unmet",false) else Color("00ff0f"))
+	card.author.add_theme_color_override("font_color",tone(Color.RED if data.get("unmet",false) else Color("00ff0f")))
 	card.price.text = data.price
 	var footer_height := maxf(100,maxf(card.author.get_minimum_size().y,card.price.get_minimum_size().y))
 	card.footer.size.y = footer_height
@@ -150,17 +210,26 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	var content:RichTextLabel = card.body
 	content.clear()
 	for row in data.lines:
-		content.push_color(Color(row[1]))
+		content.push_color(tone(Color(row[1])))
 		if row.size()>2:
-			content.append_text(preload("markup.gd").colors(row[2])+"\n")
+			var words:String = preload("markup.gd").colors(row[2])
+			content.append_text((kit.on_paper(words,Kit.GOLD) if kit else words)+"\n")
 		else:
 			content.add_text(row[0]+"\n")
 		content.pop()
+	# Dòng khít thì chân chữ của dòng cuối thò xuống dưới phần chữ đã tính.
+	var descent := TIGHT if kit else 0
+	if kit and content.get_content_height()+descent>MAX_BODY-20:
+		content.add_text("\n")
 	content.scroll_to_line(0)
-	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20),Vector2(0,MAX_BODY),false,true).y
+	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20+descent),Vector2(0,MAX_BODY),false,true).y
 	content.size.y = height-20
 	card.footer.position.y = BODY_TOP+extra+height+50
 	card.box.size.y = card.footer.position.y+footer_height if card.footer.visible else BODY_TOP+extra+height
+
+# Màu thuộc tính trên giấy. Vàng thành nâu vàng chứ không thành đỏ, vì đỏ ở đây là chưa đạt yêu cầu.
+func tone(color:Color) -> Color:
+	return Kit.shade(color,Kit.GOLD) if kit else color
 
 func button(item:Dictionary,sheet:Texture2D):
 	var action := Button.new()
@@ -169,7 +238,13 @@ func button(item:Dictionary,sheet:Texture2D):
 	action.clip_text = true
 	action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	action.add_theme_font_size_override("font_size",26)
-	if sheet:
+	if kit:
+		kit.button(action,"chung/nut_nho",28)
+		for state in kit.STATES:
+			var plate = kit.box("chung/nut_nho",0.45)
+			plate.set_content_margin_all(8)
+			action.add_theme_stylebox_override(state,plate)
+	elif sheet:
 		var style := StyleBoxTexture.new()
 		style.texture = sheet
 		style.region_rect = Rect2(84,0,95,152)
@@ -190,17 +265,18 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	if data.other:
 		draw_card(cards[1],data.other,icons,textures)
 	var skin:Texture2D = textures.get("tooltip")
-	close_icon.texture = Region.region(skin,Rect2(182,0,42,50)) if skin else null
-	close.flat = skin!=null
-	close.text = "" if skin else "Đóng"
+	if not kit:
+		close_icon.texture = Region.region(skin,Rect2(182,0,42,50)) if skin else null
+		close.flat = skin!=null
+		close.text = "" if skin else "Đóng"
 	for child in actions.get_children():
 		child.free()
 	for item in data.actions:
 		button(item,skin)
 	actions.visible = not data.actions.is_empty()
-	rail.visible = actions.visible and skin!=null
+	rail.visible = actions.visible and (skin!=null or kit!=null)
 	tassel.visible = rail.visible
-	if skin:
+	if skin and not kit:
 		rail.texture = Region.region(skin,Rect2(0,0,14,759))
 		tassel.texture = Region.region(skin,Rect2(16,0,65,171))
 	layout(size)

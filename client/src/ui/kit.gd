@@ -13,8 +13,11 @@ const CREAM := Color("f6e7c1")                               # chữ trên nền
 const ACCENT := Color("a02a25")                              # chữ cần chú ý trên giấy
 const PAPER := Color("e2d2c1")                               # chỗ sẫm nhất của giấy có chữ, để tính tương phản
 const CONTRAST := 4.5
-# Viền ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
+const GOLD := Color("7a5400")                               # chữ vàng trên giấy ở chỗ đỏ đã mang nghĩa khác
+const EMBER := Color("a03a00")                              # chữ cam trên giấy
+# Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
+const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
@@ -117,7 +120,8 @@ func picture(key:String,area:Rect2,stretch:=TextureRect.STRETCH_KEEP_ASPECT_CENT
 	return place(node,area)
 
 # Nền giấy, khung, biển tiêu đề và dây treo của một bảng, nằm dưới mọi thứ có sẵn trong bảng. area là chỗ của khung.
-func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0):
+# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào.
+func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0):
 	var heading := Label.new()
 	heading.text = caption
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -127,10 +131,52 @@ func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0):
 	var paper := picture("chung/nen",area.grow_individual(-20,-24,-20,-20),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	paper.clip_contents = true
 	var layers := [paper,panel("chung/khung",area,0.5),panel("chung/bien_tieu_de",sign),place(heading,sign),
-		picture("chung/day_treo",Rect2(area.position+Vector2(-14,82),Vector2(46,168)))]
+		picture("chung/day_treo",Rect2(area.position+Vector2(cord,82),Vector2(46,168)))]
 	for i in layers.size():
 		window.add_child(layers[i])
 		window.move_child(layers[i],i)
+
+# Khung gỗ của một hộp hỏi và biển tiêu đề đè lên mép trên, đều nằm dưới mọi thứ có sẵn trong hộp. Trả về biển.
+func dialog(frame:Panel,ratio:float,sign:Rect2) -> Panel:
+	frame.add_theme_stylebox_override("panel",box("chung/khung_hop_thoai",ratio))
+	var plate := panel("chung/bien_tieu_de",sign)
+	frame.add_child(plate)
+	frame.move_child(plate,0)
+	return plate
+
+# Biển dài theo tiêu đề, giữ nguyên tâm. Tiêu đề dài quá chỗ của nó thì chữ nhỏ dần.
+func headline(plate:Panel,title:Label,least:float,points:int):
+	plate.visible = not title.text.is_empty()
+	var ends := plate.size.y*PLATE_ENDS
+	var middle := plate.position.x+plate.size.x/2
+	points = Fit.points(font(TITLE),title.text,Vector2(title.size.x-ends,INF),points,points/2,false)
+	write(title,TITLE,points,CREAM)
+	plate.size.x = maxf(least,font(TITLE).get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+ends)
+	plate.position.x = middle-plate.size.x/2
+
+# Thanh cuộn dọc hoặc ngang. Hình vẽ tràn ra hai bên, bề rộng của thanh giữ nguyên nên nội dung không bị dồn.
+func scrollbar(bar:ScrollBar):
+	var upright := bar is VScrollBar
+	for row in [["scroll","chung/cuon_nen",6.0],["scroll_focus","chung/cuon_nen",6.0],["grabber","chung/cuon_num",16.0],
+			["grabber_highlight","chung/cuon_num",16.0],["grabber_pressed","chung/cuon_num",16.0]]:
+		var style:StyleBox = box(row[1],row[2]/piece(row[1]).cao)
+		var spill:float = (row[2]-8)/2/style.ratio
+		style.glow = [0,spill,0,spill]
+		if upright:
+			style.picture = upright_image(row[1])
+			style.sides = [style.sides[1],style.sides[0],style.sides[3],style.sides[2]]
+			style.glow = [spill,0,spill,0]
+		style.set_content_margin_all(4)
+		bar.add_theme_stylebox_override(row[0],style)
+
+func upright_image(key:String) -> Texture2D:
+	if not made.has(key+"|"):
+		var turned := image(key).get_image()
+		turned.clear_mipmaps()
+		turned.rotate_90(CLOCKWISE)
+		turned.generate_mipmaps()
+		made[key+"|"] = ImageTexture.create_from_image(turned)
+	return made[key+"|"]
 
 static func place(node:Control,area:Rect2) -> Control:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -242,10 +288,14 @@ static func tone(color:Color) -> Color:
 	return INK if color.s<0.4 else shade(color)
 
 # Màu server hoặc game chọn cho nền tối: giữ sắc, hạ độ sáng tới khi đọc được trên giấy. Vàng hạ sáng thì thành màu ô liu,
-# nên đổi sang màu nhấn của bộ.
-static func shade(color:Color) -> Color:
+# nên đổi sang màu nhấn của bộ; cam thì thành nâu, nên cũng có màu riêng. Trắng là chữ thường.
+static func shade(color:Color,yellow:=ACCENT) -> Color:
 	if color.s>0.3 and color.h>0.1 and color.h<0.19:
-		return ACCENT
+		return yellow
+	if color.s>0.3 and color.h>0.04 and color.h<=0.1:
+		return EMBER
+	if color.s<0.1 and color.v>0.9:
+		return INK
 	while contrast(color)<CONTRAST and color.v>0:
 		color.v -= 0.02
 	return color
@@ -254,10 +304,10 @@ static func contrast(color:Color,ground:=PAPER) -> float:
 	var levels := [color,ground].map(func(tone): return tone.srgb_to_linear().get_luminance()+0.05)
 	return levels.max()/levels.min()
 
-static func on_paper(bbcode:String) -> String:
+static func on_paper(bbcode:String,yellow:=ACCENT) -> String:
 	var result := ""
 	var offset := 0
 	for tag in tints.search_all(bbcode):
-		result += bbcode.substr(offset,tag.get_start()-offset)+"[color=#%s]"%shade(Color.from_string(tag.get_string(1),INK)).to_html()
+		result += bbcode.substr(offset,tag.get_start()-offset)+"[color=#%s]"%shade(Color.from_string(tag.get_string(1),INK),yellow).to_html()
 		offset = tag.get_end()
 	return result+bbcode.substr(offset)

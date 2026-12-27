@@ -2,6 +2,11 @@ extends TextureRect
 
 const ORIGIN := Vector2(365.5831,351.5)
 const BUTTON_SPREAD := (619.1663+40)/4
+# Hình của bộ Thủy Mặc hộp này cần, xem kit.gd.
+const ART := ["chung/khung_hop_thoai","chung/bien_tieu_de","chung/nut_chinh","chung/nut_phu","chung/cuon_nen","chung/cuon_num"]
+const PLATE := Rect2(160,-30,400,70)
+var kit = null
+var plate:Panel
 var accept := TextureButton.new()
 var cancel := TextureButton.new()
 var title := Label.new()
@@ -34,7 +39,35 @@ func _ready():
 		button.button_down.connect(button.set_modulate.bind(Color("c8c8c8")))
 		button.button_up.connect(button.set_modulate.bind(Color.WHITE))
 
+# Thay hình và font, nút giữ nguyên chỗ và cỡ. Từ đó bỏ qua ảnh cũ đưa vào decorate().
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	decorate(null)
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var paper := Panel.new()
+	add_child(kit.place(paper,Rect2(0,22,720,411)))
+	move_child(paper,0)
+	plate = kit.dialog(paper,0.55,PLATE)
+	title.uppercase = false
+	title.position.y = paper.position.y+PLATE.position.y
+	title.size.y = PLATE.size.y
+	kit.write(body,kit.TEXT,36)
+	kit.scrollbar(body.get_v_scroll_bar())
+	for row in [[accept,"Đồng ý","chung/nut_chinh",kit.CREAM],[cancel,"Hủy bỏ","chung/nut_phu",kit.INK]]:
+		var face := Label.new()
+		face.text = row[1]
+		face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		face.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		kit.write(face,kit.TITLE,31,row[3])
+		face.add_theme_stylebox_override("normal",kit.box(row[2]))
+		row[0].add_child(kit.place(face,Rect2(Vector2.ZERO,row[0].size)))
+	kit.headline(plate,title,PLATE.size.x,42)
+
 func decorate(atlas:Texture2D):
+	if kit:
+		return
 	if not atlas or atlas.get_size()!=Vector2(700,457):
 		texture = null
 		accept.texture_normal = null
@@ -60,6 +93,8 @@ func layout(view:Vector2):
 func present(data:Dictionary):
 	title.text = data.title
 	body.text = data.content
+	if kit:
+		kit.headline(plate,title,PLATE.size.x,42)
 	body.scroll_to_line(0)
 	accept.visible = data.ok!=null
 	cancel.visible = data.cancel!=null

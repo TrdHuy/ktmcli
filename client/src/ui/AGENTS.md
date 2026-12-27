@@ -38,7 +38,8 @@ Không cần port nào.
   thêm hiệu ứng co, sáng.
 - `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
   thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.
-  `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn.
+  `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn. Hộp có khung gỗ và biển tiêu đề dùng
+  `kit.dialog()` với `kit.headline()`, thanh cuộn dùng `kit.scrollbar()`.
 - Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
   `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
   `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ, 11 chân dung giải nén lúc mở.

@@ -8,6 +8,11 @@ const ZOOM_IN := 0.5
 const ZOOM_OUT := 1.0
 const PEAK := 1.5
 
+# Hình của bộ Thủy Mặc cần cho dòng này, xem kit.gd. TOAST là phần dải mực rộng hơn dòng chữ ở mỗi phía.
+const ART := ["chung/toast","chung/o_thuong"]
+const TOAST := [150.0,14.0,170.0,14.0]
+var kit = null
+
 enum Phase { WAIT, RISE, TURN, FLY, DONE }
 var phase := Phase.WAIT
 var elapsed := 0.0
@@ -40,7 +45,9 @@ static func image(box:Array,textures:Dictionary) -> AtlasTexture:
 	return result
 
 func present(item:Dictionary,textures:Dictionary,view:Vector2):
-	box.texture = textures.get("Background_bg_thongtin")
+	box.texture = kit.image("chung/o_thuong") if kit else textures.get("Background_bg_thongtin")
+	if kit:
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.texture = image(item.icon,textures)
 	if not icon.texture:
 		icon.texture = image(item.get("fallback",[]),textures)
@@ -60,7 +67,14 @@ func caption(value:String,points:int,tint:Color):
 	label.add_theme_font_size_override("font_size",points)
 	label.add_theme_constant_override("outline_size",7)
 	label.add_theme_color_override("font_color",tint)
+	if kit:
+		kit.write(label,kit.TEXT,roundi(points*1.2),tint if tint!=Color.WHITE else kit.CREAM)
+		label.add_theme_constant_override("outline_size",0)
 	add_child(label)
+
+func _draw():
+	if kit:
+		draw_style_box(kit.box("chung/toast"),Rect2(Vector2.ZERO,size).grow_individual(TOAST[0],TOAST[1],TOAST[2],TOAST[3]))
 
 func layout(view:Vector2):
 	# The only GroupScale member in this prefab is the common root.

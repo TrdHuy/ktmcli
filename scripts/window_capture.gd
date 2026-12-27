@@ -2,7 +2,7 @@ extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
-	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith"}
+	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips"}
 
 func run():
 	var panel := option("panel")
@@ -39,6 +39,8 @@ func more_role() -> Dictionary:
 	if option("panel")=="ren-duc":
 		return {5:120,7:9997646,32:9999793,40:10000000,41:10019200,27:ores(),46:900,47:900,
 			56:range(1,12).reduce(func(all,belong): return all.merged({belong:{1:belong,2:40+belong,3:1200}}),{})}
+	if option("panel")=="chi-tiet":
+		return fighter().merged({25:100,27:belongings()+GOODS.map(func(row): return {1:row[0],2:row[1],3:row[2],4:8,7:0,9:1,10:1,11:-1,12:row[3],13:1})})
 	return {26:[{1:81,2:QUEST,3:0,4:0}],61:[{1:0,2:112}]} if option("panel")=="nhiem-vu" else {}
 
 func quests():
@@ -304,6 +306,112 @@ func role():
 	await shoot("chon-chan-dung-cuoi")
 
 func arts():
+
+# Lời NPC, danh sách điểm đến dài phải cuộn, và phần thưởng chọn một.
+func talks():
+	var box = ui.dialogue
+	var data := {"id":1,"npc":7,"title":"<color=yellow>Dã Luyện Đại Sư</color>","body":"Chào <color=#24c1ff>Tst8d72ba10</color>, ta có thể giúp gì cho đại hiệp?\nPhí luyện hóa hôm nay là <color=yellow>12 Vạn 5000 Bạc</color>, "
+		+"tỷ lệ thành công <color=green>85%</color>. <color=red>Trang bị khóa không thể tháo ngọc.</color>","items":[],"choices":{1:"Cường hóa trang bị",2:"<color=#00ff2a>Ghép Huyền Tinh</color>",3:"Kết thúc đối thoại"},"selectable":false}
+	ui.show_dialog(data)
+	await shoot("npc")
+	var places := ["Vân Trung Trấn","Long Môn Trấn","Thạch Cổ Trấn","Long Tuyền Thôn","Ba Lăng Huyện","Giang Tân Thôn","Vĩnh Lạc Trấn","Đạo Hương Thôn","Biện Kinh Phủ","Phượng Tường Phủ","Lâm An Phủ, nơi có tên dài để thử xuống dòng trong khung chọn"]
+	data.merge({"title":"Vô Hạn Truyền Tống Phù","body":"Chọn điểm đến:","choices":{}},true)
+	for i in places.size():
+		data.choices[i+1] = places[i]
+	ui.show_dialog(data)
+	await shoot("diem-den")
+	box.scroll.scroll_vertical = 100000
+	await shoot("diem-den-cuoi")
+	var rewards := GOODS.map(func(row): return {2:row[1],9:1+row[0]%3,10:row[0]%2})
+	data.merge({"title":"Lễ Quan","body":"Đại hiệp đã hoàn thành <color=yellow>Nhiệm vụ tân thủ</color>.","choices":{},"selectable":true,"items":range(rewards.size()).map(func(i):
+		var item:Dictionary = client.game.field.items[str(rewards[i][2])]
+		return {"index":i,"name":item.Name,"icon":client.game.field.icons.get(item.IconBundleDir+"/"+item.Icon,[]),"quantity":rewards[i][9],"bound":rewards[i][10]==1,"source":rewards[i]})},true)
+	ui.show_dialog(data)
+	await shoot("phan-thuong")
+	box.pick(1)
+	await shoot("phan-thuong-da-chon")
+
+func prompts():
+	var words = load("res://src/flow/client_dialog.gd")
+	ui.settings.events.append({"op":"confirm_quit"})
+	await step(10)
+	if not ui.client_dialog.visible:
+		ui.client_dialog.present(words.message("Xác nhận rời khỏi trò chơi?","Thoát Game",{"op":"exit_game"},{}))
+	await shoot("thoat-game")
+	ui.client_dialog.present(words.message("Tài khoản hoặc mật khẩu không đúng, vui lòng kiểm tra lại.","Lỗi đăng nhập",{}))
+	await shoot("mot-nut")
+	ui.client_dialog.present(words.message("Máy chủ đang bảo trì. "+"Nội dung dài phải cuộn được và không tràn khỏi khung. ".repeat(9),"Thông báo",{}))
+	await shoot("mot-nut-dai")
+	ui.client_dialog.present(words.waiting("server"))
+	await shoot("dang-cho")
+	ui.client_dialog.dismiss()
+	ui.offline.display("disconnected")
+	await shoot("mat-ket-noi")
+	ui.offline.display("reconnecting")
+	await shoot("dang-noi-lai")
+	ui.offline.display("")
+	ui.team.display_invitation({"from":9,"serial":1,"name":"Tst8d72ba7"})
+	await shoot("moi-doi")
+	ui.team.display_invitation({})
+	ui.message_box.present({1:0,2:0,3:"Giao dịch",4:"Người chơi [Tst8d72ba7] muốn giao dịch với bạn, đồng ý không?",5:["1"],"highlights":[["[Tst8d72ba7]","66daf4"]],"trade":{}})
+	await shoot("moi-giao-dich")
+	ui.message_box.dismiss()
+	ui.revival.update_prompt({"message":"Địa điểm trọng thương: <color=green>Phượng Tường Phủ</color>, vị trí <color=#42efff>(382, 175)</color>.\nĐối tượng đả thương: <color=yellow>Chưa rõ</color>.","allowed":false})
+	await shoot("trong-thuong")
+	ui.revival.update_prompt({"message":"Địa điểm trọng thương: <color=green>Phượng Tường Phủ</color>, vị trí <color=#42efff>(382, 175)</color>.\nĐối tượng đả thương: <color=yellow>Đao Khách Tên Rất Dài</color>.","allowed":true})
+	await shoot("hoi-sinh")
+	ui.revival.update_prompt({"close":true})
+	for text in ["Cần 1 ô trống trong túi đồ!","<color=yellow>Bang hội</color> đã nhận cống hiến, thời gian chờ lượt sau là <color=green>24 giờ</color>, hãy quay lại lĩnh thưởng vào ngày mai nhé!","Thao tác quá nhanh."]:
+		ui.notifications.push(text)
+	ui.notifications.broadcast("Chúc mừng <color=#24c1ff>[Tst8d72ba7]</color> đã cường hóa thành công <color=yellow>Long Vân Kiếm</color> lên cấp 12!")
+	for row in [{"text":"Kinh nghiệm +4200","money":false},{"text":"Bạc +12 Vạn 5000","money":true},{"text":"Hoạt lực +20","money":false}]:
+		ui.gains.enqueue(row)
+	await create_timer(2.6).timeout
+	await shoot("thong-bao")
+	ui.notifications.reset()
+	ui.gains.clear()
+	var item:Dictionary = client.game.field.items[str(GOODS[0][1])]
+	for name in ["Phiếu Bạc Khóa - 1 Vạn",item.Name]:
+		ui.rewards.push({"id":name.length(),"name":name,"count":196,"color":Color("ff8e3d") if name==item.Name else Color.WHITE,"icon":client.game.field.icons.get(item.IconBundleDir+"/"+item.Icon,[])})
+		await create_timer(0.6).timeout
+		await shoot("vua-nhan-%d"%name.length())
+		ui.rewards.clear()
+
+# Món thường, trang bị so với món đang mặc, và kỹ năng. Đi qua đúng đường bấm vào ô trong túi.
+func tooltips():
+	ui.open_bag(client.game.desk.bag_cells())
+	await step(20)
+	var cells:Array = ui.bag.grid.get_children().filter(func(cell): return not cell.entry.is_empty())
+	var tip = ui.item_details
+	var done := {}
+	var worn := GOODS.map(func(row): return row[1])
+	for cell in cells:
+		var gear:bool = cell.entry.get("equip",false)
+		tip.hide()
+		ui.events.append({"op":"inspect_item","row":cell.entry.source,"actions":[]})
+		await step(4)
+		if not tip.visible:
+			continue
+		var kind := "mon-thuong" if not gear else ("so-sanh" if tip.cards[1].box.visible else "trang-bi")
+		var units:int = cell.entry.get("units",0)
+		if kind!="mon-thuong":
+			kind += "-%d"%(clampi(ceili(units/4.0),1,5))
+		if done.has(kind):
+			continue
+		done[kind] = true
+		if done.size()<=3:
+			for row in [["Trang bị","wear"],["Quảng bá","ad"],["Tách ra","split"],["Vứt bỏ","discard"]]:
+				tip.button({"label":row[0],"intent":{"op":row[1]}},ui.hud.textures.get("tooltip"))
+			tip.actions.show()
+			tip.rail.visible = tip.rail.texture!=null
+			tip.tassel.visible = tip.rail.visible
+			tip.layout(tip.size)
+		await shoot(kind)
+		if tip.cards[0].body.get_v_scroll_bar().visible:
+			tip.cards[0].body.get_v_scroll_bar().value = 100000
+			await shoot(kind+"-cuoi")
+	tip.hide()
+	ui.bag.hide()
 	var tree = ui.skill_tree
 	for tab in [0,1]:
 		tree.emit("open" if tab==0 else "tab",tab)
@@ -376,3 +484,6 @@ func smith():
 		await step(10)
 		await shoot(part[2])
 		ui.crystals.hide()
+	tree.emit("info",0)
+	await step(10)
+	await shoot("ky-nang")
