@@ -299,14 +299,13 @@ const Kit = preload("interface_kit.gd")
 # Máy chưa đủ gói hình thì tải hết trong màn tải, chậm mấy cũng chờ. Đứng yên quá hạn này thì vào game với giao diện cũ, phần tải
 # chạy tiếp và lần mở sau dùng được ngay.
 var kit_patience_ms := 8000
-# Việc tải bộ hình của lần mở này: index, bytes, stalled, rồi packs và extras.
+# Việc tải bộ hình của lần mở này: index, stalled, rồi packs và extras.
 var kit := {}
 
-# job.index có khi xong: nội dung ui.json, null khi nguồn không có. job.bytes để nhớ cho màn mở đầu lần sau.
+# job.index có khi xong: nội dung ui.json, null khi nguồn không có.
 func read_kit_index(job:Dictionary):
 	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true,"patience_ms":kit_patience_ms})
-	job.bytes = response[0] if response else PackedByteArray()
-	job.index = JSON.parse_string(job.bytes.get_string_from_utf8()) if response else null
+	job.index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
 
 # Tên nhóm -> gói chưa có trong máy. Không băm gói đã có: fetch_kit() sẽ kiểm, làm hai lần thì mở app chậm.
 func missing_kit(index) -> Dictionary:
@@ -351,8 +350,6 @@ func fetch_kit(job:Dictionary):
 	for group in ready+extras.keys().filter(func(group): return group not in ready):
 		if await ensure(extras[group],{"optional":true,"patience_ms":kit_patience_ms}):
 			job.extras[group] = extras[group]
-	if packs:
-		store.keep_kit(job.bytes)
 
 func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var limit := Time.get_ticks_msec()+patience

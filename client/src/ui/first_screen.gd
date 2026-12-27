@@ -4,7 +4,7 @@ const Bar = preload("loading_bar.gd")
 var art := {}
 var backdrop := TextureRect.new()
 var logo := TextureRect.new()
-var ink := {}                                                # hình Thủy Mặc có sẵn trong máy từ lần trước
+var ink := {}                                                # hình Thủy Mặc nằm sẵn trong app
 
 func _ready():
 	hide()
@@ -17,7 +17,7 @@ func _ready():
 	backdrop.modulate = Color("ffffe1")
 
 func present(images:Dictionary):
-	if visible or not images.has_all(["role_intro_first.png","role_intro_logo.png"]):
+	if visible or not (images.has("nen_tai") or images.has_all(["role_intro_first.png","role_intro_logo.png"])):
 		return
 	art = images
 	if not images.has("nen_tai"):

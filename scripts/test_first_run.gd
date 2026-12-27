@@ -53,16 +53,12 @@ class Server extends Node:
 
 class Shelf extends "res://src/infra/content/cache_store.gd":
 	var folder:String
-	var kept := PackedByteArray()
 
 	func previous():
 		return null
 
 	func path(item:Dictionary) -> String:
 		return folder+"/"+item.sha256+".zip"
-
-	func keep_kit(bytes:PackedByteArray):
-		kept = bytes
 
 # Chỉ bỏ bước dựng bảng cấu hình, mọi phần tải và kiểm là thật.
 class Machine extends Updater:
@@ -153,7 +149,6 @@ func check_full(full:Array):
 	check(fresh.groups.size()==full.size(),"máy trắng, mạng chậm mà không đứng: phải đủ hình ngay lần đầu, có %s"%[fresh.groups])
 	check(fresh.planned==2+full.size() and fresh.shown.has("hud.zip"),"thanh tải phải đếm cả gói hình: %d %s"%[fresh.planned,fresh.shown.keys()])
 	check(fresh.meter.complete==fresh.planned and fresh.meter.done==fresh.meter.total,"tiến độ phải tới hết")
-	check(not fresh.store.kept.is_empty(),"nhớ ui.json cho màn mở đầu lần sau")
 	fresh.queue_free()
 	var again := machine("trang")
 	await boot(again)

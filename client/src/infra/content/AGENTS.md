@@ -30,8 +30,8 @@ Không.
   mà không thêm byte nào thì vào game bằng giao diện cũ, phần thiếu tải tiếp ở nền cho lần mở sau.
 - `GROUPS` là nhóm phải có: thiếu thì `visuals.kit` rỗng và mọi màn dùng giao diện cũ. Nhóm trong `EXTRAS` thiếu hay hỏng không ảnh hưởng
   nhóm khác. Màn mới cần nhóm hình khác thì thêm tên nhóm vào `EXTRAS`.
-- `OPENING` là bốn hình cho màn mở đầu, đọc từ gói đã có trong máy theo `ui.json` của lần trước (`cache_store.gd`). Chỗ này chạy trước
-  khi có mạng và trước khung hình đầu, nên không băm lại gói và không thêm hình khi chưa đo thời gian mở app.
+- `opening.zip` là bốn hình của màn mở đầu, nằm sẵn trong app (khai trong `include_filter` của `export_presets.cfg`). Đọc trước khung hình
+  đầu nên không thêm hình khi chưa đo thời gian mở app.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

@@ -379,7 +379,8 @@ func check_first_art() -> bool:
 	shelf.file = "user://infra-first-%d.zip"%Time.get_ticks_usec()
 	tap.library.packs.store = shelf
 	const Kind := Module.Content.Art
-	assert(content.art(Kind.FIRST,1).is_empty())
+	# Máy trắng vẫn có hình nằm sẵn trong app, chỉ chưa có hình của gói nội dung.
+	assert(content.art(Kind.FIRST,1).has("nen_tai") and not content.art(Kind.FIRST,1).has(Art.BACK))
 	var archive := ZIPPacker.new()
 	assert(archive.open(shelf.file)==OK)
 	for key in [Art.BACK,Art.LOGO]:
@@ -393,7 +394,7 @@ func check_first_art() -> bool:
 		"world":item.merged({"url":"world.zip"},true),"actors":item.merged({"url":"actors.zip"},true)}}
 	# Chưa start(): chỉ phiên bản đưa vào quyết định gói trong máy dùng được hay không.
 	assert(content.art(Kind.FIRST,1).has_all([Art.BACK,Art.LOGO]))
-	assert(content.art(Kind.FIRST,2).is_empty() and content.art(Kind.FIRST).is_empty())
+	assert(not content.art(Kind.FIRST,2).has(Art.BACK) and content.art(Kind.FIRST).is_empty())
 	# Màn cấu hình: có khi tài nguyên vừa đọc xong, hết khi đã giao cho game.
 	assert(content.art(Kind.CONFIG).is_empty())
 	var bar := PlaceholderTexture2D.new()

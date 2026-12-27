@@ -70,11 +70,6 @@ var failures := 0
 
 class Store:
 	var folder:String
-	var kept := PackedByteArray()
-
-	func keep_kit(bytes:PackedByteArray):
-		kept = bytes
-
 	func path(item:Dictionary) -> String:
 		return folder+"/"+item.name+".zip"
 
@@ -167,7 +162,6 @@ func check_download():
 	await update.fetch_kit(job)
 	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"]+Pack.EXTRAS,"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
 	check((await update.take_kit(job,0)).keys()==["font","chung"]+Pack.EXTRAS,"đọc được đủ gói")
-	check(JSON.parse_string(update.store.kept.get_string_from_utf8())==JSON.parse_string(JSON.stringify(index())),"nhớ chỉ mục cho màn mở đầu lần sau")
 	for broken in Pack.EXTRAS:
 		update.broken = broken
 		job = {}
@@ -1015,35 +1009,21 @@ func check_entry():
 		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
 		ui.free()
 
-class Shelf extends Store:
-	var files := {}
-
-	func path(item:Dictionary) -> String:
-		return files.get(item.name,"")
-
-# Màn mở đầu chỉ dùng gói đã có trong máy, thiếu hay hỏng một thứ thì dùng màn cũ.
+# Màn mở đầu dùng hình nằm sẵn trong app, nên máy trắng cũng có.
 func check_opening():
-	var shelf := Shelf.new()
-	var fill := func(broken:=""):
-		for group in Pack.OPENING:
-			fresh(group,Pack.OPENING[group],broken)
-			shelf.files[group] = base+"/%s.zip"%group
-	fill.call()
-	var images := Pack.opening(index(),shelf)
-	check(images.keys()==["tien_do_khung","tien_do_ruot","nen_tai","logo"] and images.values().all(is_new),"hình của màn mở đầu")
+	var images := Pack.new().opening()
+	check(images.keys()==["nen_tai","logo","tien_do_khung","tien_do_ruot"],"hình của màn mở đầu")
 	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
-	images.merge({"role_intro_first.png":images.logo,"role_intro_logo.png":images.logo})
 	ui.first_screen.present(images)
 	ui.startup.dress(images)
-	check(ui.first_screen.ink and ui.first_screen.backdrop.texture==null and ui.startup.bars.size()==2,"màn mở đầu dùng hình mới")
+	ui.layout(Vector2(1280,800))
+	check(ui.first_screen.visible and ui.first_screen.ink and ui.first_screen.backdrop.texture==null,"màn mở đầu dùng hình mới")
+	ui.show_update_status({"phase":"loading world","progress":{"files":3,"complete":0,"file":"world.zip","total":9216,"done":1024,"percent":11,"speed":512},"version":"2","app":1,"reason":""})
+	check(not ui.first_screen.visible and ui.startup.visible and ui.startup.bars.size()==2,"màn tải dùng hình mới")
+	for line in ui.startup.lines:
+		check(line.get_theme_color("font_color").get_luminance()<0.3,"chữ trên tranh sáng phải là chữ mực: "+line.text)
 	ui.free()
-	for bad in [null,[],{},{"packs":{"chung":row("chung")}}]:
-		check(Pack.opening(bad,shelf)=={},"chỉ mục cũ hỏng: %s"%[bad])
-	fill.call("nen_tai")
-	check(Pack.opening(index(),shelf)=={},"hình hỏng thì dùng màn cũ")
-	shelf.files["vao-game"] = base+"/chua-tai.zip"
-	check(Pack.opening(index(),shelf)=={},"chưa tải gói thì dùng màn cũ")
 
 # Ruột thanh: đầy bao nhiêu cũng giữ cỡ của hai đầu, chỉ cắt bớt.
 func check_gauge():

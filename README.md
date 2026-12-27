@@ -72,13 +72,13 @@ Gói `chan-dung`, `ky-nang`, `hud`, `nhan-vat`, `hoat-dong`, `xa-hoi` và `vao-g
 
 Hình trong `client/app/boot/assets/` là hình tự vẽ, chép từ repo Sketch (`UI/ThuyMac/asset/icon/xuat/hiep/` và `UI/ThuyMac/asset/vao-game/mon/logo.png`, commit `4824fd67`). `splash.png` là màn bật app: logo đặt trên khung 2230x1080, đúng chỗ màn mở đầu vẽ logo. `splash_icon.png` là hình của màn chờ Android 12+. APK dựng sẵn không cho đổi màu nền màn chờ này, nên hình là một đĩa giấy đục.
 
-Màn mở đầu và màn đọc dữ liệu hiện trước khi hỏi máy chủ, nên chỉ dùng gói đã tải từ lần trước. `updater.gd` ghi lại `ui.json` vào `user://content/`, lần mở sau `interface_kit.gd` đọc bốn hình trong `OPENING` từ gói đó. Lần cài đầu tiên hai màn này là hình cũ.
+Màn mở đầu, màn tải và màn đọc dữ liệu hiện trước khi tải được gì, nên bốn hình của chúng nằm sẵn trong app: `client/src/infra/content/opening.zip`, dựng bằng `python3 scripts/opening_pack.py <thư mục UI/ThuyMac/asset của Sketch>`.
 
 ```sh
 "$G" --headless --path client --script "$PWD/scripts/test_interface_kit.gd" -- --packs=<thư mục có chung.zip và font.zip>
 ```
 
-Bỏ `--packs` thì test chạy bằng hình tự sinh. `scripts/test_first_run.gd` thử lần mở đầu với một máy chủ HTTP nhỏ: mạng chậm, mạng đứng, thiếu gói. Chụp màn bằng `scripts/window_capture.gd` với một tên trong `OPENERS` của file đó. Các màn trước khi vào game chụp bằng `scripts/login_capture.gd` (có đo tương phản) và `scripts/startup_capture.gd`. Không đưa hình và font của bộ này vào repo.
+Bỏ `--packs` thì test chạy bằng hình tự sinh. `scripts/test_first_run.gd` thử lần mở đầu với một máy chủ HTTP nhỏ: mạng chậm, mạng đứng, thiếu gói. Chụp màn bằng `scripts/window_capture.gd` với một tên trong `OPENERS` của file đó. Các màn trước khi vào game chụp bằng `scripts/login_capture.gd` (có đo tương phản) và `scripts/startup_capture.gd`. Ngoài các hình nói trên, không đưa hình và font của bộ này vào repo.
 
 ### Bảng giao diện dựng từ prefab Unity
 
