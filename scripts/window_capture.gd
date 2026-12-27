@@ -4,7 +4,7 @@ extends "role_panel_capture.gd"
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
 	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
-	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance"}
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch"}
 
 func run():
 	var panel := option("panel")
@@ -939,3 +939,29 @@ func alliance():
 	guild.receive({"land":{"rows":range(3).map(func(i): return {2:i+1,3:["Thạch Cổ Trấn","Vĩnh Lạc Trấn","Đạo Hương Thôn"][i],5:3-i,6:i+1,8:int(i==0)}),"total":3,"edit":true}},schools)
 	guild.land.select(1)
 	await shoot("bang-hoi-lanh-tho")
+
+# Bảng theo dõi sự kiện, thông báo liên trảm và biển cửa hàng trên cảnh.
+func watch():
+	var board = ui.board
+	for id in board.BUTTONS:
+		board.accept(50063,{1:id,2:1})
+		board.accept(50061,{1:"<color=yellow>Chiến Trường Tống Kim</color>",2:"TIME|1325",3:["Tích lũy: <color=#29b4ff>3400</color>","Hạ địch: <color=green>12</color>, liên trảm: <color=green>5</color>",
+			"Tổng điểm Tống: <color=#ff5050>12300</color>","Tổng điểm Kim: <color=yellow>11800</color>","Hạng của bạn: 27"]})
+		await step(20)
+		await shoot("theo-doi-%d"%id)
+		board.buttons[id].hide()
+	board.fold()
+	await step(20)
+	await shoot("theo-doi-thu-gon")
+	board.fold()
+	for count in ["7","128"]:
+		board.accept(50062,{1:int(count)})
+		await shoot("lien-tram-"+count)
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	board.reset()
+	var signs = ui.stall_labels
+	var center:Vector2 = ui.board.size/2
+	var rows := range(5).map(func(i): return {"id":i+1,"leader":i==0,"serial":0,"mounted":i==4,"point":center+Vector2([0,-330,330,-330,330][i],[0,-140,-140,150,150][i])})
+	for now in [0,2000]:
+		signs.update_rows(rows,{2:"Bán Đồ Cấp 10",3:"Thu Mua Huyền Tinh Các",4:"Tiệm Của Tst8d72ba10",5:"Ô Vân Đạp Tuyết 99 Vạn"},"Hàng Tốt",1.0,1,now,ui.hud.textures.get("top_functions"))
+	await shoot("bien-cua-hang")

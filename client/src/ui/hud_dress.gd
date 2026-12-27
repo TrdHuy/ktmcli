@@ -12,7 +12,7 @@ const SWAPS := {"Avarta_Class":"hud/khung_chan_dung","Background_Level":"hud/huy
 
 static func parts(view) -> Array:
 	return [view.hud,view.hud.popup,view.hud.skill_bar,view.radar,view.top_functions,view.team.mini,view.chat.preview,
-		view.monster_face,view.nearby.target,view.profile.modes,view.quick_items]
+		view.monster_face,view.nearby.target,view.profile.modes,view.quick_items,view.board]
 
 static func art(view) -> Array:
 	var result := SWAPS.values()+["chung/nut_nho","chung/nut_khoa"]
