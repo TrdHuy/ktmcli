@@ -163,7 +163,7 @@ func _draw():
 		if frames and tier>0:
 			draw_texture_rect_region(frames,area,Rect2(glow_index*80,tier*80,80,80))
 		var strong:int = entry.get("strong",-1)
-		var points := maxi(1,roundi(20*ratio))
+		var points := maxi(1,roundi((24 if rims else 20)*ratio))      # font của bộ nét nhỏ hơn font cũ cùng cỡ
 		if strong!=-1:
 			label("%d%%"%strong,size.y-16*ratio,durability_color(strong),HORIZONTAL_ALIGNMENT_RIGHT,13*ratio,points)
 		elif quantity_visible:

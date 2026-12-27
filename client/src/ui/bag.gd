@@ -127,15 +127,15 @@ func dress(next):
 	for i in back.size():
 		add_child(back[i])
 		move_child(back[i],i)
-	kit.write(title,kit.TITLE,34)
-	kit.write(selected,kit.TEXT,28,kit.ACCENT)
+	kit.write(title,kit.TITLE,38)
+	kit.write(selected,kit.TEXT,33,kit.ACCENT)
 	kit.button(sort_button,"chung/nut_chinh",31)
 	kit.button(sell,"chung/nut_phu",31,kit.INK)
 	kit.symbol(close.graphic,"chung/nut_dong",74)
 	for i in deposits:
 		kit.symbol(deposits[i],"chung/nut_cong",56)
 	for i in balances.size():
-		kit.write(balances[i].value,kit.TEXT,28)
+		kit.write(balances[i].value,kit.TEXT,33)
 	for i in [0,3]:                                          # bạc khóa, đồng khóa
 		balances[i].picture.add_child(kit.picture("chung/khoa",Rect2(18,14,22,24)))
 	for key in COINS:

@@ -72,7 +72,7 @@ func dress(next):
 	kit.button(cancel,"chung/nut_phu",25,kit.INK)
 	kit.symbol(less,"chung/nut_tru",50)
 	kit.symbol(more,"chung/nut_them",50)
-	kit.write(edit,kit.TEXT,24)
+	kit.write(edit,kit.TEXT,28)
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	edit.add_theme_color_override("caret_color",kit.INK)
 	edit.add_theme_color_override("font_placeholder_color",Color(kit.INK,0.75))
@@ -92,7 +92,7 @@ func fit_words():
 	plate.position.x = (panel.size.x-plate.size.x)/2
 	title.position.y = PLATE.position.y
 	title.size.y = PLATE.size.y
-	points = Fit.points(kit.font(kit.TEXT),rich.get_parsed_text() if rich.visible else content.text,content.size,24,13)
+	points = Fit.points(kit.font(kit.TEXT),rich.get_parsed_text() if rich.visible else content.text,content.size,28,15)
 	for node in [content,rich]:
 		kit.write(node,kit.TEXT,points)
 
