@@ -114,13 +114,13 @@ func ink():
 		art.show()
 	if side.get_child_count()==0:
 		side.add_child(kit.panel("chung/khung_sang",Rect2(0,8,side.size.x,side.size.y-16),0.6))
-	lock.texture = kit.image("chung/dong")
+	lock.texture = kit.bound("chung/dong")
 	stamp.texture = kit.image("hoat-dong/dau_da_nhan")
 	for art in [lock,stamp]:
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	kit.write(heading,kit.TITLE,44,kit.ACCENT)
 	slogan.add_theme_constant_override("line_separation",-9)
-	for row in [[heading,Rect2(96,12,560,53)],[slogan,Rect2(96,62,530,76)],[remaining,Rect2(96,134,400,38)]]:   # tránh cành trúc và vệt đỏ
+	for row in [[heading,Rect2(96,12,560,53)],[slogan,Rect2(96,62,500,76)],[remaining,Rect2(96,134,400,38)]]:   # tránh cành trúc và vệt đỏ
 		row[0].position = row[1].position
 		row[0].size = row[1].size
 	kit.cell(preview)

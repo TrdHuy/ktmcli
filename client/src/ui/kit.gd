@@ -4,6 +4,7 @@ extends RefCounted
 const InkBox = preload("ink_box.gd")
 const Region = preload("recharge_card.gd")
 const Fit = preload("fit_text.gd")
+const BoundCoin = preload("bound_coin.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
@@ -28,6 +29,7 @@ const KIND := "ThuyMac"                                      # kiểu của các
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
+const BOUND := ["token_Icon_BacKhoa","token_Icon_GoldKhoa"]     # loại khóa có thêm ổ khóa
 
 # Huy hiệu ngũ hành ở khung mục tiêu và màn chính. Cỡ Small nằm trên đầu nhân vật, không thuộc phần này.
 const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan-vat/he_thuy","Fire":"nhan-vat/he_hoa","Earth":"nhan-vat/he_tho"}
@@ -195,8 +197,17 @@ func rims() -> Array:
 func coins() -> Dictionary:
 	var result := {}
 	for key in COINS:
-		result[key] = image(COINS[key])
+		result[key] = bound(COINS[key]) if key in BOUND else image(COINS[key])
 	return result
+
+func bound(key:String) -> Texture2D:
+	var name := key+"_khoa"
+	if not made.has(name):
+		var result := BoundCoin.new()
+		result.coin = image(key)
+		result.lock = image("chung/khoa")
+		made[name] = result if result.coin and result.lock else result.coin
+	return made[name]
 
 # Ruột của một thanh, nằm lọt trong viền của thanh. full là bề ngang của cả thanh.
 func filling(key:String,full:float,flipped:=false) -> StyleBox:

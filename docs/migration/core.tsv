@@ -561,6 +561,7 @@ client/src/ui/bag_close.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_prompt.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_slots.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Grid.cs
 client/src/ui/bottom_bar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlButtons.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs
+client/src/ui/bound_coin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bottom_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/browse_row.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs
 client/src/ui/button_audio.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonAudioInputModule.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs|Assets/Tests/PlayMode/UIButtonAudioTests.cs

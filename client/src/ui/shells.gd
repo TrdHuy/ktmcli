@@ -29,7 +29,7 @@ var headers := []
 const Kit = preload("kit.gd")
 const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nguy_hiem","chung/nut_chinh","chung/nut_phu",
 	"chung/nut_khoa","chung/tab_ngang","chung/tab_ngang_chon","chung/khung_noi_dung","chung/khung_toi","chung/o_thuong","chung/o_dang_chon","chung/o_nhap",
-	"chung/sao_vang","chung/nhan_nho","chung/bac","chung/dong","nhan-vat/huyen_tinh","hoat-dong/thuoc_mau","hoat-dong/ruong_qua","hoat-dong/vo_so"]
+	"chung/sao_vang","chung/nhan_nho","chung/bac","chung/dong","chung/khoa","nhan-vat/huyen_tinh","hoat-dong/thuoc_mau","hoat-dong/ruong_qua","hoat-dong/vo_so"]
 # Hình trong 22 ô của vòng quay, theo thứ tự ô, và số hình vẽ trong ô: trước đây nằm sẵn trong ảnh nền.
 const PRIZES := {"l":"hoat-dong/thuoc_mau","b":"chung/bac","d":"chung/dong","t":"nhan-vat/huyen_tinh","r":"hoat-dong/ruong_qua"}
 const WHEEL := "l1 b3 b1 r1 l2 b1 t3 t1 d1 l1 b2 t1 d3 d1 r1 t2 d1 l3 l1 b1 t1 d2"
@@ -160,6 +160,8 @@ func dress(next):
 			var extent:float = [78,60,54][count-1]
 			var shift := Vector2((j-(count-1)/2.0)*[0,34,25][count-1],0 if count<3 else (12 if j!=1 else -14))
 			goods.append(kit.picture(PRIZES[prizes_in[i][0]],Rect2(area.get_center()+shift-Vector2.ONE*extent/2,Vector2.ONE*extent)))
+			if prizes_in[i][0]=="d":                                 # giải đồng là đồng khóa
+				goods[-1].texture = kit.bound(PRIZES.d)
 		placeholders[i].hide()
 		for mark in [trails[i],highlights[i]]:
 			mark.add_child(kit.panel("chung/o_dang_chon",Rect2(Vector2.ZERO,area.size),0.36))

@@ -25,9 +25,6 @@ func dress(kit):
 		box.largest = roundi(box.largest*1.2)
 		kit.write(box.value,kit.TEXT,box.largest)
 		box.value.add_theme_constant_override("outline_size",0)
-		if currencies[i] in [0,3]:                           # bạc khóa, đồng khóa
-			var unit := box.picture.custom_minimum_size.x/30
-			box.picture.add_child(kit.picture("chung/khoa",Rect2(14*unit,11*unit,18*unit,20*unit)))
 
 func wallet(labels:Array,textures:Dictionary):
 	for i in currencies.size():

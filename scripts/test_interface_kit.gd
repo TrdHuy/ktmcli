@@ -481,6 +481,21 @@ func check_tails():
 	check(title=="","bảng chọn chiêu không có ô cần kiểm")
 	ui.free()
 
+# Đồng khóa, bạc khóa luôn có ổ khóa để phân biệt với đồng, bạc thường, kể cả hình nằm trong dòng chữ.
+func check_bound_coins():
+	var kit = Kit.new(full())
+	var coins:Dictionary = kit.coins()
+	for pair in [["token_Icon_Gold","token_Icon_GoldKhoa","chung/dong"],["token_Icon_Bac","token_Icon_BacKhoa","chung/bac"]]:
+		var bound = coins[pair[1]]
+		check(coins[pair[0]]==kit.image(pair[2]) and bound!=coins[pair[0]] and bound.lock==kit.image("chung/khoa") and bound.coin==coins[pair[0]],"ổ khóa: %s"%pair[1])
+		check(bound.get_size().x>0 and bound==kit.bound(pair[2]),"hình tiền khóa phải dùng chung")
+	var bare := Kit.new(read(art("khoa")))
+	check(bare.bound("chung/dong")==bare.image("chung/dong"),"thiếu hình ổ khóa thì dùng hình đồng")
+	var ui = window(whole())
+	var fill:Dictionary = ui.tokens.window.coins if ui.tokens.window else ui.tokens.coins
+	check(not fill or fill.token_Icon_GoldKhoa!=fill.token_Icon_Gold,"Kỳ Trân Các: đồng khóa thiếu ổ khóa")
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1263,6 +1278,7 @@ func run():
 	check_gauge()
 	await check_social()
 	check_tails()
+	check_bound_coins()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
