@@ -140,7 +140,7 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 			var messages := {-101:"Cấp độ của bạn chưa đủ để nhận quà phúc lợi này.",-103:"Bạn đã nhận quà ở mốc này rồi, không thể nhận thêm.",-2:"Bạn đã nhận thưởng mốc này rồi!",-3:"Có lỗi khi nhận thưởng!"}
 			if messages.has(result):
 				tips.append(messages[result])
-			if code==554 and result!=-2:
+			if result not in [-2,-103]:                      # hai mã này là đã nhận rồi, nút Nhận khóa luôn
 				refuse(values[1].to_int())
 			return
 		hint_steps.erase(values[1].to_int())
