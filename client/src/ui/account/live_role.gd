@@ -68,7 +68,8 @@ func seek(value:float):
 	petals.queue_redraw()
 
 func place(view:Vector2,ratio:float):
-	position = Vector2(view.x/2,view.y-data.base*ratio)
+	# Nền kéo theo cả chiều cao màn, nên chân cũng theo chiều cao; nếu không, màn cao như tablet sẽ tụt khỏi mặt sân.
+	position = Vector2(view.x/2,view.y*(1-data.base/1080.0))
 	scale = Vector2.ONE*(data.stand/data.height*ratio)
 
 func draw_body():
