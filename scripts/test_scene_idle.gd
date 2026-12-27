@@ -94,6 +94,7 @@ func verify():
 	assert(Time.get_ticks_msec()-started>=2500)
 	driver.free()
 	check_silence()
+	check_lost_ping()
 	check_reply()
 	await check_resume()
 	print("PASS scene idle and map transfer, clock samples, timeout, interruption and offline reconnect")
@@ -111,6 +112,46 @@ func check_silence():
 	assert(timer.clock_request(9,150000).is_empty())
 	timer.received(112,121000)
 	assert(not timer.expired(false) and timer.started.has(613))
+
+static func frame(command:int,body:PackedByteArray) -> PackedByteArray:
+	var header := PackedByteArray()
+	header.resize(6)
+	header.encode_u32(0,body.size()+2)
+	header.encode_u16(4,command)
+	return header+body
+
+# Trả lời của gói đo ping tới lúc đang chuyển bản đồ thì bị bỏ qua (KiemTheMobile#349). Vào bản đồ mới phải đo lại được.
+func check_lost_ping():
+	var answer := frame(613,"1".to_utf8_buffer())
+	var change := frame(123,Codec.encode("scmap_change",{1:9,2:1,3:7,4:705,5:311,6:0,7:-1}))
+	for arrival in ["cùng lượt nhận với gói đổi bản đồ","lúc đang tải","sau khi đã vào bản đồ","không bao giờ"]:
+		var driver := Sink.new()
+		driver.role_id = 9
+		driver.map_id = 6
+		driver.active = true
+		var start := Time.get_ticks_msec()-20000
+		driver.timing.enter(start-2000)
+		driver.timing.displayed = 15
+		assert(driver.report_position(HERE,start) and driver.records(613).size()==1)
+		driver.ingest(change+(answer if arrival.begins_with("cùng") else PackedByteArray()))
+		assert(driver.transfer and not driver.active and driver.map_id==7,"gói đổi bản đồ")
+		if arrival=="lúc đang tải":
+			driver.ingest(answer)
+		driver.transfer = false
+		driver.active = true
+		var entered := start+15000
+		driver.timing.enter(entered)
+		if arrival.begins_with("sau"):
+			driver.ingest(answer)
+		assert(driver.timing.label(entered)==15,"giữ số cũ tới khi đo lại: "+arrival)
+		assert(driver.report_position(HERE,entered+2000) and driver.records(613).size()==2,"phải đo lại: "+arrival)
+		driver.timing.received(613,entered+2030)
+		assert(driver.timing.label(entered+2030)==30,"ping sau khi đo lại: "+arrival)
+		# Mất mạng thật giữa lúc chơi thì vẫn báo, và không gửi chồng gói đo.
+		for tick in range(2,8):
+			assert(driver.report_position(HERE,entered+tick*2000))
+		assert(driver.records(613).size()==3 and driver.timing.label(entered+13999)==30 and driver.timing.label(entered+14000)==9999)
+		driver.free()
 
 func check_reply():
 	var driver := Sink.new()
