@@ -547,6 +547,8 @@ func in_module():
 		var assets := Assets.new()
 		assets.visuals = {"panels":panels} if panels else {}
 		ui.screen().open(assets)
+		check(ui.state.view.profile.window==null and not ui.state.view.fitting.is_empty(),"login screen opens before the windows are dressed")
+		ui.state.view.fit(false)                             # màn đăng nhập làm dần, vào game thì làm nốt
 		check((ui.state.view.profile.window!=null)==(not panels.is_empty()),"module opens %s"%[panels.keys()])
 		ui.free()
 
