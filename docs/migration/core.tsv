@@ -1097,6 +1097,8 @@ client/src/infra/network/gateway.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/speech.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/account/ink.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/entry_dress.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hud_dress.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
@@ -1109,6 +1111,7 @@ scripts/parts/suite.gd	M10	ktmcli/tests	TODO	-	-
 scripts/reference/content.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 scripts/reference/game.gd	M10	ktmcli/tests	TODO	-	-
 scripts/reference/network.gd	M10	ktmcli/tests	TODO	-	-
+scripts/startup_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_bag_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_character_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_chat_checks.gd	M10	ktmcli/tests	TODO	-	-
