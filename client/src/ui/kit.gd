@@ -32,6 +32,11 @@ const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","t
 const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan-vat/he_thuy","Fire":"nhan-vat/he_hoa","Earth":"nhan-vat/he_tho"}
 
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
+const LANES := 4                                             # số hình giải nén cùng lúc ở luồng nền
+const BUDGET := 3000                                         # micro giây mỗi khung hình để đưa hình lên GPU
+static var clear := Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
+var waiting := []                                            # hình chưa giải nén, theo thứ tự các màn hỏi
+var active := []                                             # hình đang giải nén
 var groups := {}
 var made := {}
 var skills := {}                                             # ô trong ảnh ghép cũ -> món trong gói
@@ -96,15 +101,68 @@ func ready(names:Array) -> bool:
 func piece(key:String) -> Dictionary:
 	return groups.get(key.get_slice("/",0),{}).get(key.get_slice("/",1),{})
 
+# Trả ngay một hình trong suốt đúng cỡ. Hình thật giải nén ở luồng nền rồi thay vào, nên mặc hình cho mọi bảng không làm đứng màn.
 func image(key:String) -> Texture2D:
 	if not made.has(key):
-		made[key] = null
-		var picture := Image.new()
 		var row := piece(key)
-		if row.has("rong") and picture.load_webp_from_buffer(row.data)==OK and picture.get_size()==Vector2i(row.rong,row.cao):
-			picture.generate_mipmaps()                        # hình lớn hơn cỡ hiện, không có mipmap thì răng cưa
-			made[key] = ImageTexture.create_from_image(picture)
+		made[key] = blank(key,Vector2i(row.rong,row.cao)) if row.has("rong") else null
 	return made[key]
+
+func blank(key:String,extent:Vector2i,turned:=false) -> Texture2D:
+	var result := ImageTexture.create_from_image(clear)
+	result.set_size_override(extent)
+	var frame:Signal = Engine.get_main_loop().process_frame
+	if not frame.is_connected(step):
+		frame.connect(step)
+	waiting.append({"key":key,"pack":piece(key).pack,"texture":result,"extent":extent,"turned":turned,"image":Image.new()})
+	return result
+
+static func decode(job:Dictionary):
+	if job.image.load_webp_from_buffer(job.pack.bytes(job.key.get_slice("/",1)+".webp"))==OK:
+		if job.turned:
+			job.image.rotate_90(CLOCKWISE)
+		job.image.generate_mipmaps()                             # hình lớn hơn cỡ hiện, không có mipmap thì răng cưa
+
+func begin(job:Dictionary,urgent:=false):
+	job.handle = WorkerThreadPool.add_task(decode.bind(job),urgent)
+	active.append(job)
+
+func finish(job:Dictionary):
+	WorkerThreadPool.wait_for_task_completion(job.handle)
+	active.erase(job)
+	if job.image.is_empty():
+		push_warning("INTERFACE_KIT invalid piece ",job.key)
+		return
+	# Cỡ không đổi nên không báo ra ngoài. Báo thì nút nở theo cỡ gốc của hình rồi không co lại.
+	job.texture.set_block_signals(true)
+	job.texture.set_image(job.image)
+	job.texture.set_size_override(job.extent)
+	job.texture.set_block_signals(false)
+
+func step():
+	var limit := Time.get_ticks_usec()+BUDGET
+	for job in active.filter(func(item): return WorkerThreadPool.is_task_completed(item.handle)):
+		finish(job)
+		if Time.get_ticks_usec()>limit:
+			return
+	while waiting and active.size()<LANES and Time.get_ticks_usec()<limit:
+		begin(waiting.pop_front())
+	if not waiting and not active:
+		Engine.get_main_loop().process_frame.disconnect(step)
+
+# Các món của màn hiện ngay: giải nén song song và chờ xong.
+func settle(names:Array):
+	var urgent := waiting.filter(func(job): return job.key in names)
+	waiting = waiting.filter(func(job): return job.key not in names)
+	for job in urgent:
+		begin(job,true)
+	for job in active.duplicate():
+		finish(job)
+
+func _notification(what:int):
+	if what==NOTIFICATION_PREDELETE:
+		for job in active:
+			WorkerThreadPool.wait_for_task_completion(job.handle)
 
 # Ký tự bộ font không có thì lấy ở font mặc định của client.
 func font(key:String) -> Font:
@@ -248,11 +306,7 @@ func scrollbar(bar:ScrollBar):
 
 func upright_image(key:String) -> Texture2D:
 	if not made.has(key+"|"):
-		var turned := image(key).get_image()
-		turned.clear_mipmaps()
-		turned.rotate_90(CLOCKWISE)
-		turned.generate_mipmaps()
-		made[key+"|"] = ImageTexture.create_from_image(turned)
+		made[key+"|"] = blank(key,Vector2i(piece(key).cao,piece(key).rong),true)
 	return made[key+"|"]
 
 static func place(node:Control,area:Rect2) -> Control:
@@ -389,8 +443,7 @@ func cell(node:Button,chosen:=false):
 func icon(key:String,extent:int) -> Texture2D:
 	var name := "%s@%d"%[key,extent]
 	if not made.has(name):
-		made[name] = ImageTexture.create_from_image(image(key).get_image())
-		made[name].set_size_override(Vector2i(roundi(extent*image(key).get_size().aspect()),extent))
+		made[name] = blank(key,Vector2i(roundi(extent*image(key).get_size().aspect()),extent))
 	return made[name]
 
 # Ô chọn có chữ đứng cạnh. marks là hình lúc tắt và lúc bật: ô tròn, ô vuông có dấu hoặc công tắc.

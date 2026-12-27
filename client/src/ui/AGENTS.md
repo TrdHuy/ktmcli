@@ -44,7 +44,11 @@ Không cần port nào.
 - Bản Đồ và Phúc Lợi dựng từ prefab: hình thay theo tên sprite trong `skins`, chữ trong `inks`. Hình bản đồ, điểm và tên trên bản đồ giữ nguyên.
 - Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
   `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
-  `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ, 11 chân dung giải nén lúc mở.
+  `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ.
+- `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
+  hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
+- `view.open()` chỉ mặc các màn đăng nhập, bảng khác vào hàng `fitting` và `fit()` làm dần mỗi khung hình. `phase_screens.gd` làm nốt trước khi
+  rời màn đăng nhập. Bảng mới thì thêm vào `windows()`.
 - Màn chính (KiemTheMobile#315) đổi cùng lúc qua `hud_dress.gd`: `SWAPS` thế các hình vuông cùng vai trò ngay trong bảng `textures`, mảnh nào
   có thanh, khung hay chữ thì tự khai `ART` và viết `dress(kit)`. Thiếu một món thì cả màn giữ hình cũ. Màn này vẽ mỗi khung hình nên tạo
   StyleBox và tra hình một lần trong `dress()`, không tạo trong `_draw()`.

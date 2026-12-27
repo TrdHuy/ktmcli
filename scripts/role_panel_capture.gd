@@ -103,6 +103,9 @@ func until(check:Callable,what:String) -> bool:
 	return false
 
 func shoot(name:String):
+	# Hình của bộ Thủy Mặc giải nén ở luồng nền, chụp ngay thì còn trong suốt.
+	while ui.hud.kit and (ui.hud.kit.waiting or ui.hud.kit.active):
+		await process_frame
 	await step(12)
 	await RenderingServer.frame_post_draw
 	var file := out.path_join("%s-%s.png"%[title,name])

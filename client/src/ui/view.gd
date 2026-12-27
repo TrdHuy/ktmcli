@@ -672,42 +672,60 @@ const Kit = preload("kit.gd")
 const HudDress = preload("hud_dress.gd")
 const EntryDress = preload("entry_dress.gd")
 
-# Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
-func dress(kit:Kit):
-	bag.dress(kit)
-	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
-			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
-			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network]:
-		window.dress(kit)
-	message_box.kit = kit
-	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
-		window.dress(kit)
-	for box in find_children("*","ColorRect",true,false):
-		if box is MessageBox:
-			box.dress(kit)
+const FIT_BUDGET := 6000                                     # micro giây mỗi khung hình ở màn đăng nhập
+var fitting := []                                             # việc mặc hình chưa làm, theo thứ tự: [nơi có hàm, tên hàm, tham số]
 
-func open(textures:Dictionary,panels:={},art:={},skills:={}):
+# Mặc các màn đăng nhập ngay. Hơn ba mươi bảng còn lại chưa ai mở được: later thì fit() làm dần, không thì làm luôn.
+func open(textures:Dictionary,panels:={},art:={},skills:={},later:=false):
 	var kit := Kit.new(art)
 	kit.install(textures,skills)
-	dress(kit)
-	HudDress.apply(self,kit,textures)
 	EntryDress.apply(self,kit,textures)
-	caption.dress(kit)
-	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
-	local_map.dress(panels.get("local_map",{}),kit)
-	tokens.dress(panels.get("token_shop",{}),kit)
-	book.dress(panels.get("quest_book",{}),kit)
-	mail.dress(panels.get("mail_box",{}),kit)
-	friends.dress(panels.get("friend_box",{}),kit)
-	chat.dress(panels.get("chat_box",{}),kit)
-	welfare.dress(panels.get("welfare",{}),kit)
+	client_dialog.frame.dress(kit)
+	message_box.kit = kit
 	cover.textures = textures
-	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
 	login_scene.texture = textures.get("login_scene")
 	access.decorate(textures.get("login_controls"),textures.get("challenge_glyphs"))
 	servers.decorate(textures.get("login_controls"))
+	kit.settle(EntryDress.FIRST)
+	hud.show()                                               # ngay ở đây, vì màn đăng nhập ẩn nó trước khi fit() xong
+	fitting = windows(kit,textures,panels)
+	fitting.append([self,&"furnish",[kit,textures]])
+	if not later:
+		fit(false)
+
+func fit(paced:=true):
+	var limit := Time.get_ticks_usec()+FIT_BUDGET
+	while fitting:
+		var work:Array = fitting.pop_front()
+		work[0].callv(work[1],work[2])
+		if paced and Time.get_ticks_usec()>limit:
+			return
+
+func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
+	var result := []
+	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
+			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
+			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+		result.append([window,&"dress",[kit]])
+	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
+		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
+	for row in [[local_map,"local_map"],[tokens,"token_shop"],[book,"quest_book"],[mail,"mail_box"],[friends,"friend_box"],[chat,"chat_box"],[welfare,"welfare"]]:
+		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
+	return result
+
+# Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
+func dress_boxes(kit:Kit):
+	for box in find_children("*","ColorRect",true,false):
+		if box is MessageBox:
+			box.dress(kit)
+
+func dress_hud(kit:Kit,textures:Dictionary):
+	HudDress.apply(self,kit,textures)
+
+func furnish(kit:Kit,textures:Dictionary):
+	offline.decorate(textures.get("disconnect"))
 	if not notifications.kit:
 		notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
@@ -757,7 +775,6 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	book.textures = textures
 	mail.textures = textures
 	kit.tidy(self)
-	hud.show()
 
 func draw_state(data:Dictionary):
 	bag.advertisement.refresh_private(chat.last_private)

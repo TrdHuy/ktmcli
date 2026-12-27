@@ -333,35 +333,61 @@ func download_kit(packs:Dictionary) -> bool:
 	return true
 
 # job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng. Nhóm trong EXTRAS xong thì vào
-# job.extras. Gói đã tải ở download_kit() nên thường chỉ còn bước kiểm, xong ngay trong một khung hình.
+# job.extras. job.rows là các món đã đọc. Gói có sẵn thì kiểm và đọc ở luồng nền trong lúc luồng chính đọc cấu hình.
 func fetch_kit(job:Dictionary):
 	if not job.has("index"):
 		await read_kit_index(job)
 	var packs := Kit.wanted(job.index)
-	for item in packs.values():
-		if not await ensure(item,{"optional":true,"patience_ms":kit_patience_ms}):
-			packs = {}
-			break
-	job.extras = {}
-	job.packs = packs
 	var extras := Kit.extras(job.index) if packs else {}
+	job.extras = {}
+	job.checking = true
+	job.rows = await read_kit(packs.merged(extras),true)
+	job.erase("checking")
+	for group in packs:
+		if not await take_group(job,group,packs[group]):
+			packs = {}
+			extras = {}
+			break
 	# Nhóm có sẵn đi trước, để một nhóm còn phải tải không giữ các nhóm đã xong lại.
-	var ready := extras.keys().filter(func(group): return FileAccess.file_exists(store.path(extras[group])))
-	for group in ready+extras.keys().filter(func(group): return group not in ready):
-		if await ensure(extras[group],{"optional":true,"patience_ms":kit_patience_ms}):
+	for group in extras:
+		if job.rows.has(group):
+			job.extras[group] = extras[group]
+	job.packs = packs
+	for group in extras:
+		if not job.extras.has(group) and await take_group(job,group,extras[group]):
 			job.extras[group] = extras[group]
 
+# Nhóm chưa có trong bảng món thì tải rồi đọc.
+func take_group(job:Dictionary,group:String,item:Dictionary) -> bool:
+	if job.rows.has(group):
+		return true
+	if not await ensure(item,{"optional":true,"patience_ms":kit_patience_ms}):
+		return false
+	job.rows.merge(await read_kit({group:item},false))
+	return job.rows.has(group)
+
+func read_kit(packs:Dictionary,verify:bool) -> Dictionary:
+	var work := preload("kit_check.gd").new()
+	for group in packs:
+		if FileAccess.file_exists(store.path(packs[group])):
+			work.files[group] = store.path(packs[group])
+			if verify:
+				work.items[group] = packs[group]
+	if work.files:
+		await preload("background_jobs.gd").run(work)
+	if verify:
+		for group in work.rows:
+			print("CACHE ",packs[group].url)
+	return work.rows
+
+# Hết hạn chờ thì vẫn đợi phần kiểm gói có sẵn, vì phần đó không phụ thuộc mạng.
 func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var limit := Time.get_ticks_msec()+patience
-	while not job.has("packs") and Time.get_ticks_msec()<limit:
+	while not job.has("packs") and (job.has("checking") or Time.get_ticks_msec()<limit):
 		await get_tree().process_frame
-	var files := {}
-	for group in job.get("packs",{}):
-		files[group] = store.path(job.packs[group])
-	var result := Kit.read(files)
-	if result:
-		for group in job.extras:
-			result.merge(Kit.read({group:store.path(job.extras[group])}))
+	var result := {}
+	for group in job.get("packs",{}).keys()+(job.extras.keys() if job.get("packs") else []):
+		result[group] = job.rows[group]
 	return result
 
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:

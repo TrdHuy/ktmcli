@@ -118,6 +118,7 @@ func names(group:="chung") -> Array:
 
 func pack(name:String,files:Dictionary) -> String:
 	var path := base+"/"+name+".zip"
+	DirAccess.remove_absolute(path)                          # bộ trước còn đang mở gói cũ
 	var zip := ZIPPacker.new()
 	zip.open(path)
 	for file in files:
@@ -468,8 +469,43 @@ func old_art() -> Dictionary:
 	return {"skill_icons":ImageTexture.create_from_image(solid(Color.BLUE,Vector2i(256,64))),
 		"Male_1":ImageTexture.create_from_image(solid(Color.BLUE)),"Male_2":ImageTexture.create_from_image(solid(Color.BLUE))}
 
-func is_new(picture:Texture2D) -> bool:
-	return picture is ImageTexture and picture.get_image().get_pixel(9,9).r>0.9
+# Bản vẽ giả của headless không giữ điểm ảnh thay vào sau, nên hỏi hình có thuộc bộ mới không. Màu thì check_decoding() soi.
+func is_new(picture:Texture2D,kit) -> bool:
+	return kit!=null and kit.made.keys().any(func(key): return key is String and kit.made[key]==picture)
+
+# Hình giải nén ở luồng nền: cỡ có ngay và không đổi về sau, xong thì đúng hình, dở dang thì tắt được.
+func check_decoding():
+	var wide := {}
+	wide["ui.json"] = JSON.stringify({"schema":Pack.SCHEMA,"mon":{"a":{"rong":80,"cao":40},"b":{"rong":80,"cao":40}}}).to_utf8_buffer()
+	wide["a.webp"] = solid(Color.RED,Vector2i(80,40)).save_webp_to_buffer()
+	var cut:PackedByteArray = solid(Color.BLUE,Vector2i(80,40)).save_webp_to_buffer()
+	for i in range(26,cut.size()):
+		cut[i] = 0xff                                         # đầu file đúng cỡ, ruột hỏng
+	wide["b.webp"] = cut
+	var kit := Kit.new(Pack.read({"chung":pack("chung",wide)}))
+	var shown := [kit.image("chung/a"),kit.upright_image("chung/a"),kit.icon("chung/a",20)]
+	var jobs := kit.waiting.duplicate()
+	var sizes := [Vector2(80,40),Vector2(40,80),Vector2(40,20)]
+	var resized := [0]
+	for picture in shown:
+		picture.changed.connect(func(): resized[0] += 1)
+	check(jobs.size()==3 and shown.map(func(picture): return picture.get_size())==sizes,"cỡ hình có ngay khi hỏi")
+	kit.settle(["chung/a"])
+	check(jobs.all(func(job): return job.image.get_pixel(20,20).r>0.9 and job.image.has_mipmaps()) and jobs[1].image.get_size()==Vector2i(40,80),"giải nén đúng hình")
+	check(shown.map(func(picture): return picture.get_size())==sizes and resized[0]==0,"hình về thì cỡ đổi")
+	check(kit.image("chung/b")!=null,"đầu file đúng thì chưa biết là hỏng")
+	kit.settle(["chung/b"])
+	check(kit.image("chung/b").get_size()==Vector2(80,40),"hình hỏng ruột thì để trống, không làm lệch cỡ")
+	kit.made.clear()
+	kit.image("chung/a")
+	for i in 60:
+		if kit.waiting or kit.active:
+			await process_frame
+	check(not kit.waiting and not kit.active and not process_frame.is_connected(kit.step),"giải nén nền phải tự xong và tự nghỉ")
+	kit.made.clear()
+	kit.image("chung/a")
+	kit.step()
+	kit = null                                               # đang giải nén dở mà bỏ bộ hình thì không treo, không báo lỗi
 
 const TILES := {"708-1":[1.0,1.0,60.0,60.0],"709-1":[62.0,1.0,60.0,60.0],"buff":[124.0,1.0,60.0,60.0]}
 
@@ -484,7 +520,7 @@ func check_replacements():
 		root.add_child(ui)
 		var art := old_art()
 		ui.open(art,{},case[1],TILES)
-		check(is_new(art.Male_1)==(case[1]!={}) and art.Male_2 and not is_new(art.Male_2),case[0]+": chân dung")
+		check(is_new(art.Male_1,art.get("kit"))==(case[1]!={}) and art.Male_2 and not is_new(art.Male_2,art.get("kit")),case[0]+": chân dung")
 		if case[1]:
 			check(not art.kit.made.keys().any(func(key): return str(key).begins_with("ky-nang")),"giải nén icon khi chưa ai dùng")
 		else:
@@ -508,7 +544,7 @@ func check_replacements():
 			strip.free()
 			for place in found:
 				var picture:Texture2D = found[place]
-				check(picture!=null and is_new(picture)==case[2][i],"%s, %s, %s"%[case[0],place,code])
+				check(picture!=null and is_new(picture,art.get("kit"))==case[2][i],"%s, %s, %s"%[case[0],place,code])
 				if picture is AtlasTexture:
 					check(picture.region==Kit.tile(TILES[code]),"%s, %s: sai ô hình cũ"%[case[0],place])
 		check(Kit.skill(art,[])==null and Kit.skill({},TILES.buff)==null,"kỹ năng không có hình")
@@ -518,7 +554,7 @@ func check_replacements():
 			"display":"1","buttons":true,"more":code=="708-1","less":false})
 		ui.skill_tree.display({"names":["Nhánh"],"rows":rows,"selected":0,"remaining":1,"changed":false})
 		var cells:Array = ui.skill_tree.cells
-		check(is_new(cells[0].icon.icon)==case[2][0] and is_new(cells[1].icon.icon)==case[2][1],case[0]+": cây kỹ năng")
+		check(is_new(cells[0].icon.icon,art.get("kit"))==case[2][0] and is_new(cells[1].icon.icon,art.get("kit"))==case[2][1],case[0]+": cây kỹ năng")
 		check(cells[2].icon.icon==null and cells[2].icon.text=="?",case[0]+": kỹ năng không có hình")
 		check(cells[0].icon.modulate==Color.WHITE and cells[1].icon.modulate==Color("797979"),case[0]+": chưa học phải xám")
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
@@ -1027,7 +1063,7 @@ func check_main_screen():
 		check(views[1].board.streak.fallback.text=="1234" and views[1].board.streak.fallback.size.x<=190,"số liên trảm tràn khỏi nền")
 		check(views[0].hud.kit==null and views[1].hud.kit!=null and views[1].caption.guide!=null,"đủ món thì cả màn đổi")
 		var ui = views[1]
-		check(is_new(ui.auto_panel.launch.icon) and is_new(ui.mount.icon) and is_new(ui.menu_skins.bag.picture) and ui.menu_skins.bag.background==null,"nút và menu dùng hình mới")
+		check(is_new(ui.auto_panel.launch.icon,ui.hud.kit) and is_new(ui.mount.icon,ui.hud.kit) and is_new(ui.menu_skins.bag.picture,ui.hud.kit) and ui.menu_skins.bag.background==null,"nút và menu dùng hình mới")
 		ui.bottom.set_locked(true)
 		var held:Color = ui.bottom.lock_move.self_modulate
 		ui.bottom.set_locked(false)
@@ -1107,6 +1143,20 @@ func check_entry():
 		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.servers.theme==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
 		ui.free()
 
+# Mở app thật: màn đăng nhập mặc ngay, các bảng khác làm dần, xong thì HUD vẫn ẩn.
+func check_pacing():
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	ui.open({},{},main_art().merged(full()),{},true)
+	check(ui.form.theme!=null and ui.servers.theme!=null and ui.message_box.kit!=null and ui.hud.kit==null and ui.fitting.size()>30,"màn đăng nhập phải xong trước")
+	ui.show_session({"phase":"guest","role":0,"enabled":true})
+	var turns := 0
+	while ui.fitting:
+		ui.fit()
+		turns += 1
+	check(turns>1 and ui.hud.kit!=null and ui.message_box.kit!=null and not ui.hud.is_visible_in_tree(),"mặc dần %d lượt"%turns)
+	ui.free()
+
 # Màn mở đầu dùng hình nằm sẵn trong app, nên máy trắng cũng có.
 func check_opening():
 	var images := Pack.new().opening()
@@ -1169,6 +1219,8 @@ func run():
 	await check_main_screen()
 	await check_entry()
 	check_opening()
+	check_pacing()
+	await check_decoding()
 	check_gauge()
 	await check_social()
 	check_colors()

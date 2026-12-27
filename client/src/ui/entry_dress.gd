@@ -6,6 +6,10 @@ const ART := ["chung/nut_chinh","chung/nut_phu","chung/nut_nguy_hiem","chung/nut
 	"vao-game/tai_khoan","vao-game/mat_khau","vao-game/email","vao-game/dien_thoai","vao-game/nut_quay_lai","vao-game/gioi_nam","vao-game/gioi_nu",
 	"vao-game/o_ten","vao-game/the_nv","vao-game/the_nv_chon","vao-game/the_nv_moi"]
 
+# Món của thẻ đăng nhập, màn hiện ngay khi mở app.
+const FIRST := ["vao-game/nen_dang_nhap","vao-game/logo","vao-game/tai_khoan","vao-game/mat_khau","chung/nut_chinh","chung/nut_khoa",
+	"chung/o_nhap_toi","chung/o_tick","chung/o_tick_co","chung/tab_doc","chung/tab_doc_chon"]
+
 static func apply(view,kit,textures:Dictionary):
 	view.cover.dress(kit)
 	if view.form.theme or not kit.ready(ART):

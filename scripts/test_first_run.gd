@@ -133,11 +133,12 @@ func run():
 	server.files["regions/ui.json"] = JSON.stringify(kit).to_utf8_buffer()
 	var full:Array = ["font"]+Pack.GROUPS+Pack.EXTRAS
 	await check_full(full)
+	await check_damage(full)
 	await check_stall(full)
 	await check_missing(full)
 	await check_no_index()
 	if failures==0:
-		print("PASS first run: máy trắng, mạng chậm, mạng đứng, thiếu gói, đủ gói, nguồn không có bộ hình")
+		print("PASS first run: máy trắng, mạng chậm, mạng đứng, thiếu gói, đủ gói, gói hỏng, nguồn không có bộ hình")
 	quit(1 if failures else 0)
 
 func check_full(full:Array):
@@ -154,6 +155,17 @@ func check_full(full:Array):
 	await boot(again)
 	check(server.asked.size()==2 and again.planned==0 and again.groups.size()==full.size(),"máy đủ gói không tải lại: %s"%[server.asked])
 	again.queue_free()
+
+# Gói trong máy bị hỏng mà vẫn đúng cỡ: phải phát hiện, tải lại đúng gói đó rồi dùng.
+func check_damage(full:Array):
+	var target := machine("trang")
+	var spoiled:String = target.store.path(kit.packs.chung)
+	var bytes := FileAccess.get_file_as_bytes(spoiled)
+	bytes[bytes.size()/2] ^= 0xff
+	FileAccess.open(spoiled,FileAccess.WRITE).store_buffer(bytes)
+	await boot(target)
+	check(target.groups.size()==full.size() and server.asked.size()==3 and server.asked.any(func(url): return kit.packs.chung.url in url),"gói hỏng phải tải lại: %s"%[server.asked])
+	target.queue_free()
 
 func check_stall(full:Array):
 	# Đứng ở gói bắt buộc phải có: vào game bằng giao diện cũ.

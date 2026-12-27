@@ -633,6 +633,7 @@ func begin(assets:Dictionary):
 	for key in assets:
 		shared.set(key,assets[key])
 	ui.screen().open(shared)
+	view.fit(false)                                          # bản cũ mặc hết các bảng ngay lúc mở
 	for name in ["link","hero","world","events","replies"]:
 		for key in fields(frame.get(name)):
 			parts[key] = name
