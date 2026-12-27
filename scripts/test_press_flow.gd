@@ -196,18 +196,12 @@ func touch_spot(name:String,find:Callable,wanted:Array):
 	result(wanted)
 
 func check_world():
-	# Chỗ chạm được của bản đồ nhỏ, gần góc trên bên phải.
-	var corner := Vector2.ZERO
-	for x in range(VIEW.x-1,0,-8):
-		for y in range(0,floori(VIEW.y/2.0),8):
-			if corner==Vector2.ZERO and views[1].radar.hits_map(Vector2(x,y),VIEW):
-				corner = Vector2(x-8,y+8)
 	var spot := func(map): return map.spots[0] if map.spots else null
 	var open := func():
 		await tidy()
 		for field in [old.game,now.game.field]:
 			field.trip.stop()
-		await tap(corner,4)
+		await tap_radar()
 		await push("Thế giới",func(view): return view.local_map.toggle)
 		await run(8)
 	var goal := {"goal":NEXT_MAP,"item":ITEM}

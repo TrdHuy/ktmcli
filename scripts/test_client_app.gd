@@ -719,6 +719,18 @@ func tap(point:Vector2,rest:=6):
 	press(point,false)
 	await run(rest)
 
+# Bản đồ nhỏ của hai client nằm khác chỗ (KiemTheMobile#309), nên mỗi bên chạm vào giữa bản đồ của mình.
+func tap_radar():
+	for down in [true,false]:
+		for side in 2:
+			var event := InputEventScreenTouch.new()
+			event.position = views[side].radar.get_global_rect().get_center()
+			event.pressed = down
+			ports[side].push_input(event,true)
+		await run(1 if down else 4)
+	for side in 2:
+		check(views[side].local_map.visible,"chạm bản đồ nhỏ thì mở Bản Đồ, bên %d"%side)
+
 # Trạng thái ngắn của mỗi khung. Lệch quá PATIENCE khung liền là lỗi.
 func digest(side:int) -> Dictionary:
 	var view = views[side]
@@ -1354,14 +1366,8 @@ func check_panels():
 
 func check_map():
 	label = "bản đồ"
-	var spot := Vector2.ZERO
-	for x in range(VIEW.x-1,0,-8):
-		for y in range(0,VIEW.y/2,8):
-			if spot==Vector2.ZERO and views[1].radar.hits_map(Vector2(x,y),VIEW):
-				spot = Vector2(x-8,y+8)
-	await tap(spot,4)
+	await tap_radar()
 	await settle("ban-do")
-	check(views[1].local_map.visible,"chạm radar thì mở bản đồ")
 	both(func(_feed,view): view.local_map.change_tab())
 	await run(20)
 	await settle("ban-do-the-gioi")
