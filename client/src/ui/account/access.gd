@@ -1,10 +1,13 @@
 extends "contract/access.gd"
 
 const Art = preload("controls.gd")
+const Ink = preload("ink.gd")
+const PICTURES := {"user":"tai_khoan","password":"mat_khau","repeat_password":"mat_khau","email":"email","phone":"dien_thoai","answer":"mat_khau"}
 const TABS := ["login","register","recover"]
 const SHADE := Color("0e161fe0")
 const REGISTRATION := ["user","password","repeat_password","email","phone"]
 var sheet:Texture2D
+var paper:Panel                                              # khung giấy sau các ô, chỉ có khi dùng bộ Thủy Mặc
 var modal := ColorRect.new()
 var panel := Control.new()
 var links := Control.new()
@@ -86,13 +89,36 @@ func decorate(texture:Texture2D,letters:Texture2D) -> void:
 	sheet = texture
 	glyphs.sheet = letters
 	Art.action(submit,sheet)
+	if theme and not paper:
+		dress()
 	select_tab(active_tab)
+
+func dress():
+	paper = Panel.new()
+	paper.mouse_filter = MOUSE_FILTER_IGNORE
+	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
+	panel.add_child(paper)
+	panel.move_child(paper,0)
+	Ink.button(submit,theme,"nut_chinh",Ink.cream(theme))
+	for button in [close,refresh]:
+		Ink.button(button,theme,"nut_phu",Ink.ink(theme))
+	for key in entries:
+		Ink.field(entries[key],theme,PICTURES[key])
+	for link in links.get_children():
+		link.add_theme_font_size_override("font_size",33)
+	for label in [title,feedback]:
+		label.add_theme_font_size_override("font_size",37)
 
 func select_tab(page:String):
 	active_tab = page
 	for i in TABS.size():
 		var button:Button = links.get_child(i)
 		var active:bool = TABS[i]==page
+		if paper:
+			for key in ["tab_doc","tab_doc_chon"]:
+				Ink.box(theme,key).content_margin_left = 52          # chừa chùm tua ngọc
+			Ink.button(button,theme,"tab_doc_chon" if active else "tab_doc",Ink.ink(theme) if active else Ink.cream(theme))
+			continue
 		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
 		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)
 
@@ -159,7 +185,7 @@ func cancel():
 
 func render(result:Dictionary) -> void:
 	feedback.text = "" if result.has("dialog") else result.get("error","")
-	feedback.add_theme_stylebox_override("normal",Art.plate() if feedback.text else StyleBoxEmpty.new())
+	feedback.add_theme_stylebox_override("normal",(Ink.box(theme,"khung_menu") if paper else Art.plate()) if feedback.text else StyleBoxEmpty.new())
 	if not result.has("page"):
 		return
 	var refreshing:bool = mode=="local" and result.page=="local"
@@ -186,6 +212,10 @@ func render(result:Dictionary) -> void:
 			entries[key].clear()
 	var shown:Array = {"register":REGISTRATION,"recover":["user","email"],"replace":["password","repeat_password"],
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
+	if paper:
+		paper.visible = not challenge
+		paper.position = Vector2(-372,-222 if mode=="register" else -296)
+		paper.size = Vector2(744,640 if mode=="register" else 530)
 	scroll.visible = not shown.is_empty()
 	scroll.position = Vector2(-314,34 if challenge else (-169 if mode=="register" else -243))
 	scroll.size = Vector2(660,110 if challenge else (405 if mode=="register" else 240))

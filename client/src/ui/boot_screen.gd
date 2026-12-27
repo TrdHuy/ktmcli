@@ -62,6 +62,7 @@ func advance(delta:float):
 
 func finish():
 	view.startup.release()
+	view.startup.dress({})
 
 # Bảng mà view.gd đang nhận. Khóa tùy chọn chỉ có mặt khi có giá trị, vì view.gd hỏi has().
 static func describe(update) -> Dictionary:

@@ -3,6 +3,7 @@ extends Button
 # "Toggle Save Account Info" in UILoginGame.prefab: on by default, a 50 px red
 # frame with a cream box and a black tick, then the yellow label. The dark plate
 # behind the label is ours: the scene has the same bright tones as the text.
+const Ink = preload("ink.gd")
 const FRAME := Color(1,0.1857836,0)
 const BOX := Color(1,0.901509,0.6933962)
 const LABEL := Color(1,0.97120583,0)
@@ -25,7 +26,25 @@ func _init():
 		add_theme_stylebox_override(key,gap)
 	toggled.connect(func(_on): queue_redraw())
 
+var ink:Theme
+
+func dress(theme:Theme):
+	ink = theme
+	var width := maxf(size.x,get_minimum_size().x)
+	var gap := StyleBoxEmpty.new()
+	gap.content_margin_left = 66
+	for key in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		add_theme_stylebox_override(key,gap)
+	for key in Ink.COLORS:
+		add_theme_color_override(key,Ink.ink(theme))
+	add_theme_font_size_override("font_size",36)
+	clip_text = true                                         # chữ to hơn không được làm vùng bấm dài ra
+	size.x = width
+
 func _draw():
+	if ink:
+		draw_texture_rect(Ink.image(ink,"o_tick_co" if button_pressed else "o_tick"),Rect2(0,0,50,50),false)
+		return
 	draw_rect(Rect2(0,0,50,50),FRAME)
 	draw_rect(Rect2(4,4,42,42),BOX)
 	if button_pressed:

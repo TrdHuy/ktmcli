@@ -1,5 +1,7 @@
 extends Node2D
 
+const Ink = preload("ink.gd")
+var ink:Theme
 var backdrop := ColorRect.new()
 var scene := TextureRect.new()
 var logo := TextureRect.new()
@@ -22,6 +24,12 @@ func _ready():
 	set_notify_transform(true)
 	get_viewport().size_changed.connect(layout)
 
+func dress(theme:Theme):
+	ink = theme
+	back.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	Ink.plate(exit_game,theme,"nut_nguy_hiem","Thoát Game")
+	Ink.plate(enter,theme,"nut_chinh","Chơi Ngay")
+
 func display(skins:Dictionary,phase:String):
 	scene.texture = skins.get("scene")
 	logo.texture = skins.get("logo")
@@ -31,6 +39,11 @@ func display(skins:Dictionary,phase:String):
 	back.visible = back.texture_normal!=null and phase in ["roster","creation"]
 	exit_game.visible = exit_game.texture_normal!=null and phase=="roster"
 	enter.visible = enter.texture_normal!=null and phase=="roster"
+	if ink:
+		logo.texture = Ink.image(ink,"logo") if logo.texture else null
+		back.texture_normal = Ink.image(ink,"nut_quay_lai")
+		exit_game.texture_normal = null
+		enter.texture_normal = null
 	visible = phase in ["roster","creation","loading_villages"]
 	layout()
 
@@ -43,7 +56,10 @@ func layout():
 	backdrop.size = view
 	scene.global_position = Vector2.ZERO
 	scene.size = view
-	place(logo,Vector2(view.x,0),Vector2(-167,138),Vector2(331,278),scale_factor)
+	if ink:
+		place(logo,Vector2(view.x,0),Vector2(-300,96),Vector2(540,138),scale_factor)
+	else:
+		place(logo,Vector2(view.x,0),Vector2(-167,138),Vector2(331,278),scale_factor)
 	place(back,Vector2.ZERO,Vector2(86,86),Vector2(168,168),scale_factor)
 	place(exit_game,Vector2(0,view.y),Vector2(130,-52),Vector2(209,61),scale_factor)
 	place(enter,view,Vector2(-130,-52),Vector2(209,61),scale_factor)

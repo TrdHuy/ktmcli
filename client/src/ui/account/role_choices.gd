@@ -1,8 +1,10 @@
 extends Control
 
 const Art = preload("controls.gd")
+const Ink = preload("ink.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
+var ink:Theme
 var styled := false
 var picked:Texture2D
 var intros := []
@@ -50,10 +52,48 @@ func caption(button:Button,x:int,width:int) -> Label:
 
 # Khung "đang chọn" chỉ có viền vàng, giữa trong suốt. Vẽ nó đè lên tấm nền xanh, để chữ không nằm trên trời mây.
 func mark(button:Button):
-	if picked and button.button_pressed:
+	if ink:
+		for slot in slots:
+			if slot.button==button and slot.assigned:
+				var face := Ink.image(ink,"gioi_nu" if slot.sex==1 else "gioi_nam")
+				button.draw_texture_rect(face,Rect2(Vector2(74,60)-Vector2(44,45),Vector2(88,90)),false)
+	elif picked and button.button_pressed:
 		button.draw_texture_rect(picked,Rect2(Vector2.ZERO,button.size),false)
 
+func dress(theme:Theme):
+	ink = theme
+	for slot in slots:
+		slot.button.theme = theme
+		slot.button.add_theme_font_size_override("font_size",27)
+		for label in [slot.title,slot.level,slot.school]:
+			label.add_theme_font_size_override("font_size",28 if label==slot.title else 26)
+
+# Thẻ đang chọn là giấy sáng nên chữ mực, thẻ khác nền mực nên chữ sáng.
+func paint(slot:Dictionary):
+	var key:String = "the_nv" if slot.assigned else "the_nv_moi"
+	if key=="the_nv_moi":
+		Ink.box(ink,key).content_margin_left = 136
+	Ink.button(slot.button,ink,key,Ink.cream(ink))
+	for state in ["pressed","hover_pressed"]:
+		slot.button.add_theme_stylebox_override(state,Ink.box(ink,"the_nv_chon"))
+	if not slot.assigned:
+		return
+	var chosen:bool = slot.button.button_pressed
+	for label in [slot.title,slot.level]:
+		label.add_theme_color_override("font_color",Ink.ink(ink) if chosen else Ink.cream(ink))
+	slot.school.add_theme_color_override("font_color",Ink.ink(ink) if chosen else slot.tint)
+	for label in [slot.title,slot.level,slot.school]:
+		label.add_theme_constant_override("outline_size",0)
+
 func skin(skins:Dictionary):
+	if ink:
+		styled = skins.has_all(["slot","picked"])
+		for i in slots.size():
+			for j in 3:
+				var label:Label = [slots[i].title,slots[i].level,slots[i].school][j]
+				label.position = Vector2(146,4+34*j)
+				label.size = Vector2(202,42)
+		return
 	if not styled and skins.is_empty():
 		return
 	styled = skins.has_all(["slot","picked"])
@@ -96,7 +136,7 @@ func display(choices:Array,factions:Dictionary):
 		slot.button.toggle_mode = i<count
 		slot.button.text = "" if slot.assigned else ("NHÂN VẬT MỚI" if styled else "Tạo mới")
 		for field in slot.fields:
-			field.visible = styled and slot.assigned
+			field.visible = styled and slot.assigned and not ink
 		for label in [slot.title,slot.level,slot.school]:
 			label.visible = slot.assigned
 		if i<count:
@@ -104,9 +144,12 @@ func display(choices:Array,factions:Dictionary):
 			var school:Dictionary = factions.get(str(row.get("faction",0)),{})
 			slot.sex = int(row.get("sex",-1))
 			slot.title.text = row.name
-			slot.level.text = str(row.level)
+			slot.level.text = ("Cấp %d" if ink else "%d")%row.level
 			slot.school.text = school.get("Name","")
-			slot.school.add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+			slot.tint = COLORS.get(int(school.get("Elemental",0)),Color.WHITE)
+			slot.school.add_theme_color_override("font_color",slot.tint)
+		if ink:
+			paint(slot)
 	if not select(0):
 		model.stop()
 		layout()
@@ -117,6 +160,8 @@ func select(index:int) -> bool:
 	selected = index
 	for i in count:
 		slots[i].button.button_pressed = i==index
+		if ink:
+			paint(slots[i])
 	var sex:int = slots[index].sex
 	if sex in [0,1] and sex<intros.size() and sex<sheets.size() and sheets[sex]:
 		model.activate(intros[sex],sheets[sex])

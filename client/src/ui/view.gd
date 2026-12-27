@@ -668,6 +668,7 @@ func set_riding(riding:bool):
 const MessageBox = preload("message_box.gd")
 const Kit = preload("kit.gd")
 const HudDress = preload("hud_dress.gd")
+const EntryDress = preload("entry_dress.gd")
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress(kit:Kit):
@@ -686,6 +687,7 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	kit.install(textures,skills)
 	dress(kit)
 	HudDress.apply(self,kit,textures)
+	EntryDress.apply(self,kit,textures)
 	caption.dress(kit)
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
 	local_map.dress(panels.get("local_map",{}))

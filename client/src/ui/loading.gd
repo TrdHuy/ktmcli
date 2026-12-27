@@ -22,6 +22,22 @@ var percent := Label.new()
 var value := 0
 var enable_debug := true
 
+const ART := ["chung/tien_do_khung","chung/tien_do_ruot","hud/bien_ban_do","vao-game/nen_ban_do","vao-game/logo"]
+var kit = null
+var bars := []
+var sign:StyleBox
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	bars = [Bar.ink(kit.image(ART[0])),Bar.ink(kit.image(ART[1]))]
+	sign = kit.box("hud/bien_ban_do")
+	for label in [title,message,percent]:
+		label.add_theme_font_override("font",kit.font(kit.TITLE if label==title else kit.TEXT))
+		label.add_theme_color_override("font_outline_color",kit.EDGE)
+	size = Vector2.ZERO
+
 func _ready():
 	mouse_filter = MOUSE_FILTER_STOP
 	for caption in [title,message,percent]:
@@ -37,6 +53,12 @@ func layout(view:Vector2):
 	Bar.place(message,Bar.slider(view,242,1800,62),30,ratio)
 	Bar.place(percent,Bar.slider(view,358,480,64),36,ratio,Color(1,0.84147394,0))
 	Bar.place(title,Rect2(Vector2(0,view.y-80*ratio),Vector2(view.x-30*ratio,50*ratio)),28,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
+	if kit:
+		Bar.place(message,Bar.slider(view,238,1800,62),38,ratio)
+		Bar.place(percent,Bar.slider(view,362,480,64),42,ratio)
+		Bar.place(title,Rect2(view-Vector2(420,120)*ratio,Vector2(390,96)*ratio),36,ratio,kit.CREAM)
+		for label in [message,percent]:
+			Bar.write_ink(label,ratio)
 	queue_redraw()
 
 func report(data:Dictionary):
@@ -58,6 +80,13 @@ func report(data:Dictionary):
 func _draw():
 	var screen := Rect2(Vector2.ZERO,size)
 	draw_rect(screen,Color("181818"))
+	if kit:
+		Bar.draw_scene(self,kit.image("vao-game/nen_ban_do"))
+		Bar.draw_logo(self,kit.image("vao-game/logo"))
+		Bar.draw_ink(self,bars[0],bars[1],Bar.slider(size,299,1135,43),value)
+		if title.text:
+			draw_style_box(sign,title.get_rect())
+		return
 	if textures.get("map_back"):
 		draw_texture_rect(textures.map_back,screen,false)
 	if logo:
