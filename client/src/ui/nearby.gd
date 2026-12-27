@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
@@ -138,7 +139,7 @@ func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 			occupied[entry.slot] = true
 			var cell:Dictionary = cells[entry.slot]
 			cell.row.set_meta("role",entry.id)
-			cell.title.text = entry.name
+			cell.title.text = Spans.plain(entry.name)
 			cell.title.add_theme_color_override("font_color",NAME_COLORS.get(entry.kind,Color.WHITE))
 			cell.school.text = entry.school
 			cell.school.add_theme_color_override("font_color",COLORS.get(entry.element,Color.WHITE))
@@ -153,7 +154,7 @@ func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 			button.visible = i<data.enemies.size()
 			if button.visible:
 				var entry:Dictionary = data.enemies[i]
-				button.get_child(0).text = entry.name
+				button.get_child(0).text = Spans.plain(entry.name)
 				button.set_meta("role",entry.id)
 				button.icon = textures.get(portraits.get(str(entry.picture),{}).get("SpriteName",""))
 			else:

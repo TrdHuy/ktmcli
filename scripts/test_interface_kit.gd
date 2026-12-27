@@ -513,6 +513,45 @@ func check_medals():
 				medal.get_rect().end.x<place.get_theme_stylebox("normal").content_margin_left,"huy chương sai hoặc che số ở dòng %d"%i)
 	ui.free()
 
+# Các chỗ sót của KiemTheMobile#348. Tài khoản GM có tên mang thẻ màu, chỉ khung mục tiêu và đầu nhân vật vẽ màu đó.
+const GM := "<color=#0486dc>[GM]</color> Punity180"
+
+func texts(node:Node) -> Array:
+	var found := []
+	for child in node.find_children("*","",true,false):
+		if (child is Label or child is Button or child is RichTextLabel) and child.text:
+			found.append(child.text)
+	return found
+
+func check_leftovers():
+	var ui = window(whole())
+	ui.layout(Vector2(root.size))
+	var people = ui.people
+	people.other({1:4002,2:GM,4:3,5:180,34:-1,24:2,11:0,6:0,8:0,38:0,39:0},{},{})
+	ui.nearby.display({"near":[{"slot":0,"id":4000,"name":GM,"kind":"","school":"","element":1,"level":180}],"enemies":[{"id":4000,"name":GM,"picture":0}]})
+	ui.board.chart.receive(50064,{1:[{1:1,2:GM,3:180,4:2,5:12,6:34,7:5,8:"Kim"},{1:1}],2:1,3:1})
+	ui.trade.display({"open":true,"available":5,"ticket":1,"name":GM,"confirmed":true,"other":true,"fixed":false,"ready":true,"full":false,
+		"labels":["0","0","0"],"mine":{"capacity":1,"slots":{}},"theirs":{"capacity":1,"slots":{}},"bag":{"capacity":1,"slots":{}}})
+	for part in [people.commands,ui.nearby.rows,ui.nearby.enemies,ui.board.chart,ui.trade]:
+		var words := texts(part).filter(func(text): return "Punity180" in text)
+		check(words.size()>0 and words.all(func(text): return "<" not in text and "[GM] " in text),"tên GM còn thẻ màu: %s %s"%[part.name,words])
+	ui.trade.hide()
+	ui.board.chart.reset()
+	people.panel.hide()
+	ui.update_launchers()
+	var ready_to_ride:bool = ui.mount.visible
+	ui.bag.show()
+	check(ready_to_ride and not ui.mount.visible,"nút ngựa đè Hành Trang")
+	ui.bag.hide()
+	check(ui.mount.visible,"đóng Hành Trang mà nút ngựa không về")
+	var modes = ui.profile.modes
+	var close:Button = modes.get_children().filter(func(child): return child is Button and child not in modes.options)[0]
+	check(Rect2(Vector2.ZERO,modes.size).encloses(close.get_rect()) and not modes.options.any(func(option): return option.get_rect().intersects(close.get_rect())),"nút đóng ngoài bảng PK: %s"%close.get_rect())
+	for tab in ui.level_up.tabs:
+		var tint:Color = Kit.PAPER.lerp(tab.get_theme_color("font_disabled_color"),tab.get_theme_color("font_disabled_color").a)
+		check(Kit.contrast(Color(tint,1))>=Kit.CONTRAST and tab.has_theme_icon_override("radio_unchecked_disabled") and tab.has_theme_icon_override("radio_checked_disabled"),"Loại 1, Loại 2 lúc khóa khó đọc")
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1297,6 +1336,7 @@ func run():
 	check_tails()
 	check_bound_coins()
 	check_medals()
+	check_leftovers()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const RankRow = preload("ranking_row.gd")
 const RankTabs = preload("ranking_tabs.gd")
 var ranks := RankTabs.new()
@@ -308,7 +309,7 @@ func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	heading.add_child(face)
 	avatar(selected_id,portraits.get(str(row.get(25,0)),{}),textures)
 	var label := Label.new()
-	label.text = "%s · Cấp %d  "%[row[3],row[7]]
+	label.text = "%s · Cấp %d  "%[Spans.plain(row[3]),row[7]]
 	heading.add_child(label)
 	var school:Dictionary = factions.get(str(row.get(5,0)),{})
 	var faction := Label.new()

@@ -1104,7 +1104,13 @@ func after_test():
 	ui.inspection.display(card,art)
 	await shoot("gm-trang-bi")
 	ui.inspection.hide()
-	ui.trade.display(load("res://src/game/exchange.gd").project({"name":GM,"offer":0,"receive":0,"confirmed":false,"fixed":false,"other":true,"ready":false,"mine":[],"theirs":[]},0,client.game.field.items).merged(
-		{"open":true,"valid":true,"ticket":5,"name":GM,"offer":0,"receive":0,"confirmed":false,"fixed":false,"other":true,"ready":false,"mine":{},"theirs":{},"bag":{"capacity":60,"slots":{}}}),art)
+	var none := {"capacity":10,"slots":{}}
+	ui.trade.display({"open":true,"available":5,"ticket":1,"name":GM,"confirmed":false,"other":true,"fixed":false,"ready":false,"full":false,
+		"labels":["0","0","0"],"mine":none,"theirs":none,"bag":none},art)
 	await shoot("gm-giao-dich")
 	ui.trade.hide()
+	ui.level_up.show()
+	for tab in ui.level_up.tabs:
+		tab.disabled = true
+	await shoot("luyen-hoa-chua-dat")
+	ui.level_up.hide()

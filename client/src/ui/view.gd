@@ -203,6 +203,7 @@ func _ready():
 		layers.add_window(window)
 	layers.add_ui(local_map)
 	local_map.visibility_changed.connect(update_launchers)
+	bag.visibility_changed.connect(update_launchers)
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
 	layers.add_ui(dialogue)
@@ -246,7 +247,7 @@ func update_launchers():
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
-	mount.visible = available
+	mount.visible = available and not bag.visible
 	shells.launch.visible = false
 	prayer.launch.visible = false
 	welfare.launch.visible = false

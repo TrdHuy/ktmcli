@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const COLORS = preload("contact_row.gd").COLORS
 var role := -1
 var background := TextureRect.new()
@@ -61,7 +62,7 @@ func display(person:Dictionary,schools:Dictionary,faces:Dictionary,images:Dictio
 		background.texture = images.get("team_Background_Avatar")
 		border.texture = images.get("team_Avatar")
 	portrait.texture = images.get(face.get("SpriteName",""))
-	title.text = person.name
+	title.text = Spans.plain(person.name)
 	level.text = str(person.level)
 	faction.text = school.get("Name","")
 	faction.add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

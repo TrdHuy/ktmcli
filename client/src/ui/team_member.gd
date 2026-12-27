@@ -1,5 +1,6 @@
 extends "sprite_button.gd"
 
+const Spans = preload("name_spans.gd")
 const COLORS = preload("contact_row.gd").COLORS
 
 class Standing extends "role_preview.gd":
@@ -96,7 +97,7 @@ func display(id:int,person:Dictionary,is_leader:bool,school:Dictionary,map_name:
 	for layer in [faction,area,title,level,preview]+labels:
 		layer.show()
 	captain.visible = is_leader
-	title.text = ("★ " if is_leader and not captain.texture else "")+person.name
+	title.text = ("★ " if is_leader and not captain.texture else "")+Spans.plain(person.name)
 	level.text = "Cấp: %d"%person.level
 	faction.text = school.get("Name","")
 	faction.add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

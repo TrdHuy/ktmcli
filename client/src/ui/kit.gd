@@ -477,9 +477,11 @@ func choice(node:Button,points:int,extent:int,color:=INK,marks:=["chung/o_tron",
 	node.add_theme_constant_override("outline_size",0)
 	for state in STATES.slice(1)+["focus"]:
 		node.add_theme_color_override("font_%s_color"%state,color)
+	node.add_theme_color_override("font_disabled_color",Color(color,0.7))
 	for i in 2:
 		for name in ["radio_",""]:
-			node.add_theme_icon_override(name+["unchecked","checked"][i],icon(marks[i],extent))
+			for ending in ["","_disabled"]:
+				node.add_theme_icon_override(name+["unchecked","checked"][i]+ending,icon(marks[i],extent))
 
 # Nút chọn từ danh sách xổ xuống.
 func menu(node:OptionButton,points:int):

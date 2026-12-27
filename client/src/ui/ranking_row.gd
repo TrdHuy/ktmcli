@@ -1,5 +1,6 @@
 extends HBoxContainer
 
+const Spans = preload("name_spans.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HEADERS := ["Hạng","Tên nhân vật","Cấp độ","Môn phái","Giá trị"]
 const MEDALS := ["hoat-dong/hang_1","hoat-dong/hang_2","hoat-dong/hang_3"]
@@ -40,7 +41,7 @@ static func place(row:Dictionary) -> int:
 
 func display(row:Dictionary,factions:Dictionary):
 	var school:Dictionary = factions.get(str(row.get(4,0)),{})
-	var values := [place(row),row.get(3,""),row.get(6,0),school.get("Name",""),row.get(7,0)]
+	var values := [place(row),Spans.plain(row.get(3)),row.get(6,0),school.get("Name",""),row.get(7,0)]
 	for i in fields.size():
 		fields[i].text = str(values[i]) if row and values[i]!=null else ""
 	fields[3].add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

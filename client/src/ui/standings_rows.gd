@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 var content := VBoxContainer.new()
 var entries := []
 var item_count:int:
@@ -100,7 +101,7 @@ func bracket(matches:Dictionary):
 			players.add_theme_constant_override("separation",0)
 			pair.add_child(players)
 			var data:Dictionary = matches.get(Vector2i(stage+1,arena+1),{})
-			var first := cell(players,data.get(1,""),145,Color.WHITE)
-			var second := cell(players,data.get(2,""),145,Color.WHITE)
+			var first := cell(players,Spans.plain(data.get(1,"")),145,Color.WHITE)
+			var second := cell(players,Spans.plain(data.get(2,"")),145,Color.WHITE)
 			if data:
 				entries.append([arena_label,first,second])

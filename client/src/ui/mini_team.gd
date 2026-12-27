@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
@@ -312,7 +313,7 @@ func pick(id:int):
 
 func update_row(row:Dictionary,person:Dictionary,school:Dictionary,texture:Texture2D):
 	row.face.texture = texture
-	row.title.text = person.name
+	row.title.text = Spans.plain(person.name)
 	row.level.text = str(person.level)
 	row.school.text = school.get("Name","")
 	row.school.add_theme_color_override("font_color",SCHOOL_COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

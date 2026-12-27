@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 const ItemBox = preload("item_box.gd")
 var events := []
 var purse = preload("money_grid.gd").new(13)
@@ -178,7 +179,7 @@ func display(data:Dictionary,textures:Dictionary={}):
 	state = data
 	available = data.available
 	mine.text = "Bạn đặt"+("    ✓ Đã xác nhận" if data.confirmed else "")
-	partner.text = data.name+("    ✓ Đã xác nhận" if data.other else "")
+	partner.text = Spans.plain(data.name)+("    ✓ Đã xác nhận" if data.other else "")
 	own_money.text = "Bạn đặt "+data.labels[0]+" bạc"
 	their_money.text = "Nhận "+data.labels[1]+" bạc"
 	tax.text = "Thuế "+data.labels[2]+" bạc"
