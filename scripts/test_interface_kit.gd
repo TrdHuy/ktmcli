@@ -14,6 +14,8 @@ const Notices = preload("res://src/ui/notifications.gd")
 const Hint = preload("res://src/ui/reward_hint.gd")
 const HudDress = preload("res://src/ui/hud_dress.gd")
 const Guide = preload("res://src/ui/decoration_text.gd")
+const EntryDress = preload("res://src/ui/entry_dress.gd")
+const Cover = preload("res://src/ui/loading.gd")
 const Strip = preload("res://src/ui/effect_strip.gd")
 const Role = preload("res://src/ui/role_window.gd")
 const Points = preload("res://src/ui/allocation_window.gd")
@@ -53,11 +55,25 @@ const MARKET := {"thương khố":Warehouse.ART,"giao dịch":Trade.ART,"bày b�
 	"gói nạp":TokenFrame.ART,"hộp mua đồng":TokenFrame.ART+Tokens.ART}
 const EVENTS := {"hoạt động":Agenda.ART,"quay sò":Draw.ART,"xếp hạng":People.ART,"tìm người":People.ART,"người chơi":People.ART,"vị trí":People.ART,
 	"xếp hạng sự kiện":Standings.ART,"chúc phúc":Prayer.ART,"bản đồ":MapFrame.ART,"thế giới":MapFrame.ART,"lãnh thổ":MapFrame.ART}
+const Team = preload("res://src/ui/team.gd")
+const Nearby = preload("res://src/ui/nearby.gd")
+const Inspection = preload("res://src/ui/inspection.gd")
+const Advert = preload("res://src/ui/advertise_item.gd")
+const Family = preload("res://src/ui/family.gd")
+const Guild = preload("res://src/ui/guild.gd")
+const ChatPlan = preload("test_chat_window.gd")
+const MailPlan = preload("test_mail_window.gd")
+const FriendPlan = preload("test_friends_window.gd")
+const QuestPlan = preload("test_quest_window.gd")
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
 
 class Store:
 	var folder:String
+	var kept := PackedByteArray()
+
+	func keep_kit(bytes:PackedByteArray):
+		kept = bytes
 
 	func path(item:Dictionary) -> String:
 		return folder+"/"+item.name+".zip"
@@ -151,6 +167,7 @@ func check_download():
 	await update.fetch_kit(job)
 	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"]+Pack.EXTRAS,"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
 	check((await update.take_kit(job,0)).keys()==["font","chung"]+Pack.EXTRAS,"đọc được đủ gói")
+	check(JSON.parse_string(update.store.kept.get_string_from_utf8())==JSON.parse_string(JSON.stringify(index())),"nhớ chỉ mục cho màn mở đầu lần sau")
 	for broken in Pack.EXTRAS:
 		update.broken = broken
 		job = {}
@@ -504,10 +521,12 @@ func check_replacements():
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
 		ui.free()
 
-# Đủ mọi món các bảng nhân vật, kỹ năng và rèn đúc cần, trừ món missing.
+const SOCIAL := ChatPlan.Window_.ART+MailPlan.Window_.ART+FriendPlan.Window_.ART+QuestPlan.Window_.ART+Team.ART+People.ART+Nearby.ART+Inspection.ART+Advert.ART+Family.ART+Guild.ART
+
+# Đủ mọi món các bảng nhân vật, kỹ năng, rèn đúc và xã hội cần, trừ món missing.
 func whole(missing:="") -> Dictionary:
 	var groups := {}
-	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+(MARKET.values()+EVENTS.values()).reduce(func(all,part): return all+part,[])+WelfareFrame.ART:
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+(MARKET.values()+EVENTS.values()).reduce(func(all,part): return all+part,[])+WelfareFrame.ART+SOCIAL:
 		if key!=missing:
 			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
 	var paths := {"font":pack("font",letters())}
@@ -633,6 +652,122 @@ func market(kit:Dictionary) -> Array:
 	await note.call("hộp mua đồng",ui.tokens.order,ui.tokens.kit!=null)
 	ui.free()
 	return found
+
+const SCHOOLS := {"1":{"Name":"Thiếu Lâm","Elemental":1},"2":{"Name":"Thiên Vương","Elemental":1}}
+const LONG := "Tên Dài Nhất Có Thể"
+
+# Như tour(), cho các bảng xã hội, có dữ liệu mẫu để dựng dòng.
+func social(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	ui.open({},{"chat_box":ChatPlan.plan(),"mail_box":MailPlan.plan(),"friend_box":FriendPlan.plan(),"quest_book":QuestPlan.plan()},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
+	ui.hud.hide()
+	ui.layout(Vector2(root.size))
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+	for part in [["tán gẫu",ui.chat],["hộp thư",ui.mail],["hảo hữu",ui.friends],["nhiệm vụ",ui.book]]:
+		part[1].show()
+		part[1].panel.show()
+		await note.call(part[0],part[1].window,part[1].window.kit!=null)
+		part[1].hide()
+	var data := {"id":1,"leader":9,"members":{9:{"name":"Sample","level":60,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":1},
+		10:{"name":LONG,"level":61,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":2}},"requests":{11:{"name":LONG,"level":9,"faction":1,"portrait":1}},"invite":{},"tip":""}
+	ui.team.me = 9
+	ui.team.receive(data,SCHOOLS)
+	ui.team.open()
+	for i in 2:
+		ui.team.select_tab(i)
+		await note.call("tổ đội %d"%i,ui.team.panel,ui.team.kit!=null)
+	ui.team.panel.hide()
+	var people = ui.people
+	var stranger := {2:4001,3:LONG,5:1,7:60,8:390,9:170,22:-1,24:1,25:1,30:0,35:0,36:"Thiên Hạ",38:0,39:"Tống Gia",40:0,41:0}
+	people.factions = SCHOOLS
+	people.me = 9
+	people.choose("search",{})
+	people.receive(50065,{1:[stranger]})
+	await note.call("tìm người",people.panel,people.kit!=null)
+	people.details(stranger)
+	await note.call("lệnh người chơi",people.panel,people.kit!=null)
+	people.close_commands()
+	people.choose("rank",{})
+	await note.call("xếp hạng",people.panel,people.kit!=null)
+	people.panel.hide()
+	ui.nearby.panel.show()
+	ui.nearby.display({"near":[{"slot":0,"id":4000,"name":LONG,"kind":"enemy","school":"Thiếu Lâm","element":1,"level":90}]})
+	await note.call("ở gần",ui.nearby.panel,ui.nearby.kit!=null)
+	ui.nearby.panel.hide()
+	ui.inspection.show()
+	await note.call("xem trang bị",ui.inspection,ui.inspection.kit!=null)
+	ui.inspection.hide()
+	ui.bag.show()
+	ui.bag.advertisement.show()
+	await note.call("quảng bá",ui.bag.advertisement,ui.bag.advertisement.kit!=null)
+	ui.bag.hide()
+	var family = ui.family
+	family.receive({"mode":"create"},SCHOOLS)
+	await note.call("tạo gia tộc",family.panel,family.kit!=null)
+	family.dismiss()
+	family.receive({"mode":"list","member":false,"rows":[{1:1,2:"Tống",3:LONG,4:1,5:"Tuyển người",7:20,8:"Thiên Hạ"}]},SCHOOLS)
+	await note.call("danh sách gia tộc",family.panel,family.kit!=null)
+	family.dismiss()
+	family.receive({"mode":"roster","role":9,"rank":1,"data":{1:20,2:"Tống",4:1,5:"Đồng lòng. ".repeat(40),6:"",7:range(12).map(func(i): return {1:9+i,2:LONG,3:1,4:int(i==0),5:99,7:1}),
+		9:[{2:3000,3:LONG,4:1,6:60,7:3,8:639000000000000000}],10:5,11:1}},SCHOOLS)
+	family.select(2)
+	await note.call("gia tộc",family.panel,family.kit!=null)
+	family.choose("ranks")
+	await note.call("bổ nhiệm",family.panel,family.kit!=null)
+	family.choose("notice")
+	await note.call("tôn chỉ",family.panel,family.kit!=null)
+	family.choose("requests")
+	await note.call("đơn xin",family.panel,family.kit!=null)
+	var styles := {}
+	for row in family.rows.buttons:
+		styles[row.get_theme_stylebox("normal")] = true
+	check(family.kit==null or styles.size()==1,"mỗi dòng gia tộc một StyleBox")
+	family.dismiss()
+	var guild = ui.guild
+	guild.receive({"create":true},SCHOOLS)
+	await note.call("tạo bang",guild.panel,guild.kit!=null)
+	guild.receive({"info":{2:"Thiên Hạ",3:4,4:120,5:2,6:9,7:1,8:60,9:5,10:2,11:"Đồng tâm hiệp lực. ".repeat(9),12:LONG},"rank":1,"family_rank":1,"silver":3,7:"1",9:"5",10:"2"},SCHOOLS)
+	await note.call("bang hội",guild.panel,guild.kit!=null)
+	for key in ["slogan","donate"]:
+		guild.edit(key)
+		await note.call("bang hội "+key,guild.panel,guild.kit!=null)
+		guild.prompt.hide()
+	guild.receive({"members":{1:[{1:1,2:"Tống",3:20,4:3}],2:range(12).map(func(i): return {1:9+i,2:LONG,3:1,4:mini(i,4),5:99,9:"Tống",11:1}),3:1,4:3},"rank":1,"me":9},SCHOOLS)
+	guild.list.select(3)
+	await note.call("thành viên bang",guild.panel,guild.kit!=null)
+	guild.list.hide()
+	for board in [{"mode":"shares","rows":[{1:1,8:LONG,4:"Tống",9:1,7:0.1}],"data":{}},{"mode":"vote","rows":[{1:1,2:LONG,3:1,5:99,9:"Tống",13:3,14:1}],"data":{1:52,2:"21/12",3:"27/12",4:""}}]:
+		guild.receive({"board":board.merged({"page":1,"total":3})},SCHOOLS)
+		await note.call("bang hội "+board.mode,guild.panel,guild.kit!=null)
+	guild.board.hide()
+	guild.child("land")
+	guild.receive({"land":{"rows":[{2:1,3:"Thạch Cổ Trấn",5:3,6:1,8:1}],"total":1,"edit":true}},SCHOOLS)
+	guild.land.select(0)
+	await note.call("lãnh thổ",guild.panel,guild.kit!=null)
+	ui.free()
+	return found
+
+func check_social():
+	var before := await social({})
+	for case in [["",[]],["xa-hoi/gia_huy",["gia tộc","tạo gia tộc","danh sách gia tộc","bổ nhiệm","tôn chỉ","đơn xin","tạo bang","bang hội","bang hội slogan","bang hội donate",
+			"thành viên bang","bang hội shares","bang hội vote","lãnh thổ"]],["hud/bang_muc",["ở gần"]]]:
+		var found := await social(whole(case[0]))
+		for i in before.size():
+			check(not before[i][1] and found[i][1]!=(before[i][0] in case[1]),"%s: thiếu '%s'"%[before[i][0],case[0]])
+			check(before[i][2]==found[i][2] and before[i][2].size()>0,"%s: thiếu '%s' thì vùng bấm đổi"%[before[i][0],case[0]])
+			if before[i][2]!=found[i][2]:
+				print(before[i][0]," ",before[i][2].size()," nút, có bộ hình thì ",found[i][2].size())
+				for j in mini(before[i][2].size(),found[i][2].size()):
+					if before[i][2][j]!=found[i][2][j]:
+						print(before[i][0]," ",before[i][2][j]," -> ",found[i][2][j])
 
 # Từng bảng: đủ món thì đổi, thiếu một món thì cả bảng giữ cũ, lúc nào vùng bấm cũng như cũ.
 func check_windows():
@@ -760,8 +895,8 @@ func check_events():
 # Màn chính: gói giả có đủ món, bớt một món missing.
 func main_art(missing:="") -> Dictionary:
 	var view = preload("res://src/ui/view.gd").new()
-	var names := {"chung":{},"hud":{},"hoat-dong":{}}
-	for key in HudDress.art(view)+Guide.ART:
+	var names := {"chung":{},"hud":{},"hoat-dong":{},"vao-game":{}}
+	for key in HudDress.art(view)+Guide.ART+EntryDress.ART+Cover.ART:
 		if key!=missing:
 			names[key.get_slice("/",0)][key.get_slice("/",1)] = true
 	view.free()
@@ -834,6 +969,82 @@ func check_main_screen():
 	check(ui.hud.kit!=null and ui.caption.guide==null,"thiếu hình tự tìm đường thì chỉ giữ chữ cũ")
 	ui.free()
 
+const ROSTER := [{"name":"Một","level":180,"faction":1,"sex":0,"assigned":true},{"name":"Hai","level":35,"faction":2,"sex":1,"assigned":true}]
+
+# Các màn trước khi vào game, mở lần lượt trên cả hai kiểu.
+func entry_steps() -> Dictionary:
+	var session := func(ui,phase:String): ui.show_session({"phase":phase,"role":0,"name":"","enabled":true,"choices":ROSTER,"options":[{"id":1,"label":"Thôn"}]})
+	return {"đăng nhập":func(ui): session.call(ui,"guest"),"đăng ký":func(ui): ui.access.open("register"),
+		"quên mật khẩu":func(ui): ui.access.open("recover"),"mã email":func(ui): ui.access.render({"page":"email","address":"a","seconds":9}),
+		"chọn nhân vật":func(ui):
+			ui.access.cancel()
+			session.call(ui,"roster"),
+		"tạo nhân vật":func(ui): session.call(ui,"creation")}
+
+func entry(kit:Dictionary) -> CanvasLayer:
+	var ui = window(kit)
+	var skins := {}
+	for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
+		skins[part] = ImageTexture.create_from_image(solid(Color.BLUE))
+	ui.form.set_roster_art({"skins":skins})
+	ui.form.offer_remember(true)
+	return ui
+
+func check_entry():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var views := [entry({}),entry(main_art())]
+		check(views[0].form.theme==null and views[1].form.theme!=null and views[1].cover.kit!=null,"đủ món thì các màn vào game đổi")
+		var steps := entry_steps()
+		for step in steps:
+			var found := []
+			for ui in views:
+				if step=="tạo nhân vật":
+					ui.form.set_roster_art({"skins":ui.form.form.skins})
+				steps[step].call(ui)
+				ui.layout(Vector2(extent))
+			await process_frame
+			await process_frame
+			for ui in views:
+				found.append(areas(ui.form)+areas(ui.access))
+			check(found[0]==found[1] and found[0].size()>1,"vùng bấm đổi ở màn %s, cỡ %s"%[step,extent])
+		for ui in views:
+			ui.free()
+	for missing in ["vao-game/the_nv_moi","chung/tab_doc","hud/vong_dang_chon"]:
+		var ui = entry(main_art(missing))
+		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
+		ui.free()
+
+class Shelf extends Store:
+	var files := {}
+
+	func path(item:Dictionary) -> String:
+		return files.get(item.name,"")
+
+# Màn mở đầu chỉ dùng gói đã có trong máy, thiếu hay hỏng một thứ thì dùng màn cũ.
+func check_opening():
+	var shelf := Shelf.new()
+	var fill := func(broken:=""):
+		for group in Pack.OPENING:
+			fresh(group,Pack.OPENING[group],broken)
+			shelf.files[group] = base+"/%s.zip"%group
+	fill.call()
+	var images := Pack.opening(index(),shelf)
+	check(images.keys()==["tien_do_khung","tien_do_ruot","nen_tai","logo"] and images.values().all(is_new),"hình của màn mở đầu")
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	images.merge({"role_intro_first.png":images.logo,"role_intro_logo.png":images.logo})
+	ui.first_screen.present(images)
+	ui.startup.dress(images)
+	check(ui.first_screen.ink and ui.first_screen.backdrop.texture==null and ui.startup.bars.size()==2,"màn mở đầu dùng hình mới")
+	ui.free()
+	for bad in [null,[],{},{"packs":{"chung":row("chung")}}]:
+		check(Pack.opening(bad,shelf)=={},"chỉ mục cũ hỏng: %s"%[bad])
+	fill.call("nen_tai")
+	check(Pack.opening(index(),shelf)=={},"hình hỏng thì dùng màn cũ")
+	shelf.files["vao-game"] = base+"/chua-tai.zip"
+	check(Pack.opening(index(),shelf)=={},"chưa tải gói thì dùng màn cũ")
+
 # Ruột thanh: đầy bao nhiêu cũng giữ cỡ của hai đầu, chỉ cắt bớt.
 func check_gauge():
 	var kit := Kit.new(main_art())
@@ -877,7 +1088,10 @@ func run():
 	await check_market()
 	await check_events()
 	await check_main_screen()
+	await check_entry()
+	check_opening()
 	check_gauge()
+	await check_social()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
@@ -891,5 +1105,5 @@ func run():
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật và rèn đúc, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

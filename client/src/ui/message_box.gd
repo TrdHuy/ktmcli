@@ -68,7 +68,7 @@ func dress(next):
 	kit.button(cancel,"chung/nut_phu",25,kit.INK)
 	kit.symbol(less,"chung/nut_tru",50)
 	kit.symbol(more,"chung/nut_them",50)
-	kit.field(edit,28)
+	kit.entry(edit,28)
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 # Câu ngắn thì chữ to, câu dài thì nhỏ dần cho vừa chỗ cũ.

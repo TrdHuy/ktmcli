@@ -64,6 +64,8 @@ func decorate(kind:Art,art:Dictionary) -> void:
 		Art.FIRST:
 			if art:
 				view.first_screen.present(art)
+				if art.has("nen_tai"):
+					view.startup.dress(art)
 				decorate_login(art)
 		Art.CONFIG:
 			boot.decorate(art)

@@ -79,10 +79,11 @@ func _ready():
 
 # Đổi sang khung dựng từ prefab. Bảng cũ thôi hiện, chỉ giữ trạng thái. Tab "Lời mời" của bảng cũ là khung mà bản Unity
 # mở bằng nút "Kết Bạn Nhanh".
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("friends_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Hảo Hữu trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()

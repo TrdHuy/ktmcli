@@ -25,6 +25,18 @@ func previous():
 	var local := preload("resource_request.gd").cached(INDEX,65536)
 	return preload("catalog.gd").decode(local[0]) if local else null
 
+# regions/ui.json của lần chạy trước, để màn mở đầu tìm được gói hình đã tải.
+const KIT := ROOT+"ui.json"
+
+func kit():
+	var local := preload("resource_request.gd").cached(KIT,65536)
+	return JSON.parse_string(local[0].get_string_from_utf8()) if local else null
+
+func keep_kit(bytes:PackedByteArray):
+	var output := FileAccess.open(KIT,FileAccess.WRITE)
+	if output:
+		output.store_buffer(bytes)
+
 func path(item:Dictionary) -> String:
 	var key:String = item.sha256.to_lower()
 	return ROOT+_aliases.get(key,key+".zip")

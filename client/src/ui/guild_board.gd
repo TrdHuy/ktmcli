@@ -15,6 +15,20 @@ var events := []
 var view := {}
 var factions := {}
 
+var kit = null
+
+func dress(next):
+	kit = next
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	rows.kit = kit
+	kit.write(heading,kit.TEXT,23,kit.ACCENT)
+	kit.write(detail,kit.TEXT,23)
+	kit.write(school,kit.TEXT,23)
+	kit.symbol(close,"chung/nut_dong",46)
+	for button in [previous,forward,offices]:
+		kit.button(button,"chung/nut_phu",21,kit.INK)
+	kit.button(vote,"chung/nut_chinh",23)
+
 func _ready():
 	hide()
 	size = Vector2(800,480)
@@ -61,7 +75,7 @@ func choose(index:int):
 	var faction := Table.faction(selected,factions)
 	detail.text = "Hạng %d     %s     Cấp %d     %d phiếu"%[selected[14],selected[2],selected[5],selected[13]]
 	school.text = faction.name
-	school.add_theme_color_override("font_color",faction.color)
+	school.add_theme_color_override("font_color",kit.tone(faction.color) if kit else faction.color)
 	vote.disabled = view.data[4]!=null and view.data[4]!=""
 
 func display(state:Dictionary,schools:Dictionary={}):

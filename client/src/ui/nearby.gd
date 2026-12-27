@@ -16,6 +16,29 @@ var enemy_elapsed := 1.0
 var scroll := ScrollContainer.new()
 var cells := []
 
+# Hình của bộ Thủy Mặc danh sách này cần, xem kit.gd. Vệt mực là nền tối nên chữ giữ màu cũ.
+const ART := ["hud/bang_muc"]
+var kit = null
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	panel.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var ink:StyleBox = kit.box("hud/bang_muc",0.7)
+	ink.spread = [10,26,34,26]
+	panel.add_theme_stylebox_override("panel",ink)
+	for node in panel.get_children().filter(func(child): return child is Label):
+		kit.write(node,kit.TITLE,30,node.get_theme_color("font_color"))
+	for cell in cells:
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			cell.row.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		write(cell)
+
+func write(cell:Dictionary):
+	for node in [cell.title,cell.school,cell.level]:
+		kit.write(node,kit.TEXT,kit.Fit.points(kit.font(kit.TEXT),node.text,node.size-Vector2(16,0),31,14,false),node.get_theme_color("font_color"))
+
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
@@ -120,6 +143,8 @@ func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 			cell.school.text = entry.school
 			cell.school.add_theme_color_override("font_color",COLORS.get(entry.element,Color.WHITE))
 			cell.level.text = str(entry.level)
+			if kit:
+				write(cell)
 		for i in cells.size():
 			cells[i].row.visible = occupied.has(i)
 	if data.has("enemies"):

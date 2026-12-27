@@ -31,6 +31,11 @@ Không.
 Hình nền các màn này rất sáng. Chữ đặt trên hình phải có nền tối `plate()` hoặc viền `outline()` trong `controls.gd`, tương
 phản tối thiểu 4,5:1. `scripts/test_login_contrast.gd` tính theo màu, `scripts/login_capture.gd` đo trên ảnh vẽ thật.
 
+## Bộ hình Thủy Mặc
+
+`ui` đặt `theme` cho `Entry` và `Access` trước `decorate()`. Trong đó mỗi món là một icon và một stylebox cùng tên, kiểu `ThuyMac`, tra
+bằng `ink.gd`. Không có `theme` thì các màn giữ hình cũ. `dress(theme)` chỉ thay hình, font, màu; vùng bấm giữ nguyên. `Servers` chưa đổi.
+
 ## Nhân vật ở màn chọn và tạo
 
 - `role_intro.gd` phát nhân vật. Dữ liệu có `waves` thì giao cho `live_role.gd` (một tấm tranh, shader uốn theo đồng hồ), còn

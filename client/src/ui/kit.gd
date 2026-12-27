@@ -23,6 +23,7 @@ const PLATE_ENDS := 146.0/52                                 # hoa văn hai đ�
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
 	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512)}
+const KIND := "ThuyMac"                                      # kiểu của các món trong theme()
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
@@ -129,6 +130,18 @@ func around(key:String,center:Vector2,diameter:float) -> Rect2:
 	var extent:Vector2 = image(key).get_size()*diameter/(image(key).get_width()*hole.x)
 	return Rect2(center-extent*Vector2(hole.y,hole.z),extent)
 
+# Các món này trong một Theme, cho module con không được biết file này: icon và stylebox cùng tên món, bỏ tên nhóm.
+func theme(names:Array) -> Theme:
+	var result := Theme.new()
+	result.default_font = font(TEXT)
+	result.set_font("font","Button",font(TITLE))
+	result.set_color("muc",KIND,INK)
+	result.set_color("kem",KIND,CREAM)
+	for key in names:
+		result.set_icon(key.get_slice("/",1),KIND,image(key))
+		result.set_stylebox(key.get_slice("/",1),KIND,box(key))
+	return result
+
 # Một Panel chỉ để nhìn, không nhận chạm.
 func panel(key:String,area:Rect2,ratio:=0.0) -> Panel:
 	var node := Panel.new()
@@ -143,8 +156,8 @@ func picture(key:String,area:Rect2,stretch:=TextureRect.STRETCH_KEEP_ASPECT_CENT
 	return place(node,area)
 
 # Nền giấy, khung, biển tiêu đề và dây treo của một bảng, nằm dưới mọi thứ có sẵn trong bảng. area là chỗ của khung.
-# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào. plate là bề dài của biển, 0 thì không có biển.
-func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0):
+# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào. plate là bề dài của biển, 0 thì không có biển. Trả về chữ trên biển.
+func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0) -> Label:
 	var heading := Label.new()
 	heading.text = caption
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -160,20 +173,13 @@ func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0)
 	for i in layers.size():
 		window.add_child(layers[i])
 		window.move_child(layers[i],i)
+	return heading
 
 # Nền của một bảng nhỏ vẽ theo điểm hiện, không theo khung 2230x1080. brim là phần khung nhô ra quanh bảng: trái, trên, phải,
 # dưới; mép trên nhô nhiều để biển tiêu đề không che nút. Trả về nền, bảng cũ bỏ nền của nó.
 func sheet(window:Control,caption:String,brim:=[10,50,10,20],plate:=460.0) -> Control:
-	var ground := Control.new()
-	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ground.scale = Vector2.ONE*2/3
-	ground.position = -Vector2(brim[0],brim[1])
-	ground.size = (window.size+Vector2(brim[0]+brim[2],brim[1]+brim[3]))*1.5
-	window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	window.add_child(ground)
-	window.move_child(ground,0)
-	backdrop(ground,caption,Rect2(Vector2.ZERO,ground.size),plate)
-	return ground
+	ground(window,caption,Rect2(-brim[0],-brim[1],window.size.x+brim[0]+brim[2],window.size.y+brim[1]+brim[3]),plate)
+	return window.get_child(0)
 
 # Khung gỗ của một hộp hỏi và biển tiêu đề đè lên mép trên, đều nằm dưới mọi thứ có sẵn trong hộp. Trả về biển.
 func dialog(frame:Panel,ratio:float,sign:Rect2) -> Panel:
@@ -250,6 +256,40 @@ func inscribe(canvas:CanvasItem,text:String,left:Vector2,width:float,points:int,
 	canvas.draw_string_outline(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,maxi(3,points/4),EDGE)
 	canvas.draw_string(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,color)
 
+# Như backdrop(), cho bảng đo theo màn 1280x720: hình của bộ vẽ ở cỡ 2/3, nằm dưới cả phần bảng tự vẽ. Trả về chữ trên biển.
+func ground(window:Control,caption:String,area:Rect2,plate:=460.0) -> Label:
+	var host := Control.new()
+	window.add_child(host)
+	window.move_child(host,0)
+	place(host,Rect2(area.position,area.size*1.5))
+	host.scale = Vector2.ONE*2/3
+	host.show_behind_parent = true
+	window.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	return backdrop(host,caption,Rect2(Vector2.ZERO,host.size),plate)
+
+# Dòng chọn được của một danh sách. Mọi dòng dùng chung hai khung, danh sách dài không tạo thêm.
+func row(node:Button):
+	for state in STATES+["disabled"]:
+		var key := "chung/dong_ds_chon" if "pressed" in state else "chung/dong_ds"
+		if not made.has(key+"#box"):
+			made[key+"#box"] = box(key)
+		node.add_theme_stylebox_override(state,made[key+"#box"])
+	node.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+
+# Ô nhập một dòng.
+func entry(node:LineEdit,points:int):
+	node.add_theme_font_override("font",font(TEXT))
+	node.add_theme_font_size_override("font_size",points)
+	for state in ["font_color","caret_color"]:
+		node.add_theme_color_override(state,INK)
+	node.add_theme_color_override("font_placeholder_color",Color(INK,0.5))
+	for state in ["normal","read_only","focus"]:
+		var field := box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
+		for side in [SIDE_LEFT,SIDE_RIGHT]:
+			field.set_content_margin(side,maxf(20,node.size.y*0.35))
+		node.add_theme_stylebox_override(state,field)
+
 # Nút có chữ. Co và sáng khi nhấn do button_audio.gd lo cho mọi nút, bị khóa thì đổi sang hình xám.
 func button(node:Button,key:String,points:int,color:=CREAM):
 	write(node,TITLE,points,color)
@@ -280,16 +320,11 @@ func lining(node:Control,key:String,ratio:=0.0,brim:=0.0):
 	var look := box(key,ratio)
 	node.draw.connect(func(): node.draw_style_box(look,Rect2(Vector2.ZERO,node.size).grow(brim)))
 
-# Ô nhập chữ.
-func field(node:LineEdit,points:int):
-	write(node,TEXT,points)
-	node.add_theme_color_override("caret_color",INK)
-	node.add_theme_color_override("font_placeholder_color",Color(INK,0.75))
-	for state in ["normal","focus","read_only"]:
-		var style := box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
-		style.content_margin_left = 24
-		style.content_margin_right = 24
-		node.add_theme_stylebox_override(state,style)
+# Nút hẹp trong hàng tự giãn theo chữ: giữ đúng cỡ cũ, chữ thu lại cho vừa. Hình chung/nut_nho không có hoa văn ở hai đầu.
+func snug(node:Button):
+	node.custom_minimum_size = node.get_combined_minimum_size()
+	node.clip_text = true
+	button(node,"chung/nut_nho",Fit.points(font(TITLE),node.text,node.custom_minimum_size-Vector2(16,0),21,14,false))
 
 # Nút chỉ có hình, vẽ giữa vùng chạm với cỡ extent.
 func symbol(node:Button,key:String,extent:float):
@@ -313,8 +348,8 @@ func rule(parent:Control,area:Rect2):
 	parent.add_child(line)
 
 # Đổi một chữ có sẵn sang font của bộ, to hơn 1,2 lần nếu ô còn chỗ. Màu nhạt thành màu mực, màu đậm giữ sắc.
-func relabel(node:Label,words:=node.text):
-	var points := Fit.points(font(TEXT),words,node.size,roundi(node.get_theme_font_size("font_size")*1.2),12)
+func relabel(node:Label,words:=node.text,largest:=roundi(node.get_theme_font_size("font_size")*1.2)):
+	var points := Fit.points(font(TEXT),words,node.size,largest,12,node.autowrap_mode!=TextServer.AUTOWRAP_OFF)
 	write(node,TEXT,points,tone(node.get_theme_color("font_color")))
 	node.add_theme_constant_override("outline_size",0)
 	node.add_theme_constant_override("line_spacing",-5)

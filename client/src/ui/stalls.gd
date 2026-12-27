@@ -101,7 +101,7 @@ func dress(next):
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ground = kit.sheet(self,"Cửa Hàng")
 	kit.write(title,kit.TITLE,27)
-	kit.field(name_input,26)
+	kit.entry(name_input,26)
 	kit.write(fee,kit.TEXT,20,kit.ACCENT)
 	fee.add_theme_constant_override("line_spacing",-6)
 	for row in [[accept,"nut_chinh"],[post,"nut_chinh"],[toggle,"nut_phu"],[back,"nut_phu"],[set_price,"nut_phu"],[price.button,"o_nhap"]]:

@@ -14,6 +14,7 @@ const WIDTHS := {
 var group := ButtonGroup.new()
 var list := VBoxContainer.new()
 var buttons := []
+var kit = null                                               # kit.gd, null thì dùng dòng cũ
 var item_count:int:
 	get: return buttons.size()
 
@@ -65,6 +66,13 @@ func line(mode:String,values:Array,colors:Dictionary,header:=false) -> Button:
 		field.position.x = x
 		field.size = Vector2(WIDTHS[mode][i]-4,row.custom_minimum_size.y)
 		x += WIDTHS[mode][i]
+		if kit:
+			if i==0:                                         # cột đầu tránh cành trúc của hình dòng
+				field.position.x += 14
+				field.size.x -= 14
+			kit.relabel(field,field.text,21)
+	if kit and not header:
+		kit.row(row)
 	return row
 
 func add(mode:String,entry:Dictionary,factions:Dictionary) -> Button:

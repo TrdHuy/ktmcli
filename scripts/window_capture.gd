@@ -3,7 +3,8 @@ extends "role_panel_capture.gd"
 
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
-	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps"}
+	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance"}
 
 func run():
 	var panel := option("panel")
@@ -35,7 +36,7 @@ const QUEST := 113
 func more_role() -> Dictionary:
 	if option("panel")=="hanh-trang":
 		return {7:9997646,32:9999793,25:100,40:10000000,41:10019200,27:belongings()}
-	if option("panel") in ["chan-dung-ky-nang","nhan-vat","ky-nang"]:
+	if option("panel") in ["chan-dung-ky-nang","nhan-vat","ky-nang","to-doi","nguoi-choi"]:
 		return fighter()
 	if option("panel")=="ren-duc":
 		return {5:120,7:9997646,32:9999793,40:10000000,41:10019200,27:ores(),46:900,47:900,
@@ -802,3 +803,139 @@ func maps():
 		if pair[0]==2:
 			map.world_map.select_at(map.world_map.project(map.world_map.spots[0].point))
 			await shoot("lanh-tho-chi-tiet")
+
+# Tổ Đội: chưa có đội, đội đủ các kiểu thẻ, người xin vào.
+func party():
+	var state = client.ui.state
+	var team = ui.team
+	var art:Dictionary = ui.hud.textures
+	var maps:Dictionary = state.tables.get("maps",{})
+	var field = client.game.field
+	client.process_mode = Node.PROCESS_MODE_DISABLED         # client không có đội thật, đừng để nó xóa đội giả
+	var data := {"id":-1,"leader":-1,"members":{},"requests":{},"invite":{},"tip":""}
+	team.me = ROLE
+	team.receive(data.duplicate(true),state.factions(),state.portraits(),art,maps)
+	team.open()
+	await shoot("to-doi-chua-co")
+	var faces:Array = state.portraits().keys()
+	for i in 4:
+		data.members[ROLE+i] = {"name":["Tst8d72ba10","Tên Dài Nhất Có Thể","Tst8d72ba2","NguoiMoi"][i],"level":120-i,"map":6,"x":7800,"y":3400,"hp":300-i*40,
+			"max_hp":350,"portrait":int(faces[i*2%faces.size()]),"faction":1+i,"sex":i%2,"outfit":{1:3304,3:3767,0:-1,15:-1},"forge":0,"series":0}
+	for i in 6:
+		data.requests[3000+i] = {"name":"Tên Dài Nhất Có Thể" if i==1 else "NguoiMoi%d"%i,"level":90+i,"faction":1+i%5,"portrait":int(faces[(i*2+1)%faces.size()])}
+	data.id = 1
+	data.leader = ROLE
+	var cards:Dictionary = load("res://src/game/team_cards.gd").build(data.members,client.game.desk.session,field.visuals,field.items,false,0)
+	team.receive(data,state.factions(),state.portraits(),art,maps,cards)
+	await shoot("to-doi")
+	team.pick(team.roster.get_child(2))
+	await shoot("to-doi-chon")
+	team.select_tab(1)
+	await shoot("to-doi-xin-vao")
+
+# Người lạ như máy chủ gửi về trong kết quả tìm kiếm.
+func passer(id:int) -> Dictionary:
+	return {2:id,3:"Tên Dài Nhất Có Thể" if id%4==1 else "Tst8d72ba%d"%(id%100),5:1+id%5,7:20+id%90,8:390,9:170,22:-1,24:6,25:id%4,30:0,35:0,36:"Thiên Hạ Bang",38:0,39:"Tống Gia",40:0,41:0}
+
+func strangers():
+	var state = client.ui.state
+	var art:Dictionary = ui.hud.textures
+	var field = client.game.field
+	var people = ui.people
+	var gear:Array = GOODS.slice(0,3).map(func(row): return {1:row[0],2:row[1],3:row[2],4:8,7:0,9:1,10:1,12:row[3],13:1})
+	var card:Dictionary = load("res://src/game/inspection.gd").build(111,{1:4001,2:"Tên Dài Nhất Có Thể",3:0,4:2,5:118,27:gear},field.visuals,field.elements,field.items)
+	client.game.world.hero.describe(card)
+	load("res://src/game/inspection.gd").prepare(card,field.items,client.game.desk.item_context())
+	ui.inspection.display(card,art)
+	await until(func(): return not ui.inspection.frames.is_empty(),"hình nhân vật được xem")
+	await shoot("xem-trang-bi")
+	ui.inspection.hide()
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	people.factions = state.factions()
+	people.names = state.tables.get("maps",{})
+	people.me = ROLE
+	people.choose("search",{})
+	await shoot("tim-nguoi")
+	people.receive(50065,{1:range(8).map(func(i): return passer(4000+i))},state.portraits(),art)
+	await shoot("tim-nguoi-ket-qua")
+	people.details(passer(4001),state.portraits(),art)
+	await shoot("tim-nguoi-menu")
+	people.receive(50066,passer(4001),state.portraits(),art)
+	await shoot("vi-tri")
+	people.report.hide()
+	people.choose("rank",{})
+	people.receive(50076,{1:range(10).map(func(i): return {2:23+i,3:"Tst8d72ba%d"%i,4:1+i%5,6:120-i,7:99000-i*700,8:i+1})+[{8:4}],2:0,3:34})
+	await shoot("xep-hang")
+	people.other({1:4002,2:"Tên Dài Nhất Có Thể",4:3,5:118,34:-1,24:2,11:0,6:0,8:0,38:0,39:0},state.portraits(),art)
+	await shoot("menu-nguoi-choi")
+	people.panel.hide()
+	ui.nearby.panel.show()
+	ui.nearby.display({"near":[]})
+	await shoot("o-gan-trong")
+	ui.nearby.display({"near":range(6).map(func(i): return {"slot":i,"id":4000+i,"name":"Tên Dài Nhất Có Thể" if i==1 else "Tst8d72ba%d"%i,"kind":["","danger","enemy"][i%3],
+		"school":state.factions()[str(1+i%5)].Name,"element":1+i%5,"level":90+i})})
+	await shoot("o-gan")
+	ui.nearby.panel.hide()
+	var goods:Dictionary = client.game.desk.bag_cells().slots
+	ui.bag.show()
+	ui.bag.advertisement.present({"op":"bag_action"},card.slots.values()[0] if goods.is_empty() else goods.values()[0],art,"Tên Dài Nhất Có Thể")
+	await shoot("quang-ba")
+
+func clan():
+	var state = client.ui.state
+	var family = ui.family
+	var sheet = ui.hud.textures.get("family")
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	family.receive({"mode":"create"},state.factions(),sheet)
+	await shoot("gia-toc-tao")
+	family.dismiss()
+	family.receive({"mode":"list","member":false,"rows":range(9).map(func(i): return {1:i+1,2:"Tống Gia %d"%i,3:"Tst8d72ba%d"%i,4:1200*i,5:"Tuyển người chăm chỉ, tối nào cũng đi Bạch Hổ Đường.",7:20+i,8:"Thiên Hạ"})},state.factions(),sheet)
+	await shoot("gia-toc-danh-sach")
+	family.dismiss()
+	var data := {1:20,2:"Tống Gia Trang",4:123456,5:"Đồng lòng dựng nghiệp, một người khó cả nhà cùng giúp. "+"Tối thứ bảy họp mặt ở Thạch Cổ Trấn. ".repeat(4),6:"Cấp 60 trở lên",
+		7:range(16).map(func(i): return {1:ROLE+i,2:"Tên Dài Nhất Có Thể" if i==1 else "Tst8d72ba%d"%i,3:1+i%5,4:1 if i==0 else (2 if i==1 else 0),5:120-i,7:int(i%3!=0)}),
+		9:range(5).map(func(i): return {2:3000+i,3:"NguoiMoi%d"%i,4:1+i%5,6:60+i,7:300*i,8:639000000000000000+i*36000000000}),10:1234567,11:1}
+	family.receive({"mode":"roster","data":data,"role":ROLE,"rank":1},state.factions(),sheet)
+	await shoot("gia-toc")
+	family.select(2)
+	await shoot("gia-toc-chon")
+	family.choose("ranks")
+	await shoot("gia-toc-bo-nhiem")
+	family.choose("notice")
+	await shoot("gia-toc-ton-chi")
+	family.choose("requests")
+	await shoot("gia-toc-don-xin")
+
+func alliance():
+	var state = client.ui.state
+	var guild = ui.guild
+	var schools:Dictionary = state.factions()
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	guild.receive({"create":true},schools)
+	await shoot("bang-hoi-tao")
+	guild.panel.hide()
+	guild.receive({"info":{2:"Thiên Hạ Bang",3:4,4:120,5:2,6:98000,7:123456789,8:60,9:5000000,10:200000,11:"Đồng tâm hiệp lực, bảo vệ lãnh thổ. "+"Ai vắng Tống Kim quá ba buổi thì báo trước với trưởng lão. ".repeat(2),12:"Tên Dài Nhất Có Thể"},
+		"rank":1,"family_rank":1,"silver":3000000,7:"1 Ức 2345 Vạn 6789",9:"500 Vạn",10:"20 Vạn"},schools)
+	await shoot("bang-hoi")
+	guild.edit("slogan")
+	await shoot("bang-hoi-ton-chi")
+	guild.prompt.hide()
+	guild.edit("donate")
+	await shoot("bang-hoi-cong-hien")
+	guild.prompt.hide()
+	guild.receive({"members":{1:range(5).map(func(i): return {1:i+1,2:"Tống Gia %d"%i,3:20+i,4:123000*i}),
+		2:range(12).map(func(i): return {1:ROLE+i,2:"Tên Dài Nhất Có Thể" if i==1 else "Tst8d72ba%d"%i,3:1+i%5,4:[1,2,3,4,0][mini(i,4)],5:120-i,9:"Tống Gia %d"%(i%5),11:int(i%3!=0)}),3:1,4:3},"rank":1,"me":ROLE},schools)
+	await shoot("bang-hoi-thanh-vien")
+	guild.list.select(3)
+	await shoot("bang-hoi-thanh-vien-chon")
+	guild.list.hide()
+	for board in [{"mode":"shares","rows":range(9).map(func(i): return {1:i+1,8:"Tst8d72ba%d"%i,4:"Tống Gia %d"%(i%5),9:i%5,7:0.12-i*0.01}),"data":{}},
+			{"mode":"vote","rows":range(9).map(func(i): return {1:i+1,2:"Tst8d72ba%d"%i,3:1+i%5,5:120-i,9:"Tống Gia %d"%(i%5),13:30-i,14:i+1}),"data":{1:52,2:"21/12",3:"27/12",4:""}}]:
+		guild.receive({"board":board.merged({"page":1,"total":3})},schools)
+		await shoot("bang-hoi-"+board.mode)
+	guild.board.hide()
+	guild.child("land")
+	await shoot("bang-hoi-lanh-tho-trong")
+	guild.receive({"land":{"rows":range(3).map(func(i): return {2:i+1,3:["Thạch Cổ Trấn","Vĩnh Lạc Trấn","Đạo Hương Thôn"][i],5:3-i,6:i+1,8:int(i==0)}),"total":3,"edit":true}},schools)
+	guild.land.select(1)
+	await shoot("bang-hoi-lanh-tho")

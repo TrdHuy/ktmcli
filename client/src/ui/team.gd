@@ -31,6 +31,31 @@ var factions := {}
 var faces := {}
 var images := {}
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
+	"chung/nut_khoa","chung/nut_nguy_hiem","chung/tab_ngang","chung/tab_ngang_chon","chung/dong_ds","hud/khung_chan_dung","hud/vuong_mien",
+	"xa-hoi/the_thanh_vien","xa-hoi/the_thanh_vien_chon","xa-hoi/the_trong"]
+var kit = null
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	panel.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	art.hide()
+	kit.backdrop(panel,"Tổ Đội",Rect2(0,10,1588,1000))
+	kit.symbol(controls.close,"chung/nut_dong",64)
+	controls.promote.text = "Nhường đội"                     # chữ in trên nút cũ
+	for row in [["create","nut_chinh",32],["leave","nut_nguy_hiem",32],["promote","nut_phu",32],["kick","nut_nguy_hiem",32]]:
+		kit.button(controls[row[0]],"chung/"+row[1],row[2],kit.INK if row[1]=="nut_phu" else kit.CREAM)
+	for tab in tabs:
+		kit.write(tab,kit.TITLE,30)
+		tab.colors(kit.INK,kit.ACCENT)
+		tab.wear([kit.box("chung/tab_ngang"),kit.box("chung/tab_ngang_chon")])
+	for cell in roster.get_children():
+		cell.dress(kit)
+
 func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -231,6 +256,7 @@ func refresh_actions():
 	controls.kick.visible = manage
 
 func refresh(decorate:=false):
+	decorate = decorate and not kit
 	if decorate:
 		art.texture = images.get("team_Background")
 		for button_view in controls.values()+tabs:
@@ -279,6 +305,8 @@ func refresh(decorate:=false):
 			else:
 				applicant = Applicant.new()
 				applicant.role = id
+				if kit:
+					applicant.dress(kit)
 				list.add_child(applicant)
 				applicant.approve.pressed.connect(choose.bind("approve",id))
 				applicant.reject.pressed.connect(choose.bind("reject",id))

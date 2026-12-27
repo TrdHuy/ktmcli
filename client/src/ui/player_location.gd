@@ -10,12 +10,13 @@ var link := preload("rich_text.gd").new()
 var close := Button.new()
 var target := {}
 var role := 0
+var heading := Label.new()
+var kit = null
 
 func _ready():
 	hide()
 	position = Vector2(138,106)
 	size = Vector2(584,350)
-	var heading := Label.new()
 	heading.text = "Vị trí người chơi"
 	heading.add_theme_color_override("font_color",Color("ffdf92"))
 	heading.add_theme_font_size_override("font_size",22)
@@ -37,16 +38,18 @@ func _ready():
 	close.text = "Đóng"
 	close.pressed.connect(hide)
 
-var kit = null
-
 func dress(next):
 	kit = next
-	kit.popup(self)
-	for field in get_children():
-		if field is Label:
-			kit.relabel(field)
-	kit.write(link,kit.TEXT,25)
-	kit.button(close,"chung/nut_phu",23,kit.INK)
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",kit.box("chung/khung_hop_thoai",0.5))
+	kit.write(heading,kit.TITLE,28,kit.ACCENT)
+	heading.position += Vector2(8,10)
+	kit.symbol(close,"chung/nut_dong",44)
+	portrait.add_child(kit.picture("hud/khung_chan_dung",Rect2(-16,-13,164,159)))
+	link.kit = kit
+	link.add_theme_font_override("normal_font",kit.font(kit.TEXT))
+	link.add_theme_font_size_override("normal_font_size",25)
+	link.add_theme_color_override("default_color",kit.INK)
 
 func avatar(id:int,info:Dictionary,textures:Dictionary):
 	if id==role and info.has("SpriteName"):
@@ -57,17 +60,19 @@ func display(row:Dictionary,school:Dictionary,color:Color,area:Dictionary):
 	caption.text = row[3] if row.get(3) else ""
 	level.text = "Cấp %d"%row.get(7,0)
 	faction.text = school.get("Name","")
-	faction.add_theme_color_override("font_color",kit.tone(color) if kit else color)
+	faction.add_theme_color_override("font_color",color)
 	guild.text = "Bang hội  "+(row[36] if row.get(36) else "")
 	family.text = "Gia tộc  "+(row[39] if row.get(39) else "")
 	target.clear()
 	link.clear()
+	if kit:
+		for field in [caption,level,faction,guild,family]:
+			kit.relabel(field,field.text,24)
 	if area.is_empty():
 		link.text = "Phụ bản"
 	else:
 		var grid := Vector2(row[8],row[9])
 		# The position report contains cells. Navigation consumes world coordinates.
 		target = {"op":"chat_route","map":row[24],"position":grid*20}
-		link.write_link("GoToTarget",[[area.Name,Color.GREEN],[" ",null],["(%d, %d)"%[row[8],row[9]],Color("05c9ff")]].map(
-			func(part): return [part[0],kit.shade(part[1]) if kit and part[1] else part[1]]))
+		link.write_link("GoToTarget",[[area.Name,Color.GREEN],[" ",null],["(%d, %d)"%[row[8],row[9]],Color("05c9ff")]])
 	show()

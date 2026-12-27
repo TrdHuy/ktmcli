@@ -123,10 +123,11 @@ func show_stickers():
 
 # Đổi sang khung dựng từ prefab. Các ô nhập, khung tin nhắn và lưới biểu tượng chuyển sang khung mới, phần còn lại của
 # bảng cũ nằm trong một hộp ẩn để giữ trạng thái.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("chat_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Tán Gẫu trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -146,9 +147,12 @@ func dress(layout:Dictionary):
 	window.list_channels(CHANNELS.map(func(id): return [id,NAMES[id]]))
 	window.channel_picked.connect(select_channel)
 	window.seat_messages(lines)
+	lines.kit = window.kit
 	lines.show()
 	window.seat_input(window.DRAFT,draft,HORIZONTAL_ALIGNMENT_LEFT)
 	window.seat_input(window.RECIPIENT,recipient,HORIZONTAL_ALIGNMENT_LEFT)
+	if window.kit:                                           # tên dài nhất của nhân vật vừa ô
+		recipient.add_theme_font_size_override("font_size",22)
 	window.seat_stickers(stickers)
 	window.press(window.STICKERS_CLOSE).pressed.connect(stickers.hide)
 	window.press(window.STICKER).disabled = sticker_button.disabled
@@ -449,7 +453,7 @@ func draw_rows():
 		first = false
 		var unknown:bool = row[4] not in HISTORY_ORDER
 		if unknown:
-			lines.push_color(Color("ff2e2e"))
+			lines.dye(Color("ff2e2e"))
 		write_row(lines,row,text,false)
 		if unknown:
 			lines.pop()
@@ -460,7 +464,7 @@ func write_row(output,row:Dictionary,text:String,mini:bool):
 	if kind>=0 and kind<CHAT_COLORS.size():
 		var prefix := "[%s]"%NAMES[kind]
 		if text.begins_with(prefix):
-			output.push_color(Color(CHAT_COLORS[kind]))
+			output.dye(Color(CHAT_COLORS[kind]))
 			output.add_text(prefix)
 			output.pop()
 			text = text.substr(prefix.length())
@@ -472,7 +476,7 @@ func write_row(output,row:Dictionary,text:String,mini:bool):
 				output.add_text(before)
 				if not mini and speaker!=me:
 					output.push_meta(speaker)
-				output.push_color(Color("5dabfd"))
+				output.dye(Color("5dabfd"))
 				output.add_text(speaker)
 				output.pop()
 				if not mini and speaker!=me:

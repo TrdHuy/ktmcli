@@ -45,7 +45,11 @@ func intro_pack() -> Dictionary:
 	return packs.active.get("packs",{}).get("intro",{})
 
 func first_screen(version_code:int) -> Dictionary:
-	return intro.cached(packs.store,version_code)
+	var fresh := preload("interface_kit.gd").opening(packs.store.kit(),packs.store)
+	var images := intro.cached(packs.store,version_code,fresh.get("nen_tai"))
+	if images:
+		images.merge(fresh)
+	return images
 
 func login_art() -> Dictionary:
 	return intro.controls(packs.store,intro_pack())
