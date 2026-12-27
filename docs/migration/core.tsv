@@ -1097,6 +1097,7 @@ client/src/infra/network/gateway.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/speech.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/hud_dress.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/login_capture.gd	M10	ktmcli/tests	TODO	-	-
