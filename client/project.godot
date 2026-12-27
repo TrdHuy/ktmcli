@@ -1,6 +1,9 @@
 config_version=5
 [application]
-config/name="Wayfarer Village"
+config/name="Chí Tang Bồng"
+; The desktop data folder was named after the old title. Keep it, or players lose their downloaded packs and saved account.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Wayfarer Village"
 config/icon="res://app/boot/assets/icon.png"
 run/main_scene="res://app/main.tscn"
 ; Unity leaves the Android back key to the game, which ignores it.
