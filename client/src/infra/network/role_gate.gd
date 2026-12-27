@@ -14,7 +14,9 @@ var waiting := false
 # Hết PERIOD ở màn nhân vật thì client gửi gói nhịp tim để máy chủ ngắt kết nối, như PreGameTCPCmdHandler.CheckSocketStatus của
 # Unity: chưa vào nhân vật thì máy chủ coi gói đó là lỗi và đóng socket.
 var idle := false
+# Lỗi ở màn tạo nhân vật mà máy chủ vẫn giữ kết nối: báo xong thì ở lại màn đó.
 var village_error := ""
+var village_title := "Lỗi"
 
 func start(now:int):
 	bridge.start(now)
@@ -37,6 +39,10 @@ func check(now:int) -> String:
 func reject(text:String,heading:="Lỗi"):
 	message = text
 	title = heading
+
+func keep(text:String,heading:="Lỗi"):
+	village_error = text
+	village_title = heading
 
 # Ordinals of ktmcore GateError and PlayError.
 enum Gate { NONE, FULL, LIST, LIMIT, LOCKED, TEMPORARY, WAIT, INVALID }

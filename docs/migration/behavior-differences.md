@@ -70,6 +70,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 62 · Địa chỉ từng máy chủ | Luôn nối tới IP trong danh sách. | Chỉ làm vậy khi `session.json` có `direct_servers`. Mặc định dùng chung `game_host` để chạy được qua LAN hoặc tunnel. | [Danh sách và vào game](../../scripts/test_core_roles.gd), [chuyển liên máy chủ](../../scripts/test_core_server_switch.gd). |
 | 63 · Phí luyện hóa | `UIEquipLevelUp.cs:573` chỉ ghi phần phí theo cấp cường hóa, bỏ sót `Fee` của công thức. Món +0 hiện 0 nhưng server vẫn trừ. | [Godot](../../client/src/game/equip_level_up.gd) cộng `Fee` của công thức đang chọn vào phí ghi trên bảng. | [Phí của Loại 1 và Loại 2](../../client/tests/equip_level_up.gd) |
 | 64 · Phúc Lợi bị từ chối | `PlayZone_Network.cs:2292–2320,2350–2378` chỉ xử lý mã 1. Túi thiếu ô trống thì nút Nhận khóa tới khi đóng bảng. | [Godot](../../client/src/ui/welfare.gd) mở lại nút Nhận ở Online ngày, Đăng nhập và Tích lũy khi server từ chối. | [Từ chối rồi nhận lại](../../scripts/test_activity_windows.gd) |
+| 65 · Tên nhân vật bị từ chối | `PreGameTCPCmdHandler.cs:513` gọi `InitGameError`, `Super.cs:374` đóng kết nối và về màn trước dù server vẫn giữ phiên. | [Godot](../../client/src/infra/network/driver.gd) báo lỗi rồi ở lại màn tạo, giữ giới tính và tên đã gõ. Máy chủ đầy hoặc mất kết nối thì vẫn rời màn. | [Tên trùng, máy chủ đầy, mất kết nối](../../client/tests/role_manager.gd) |
 
 ## Điều chỉnh bố cục
 

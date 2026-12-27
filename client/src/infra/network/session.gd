@@ -56,12 +56,12 @@ func leave_roles(reason:="") -> String:
 	return "servers" if keep else "guest"
 
 func role_failure() -> String:
-	# A malformed village list leaves the creation form open. No village
-	# is selected, and acknowledging the error does not leave the server.
+	# A malformed village list or a refused name leaves the creation form open.
+	# Acknowledging the error does not leave the server.
 	if driver.gate.village_error:
 		driver.failure = driver.gate.village_error
-		driver.gate.village_error = ""
-		driver.failure_title = "Lỗi"
+		driver.failure_title = driver.gate.village_title
+		driver.gate.keep("")
 		return "creation"
 	if driver.gate.waiting:
 		return "entering"
