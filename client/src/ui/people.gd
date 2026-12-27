@@ -186,16 +186,15 @@ func show_ranking(row:Dictionary):
 	var mine := "Không xếp hạng"
 	if entries:
 		# The last record stores the viewer's zero-based rank, never a list entry.
-		var rank:int = entries[-1].get(8,0)
-		if rank!=-1000:
-			mine = "%d/%d"%[rank+1,total]
+		if entries[-1].get(8,0)!=-1000:
+			mine = "%d/%d"%[RankRow.place(entries[-1]),total]
 		for i in entries.size()-1:
 			var line := RankRow.new()
 			line.display(entries[i],factions)
 			results.add_child(line)
 			if kit:
 				line.dress(kit)
-				line.decorate(kit,entries[i].get(8,0))
+				line.decorate(kit,RankRow.place(entries[i]))
 		pages = ceili(total/10.0)
 	else:
 		page = 1
@@ -236,6 +235,7 @@ func choose(op:String,data:Dictionary):
 				button.visible = op=="rank"
 			if op=="rank":
 				ranks.reset()
+				ranks.select(0)
 				headings.header()
 				if kit:
 					headings.dress(kit)

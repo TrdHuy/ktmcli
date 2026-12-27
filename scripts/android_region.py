@@ -228,7 +228,7 @@ class Game(StreamRequestHandler):
                 elif cmd==50076:
                     assert body in (b"9:0:1",b"9:0:2")
                     page=int(body[-1:])
-                    entry=record({2:75,3:"Leader",6:18,7:550,8:1 if page==1 else 11})
+                    entry=record({2:75,3:"Leader",6:18,7:550,8:0 if page==1 else 10})
                     message=record({1:entry,2:0,3:11})+record({1:record({8:-1000})})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
                     self.server.rank_pages[page-1].set()

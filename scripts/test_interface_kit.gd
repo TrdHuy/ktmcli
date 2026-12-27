@@ -496,6 +496,23 @@ func check_bound_coins():
 	check(not fill or fill.token_Icon_GoldKhoa!=fill.token_Icon_Gold,"Kỳ Trân Các: đồng khóa thiếu ổ khóa")
 	ui.free()
 
+# Hạng server gửi từ 0: ba người đầu có huy chương vàng, bạc, đồng, số không nằm dưới huy chương.
+func check_medals():
+	var ui = window(whole())
+	var people = ui.people
+	people.choose("rank",{})
+	people.receive(50076,{1:range(5).map(func(i): return {2:i+1,3:"Tên %d"%i,4:1,6:9,7:1,8:i})+[{8:2}],2:0,3:5})
+	var rows:Array = people.results.get_children()
+	check(rows.size()==5 and people.own.text.ends_with("3/5"),"dòng xếp hạng: %d %s"%[rows.size(),people.own.text])
+	for i in rows.size():
+		var place:Label = rows[i].fields[0]
+		var medal = place.get_child(0) if place.get_child_count() else null
+		check(place.text==str(i+1) and (medal!=null)==(i<3),"hạng và huy chương ở dòng %d: %s"%[i,place.text])
+		if medal and people.kit:
+			check(medal.texture==people.kit.image(["hoat-dong/hang_1","hoat-dong/hang_2","hoat-dong/hang_3"][i]) and
+				medal.get_rect().end.x<place.get_theme_stylebox("normal").content_margin_left,"huy chương sai hoặc che số ở dòng %d"%i)
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1279,6 +1296,7 @@ func run():
 	await check_social()
 	check_tails()
 	check_bound_coins()
+	check_medals()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

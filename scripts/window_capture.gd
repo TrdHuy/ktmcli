@@ -747,7 +747,7 @@ func ranking():
 	var people = ui.people
 	var schools:Array = client.game.field.visuals.factions.keys()
 	people.choose("rank",{})
-	var rows := range(11).map(func(i): return {8:i+1 if i<10 else 27,3:"Tên Dài Nhất Có Thể" if i==4 else "Tst%d"%(8720+i*37),6:150-i*3,4:int(schools[(i+1)%schools.size()]),7:987654321-i*7654321})
+	var rows := range(11).map(func(i): return {8:i if i<10 else 27,3:"Tên Dài Nhất Có Thể" if i==4 else "Tst%d"%(8720+i*37),6:150-i*3,4:int(schools[(i+1)%schools.size()]),7:987654321-i*7654321})
 	people.receive(50076,{1:rows,2:0,3:97},{},ui.hud.textures)
 	await shoot("xep-hang")
 	people.ranks.select(-1)
@@ -761,7 +761,7 @@ func ranking():
 	await shoot("tim-nguoi-chon")
 	people.panel.hide()
 	var chart = ui.board.chart
-	chart.receive(50064,{1:rows.map(func(row): return {1:row[8],2:row[3],3:row[6],4:row[4],5:12,6:3400-row[8]*90,7:5,8:"Tống" if row[8]%2 else "Kim"}),2:12300,3:11800})
+	chart.receive(50064,{1:rows.map(func(row): return {1:row[8]+1,2:row[3],3:row[6],4:row[4],5:12,6:3400-row[8]*90,7:5,8:"Tống" if row[8]%2 else "Kim"}),2:12300,3:11800})
 	await shoot("xep-hang-tong-kim")
 	chart.reset()
 

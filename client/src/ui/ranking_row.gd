@@ -25,18 +25,22 @@ func decorate(kit,rank:int):
 	kit.lining(self,"chung/dong_ds",0.22,1)
 	if rank>=1 and rank<=MEDALS.size():
 		var beside := StyleBoxEmpty.new()
-		beside.content_margin_left = 32
+		beside.content_margin_left = 34
 		fields[0].add_theme_stylebox_override("normal",beside)
-		fields[0].add_child(kit.picture(MEDALS[rank-1],Rect2(3,2,24,26)))
+		fields[0].add_child(kit.picture(MEDALS[rank-1],Rect2(0,2,24,26)))
 
 func header():
 	for i in fields.size():
 		fields[i].text = HEADERS[i]
 		fields[i].add_theme_color_override("font_color",Color("f7d68b"))
 
+# Server đánh hạng từ 0 (RankingManager.cs), người chơi đọc từ 1.
+static func place(row:Dictionary) -> int:
+	return row.get(8,0)+1
+
 func display(row:Dictionary,factions:Dictionary):
 	var school:Dictionary = factions.get(str(row.get(4,0)),{})
-	var values := [row.get(8,0),row.get(3,""),row.get(6,0),school.get("Name",""),row.get(7,0)]
+	var values := [place(row),row.get(3,""),row.get(6,0),school.get("Name",""),row.get(7,0)]
 	for i in fields.size():
 		fields[i].text = str(values[i]) if row and values[i]!=null else ""
 	fields[3].add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
