@@ -671,6 +671,8 @@ const Kit = preload("kit.gd")
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress(kit:Kit):
 	bag.dress(kit)
+	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet]:
+		window.dress(kit)
 	message_box.kit = kit
 	for box in find_children("*","ColorRect",true,false):
 		if box is MessageBox:
@@ -680,7 +682,7 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	var kit := Kit.new(art)
 	kit.install(textures,skills)
 	dress(kit)
-	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
+	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
 	book.dress(panels.get("quest_book",{}))

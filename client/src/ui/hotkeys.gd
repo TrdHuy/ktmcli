@@ -25,6 +25,14 @@ var reset_button:Button
 var close_button:Button
 var cancel:Button
 var art := []
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nho","chung/khung_menu",
+	"chung/dau_muc","chung/duong_ke","hud/nen_ky_nang_trong","hud/vong_ky_nang"]
+# Ba tên phần in sẵn trong hình nền cũ, đứng đúng chỗ cũ.
+const HEADERS := [["Thiết lập kỹ năng tay trái",Rect2(48,112,560,56)],["Thiết lập kỹ năng tay phải",Rect2(706,112,560,56)],
+	["Thiết lập vòng sáng hỗ trợ",Rect2(48,806,560,56)]]
+var kit = null
+var notes := []
 
 func place(parent:Control,node:Control,rect:Rect2):
 	parent.add_child(node)
@@ -62,6 +70,7 @@ func description(parent:Control,rect:Rect2,text:String,points:int,justify:=false
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
 	place(parent,label,rect)
 	label.fit_content = true
+	notes.append(label)
 
 func _ready():
 	hide()
@@ -94,6 +103,54 @@ func _ready():
 	row.add_theme_constant_override("separation",20)
 	scroll.add_child(row)
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và vùng cuộn. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	frame.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	popup.add_theme_stylebox_override("panel",kit.box("chung/khung_menu",0.6))
+	kit.backdrop(frame,"Thiết Lập Kỹ Năng",Rect2(-14,22,1365,976),520.0)
+	kit.rule(frame,Rect2(40,772,1257,22))
+	kit.rule(frame,Rect2(649,110,22,656))
+	for row in HEADERS:
+		frame.add_child(kit.panel("chung/dau_muc",row[1]))
+		var header := Label.new()
+		header.text = row[0]
+		header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		kit.write(header,kit.TITLE,30,kit.CREAM)
+		frame.add_child(kit.place(header,Rect2(row[1].position+Vector2(46,0),row[1].size)))
+	for label in notes:
+		var light:bool = popup.is_ancestor_of(label)
+		kit.write(label,kit.TEXT,roundi(label.get_theme_font_size("normal_font_size")*1.1),kit.CREAM if light else kit.INK)
+		label.add_theme_constant_override("line_separation",-6)
+		if not light:
+			label.text = kit.on_paper(label.text)
+			label.add_theme_constant_override("outline_size",0)
+	for part in art:
+		part[1].hide()
+		if part[0]:
+			part[0].flat = true
+			part[0].text = ""
+	for i in buttons.size():
+		var extent:float = buttons[i].size.y
+		buttons[i].add_child(kit.picture("hud/nen_ky_nang_trong",ring_disc(extent)))
+		buttons[i].move_child(buttons[i].get_child(-1),0)
+		kit.place(icons[i],ring_disc(extent))
+		buttons[i].add_child(kit.picture("hud/vong_ky_nang",Rect2(0,0,extent,extent)))
+	kit.symbol(close_button,"chung/nut_dong",74)
+	kit.symbol(cancel,"chung/nut_dong",60)
+	reset_button.flat = false
+	reset_button.text = "Đặt\nlại"
+	reset_button.add_theme_constant_override("line_spacing",-14)
+	kit.button(reset_button,"chung/nut_nho",30)
+
+# Chỗ của icon tròn trong hud/vong_ky_nang (306x320) cao bằng ô.
+static func ring_disc(extent:float) -> Rect2:
+	var disc := extent*0.803
+	return Rect2(extent*0.497-disc/2,extent*0.508-disc/2,disc,disc)
+
 func layout(view:Vector2):
 	size = view
 	chooser.size = view
@@ -123,7 +180,7 @@ func open(data:Dictionary):
 		return
 	dismiss()
 	var sheet:Texture2D = textures.get("hand_skill")
-	if sheet:
+	if sheet and not kit:
 		decorate(frame,sheet,Rect2(0,0,1273,953))
 		decorate(popup,sheet,Rect2(823,953,450,380))
 		for part in art:
@@ -142,7 +199,7 @@ func refresh(data:Dictionary,changed:int=-2):
 		var entry:Dictionary = {} if changed==-1 else data.slots[i]
 		icons[i].texture = skill_icon(entry)
 		icons[i].visible = icons[i].texture!=null
-		if not textures.get("hand_skill"):
+		if not kit and not textures.get("hand_skill"):
 			buttons[i].text = entry.get("name",LABELS[i])
 
 func show_group(index:int):
@@ -160,9 +217,13 @@ func show_group(index:int):
 		var image := skill_icon(entry)
 		if image:
 			option.flat = true
-			picture(option,Rect2(0,0,110,110)).texture = image
+			picture(option,ring_disc(110) if kit else Rect2(0,0,110,110)).texture = image
+			if kit:
+				option.add_child(kit.picture("hud/vong_ky_nang",Rect2(0,0,110,110)))
 		else:
 			option.text = entry.name
+			if kit:
+				kit.write(option,kit.TEXT,24,kit.CREAM)
 		option.pressed.connect(pick.bind(entry.id))
 		row.add_child(option)
 	scroll.scroll_horizontal = 0

@@ -3,6 +3,7 @@ extends RefCounted
 # Màn muốn dùng thì hỏi ready() với mọi món nó cần. false thì giữ nguyên giao diện cũ của cả màn.
 const InkBox = preload("ink_box.gd")
 const Region = preload("recharge_card.gd")
+const Fit = preload("fit_text.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
@@ -12,7 +13,11 @@ const CREAM := Color("f6e7c1")                               # chữ trên nền
 const ACCENT := Color("a02a25")                              # chữ cần chú ý trên giấy
 const PAPER := Color("e2d2c1")                               # chỗ sẫm nhất của giấy có chữ, để tính tương phản
 const CONTRAST := 4.5
+# Viền ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
+const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const STATES := ["normal","hover","pressed","hover_pressed"]
+
+const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
 
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
 var groups := {}
@@ -88,6 +93,16 @@ func box(key:String,ratio:=0.0) -> StyleBox:
 	result.ratio = ratio
 	return result
 
+func rims() -> Array:
+	return RIMS.map(func(key): return box(key,0.36))
+
+# Hình bốn loại tiền, theo tên hình cũ.
+func coins() -> Dictionary:
+	var result := {}
+	for key in COINS:
+		result[key] = image(COINS[key])
+	return result
+
 # Một Panel chỉ để nhìn, không nhận chạm.
 func panel(key:String,area:Rect2,ratio:=0.0) -> Panel:
 	var node := Panel.new()
@@ -152,6 +167,79 @@ func symbol(node:Button,key:String,extent:float):
 	node.add_theme_color_override("icon_disabled_color",Color(1,1,1,0.4))
 	for state in STATES+["disabled","focus"]:
 		node.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+
+# Đường kẻ chia phần, ngang hoặc dọc theo chiều dài của area.
+func rule(parent:Control,area:Rect2):
+	var upright := area.size.y>area.size.x
+	var line := panel("chung/duong_ke",Rect2(area.position,Vector2(area.size.y,area.size.x) if upright else area.size))
+	if upright:
+		line.position.x += area.size.x
+		line.rotation = PI/2
+	parent.add_child(line)
+
+# Đổi một chữ có sẵn sang font của bộ, to hơn 1,2 lần nếu ô còn chỗ. Màu nhạt thành màu mực, màu đậm giữ sắc.
+func relabel(node:Label,words:=node.text):
+	var points := Fit.points(font(TEXT),words,node.size,roundi(node.get_theme_font_size("font_size")*1.2),12)
+	write(node,TEXT,points,tone(node.get_theme_color("font_color")))
+	node.add_theme_constant_override("outline_size",0)
+	node.add_theme_constant_override("line_spacing",-5)
+
+# Ô vật phẩm lẻ, không nằm trong bag_slots.gd.
+func cell(node:Button):
+	node.rims = rims()
+	node.add_theme_font_override("font",font(TEXT))
+
+# Hình dùng làm icon của ô chọn, vì Godot vẽ icon đó theo đúng cỡ hình.
+func icon(key:String,extent:int) -> Texture2D:
+	var name := "%s@%d"%[key,extent]
+	if not made.has(name):
+		made[name] = ImageTexture.create_from_image(image(key).get_image())
+		made[name].set_size_override(Vector2i(extent,extent))
+	return made[name]
+
+# Ô chọn một trong nhiều, có chữ đứng cạnh.
+func choice(node:CheckBox,points:int,extent:int,color:=INK):
+	write(node,TEXT,points,color)
+	node.add_theme_constant_override("outline_size",0)
+	for state in STATES.slice(1)+["focus"]:
+		node.add_theme_color_override("font_%s_color"%state,color)
+	node.add_theme_icon_override("radio_unchecked",icon("chung/o_tron",extent))
+	node.add_theme_icon_override("radio_checked",icon("chung/o_tron_co",extent))
+
+# Nút chọn từ danh sách xổ xuống.
+func menu(node:OptionButton,points:int):
+	write(node,TEXT,points)
+	for state in STATES+["disabled","focus"]:
+		var field := box("chung/o_nhap")
+		field.content_margin_left = 20
+		field.content_margin_right = 8
+		node.add_theme_stylebox_override(state,field if state!="focus" else StyleBoxEmpty.new())
+		node.add_theme_color_override("font_%s_color"%state,Color(INK,0.55) if state=="disabled" else INK)
+	node.add_theme_icon_override("arrow",icon("chung/nut_mui_ten_xuong",roundi(node.size.y*0.7)))
+	node.add_theme_constant_override("arrow_margin",8)
+	var popup := node.get_popup()
+	popup.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var sheet := box("chung/khung_menu",0.4)
+	for side in 4:
+		sheet.set_content_margin(side,12)
+	popup.add_theme_stylebox_override("panel",sheet)
+	popup.add_theme_font_override("font",font(TEXT))
+	popup.add_theme_font_size_override("font_size",points)
+	for state in ["font_color","font_hover_color"]:
+		popup.add_theme_color_override(state,CREAM)
+	popup.add_theme_icon_override("radio_unchecked",icon("chung/o_tron",roundi(points*0.9)))
+	popup.add_theme_icon_override("radio_checked",icon("chung/o_tron_co",roundi(points*0.9)))
+
+# Thanh tiến độ có chữ ở giữa.
+func progress(node:ProgressBar,words:Label,points:int):
+	node.add_theme_stylebox_override("background",box("chung/tien_do_khung"))
+	node.add_theme_stylebox_override("fill",box("chung/tien_do_ruot"))
+	write(words,TEXT,points,CREAM)
+	words.add_theme_color_override("font_outline_color",INK)
+	words.add_theme_constant_override("outline_size",6)
+
+static func tone(color:Color) -> Color:
+	return INK if color.s<0.4 else shade(color)
 
 # Màu server hoặc game chọn cho nền tối: giữ sắc, hạ độ sáng tới khi đọc được trên giấy. Vàng hạ sáng thì thành màu ô liu,
 # nên đổi sang màu nhấn của bộ.

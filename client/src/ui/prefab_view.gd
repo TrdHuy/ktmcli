@@ -48,6 +48,13 @@ var texts := {}                                             # đường dẫn d�
 var groups := {}                                            # đường dẫn ToggleGroup → ButtonGroup
 var fresh := []                                             # node vừa dựng, chưa nối trạng thái
 var added := 0
+# Bộ Thủy Mặc (kit.gd), gán trước build(). null thì vẽ bằng hình trong prefab.
+var kit = null
+var skins := {}                                             # tên hình hoặc đường dẫn node → món thay, xem wear()
+var inks := {}                                              # đường dẫn chữ nằm trên nền tối → màu chữ
+var captions := {}                                          # node → nhãn dựng thêm cho hình cũ có chữ in sẵn
+const KIT_LETTERS := 1.2                                    # font của bộ nét nhỏ hơn font của prefab cùng cỡ, chữ nội dung vẽ to hơn
+const KIT_HEADING := 36.0                                   # từ cỡ này là tiêu đề, giữ nguyên
 var mixed := []                                             # đường dẫn các chữ sẽ được ghi nhiều màu
 
 func build(panel:Dictionary) -> bool:
@@ -56,7 +63,7 @@ func build(panel:Dictionary) -> bool:
 	canvas = panel.canvas
 	sheet = panel.sheet
 	sprites = panel.sprites
-	face = panel.get("font")
+	face = kit.font(kit.TEXT) if kit else panel.get("font")
 	var pixel := Image.create(1,1,false,Image.FORMAT_RGBA8)
 	pixel.fill(Color.WHITE)
 	white = ImageTexture.create_from_image(pixel)
@@ -106,15 +113,50 @@ func box(key:String) -> StyleBox:
 	return result
 
 func show_sprite(path:String,key:String):
-	nodes[path].texture = sprite(key)
+	if nodes[path] is Panel:
+		wear(nodes[path],skin_of(path,key))
+	else:
+		nodes[path].texture = sprite(key)
+
+# Món thay cho một hình của prefab, null khi giữ hình cũ.
+func skin_of(path:String,key:String):
+	return skins.get(origin(path),skins.get(key)) if kit else null
+
+# Vẽ món thay: piece là món, ratio và spread như ink_box.gd, text và tint là chữ hình cũ in sẵn. Rỗng thì không vẽ gì.
+func wear(node:Panel,skin:Dictionary):
+	var look:StyleBox = kit.box(skin.piece,skin.get("ratio",0.0)) if skin else StyleBoxEmpty.new()
+	if skin.has("spread"):
+		look.spread = skin.spread
+	node.add_theme_stylebox_override("panel",look)
+	if skin.has("text"):
+		var caption:Label = captions.get(node)
+		if not caption:
+			caption = Label.new()
+			captions[node] = caption
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			caption.add_theme_constant_override("line_spacing",-12)
+			node.add_child(caption)
+			caption.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		caption.text = skin.text
+		kit.write(caption,kit.TITLE,skin.get("size",32),skin.get("tint",kit.CREAM))
+
+# Màu chữ trên giấy: màu nhạt thành màu mực, màu đậm giữ sắc. Chữ trên nền tối lấy ở inks.
+func tone(path:String,color:Color) -> Color:
+	if not kit:
+		return color
+	return inks.get(origin(path),kit.tone(color))
+
+func rim(path:String,points:int) -> int:
+	return 0 if kit and not inks.has(origin(path)) else roundi(points*RIM_SIZE)
 
 # Chữ nhiều màu: [[chữ, màu], ...], thêm true ở cuối để gạch ngang. Node phải có trong mixed trước khi dựng, hoặc đã có nhiều màu trong prefab.
 func write_runs(path:String,runs:Array):
-	spell(nodes[path],specs[path].text,runs.map(func(run): return [run[0],[run[1].r,run[1].g,run[1].b,run[1].a]]+run.slice(2)))
+	spell(nodes[path],specs[path].text,runs.map(func(run): return [run[0],[run[1].r,run[1].g,run[1].b,run[1].a]]+run.slice(2)),path)
 
 func write(path:String,value:String,tint=null):
 	var text:Dictionary = specs[path].text
-	var color:Color = tint if tint is Color else shade(text.color)
+	var color := tone(path,tint if tint is Color else shade(text.color))
 	if "upper" in text.get("style",[]):
 		value = value.to_upper()
 	var node:Control = nodes[path]
@@ -123,7 +165,7 @@ func write(path:String,value:String,tint=null):
 		node.add_theme_color_override("font_color",color)
 		squeeze(path)
 	else:
-		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
+		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]],path)
 
 # Chữ nằm trong một ô cố định: dài quá thì thu nhỏ cho vừa cả chiều cao. node là chữ đã được lend() vào ô.
 func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
@@ -141,7 +183,7 @@ func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
 	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,points)
-	node.add_theme_constant_override("outline_size",roundi(points*RIM_SIZE))
+	node.add_theme_constant_override("outline_size",rim(path,points))
 
 # Đặt một chữ có định dạng của bên gọi vào chỗ một node chữ, theo phông, màu và căn lề của node đó.
 func lend(path:String,node:RichTextLabel):
@@ -364,7 +406,7 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 	if spec.has("scroll") and not held:
 		scrolls[spec.scroll.viewport] = spec.scroll
 		scrolls[spec.scroll.content] = spec.scroll
-	var node := scroll_part(path,spec) if scrolls.has(path) else (Control.new() if held else visual(spec,origin(path) in mixed))
+	var node := scroll_part(path,spec) if scrolls.has(path) else (Control.new() if held else visual(spec,path))
 	specs[path] = spec
 	nodes[path] = node
 	fresh.append(path)
@@ -453,9 +495,14 @@ func raise(row:String):
 			extra = maxf(extra,nodes[path].get_combined_minimum_size().y-specs[path].rect[3])
 	nodes[row].custom_minimum_size.y = specs[row].rect[3]+extra
 
-func visual(spec:Dictionary,colors:=false) -> Control:
+func visual(spec:Dictionary,path:String) -> Control:
 	if spec.has("text"):
-		return words(spec.text,colors)
+		return words(spec.text,path)
+	var skin = skin_of(path,spec.get("image",{}).get("sprite",""))
+	if skin!=null and (not spec.has("image") or spec.image.color[3]>0):    # hình trong suốt chỉ là vùng bấm
+		var drawn := Panel.new()
+		wear(drawn,skin)
+		return drawn
 	if not spec.has("image") and not spec.has("raw"):
 		return Control.new()
 	var picture:Dictionary = spec.get("image",spec.get("raw"))
@@ -474,18 +521,18 @@ func visual(spec:Dictionary,colors:=false) -> Control:
 	node.self_modulate = shade(picture.color)
 	return node
 
-func words(text:Dictionary,colors:=false) -> Control:
+func words(text:Dictionary,path:String) -> Control:
 	var style:Array = text.get("style",[])
-	var rich := colors or text.has("runs") or "underline" in style or "italic" in style
+	var rich := origin(path) in mixed or text.has("runs") or "underline" in style or "italic" in style
 	var node:Control = RichTextLabel.new() if rich else Label.new()
 	var letters := font_of(style)
 	var letter_size := letter_size(text)
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",letter_size)
 	if letters:
 		node.add_theme_font_override("normal_font" if rich else "font",letters)
-	node.add_theme_color_override("default_color" if rich else "font_color",shade(text.color))
+	node.add_theme_color_override("default_color" if rich else "font_color",tone(path,shade(text.color)))
 	node.add_theme_color_override("font_outline_color",RIM)
-	node.add_theme_constant_override("outline_size",roundi(letter_size*RIM_SIZE))
+	node.add_theme_constant_override("outline_size",rim(path,letter_size))
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
@@ -496,8 +543,10 @@ func words(text:Dictionary,colors:=false) -> Control:
 	if rich:
 		node.scroll_active = false
 		node.fit_content = text.overflow=="show"
-		spell(node,text,text.get("runs",[[text.value,text.color]]))
+		spell(node,text,text.get("runs",[[text.value,text.color]]),path)
 	else:
+		if kit:                                              # dòng của font này đã cao, thêm nữa thì mất dòng cuối
+			node.add_theme_constant_override("line_spacing",0)
 		node.clip_text = text.overflow=="clip"
 		if text.overflow=="ellipsis":
 			node.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -514,7 +563,7 @@ func font_of(style:Array) -> Font:
 	return letters
 
 func letter_size(text:Dictionary) -> int:
-	return roundi(text.size*(1.0 if face else SUBSTITUTE_SCALE))
+	return roundi(text.size*((KIT_LETTERS if text.size<KIT_HEADING else 1.0) if kit else (1.0 if face else SUBSTITUTE_SCALE)))
 
 # Thu nhỏ chữ vừa ghi cho vừa ô. Chữ trong danh sách được xuống dòng, vì dòng tự cao lên.
 func squeeze(path:String):
@@ -531,9 +580,9 @@ func squeeze(path:String):
 			break
 		size_now -= 1
 	node.add_theme_font_size_override("font_size",size_now)
-	node.add_theme_constant_override("outline_size",roundi(size_now*RIM_SIZE))
+	node.add_theme_constant_override("outline_size",rim(path,size_now))
 
-func spell(node:RichTextLabel,text:Dictionary,runs:Array):
+func spell(node:RichTextLabel,text:Dictionary,runs:Array,path:String):
 	var style:Array = text.get("style",[])
 	node.clear()
 	if "underline" in style:
@@ -541,7 +590,7 @@ func spell(node:RichTextLabel,text:Dictionary,runs:Array):
 	if "italic" in style:
 		node.push_italics()
 	for run in runs:
-		node.push_color(shade(run[1]))
+		node.push_color(tone(path,shade(run[1])))
 		if run.size()>2:
 			node.push_strikethrough()
 		node.add_text(run[0])
@@ -551,6 +600,11 @@ func spell(node:RichTextLabel,text:Dictionary,runs:Array):
 
 func settle():
 	for path in fresh:
+		if kit and specs[path].has("text"):                  # chữ có sẵn của prefab cũng phải vừa ô với font của bộ
+			if nodes[path] is Label:
+				squeeze(path)
+			else:
+				fit(path)
 		connect_states(path,specs[path])
 	fresh = []
 
@@ -594,7 +648,7 @@ func rest(path:String):
 
 func dye(tint:Dictionary,state:String):
 	var spec:Dictionary = specs[tint.target]
-	var own := Color.WHITE if spec.has("text") else shade(spec.get("image",spec.get("raw")).color)
+	var own := Color.WHITE if spec.has("text") or nodes[tint.target] is Panel else shade(spec.get("image",spec.get("raw")).color)
 	nodes[tint.target].self_modulate = own*shade(tint[state])
 
 static func shade(value:Array) -> Color:

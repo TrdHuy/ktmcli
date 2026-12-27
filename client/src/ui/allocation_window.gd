@@ -12,8 +12,34 @@ const ACCEPT := "Frame/Button Accept"
 const RESET := "Frame/Button Cancel"
 const CLOSE := "Frame/Button Close"
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_tru","chung/nut_them",
+	"chung/o_nhap","chung/nut_chinh","chung/nut_phu","chung/nut_khoa"]
+const SHEET := "MainGame/RoleInfo/"
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"Frame":{},SHEET+"Btn_Close_CongDiem":{"piece":"chung/nut_dong","spread":[12,8,12,8]},SHEET+"Input_CongDiem":{"piece":"chung/o_nhap"}}
+	for sign in [["Minus","chung/nut_tru"],["Plus","chung/nut_them"]]:
+		for state in ["","_Active"]:                         # nút bị khóa đã mờ đi theo màu của prefab
+			skins[SHEET+"Background_CongDiem_"+sign[0]+state] = {"piece":sign[1]}
+	for row in [["Btn_Xacnhan","nut_chinh","Xác nhận"],["Btn_Xacnhan_Disable (3)","nut_khoa","Xác nhận"],
+			["Btn_Huybo","nut_phu","Hủy bỏ"],["Btn_HuyBo_Disable (2)","nut_khoa","Hủy bỏ"]]:
+		skins[SHEET+row[0]] = {"piece":"chung/"+row[1],"text":row[2],"tint":Kit.INK if row[1]=="nut_phu" else Kit.CREAM}
+
 func build(panel:Dictionary) -> bool:
-	return super(panel) and complete()
+	if not super(panel) or not complete():
+		return false
+	if kit:
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		kit.backdrop(at("Frame"),"Phân Phối Tiềm Năng",Rect2(-16,0,721,706),540.0)
+		if at("Frame/Title Text"):
+			at("Frame/Title Text").hide()                    # tiêu đề đã nằm trên biển
+	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
 func complete() -> bool:

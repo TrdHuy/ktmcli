@@ -14,6 +14,11 @@ var prompt := preload("decision_popup.gd").new()
 var cells := []
 const Fit = preload("fit_text.gd")
 const Kit = preload("kit.gd")
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
+	"chung/nut_khoa","chung/nut_tru","chung/nut_them","chung/tab_ngang","chung/tab_ngang_chon","chung/dong_ds","hud/vong_ky_nang"]
+var kit = null
+var caption:Label
 var events := []
 var sheet:Texture2D
 var art := {}
@@ -53,7 +58,8 @@ func _ready():
 	prompt.dialog.accept.pressed.connect(confirm)
 	place(board,tabs,72,107,1448,70)
 	tabs.add_theme_constant_override("separation",10)
-	label(board,53,902,216,40,29,"d6d3a4").text = "Điểm kỹ năng:"
+	caption = label(board,53,902,216,40,29,"d6d3a4")
+	caption.text = "Điểm kỹ năng:"
 	points = label(board,274,902,120,40,30,"ffe700")
 	place(board,list,72,223,1448,612)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -69,6 +75,24 @@ func _ready():
 	keys.pressed.connect(emit.bind("keys"))
 	apply.pressed.connect(emit.bind("save"))
 	panel.visibility_changed.connect(reset_if_hidden)
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút và vùng cuộn. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	board.texture = null
+	kit.backdrop(board,"Kỹ Năng Môn Phái",Rect2(0,22,1588,977),520.0)
+	kit.write(caption,kit.TEXT,34)
+	caption.position.x += 22                                 # tránh góc khung
+	kit.write(points,kit.TEXT,38,kit.ACCENT)
+	kit.symbol(close,"chung/nut_dong",64)
+	keys.text = "Thiết lập kỹ năng tay"
+	kit.button(keys,"chung/nut_phu",32,kit.INK)
+	apply.text = "Xác nhận"
+	kit.button(apply,"chung/nut_chinh",34)
 
 func read_only():
 	locked = true
@@ -129,6 +153,8 @@ func configure(textures:Dictionary,regions:Dictionary):
 	icons = regions
 	art = textures
 	sheet = textures.get("skill_tree")
+	if kit:
+		return
 	board.texture = region(0,0,1588,999)
 	if sheet:
 		panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
@@ -144,7 +170,12 @@ func build_tabs(names:Array):
 		button.custom_minimum_size = Vector2(220,70)
 		button.add_theme_font_size_override("font_size",30)
 		button.add_theme_color_override("font_disabled_color",Color.WHITE)
-		skin(button,region(710,1069,220,70),region(930,1069,220,70),"")
+		if kit:
+			kit.button(button,"chung/tab_ngang",33,kit.INK)
+			button.add_theme_stylebox_override("disabled",kit.box("chung/tab_ngang_chon"))
+			button.add_theme_color_override("font_disabled_color",kit.ACCENT)
+		else:
+			skin(button,region(710,1069,220,70),region(930,1069,220,70),"")
 		button.text = title
 		button.pressed.connect(emit.bind("tab",tabs.get_child_count()))
 		tabs.add_child(button)
@@ -152,9 +183,11 @@ func build_tabs(names:Array):
 func build_cell(row:Dictionary,index:int):
 	var bg := TextureRect.new()
 	bg.custom_minimum_size = Vector2(710,150)
-	bg.texture = region(0,999,710,150)
+	bg.texture = region(0,999,710,150) if not kit else null
 	bg.mouse_filter = MOUSE_FILTER_PASS
 	grid.add_child(bg)
+	if kit:
+		bg.add_child(kit.panel("chung/dong_ds",Rect2(0,0,710,150),0.7))
 	var icon := Button.new()
 	icon.flat = true
 	icon.expand_icon = true
@@ -166,19 +199,31 @@ func build_cell(row:Dictionary,index:int):
 		icon.icon = region(1334,999,130,130)
 		if not icon.icon:
 			icon.text = "?"
+	if kit:
+		icon.add_theme_constant_override("icon_max_width",109)
+		icon.add_child(kit.picture("hud/vong_ky_nang",Rect2(0.4,-3,130,136)))
 	icon.modulate = Color.WHITE if row.learned else Color("797979")
-	Fit.fit(label(bg,158,20,536,42,30,"fffc00"),row.name,30)
-	Fit.fit(label(bg,158,61,345,28,20,"bcbcbc"),row.short,20)
-	label(bg,158,94,104,34,26,"d6c7a9").text = "Cấp độ:"
+	var texts := [label(bg,158,20,536,42,30,"fffc00"),label(bg,158,61,345,28,20,"bcbcbc"),label(bg,158,94,104,34,26,"d6c7a9")]
 	var level := label(bg,263,94,148,34,26,"3dff00")
 	var bonus := label(bg,315,94,100,34,26,"00fff5")
+	if kit:
+		for part in [[texts[0],kit.TITLE,36,kit.ACCENT],[texts[1],kit.TEXT,25,kit.INK],[texts[2],kit.TEXT,31,kit.INK],
+				[level,kit.TEXT,31,kit.shade(Color("3dff00"))],[bonus,kit.TEXT,31,kit.shade(Color("00fff5"))]]:
+			kit.write(part[0],part[1],part[2],part[3])
+	Fit.fit(texts[0],row.name,36 if kit else 30)
+	Fit.fit(texts[1],row.short,25 if kit else 20)
+	texts[2].text = "Cấp độ:"
 	bonus.text = "+%d"%row.bonus if row.learned else ""
 	var less := Button.new()
 	var more := Button.new()
 	place(bg,less,517,66,70,70)
 	place(bg,more,619,66,70,70)
-	skin(less,region(210,1149,70,70),region(140,1149,70,70),"−")
-	skin(more,region(70,1149,70,70),region(0,1149,70,70),"+")
+	if kit:
+		kit.symbol(less,"chung/nut_tru",66)
+		kit.symbol(more,"chung/nut_them",66)
+	else:
+		skin(less,region(210,1149,70,70),region(140,1149,70,70),"−")
+		skin(more,region(70,1149,70,70),region(0,1149,70,70),"+")
 	less.pressed.connect(emit.bind("less",index))
 	more.pressed.connect(emit.bind("more",index))
 	cells.append({"icon":icon,"level":level,"bonus":bonus,"more":more,"less":less})
@@ -199,7 +244,7 @@ func display(data:Dictionary,index:=-1,restore:=false):
 	mark(selected)
 	points.text = str(data.remaining)
 	apply.disabled = not data.changed
-	apply.modulate = Color.WHITE if data.changed else Color("999999")
+	apply.modulate = Color.WHITE if data.changed or kit else Color("999999")
 	for i in data.rows.size():
 		var state:Dictionary = data.rows[i]
 		var cell:Dictionary = cells[i]

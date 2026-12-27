@@ -19,11 +19,9 @@ var close := preload("bag_close.gd").new()
 var window:Texture2D
 var scroll := ScrollContainer.new()
 var selected := Label.new()
-# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. RIMS theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
-const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
-const ART := RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_cong",
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_cong",
 	"chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa"]
-const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
 var kit = null
 var coins := {}
 
@@ -127,9 +125,8 @@ func dress(next):
 		kit.write(balances[i].value,kit.TEXT,37)
 	for i in [0,3]:                                          # bạc khóa, đồng khóa
 		balances[i].picture.add_child(kit.picture("chung/khoa",Rect2(18,14,22,24)))
-	for key in COINS:
-		coins[key] = kit.image(COINS[key])
-	grid.rims = RIMS.map(func(key): return kit.box(key,0.36))
+	coins = kit.coins()
+	grid.rims = kit.rims()
 	grid.face = kit.font(kit.TEXT)
 
 func style(rect:Rect2) -> StyleBoxTexture:

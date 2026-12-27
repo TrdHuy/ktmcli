@@ -70,7 +70,63 @@ const SLOT_CAPTION := "/Item Type Text"
 const SLOT_DATA := ["/Unbound Icon","/Lock Icon","/Item Icon","/Quantity Text","/Durability Text","/Duration Text",
 	"/Item Used Successfully Effect"]
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. SHADOWS là hình gợi ý của ô trống, cùng thứ tự với SLOTS.
+const Kit = preload("kit.gd")
+const SHADOWS := ["nhan-vat/tb_mu","nhan-vat/tb_ao","nhan-vat/tb_lung","nhan-vat/tb_vu_khi","nhan-vat/tb_giay","nhan-vat/tb_tay",
+	"nhan-vat/tb_phu","nhan-vat/tb_nhan","nhan-vat/tb_lien","nhan-vat/tb_boi","nhan-vat/tb_ngua","nhan-vat/tb_mat_na",
+	"nhan-vat/tb_mat_tich","nhan-vat/tb_tran","nhan-vat/tb_an","nhan-vat/tb_phi_phong","nhan-vat/tb_quan_an"]
+const ART := Kit.RIMS+SHADOWS+["nhan-vat/tb_khoa","nhan-vat/san_khau","chung/nen","chung/khung","chung/bien_tieu_de",
+	"chung/day_treo","chung/nut_dong","chung/nut_cong","chung/nut_chinh","chung/nut_phu","chung/dong_ds","chung/dong_ds_chon",
+	"chung/dau_muc","chung/duong_ke","chung/khung_noi_dung","hud/khung_chan_dung","hud/thanh_khung","hud/ruot_mau","hud/ruot_noi",
+	"hud/ruot_the","hud/the_muc","hud/the_muc_chon"]
+const SHEET := "MainGame/RoleInfo/"
 var page := ""
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"MainGame/ItemBox/Left_Item":{"piece":"chung/o_thuong","ratio":0.36},
+		"MainGame/ItemBox/Item_Khoa2":{"piece":"nhan-vat/tb_khoa","spread":[12,6,12,6]},
+		"MainGame/MainUI/Line_Infor":{"piece":"chung/duong_ke","spread":[0,6,0,6]},
+		"Frame":{},FACE:{},INFO+"Properties":{},INFO+"Base Attributes":{},
+		INFO+"Remain Point Box":{"piece":"chung/dong_ds"},
+		REPUTES+"/Category Prefab":{"piece":"chung/dau_muc","spread":[0,0,-240,0]},
+		TITLE:{"piece":"chung/dong_ds"},TITLE+"/Background":{"piece":"chung/dong_ds_chon"},
+		PAGES.titles+"/Title Bar":{"piece":"chung/dau_muc"},PAGES.titles+"/Scroll View":{},
+		PAGES.titles+"/Title Description Box":{"piece":"chung/khung_noi_dung","ratio":0.5}}
+	for name in ["Background_right_top1","Background_left_class","Input_Top_Chiso","Icon_thanh"]:
+		skins[SHEET+name] = {}
+	for pair in [["Btn_Close","chung/nut_dong"],["Btn_Plus","chung/nut_cong"],["Background_Right_Bg","hud/thanh_khung"]]:
+		skins[SHEET+pair[0]] = {"piece":pair[1]}
+	for pair in [["HP","hud/ruot_mau"],["Mana","hud/ruot_noi"],["Theluc","hud/ruot_the"]]:
+		skins[SHEET+"Background_Right_Bg_"+pair[0]] = {"piece":pair[1],"spread":[-11,-4,-11,-4]}
+	for pair in [["NhanVat","Nhân\nVật"],["DanhVong","Danh\nVọng"],["DanhHieu","Danh\nHiệu"],["ThuocTinh","Thuộc\nTính"]]:
+		skins[SHEET+"Btn_"+pair[0]] = {"piece":"hud/the_muc","ratio":0.5,"text":pair[1]}
+		skins[SHEET+"Btn_%s_%sctive"%[pair[0],"Â" if pair[0]=="NhanVat" else "A"]] = {"piece":"hud/the_muc_chon","ratio":0.5,"text":pair[1],"tint":Kit.INK}
+	for row in [["Btn_DuPhong","nut_phu","Dự phòng"],["Btn_DuPhong_Active (2)","nut_chinh","Dự phòng"],
+			["Btn_DoiTrangBi","nut_phu","Đổi trang bị"],["Btn_Xacnhan","nut_chinh","Xác nhận"],["Btn_SuaToanBo (4)","nut_phu","Sửa toàn bộ"]]:
+		skins[SHEET+row[0]] = {"piece":"chung/"+row[1],"text":row[2],"size":29 if row[2].length()<10 else 23,"tint":Kit.INK if row[1]=="nut_phu" else Kit.CREAM}
+	for path in STATS.slice(1)+[ENERGY,POTENTIAL]:           # cả hàng chung một nền, tên bên trái và số bên phải
+		skins[path.get_base_dir().get_base_dir()] = {"piece":"chung/dong_ds","spread":[20,0,0,0]}
+	for path in BAR_TEXTS+[CAMP+"/Toggle Name Text",PAGES.titles+"/Title Bar/Label Title Name"]:
+		inks[path] = Kit.CREAM
+
+# Phần không có sẵn node trong prefab: nền giấy, khung chân dung, sân khấu, hình gợi ý của ô trống.
+func decorate():
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.backdrop(at("Frame"),"Nhân Vật",Rect2(0,30,1588,1050))
+	at(FACE).add_child(kit.picture("hud/khung_chan_dung",Rect2(-18,-15,134,131)))
+	var stage:TextureRect = kit.picture("nhan-vat/san_khau",Rect2(0,-14,specs[MODEL].rect[2],specs[MODEL].rect[3]),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	at(MODEL).add_sibling(stage)
+	at(MODEL).move_to_front()
+	for i in SLOTS.size():
+		var caption := at(GEAR+SLOTS[i]+SLOT_CAPTION)
+		caption.text = ""
+		var shadow:TextureRect = kit.picture(SHADOWS[i],Rect2(20,-15,80,80))
+		shadow.modulate.a = 0.5
+		caption.add_child(shadow)
 
 func build(panel:Dictionary) -> bool:
 	if not super(panel) or not complete():
@@ -84,6 +140,8 @@ func build(panel:Dictionary) -> bool:
 	clear_stats()
 	write(ABOUT,"")
 	open_page("info")
+	if kit:
+		decorate()
 	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -176,6 +234,10 @@ func show_titles(titles:Array) -> Array:
 	for title in titles:
 		var row := add(TITLE)
 		write(row+"/Title Text",title.name)
+		if kit:                                              # font của bộ to hơn, thu lại để tên vẫn nằm một dòng
+			var name_text:Label = at(row+"/Title Text")
+			var points:int = Kit.Fit.points(face,title.name,Vector2(specs[TITLE+"/Title Text"].rect[2]-8,60),name_text.get_theme_font_size("font_size"),20)
+			name_text.add_theme_font_size_override("font_size",points)
 		at(row+"/Mark Current Title").visible = title.current
 		raise(row)
 		found.append(press(row))

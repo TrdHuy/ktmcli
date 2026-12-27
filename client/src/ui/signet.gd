@@ -3,6 +3,11 @@ extends "upgrade_list.gd"
 var effect := TextureRect.new()
 var elapsed := -1.0
 var frames := []
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_khoa","chung/o_tron","chung/o_tron_co","chung/dong","chung/bac","chung/khoa"]
+var kit = null
 
 func item_operation() -> String:
 	return "signet_item" if is_signet() else "enhance_item"
@@ -68,10 +73,44 @@ func _ready():
 	place(effect,410,240,512,512)
 	reset_effect()
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	backdrop.hide()
+	for line in board.get_children():
+		if line is Label:
+			line.visible = line.text!="Cường hóa"            # tiêu đề đã nằm trên biển
+			kit.relabel(line,line.text if line!=details else tabs[0].text)
+	kit.backdrop(board,"Cường Hóa Ngũ Hành Ấn" if is_signet() else "Cường Hóa",Rect2(0,22,1588,1056),560.0 if is_signet() else 460.0)
+	kit.rule(board,Rect2(796,102,22,936))
+	kit.rule(board,Rect2(834,736,714,22))
+	for tab in tabs:
+		kit.choice(tab,32,50)
+	kit.write(estimate,kit.TEXT,35,kit.INK if is_signet() else kit.shade(Color.GREEN))
+	estimate.add_theme_constant_override("outline_size",0)
+	submit.text = "Cường hóa"
+	kit.button(submit,"chung/nut_chinh",35)
+	kit.symbol(close,"chung/nut_dong",64)
+	for cell in [target]+slots.get_children():
+		kit.cell(cell)
+	bag.rims = kit.rims()
+	bag.face = kit.font(kit.TEXT)
+	purse.dress(kit)
+
 func artwork(textures:Dictionary):
 	var seal := is_signet()
 	var sheet:Texture2D = textures.get("enhance")
 	var common:Texture2D = textures.get("crystals")
+	frames.clear()
+	if sheet:
+		for i in 30:
+			frames.append(region(sheet,150*(i%10),1151+150*(i/10),150,150))
+	if kit:
+		return
 	backdrop.texture = region(sheet,0,0,1589,1081) if seal else region(common,0,0,1501,1022)
 	skin(close,"Đóng",region(sheet,0,1081,64,64) if seal else region(common,0,2044,64,64))
 	skin(submit,"Cường hóa",region(sheet,64 if seal else 514,1081,330,70))
@@ -82,10 +121,6 @@ func artwork(textures:Dictionary):
 		elif common:
 			tab.add_theme_icon_override("radio_unchecked",region(common,714,2044,60,60))
 			tab.add_theme_icon_override("radio_checked",region(common,774,2044,60,60))
-	frames.clear()
-	if sheet:
-		for i in 30:
-			frames.append(region(sheet,150*(i%10),1151+150*(i/10),150,150))
 
 func reset_effect():
 	effect.hide()
@@ -119,7 +154,7 @@ func display(result:Dictionary,icons:Dictionary={},textures:Dictionary={},invent
 	estimate.add_text(parts[0])
 	if parts.size()==2:
 		estimate.add_text(" => ")
-		estimate.push_color(Color("ffe224"))
+		estimate.push_color(kit.ACCENT if kit else Color("ffe224"))
 		estimate.add_text(parts[1])
 		estimate.pop()
 	refresh_grid(icons,textures,inventory)

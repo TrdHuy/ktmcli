@@ -6,7 +6,17 @@ const Pack = preload("res://src/infra/content/interface_kit.gd")
 const Bag = preload("res://src/ui/bag.gd")
 const Box = preload("res://src/ui/message_box.gd")
 const Strip = preload("res://src/ui/effect_strip.gd")
+const Role = preload("res://src/ui/role_window.gd")
+const Points = preload("res://src/ui/allocation_window.gd")
+const Picker = preload("res://src/ui/portrait_picker.gd")
+const Tree_ = preload("res://src/ui/skill_tree.gd")
+const Hotkeys = preload("res://src/ui/hotkeys.gd")
+const Crafting = preload("res://src/ui/crafting.gd")
+const Crystals = preload("res://src/ui/crystals.gd")
+const Signet = preload("res://src/ui/signet.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
+const RolePlan = preload("test_role_window.gd")
+const PointsPlan = preload("test_allocation_window.gd")
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
 
@@ -81,14 +91,14 @@ func row(name:String) -> Dictionary:
 	return {"name":name,"url":"regions/"+name.sha256_text()+".zip","size":512,"sha256":name.sha256_text()}
 
 func index() -> Dictionary:
-	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang")},"font":row("font")}
+	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang"),"nhan-vat":row("nhan-vat")},"font":row("font")}
 
 func check_index():
 	check(Pack.wanted(index()).keys()==["font","chung"],"chỉ lấy font và nhóm đang dùng")
 	for bad in [null,[],{},{"schema":2,"packs":index().packs,"font":row("font")},{"schema":1,"packs":[],"font":row("font")},
 			{"schema":1,"packs":{},"font":row("font")},{"schema":1,"packs":index().packs},{"schema":"1","packs":3}]:
 		check(Pack.wanted(bad)=={},"chỉ mục sai phải bị bỏ: %s"%[bad])
-	check(Pack.extras(index()).keys()==["chan-dung","ky-nang"] and Pack.extras({"packs":{"ky-nang":"hỏng"}})=={},"nhóm thêm")
+	check(Pack.extras(index()).keys()==Pack.EXTRAS and Pack.extras({"packs":{"ky-nang":"hỏng"}})=={},"nhóm thêm")
 	var outside := index()
 	outside.packs.chung.url = "https://fixture.invalid/ui.zip"
 	check(Pack.wanted(outside)=={},"gói trỏ ra ngoài nguồn phải bị bỏ")
@@ -102,14 +112,14 @@ func check_download():
 	update.index = index()
 	var job := {}
 	await update.fetch_kit(job)
-	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung","chan-dung","ky-nang"],"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
-	check((await update.take_kit(job,0)).keys()==["font","chung","chan-dung","ky-nang"],"đọc được đủ gói")
-	for broken in ["chan-dung","ky-nang"]:
+	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"]+Pack.EXTRAS,"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
+	check((await update.take_kit(job,0)).keys()==["font","chung"]+Pack.EXTRAS,"đọc được đủ gói")
+	for broken in Pack.EXTRAS:
 		update.broken = broken
 		job = {}
 		await update.fetch_kit(job)
 		var groups:Array = (await update.take_kit(job,0)).keys()
-		check(groups.size()==3 and not groups.has(broken),"thiếu %s thì các gói khác vẫn dùng"%broken)
+		check(groups.size()==Pack.EXTRAS.size()+1 and not groups.has(broken),"thiếu %s thì các gói khác vẫn dùng"%broken)
 	# Nhóm thêm còn đang tải thì vào game ngay, không chờ hết hạn.
 	update.broken = ""
 	update.slow = "chan-dung"
@@ -118,7 +128,7 @@ func check_download():
 	var start := Time.get_ticks_msec()
 	check((await update.take_kit(job,5000)).keys()==["font","chung"] and Time.get_ticks_msec()-start<1000,"nhóm thêm giữ người chơi lại")
 	update.slow = ""
-	while job.extras.size()<2:
+	while job.extras.size()<Pack.EXTRAS.size():
 		await process_frame
 	for broken in ["font","chung"]:
 		update.broken = broken
@@ -332,6 +342,80 @@ func check_replacements():
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
 		ui.free()
 
+# Đủ mọi món các bảng nhân vật, kỹ năng và rèn đúc cần, trừ món missing.
+func whole(missing:="") -> Dictionary:
+	var groups := {}
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART:
+		if key!=missing:
+			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
+	var paths := {"font":pack("font",letters())}
+	var bytes := solid(Color("557766")).save_webp_to_buffer()
+	for group in groups:
+		var files := {}
+		var sizes := {}
+		for name in groups[group]:
+			files[name+".webp"] = bytes
+			sizes[name] = {"rong":64,"cao":64,"lat":[16,16,16,16]}
+		files["ui.json"] = JSON.stringify({"schema":Pack.SCHEMA,"mon":sizes}).to_utf8_buffer()
+		paths[group] = pack(group,files)
+	return Pack.read(paths)
+
+# Mở lần lượt từng bảng, trả về [tên, bảng có dùng bộ hình không, vùng bấm].
+func tour(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	ui.open({},{"role_info":RolePlan.plan(),"role_points":PointsPlan.plan()},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
+	ui.hud.hide()
+	ui.layout(Vector2(root.size))
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+		node.hide()
+	ui.profile.panel.show()
+	await note.call("nhân vật",ui.profile.panel,ui.profile.window.kit!=null)
+	ui.profile.panel.show()
+	ui.profile.allocation.show()
+	await note.call("tiềm năng",ui.profile.allocation,ui.profile.allocation.window.kit!=null)
+	ui.profile.picker.open()
+	await note.call("chân dung",ui.profile.picker,ui.profile.picker.kit!=null)
+	var skills := range(5).map(func(i): return {"icon":"","learned":i<3,"name":"Chiêu %d"%i,"short":"","bonus":0,"display":"1","buttons":true,"more":i==0,"less":false})
+	ui.skill_tree.display({"names":["Chung","Nhánh"],"rows":skills,"selected":0,"remaining":1,"changed":false})
+	await note.call("kỹ năng",ui.skill_tree.panel,ui.skill_tree.kit!=null)
+	var choices := range(5).map(func(i): return {"id":i+1,"name":"Chiêu","icon":[]})
+	ui.hotkeys.open({"slots":[choices[0],{},choices[1],{},{},choices[2]],"groups":[choices,choices,[]]})
+	ui.hotkeys.show_group(0)
+	await note.call("phím tắt",ui.hotkeys,ui.hotkeys.kit!=null)
+	ui.crafting.panel.show()
+	await note.call("chế tạo",ui.crafting.panel,ui.crafting.kit!=null)
+	for mode in [0,-1,-2,Crystals.REFINE]:
+		ui.crystals.display({"mode":mode,"owner":9,"enabled":mode==0,"capacity":36,"slots":{},"products":[],"fee":"0","bound":false,"bag":{},"keys":[]},{},true)
+		await note.call("huyền tinh %d"%mode,ui.crystals,ui.crystals.kit!=null)
+	for part in [ui.enhance,ui.signet]:
+		part.show()
+		await note.call(part.get_script().resource_path.get_file(),part,part.kit!=null)
+	ui.free()
+	return found
+
+# Từng bảng: đủ món thì đổi, thiếu một món thì cả bảng giữ cũ, lúc nào vùng bấm cũng như cũ.
+func check_windows():
+	root.size = Vector2i(1600,900)
+	var before := await tour({})
+	var after := await tour(whole())
+	for i in before.size():
+		check(not before[i][1] and after[i][1],"%s: chưa đổi sang bộ hình"%before[i][0])
+		check(before[i][2]==after[i][2] and before[i][2].size()>1,"%s: vùng bấm đổi"%before[i][0])
+	for case in [["nhan-vat/tb_mu",["nhân vật"]],["chung/o_nhap",["tiềm năng","chế tạo"]],["hud/vong_ky_nang",["kỹ năng","phím tắt"]],
+			["chung/khung_hop_thoai",["chân dung"]]]:
+		var lacking := await tour(whole(case[0]))
+		for i in before.size():
+			check(lacking[i][1]!=(before[i][0] in case[1]),"%s: thiếu %s"%[before[i][0],case[0]])
+			check(before[i][2]==lacking[i][2],"%s: thiếu %s thì vùng bấm đổi"%[before[i][0],case[0]])
+
 func check_packs(folder:String):
 	var kit := Kit.new(Pack.read({"font":folder+"/font.zip","chung":folder+"/chung.zip"}))
 	check(kit.ready(Bag.ART+Box.ART),"gói thật thiếu món")
@@ -353,6 +437,7 @@ func run():
 	await check_actions()
 	check_missing()
 	check_replacements()
+	await check_windows()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
@@ -362,9 +447,9 @@ func run():
 		check_packs(folder)
 	else:
 		print("SKIP gói thật: không có --packs")
-	for name in ["font.zip","chung.zip","chan-dung.zip","ky-nang.zip","hong.zip"]:
+	for name in ["font.zip","chung.zip","hong.zip"]+Pack.EXTRAS.map(func(group): return group+".zip"):
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật và rèn đúc, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

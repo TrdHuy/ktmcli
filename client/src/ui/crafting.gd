@@ -19,6 +19,13 @@ var once := Button.new()
 var all := Button.new()
 var stop := Button.new()
 var close := Button.new()
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
+	"chung/nut_khoa","chung/nut_nguy_hiem","chung/nut_mui_ten_xuong","chung/o_nhap","chung/khung_menu","chung/o_tron","chung/o_tron_co",
+	"chung/dong_ds","chung/dong_ds_chon","chung/tien_do_khung","chung/tien_do_ruot"]
+var kit = null
+var headers := []
 
 func _ready():
 	hide()
@@ -49,6 +56,7 @@ func _ready():
 	for column in [[products,437,"Thành phẩm"],[materials,692,"Nguyên liệu"]]:
 		var title := Label.new()
 		panel.add_child(title)
+		headers.append(title)
 		title.text = column[2]
 		title.position = Vector2(column[1],118)
 		title.add_theme_color_override("font_color",Color("ffdf92"))
@@ -74,6 +82,35 @@ func _ready():
 	once.pressed.connect(action.bind("once",0))
 	all.pressed.connect(action.bind("all",0))
 	stop.pressed.connect(action.bind("stop",0))
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút, danh sách. Khung nhô lên trên bảng cũ để biển tiêu đề không che hàng chọn.
+# Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	var ground := Control.new()
+	ground.scale = Vector2.ONE*2/3                            # backdrop() đo theo khung 2230x1080
+	ground.position = Vector2(-10,-50)
+	ground.size = Vector2(1455,935)
+	panel.add_child(ground)
+	panel.move_child(ground,0)
+	kit.backdrop(ground,"Kỹ Năng Sống",Rect2(Vector2.ZERO,ground.size))
+	for choice in menus:
+		kit.menu(choice,21)
+	for title in headers:
+		kit.write(title,kit.TITLE,23,kit.ACCENT)
+		title.position.y -= 6
+	for node in [summary,cost,gain]:
+		kit.write(node,kit.TEXT,21)
+	kit.progress(experience,experience.report,20)
+	kit.progress(progress,progress.report,20)
+	kit.symbol(close,"chung/nut_dong",46)
+	kit.button(once,"chung/nut_chinh",25)
+	kit.button(all,"chung/nut_phu",25,kit.INK)
+	kit.button(stop,"chung/nut_nguy_hiem",25)
 
 func action(op:String,id:int):
 	events.append({"op":"production","action":op,"id":id})
@@ -113,6 +150,11 @@ func refresh(data:Dictionary,depth:int,textures:Dictionary={}):
 		button.pressed.connect(action.bind("select",card.recipe))
 		recipes.add_child(button)
 		var icon := Cell.new()
+		if kit:
+			kit.cell(icon)
+			for state in ["normal","hover","pressed","hover_pressed"]:
+				button.add_theme_stylebox_override(state,kit.box("chung/dong_ds_chon" if "pressed" in state else "chung/dong_ds",0.5))
+			button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 		button.add_child(icon)
 		icon.display(card,textures,false)
 		icon.mouse_filter = MOUSE_FILTER_IGNORE
@@ -131,6 +173,8 @@ func line(parent:Control,value:String,at:Vector2,width:int,color:Color):
 	label.text = value
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_color_override("font_color",color)
+	if kit:
+		kit.write(label,kit.TEXT,20,kit.tone(color))
 	parent.add_child(label)
 
 func display_components(data:Dictionary,textures:Dictionary):
@@ -139,6 +183,8 @@ func display_components(data:Dictionary,textures:Dictionary):
 		clear_rows(parent)
 		for card in pair[1]:
 			var box := Cell.new()
+			if kit:
+				kit.cell(box)
 			var holder := Control.new()
 			holder.custom_minimum_size = Vector2(216,70)
 			parent.add_child(holder)
@@ -161,7 +207,8 @@ func update_status(status:Dictionary):
 	progress.set_progress(status.percent)
 	cost.visible = status.selected
 	cost.text = "Tiêu hao %d"%status.cost
-	cost.add_theme_color_override("font_color",Color.GREEN if status.sufficient else Color.RED)
+	var tint := Color.GREEN if status.sufficient else Color.RED
+	cost.add_theme_color_override("font_color",kit.tone(tint) if kit else tint)
 	gain.text = "Kinh nghiệm +%d"%status.gain
 	close.disabled = status.pending
 	once.disabled = not status.ready

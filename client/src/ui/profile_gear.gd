@@ -65,6 +65,8 @@ func move_into(next:Control):
 	for i in equipment.size():
 		var slot:ItemBox = equipment[i]
 		remove_child(slot)
+		if window.kit:                                       # ô trống để lộ viền và hình gợi ý của khung bên dưới
+			slot.rims = [StyleBoxEmpty.new()]+window.kit.rims().slice(1)
 		window.seat(window.GEAR+window.SLOTS[i],slot)
 		for look in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 			slot.add_theme_stylebox_override(look,StyleBoxEmpty.new())

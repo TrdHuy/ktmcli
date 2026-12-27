@@ -37,14 +37,14 @@ func check(value:bool,label:String):
 		failures += 1
 		push_error("SCRIPT ERROR role window: "+label)
 
-func words(name:String,box:Array) -> Dictionary:
+static func words(name:String,box:Array) -> Dictionary:
 	return {"name":name,"rect":box,"text":{"value":"mẫu","size":20.0,"color":[0,1,0,1],"align":["left","middle"],"wrap":false,"overflow":"show"}}
 
-func picture(name:String,box:Array,extra:={}) -> Dictionary:
+static func picture(name:String,box:Array,extra:={}) -> Dictionary:
 	return {"name":name,"rect":box,"image":{"sprite":"a/off","color":WHITE}}.merged(extra)
 
 # Thêm node vào cây theo đường dẫn, tự tạo các node cha còn thiếu.
-func put(tree:Dictionary,path:String,node:Dictionary):
+static func put(tree:Dictionary,path:String,node:Dictionary):
 	var parent := tree
 	var names := path.split("/")
 	for name in names.slice(0,-1):
@@ -58,7 +58,7 @@ func put(tree:Dictionary,path:String,node:Dictionary):
 	parent.children.append(node)
 
 # Nội dung bốn tab: chỉ số ở tab đầu, danh sách cuộn với dòng mẫu ở ba tab còn lại.
-func contents(tree:Dictionary):
+static func contents(tree:Dictionary):
 	put(tree,Frame.PLUS,{"rect":[0,0,750,60],"button":{},"children":[picture("Background",[690,0,60,60])]})
 	put(tree,Frame.STATS[0],words("",[190,0,400,50]))
 	for i in range(1,12):
@@ -93,7 +93,7 @@ func contents(tree:Dictionary):
 			node = node.children.filter(func(child): return child.name==name)[0]
 		node.rect = [90,720,640,60]
 
-func plan(without:="") -> Dictionary:
+static func plan(without:="") -> Dictionary:
 	var tree := {"name":"Root","rect":[0,0,2230,1080],"children":[]}
 	put(tree,"Overlay",{"rect":[0,0,2230,1080],"anchor":[0,0,1,1],"image":{"color":[0,0,0,0]}})
 	put(tree,"Frame",picture("",[0,0,2230,1080]))
