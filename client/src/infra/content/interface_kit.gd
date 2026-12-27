@@ -7,7 +7,7 @@ const Layouts = preload("panel_layouts.gd")
 # Nhóm hình của các màn đã chuyển.
 const GROUPS := ["chung"]
 # Nhóm thay hình cũ theo từng món, và nhóm của các màn ít gặp. Không ai chờ tải: có sẵn trong máy thì dùng, chưa có thì lần mở sau.
-const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","vao-game"]
+const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game"]
 # Hình của màn mở đầu và màn đọc dữ liệu. Hai màn này hiện trước khi hỏi máy chủ nên chỉ dùng gói đã nằm trong máy.
 const OPENING := {"chung":["tien_do_khung","tien_do_ruot"],"vao-game":["nen_tai","logo"]}
 const SCHEMA := "kiemthe.ui.thuymac.v1"

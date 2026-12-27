@@ -25,9 +25,20 @@ const Hotkeys = preload("res://src/ui/hotkeys.gd")
 const Crafting = preload("res://src/ui/crafting.gd")
 const Crystals = preload("res://src/ui/crystals.gd")
 const Signet = preload("res://src/ui/signet.gd")
+const Team = preload("res://src/ui/team.gd")
+const People = preload("res://src/ui/people.gd")
+const Nearby = preload("res://src/ui/nearby.gd")
+const Inspection = preload("res://src/ui/inspection.gd")
+const Advert = preload("res://src/ui/advertise_item.gd")
+const Family = preload("res://src/ui/family.gd")
+const Guild = preload("res://src/ui/guild.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 const RolePlan = preload("test_role_window.gd")
 const PointsPlan = preload("test_allocation_window.gd")
+const ChatPlan = preload("test_chat_window.gd")
+const MailPlan = preload("test_mail_window.gd")
+const FriendPlan = preload("test_friends_window.gd")
+const QuestPlan = preload("test_quest_window.gd")
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
 
@@ -482,10 +493,12 @@ func check_replacements():
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
 		ui.free()
 
-# Đủ mọi món các bảng nhân vật, kỹ năng và rèn đúc cần, trừ món missing.
+const SOCIAL := ChatPlan.Window_.ART+MailPlan.Window_.ART+FriendPlan.Window_.ART+QuestPlan.Window_.ART+Team.ART+People.ART+Nearby.ART+Inspection.ART+Advert.ART+Family.ART+Guild.ART
+
+# Đủ mọi món các bảng nhân vật, kỹ năng, rèn đúc và xã hội cần, trừ món missing.
 func whole(missing:="") -> Dictionary:
 	var groups := {}
-	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART:
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+SOCIAL:
 		if key!=missing:
 			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
 	var paths := {"font":pack("font",letters())}
@@ -540,6 +553,122 @@ func tour(kit:Dictionary) -> Array:
 		await note.call(part.get_script().resource_path.get_file(),part,part.kit!=null)
 	ui.free()
 	return found
+
+const SCHOOLS := {"1":{"Name":"Thiếu Lâm","Elemental":1},"2":{"Name":"Thiên Vương","Elemental":1}}
+const LONG := "Tên Dài Nhất Có Thể"
+
+# Như tour(), cho các bảng xã hội, có dữ liệu mẫu để dựng dòng.
+func social(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	ui.open({},{"chat_box":ChatPlan.plan(),"mail_box":MailPlan.plan(),"friend_box":FriendPlan.plan(),"quest_book":QuestPlan.plan()},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
+	ui.hud.hide()
+	ui.layout(Vector2(root.size))
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+	for part in [["tán gẫu",ui.chat],["hộp thư",ui.mail],["hảo hữu",ui.friends],["nhiệm vụ",ui.book]]:
+		part[1].show()
+		part[1].panel.show()
+		await note.call(part[0],part[1].window,part[1].window.kit!=null)
+		part[1].hide()
+	var data := {"id":1,"leader":9,"members":{9:{"name":"Sample","level":60,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":1},
+		10:{"name":LONG,"level":61,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":2}},"requests":{11:{"name":LONG,"level":9,"faction":1,"portrait":1}},"invite":{},"tip":""}
+	ui.team.me = 9
+	ui.team.receive(data,SCHOOLS)
+	ui.team.open()
+	for i in 2:
+		ui.team.select_tab(i)
+		await note.call("tổ đội %d"%i,ui.team.panel,ui.team.kit!=null)
+	ui.team.panel.hide()
+	var people = ui.people
+	var stranger := {2:4001,3:LONG,5:1,7:60,8:390,9:170,22:-1,24:1,25:1,30:0,35:0,36:"Thiên Hạ",38:0,39:"Tống Gia",40:0,41:0}
+	people.factions = SCHOOLS
+	people.me = 9
+	people.choose("search",{})
+	people.receive(50065,{1:[stranger]})
+	await note.call("tìm người",people.panel,people.kit!=null)
+	people.details(stranger)
+	await note.call("lệnh người chơi",people.panel,people.kit!=null)
+	people.close_commands()
+	people.choose("rank",{})
+	await note.call("xếp hạng",people.panel,people.kit!=null)
+	people.panel.hide()
+	ui.nearby.panel.show()
+	ui.nearby.display({"near":[{"slot":0,"id":4000,"name":LONG,"kind":"enemy","school":"Thiếu Lâm","element":1,"level":90}]})
+	await note.call("ở gần",ui.nearby.panel,ui.nearby.kit!=null)
+	ui.nearby.panel.hide()
+	ui.inspection.show()
+	await note.call("xem trang bị",ui.inspection,ui.inspection.kit!=null)
+	ui.inspection.hide()
+	ui.bag.show()
+	ui.bag.advertisement.show()
+	await note.call("quảng bá",ui.bag.advertisement,ui.bag.advertisement.kit!=null)
+	ui.bag.hide()
+	var family = ui.family
+	family.receive({"mode":"create"},SCHOOLS)
+	await note.call("tạo gia tộc",family.panel,family.kit!=null)
+	family.dismiss()
+	family.receive({"mode":"list","member":false,"rows":[{1:1,2:"Tống",3:LONG,4:1,5:"Tuyển người",7:20,8:"Thiên Hạ"}]},SCHOOLS)
+	await note.call("danh sách gia tộc",family.panel,family.kit!=null)
+	family.dismiss()
+	family.receive({"mode":"roster","role":9,"rank":1,"data":{1:20,2:"Tống",4:1,5:"Đồng lòng. ".repeat(40),6:"",7:range(12).map(func(i): return {1:9+i,2:LONG,3:1,4:int(i==0),5:99,7:1}),
+		9:[{2:3000,3:LONG,4:1,6:60,7:3,8:639000000000000000}],10:5,11:1}},SCHOOLS)
+	family.select(2)
+	await note.call("gia tộc",family.panel,family.kit!=null)
+	family.choose("ranks")
+	await note.call("bổ nhiệm",family.panel,family.kit!=null)
+	family.choose("notice")
+	await note.call("tôn chỉ",family.panel,family.kit!=null)
+	family.choose("requests")
+	await note.call("đơn xin",family.panel,family.kit!=null)
+	var styles := {}
+	for row in family.rows.buttons:
+		styles[row.get_theme_stylebox("normal")] = true
+	check(family.kit==null or styles.size()==1,"mỗi dòng gia tộc một StyleBox")
+	family.dismiss()
+	var guild = ui.guild
+	guild.receive({"create":true},SCHOOLS)
+	await note.call("tạo bang",guild.panel,guild.kit!=null)
+	guild.receive({"info":{2:"Thiên Hạ",3:4,4:120,5:2,6:9,7:1,8:60,9:5,10:2,11:"Đồng tâm hiệp lực. ".repeat(9),12:LONG},"rank":1,"family_rank":1,"silver":3,7:"1",9:"5",10:"2"},SCHOOLS)
+	await note.call("bang hội",guild.panel,guild.kit!=null)
+	for key in ["slogan","donate"]:
+		guild.edit(key)
+		await note.call("bang hội "+key,guild.panel,guild.kit!=null)
+		guild.prompt.hide()
+	guild.receive({"members":{1:[{1:1,2:"Tống",3:20,4:3}],2:range(12).map(func(i): return {1:9+i,2:LONG,3:1,4:mini(i,4),5:99,9:"Tống",11:1}),3:1,4:3},"rank":1,"me":9},SCHOOLS)
+	guild.list.select(3)
+	await note.call("thành viên bang",guild.panel,guild.kit!=null)
+	guild.list.hide()
+	for board in [{"mode":"shares","rows":[{1:1,8:LONG,4:"Tống",9:1,7:0.1}],"data":{}},{"mode":"vote","rows":[{1:1,2:LONG,3:1,5:99,9:"Tống",13:3,14:1}],"data":{1:52,2:"21/12",3:"27/12",4:""}}]:
+		guild.receive({"board":board.merged({"page":1,"total":3})},SCHOOLS)
+		await note.call("bang hội "+board.mode,guild.panel,guild.kit!=null)
+	guild.board.hide()
+	guild.child("land")
+	guild.receive({"land":{"rows":[{2:1,3:"Thạch Cổ Trấn",5:3,6:1,8:1}],"total":1,"edit":true}},SCHOOLS)
+	guild.land.select(0)
+	await note.call("lãnh thổ",guild.panel,guild.kit!=null)
+	ui.free()
+	return found
+
+func check_social():
+	var before := await social({})
+	for case in [["",[]],["xa-hoi/gia_huy",["gia tộc","tạo gia tộc","danh sách gia tộc","bổ nhiệm","tôn chỉ","đơn xin","tạo bang","bang hội","bang hội slogan","bang hội donate",
+			"thành viên bang","bang hội shares","bang hội vote","lãnh thổ"]],["hud/bang_muc",["ở gần"]]]:
+		var found := await social(whole(case[0]))
+		for i in before.size():
+			check(not before[i][1] and found[i][1]!=(before[i][0] in case[1]),"%s: thiếu '%s'"%[before[i][0],case[0]])
+			check(before[i][2]==found[i][2] and before[i][2].size()>0,"%s: thiếu '%s' thì vùng bấm đổi"%[before[i][0],case[0]])
+			if before[i][2]!=found[i][2]:
+				print(before[i][0]," ",before[i][2].size()," nút, có bộ hình thì ",found[i][2].size())
+				for j in mini(before[i][2].size(),found[i][2].size()):
+					if before[i][2][j]!=found[i][2][j]:
+						print(before[i][0]," ",before[i][2][j]," -> ",found[i][2][j])
 
 # Từng bảng: đủ món thì đổi, thiếu một món thì cả bảng giữ cũ, lúc nào vùng bấm cũng như cũ.
 func check_windows():
@@ -753,6 +882,7 @@ func run():
 	await check_entry()
 	check_opening()
 	check_gauge()
+	await check_social()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
@@ -766,5 +896,5 @@ func run():
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật và rèn đúc, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

@@ -80,10 +80,11 @@ func _ready():
 	button(remove,"Xóa thư",Vector2(630,408),"delete")
 
 # Đổi sang khung dựng từ prefab. Danh sách và chữ cũ thôi hiện, chỉ giữ trạng thái.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("mail_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Hộp Thư trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -152,6 +153,8 @@ func receive(state:Dictionary):
 		subject.text = row[11]
 		sender.text = "Người gửi: "+row[3]
 		message.text = Markup.colors(row[12])
+		if window and window.kit:
+			message.text = window.kit.on_paper(message.text)
 		remove.disabled = false
 		if not window:
 			message.scroll_to_line(0)

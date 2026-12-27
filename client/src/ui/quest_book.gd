@@ -83,10 +83,11 @@ func _ready():
 	abandon.pressed.connect(cancel)
 
 # Đổi sang khung dựng từ prefab. Phần cũ thôi hiện nhưng vẫn giữ trạng thái: danh sách, chữ và nút dùng chung một luật.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("quest_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Nhiệm Vụ trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -216,6 +217,9 @@ func show_detail(row:Dictionary):
 		icons.remove_child(node)
 		node.queue_free()
 	if window:
+		if window.kit:
+			for node in [story,objective]:
+				node.text = window.kit.on_paper(node.text)
 		window.fit(window.STORY,story)
 		window.fit(window.OBJECTIVE,objective)
 		window.show_quest(row)

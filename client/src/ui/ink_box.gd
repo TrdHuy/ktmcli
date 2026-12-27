@@ -6,6 +6,7 @@ var glow := [0,0,0,0]                                        # quầng sáng n�
 var spread := [0,0,0,0]                                     # vẽ rộng hơn ô về bốn phía, theo điểm hiện
 var full := 0.0                                              # bề ngang lúc đầy của ruột thanh: ô hẹp hơn thì cắt bớt hình, không bóp
 var flipped := false                                         # ruột đầy dần từ phải sang
+var whole := false                                           # hình không co giãn được, vẽ nguyên tỉ lệ giữa ô
 var ratio := 0.0                                             # tỉ lệ thu của lề. 0: hình chỉ co ngang, thu theo chiều cao ô
 
 func _draw(item:RID,rect:Rect2):
@@ -13,6 +14,9 @@ func _draw(item:RID,rect:Rect2):
 	if rect.size.x<=0:
 		return
 	var extent:Vector2 = picture.get_size()
+	if whole:
+		var kept:Vector2 = extent*minf(rect.size.x/extent.x,rect.size.y/extent.y)
+		rect = Rect2(rect.position+(rect.size-kept)/2,kept)
 	var fit:float = ratio if ratio>0 else rect.size.y/(extent.y-glow[1]-glow[3])
 	if full>0:
 		return cut(item,rect,extent,fit)

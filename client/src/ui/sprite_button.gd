@@ -10,6 +10,7 @@ var embedded := true
 var background_visible := true
 var normal_color:Variant
 var active_color:Variant
+var looks := []                                             # khung của bộ Thủy Mặc: thường, đang chọn hoặc bị khóa, ô trống
 var image_color := Color.WHITE:
 	set(value):
 		image_color = value
@@ -40,6 +41,10 @@ func colors(normal:Variant=null,active:Variant=null):
 	active_color = active
 	refresh()
 
+func wear(frames:Array):
+	looks = frames
+	refresh()
+
 func show_background(value:bool):
 	background_visible = value
 	refresh()
@@ -52,6 +57,8 @@ func refresh(_selected:bool=false):
 		var image := alternate_image if alternate else normal_image
 		if not background_visible:
 			add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		elif looks:
+			add_theme_stylebox_override(state,looks[2] if state=="disabled" and looks.size()>2 else looks[int(alternate)])
 		elif image:
 			var style := StyleBoxTexture.new()
 			style.texture = image
@@ -60,7 +67,7 @@ func refresh(_selected:bool=false):
 		else:
 			remove_theme_stylebox_override(state)
 		var key:String = "font_color" if state=="normal" else "font_"+state+"_color"
-		if embedded and image and background_visible:
+		if embedded and image and background_visible and not looks:
 			add_theme_color_override(key,Color.TRANSPARENT)
 		elif color is Color:
 			add_theme_color_override(key,color)

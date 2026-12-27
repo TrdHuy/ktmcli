@@ -64,6 +64,8 @@ func dress(next:Control):
 	warning.size = Vector2(840,46)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warning.add_theme_font_size_override("font_size",28)
+	if window.kit:
+		window.kit.write(warning,window.Kit.TEXT,32,window.Kit.ACCENT)
 	warning.show()
 
 func show_list(requests:Array,factions:Dictionary):

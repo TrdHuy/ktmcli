@@ -10,6 +10,17 @@ var popup := preload("decision_popup.gd").new()
 var current := {}
 var state := {}
 
+var kit = null
+
+func dress(next):
+	kit = next
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	rows.kit = kit
+	kit.write(heading,kit.TEXT,25,kit.ACCENT)
+	kit.symbol(close,"chung/nut_dong",46)
+	kit.button(change,"chung/nut_phu",24,kit.INK)
+	kit.button(castle,"chung/nut_chinh",24)
+
 func _ready():
 	hide()
 	size = Vector2(800,480)

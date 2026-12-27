@@ -155,8 +155,8 @@ func picture(key:String,area:Rect2,stretch:=TextureRect.STRETCH_KEEP_ASPECT_CENT
 	return place(node,area)
 
 # Nền giấy, khung, biển tiêu đề và dây treo của một bảng, nằm dưới mọi thứ có sẵn trong bảng. area là chỗ của khung.
-# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào.
-func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0):
+# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào. Trả về chữ trên biển.
+func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0) -> Label:
 	var heading := Label.new()
 	heading.text = caption
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -170,6 +170,7 @@ func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0)
 	for i in layers.size():
 		window.add_child(layers[i])
 		window.move_child(layers[i],i)
+	return heading
 
 # Khung gỗ của một hộp hỏi và biển tiêu đề đè lên mép trên, đều nằm dưới mọi thứ có sẵn trong hộp. Trả về biển.
 func dialog(frame:Panel,ratio:float,sign:Rect2) -> Panel:
@@ -240,6 +241,40 @@ func inscribe(canvas:CanvasItem,text:String,left:Vector2,width:float,points:int,
 	canvas.draw_string_outline(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,maxi(3,points/4),EDGE)
 	canvas.draw_string(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,color)
 
+# Như backdrop(), cho bảng đo theo màn 1280x720: hình của bộ vẽ ở cỡ 2/3, nằm dưới cả phần bảng tự vẽ. Trả về chữ trên biển.
+func ground(window:Control,caption:String,area:Rect2,plate:=460.0) -> Label:
+	var host := Control.new()
+	window.add_child(host)
+	window.move_child(host,0)
+	place(host,Rect2(area.position,area.size*1.5))
+	host.scale = Vector2.ONE*2/3
+	host.show_behind_parent = true
+	window.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	return backdrop(host,caption,Rect2(Vector2.ZERO,host.size),plate)
+
+# Dòng chọn được của một danh sách. Mọi dòng dùng chung hai khung, danh sách dài không tạo thêm.
+func row(node:Button):
+	for state in STATES+["disabled"]:
+		var key := "chung/dong_ds_chon" if "pressed" in state else "chung/dong_ds"
+		if not made.has(key+"#box"):
+			made[key+"#box"] = box(key)
+		node.add_theme_stylebox_override(state,made[key+"#box"])
+	node.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+
+# Ô nhập một dòng.
+func entry(node:LineEdit,points:int):
+	node.add_theme_font_override("font",font(TEXT))
+	node.add_theme_font_size_override("font_size",points)
+	for state in ["font_color","caret_color"]:
+		node.add_theme_color_override(state,INK)
+	node.add_theme_color_override("font_placeholder_color",Color(INK,0.5))
+	for state in ["normal","read_only","focus"]:
+		var field := box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
+		for side in [SIDE_LEFT,SIDE_RIGHT]:
+			field.set_content_margin(side,maxf(20,node.size.y*0.35))
+		node.add_theme_stylebox_override(state,field)
+
 # Nút có chữ. Co và sáng khi nhấn do button_audio.gd lo cho mọi nút, bị khóa thì đổi sang hình xám.
 func button(node:Button,key:String,points:int,color:=CREAM):
 	write(node,TITLE,points,color)
@@ -251,6 +286,12 @@ func button(node:Button,key:String,points:int,color:=CREAM):
 	node.add_theme_color_override("font_disabled_color",CREAM)
 	node.add_theme_color_override("font_focus_color",color)
 	node.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+
+# Nút hẹp trong hàng tự giãn theo chữ: giữ đúng cỡ cũ, chữ thu lại cho vừa. Hình chung/nut_nho không có hoa văn ở hai đầu.
+func snug(node:Button):
+	node.custom_minimum_size = node.get_combined_minimum_size()
+	node.clip_text = true
+	button(node,"chung/nut_nho",Fit.points(font(TITLE),node.text,node.custom_minimum_size-Vector2(16,0),21,14,false))
 
 # Nút chỉ có hình, vẽ giữa vùng chạm với cỡ extent.
 func symbol(node:Button,key:String,extent:float):
@@ -274,8 +315,8 @@ func rule(parent:Control,area:Rect2):
 	parent.add_child(line)
 
 # Đổi một chữ có sẵn sang font của bộ, to hơn 1,2 lần nếu ô còn chỗ. Màu nhạt thành màu mực, màu đậm giữ sắc.
-func relabel(node:Label,words:=node.text):
-	var points := Fit.points(font(TEXT),words,node.size,roundi(node.get_theme_font_size("font_size")*1.2),12)
+func relabel(node:Label,words:=node.text,largest:=roundi(node.get_theme_font_size("font_size")*1.2)):
+	var points := Fit.points(font(TEXT),words,node.size,largest,12,node.autowrap_mode!=TextServer.AUTOWRAP_OFF)
 	write(node,TEXT,points,tone(node.get_theme_color("font_color")))
 	node.add_theme_constant_override("outline_size",0)
 	node.add_theme_constant_override("line_spacing",-5)

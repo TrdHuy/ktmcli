@@ -87,6 +87,13 @@ func layout(view:Vector2):
 func at(path:String) -> Control:
 	return nodes.get(path)
 
+# Lót một khung ngay dưới node, thứ tự các node khác giữ nguyên nên chạm vẫn vào đúng chỗ cũ.
+func lay(path:String,sheet:Control):
+	var above := at(path)
+	var parent := at(path.get_base_dir())
+	parent.add_child(sheet)
+	parent.move_child(sheet,above.get_index())
+
 func press(path:String) -> Button:
 	return buttons.get(path)
 
@@ -122,11 +129,15 @@ func show_sprite(path:String,key:String):
 func skin_of(path:String,key:String):
 	return skins.get(origin(path),skins.get(key)) if kit else null
 
-# Vẽ món thay: piece là món, ratio và spread như ink_box.gd, text và tint là chữ hình cũ in sẵn. Rỗng thì không vẽ gì.
+# Vẽ món thay: piece là món, ratio, spread và whole như ink_box.gd, alpha là độ mờ, text và tint là chữ hình cũ in sẵn.
+# Rỗng thì không vẽ gì.
 func wear(node:Panel,skin:Dictionary):
 	var look:StyleBox = kit.box(skin.piece,skin.get("ratio",0.0)) if skin else StyleBoxEmpty.new()
 	if skin.has("spread"):
 		look.spread = skin.spread
+	if skin.has("whole"):
+		look.whole = true
+	node.modulate.a = skin.get("alpha",1.0)
 	node.add_theme_stylebox_override("panel",look)
 	if skin.has("text"):
 		var caption:Label = captions.get(node)
@@ -141,11 +152,12 @@ func wear(node:Panel,skin:Dictionary):
 		caption.text = skin.text
 		kit.write(caption,kit.TITLE,skin.get("size",32),skin.get("tint",kit.CREAM))
 
-# Màu chữ trên giấy: màu nhạt thành màu mực, màu đậm giữ sắc. Chữ trên nền tối lấy ở inks.
+# Màu chữ trên giấy: màu nhạt thành màu mực, màu đậm giữ sắc. Chữ trên nền tối lấy ở inks, null là giữ màu gốc.
 func tone(path:String,color:Color) -> Color:
 	if not kit:
 		return color
-	return inks.get(origin(path),kit.tone(color))
+	var own = inks.get(origin(path),kit.tone(color))
+	return own if own is Color else color
 
 func rim(path:String,points:int) -> int:
 	return 0 if kit and not inks.has(origin(path)) else roundi(points*RIM_SIZE)
@@ -201,9 +213,9 @@ func dress(path:String,node:Control):
 			node.add_theme_font_override(style[0],font_of(style[1]))
 	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,letter_size(text))
-	node.add_theme_color_override("default_color" if rich else "font_color",shade(text.color))
+	node.add_theme_color_override("default_color" if rich else "font_color",tone(path,shade(text.color)))
 	node.add_theme_color_override("font_outline_color",RIM)
-	node.add_theme_constant_override("outline_size",roundi(letter_size(text)*RIM_SIZE))
+	node.add_theme_constant_override("outline_size",rim(path,letter_size(text)))
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
@@ -253,9 +265,9 @@ func seat_input(path:String,input:LineEdit,align:=HORIZONTAL_ALIGNMENT_CENTER):
 	if face:
 		input.add_theme_font_override("font",face)
 	input.add_theme_font_size_override("font_size",letter_size(text))
-	input.add_theme_color_override("font_color",shade(text.color))
-	input.add_theme_color_override("caret_color",shade(text.color))
-	input.add_theme_color_override("font_placeholder_color",shade(hint.color))
+	for key in ["font_color","caret_color"]:
+		input.add_theme_color_override(key,tone(path+"/Text",shade(text.color)))
+	input.add_theme_color_override("font_placeholder_color",Color(tone(path+"/Placeholder",shade(hint.color)),hint.color[3]))
 	input.alignment = align
 	input.placeholder_text = hint.value
 	# Ô cao ghi chữ sát mép trên như Unity; cả ô vẫn bấm được.
@@ -492,7 +504,10 @@ func raise(row:String):
 	var extra := 0.0
 	for path in texts.get(row,[]):
 		if nodes[path].visible:
-			extra = maxf(extra,nodes[path].get_combined_minimum_size().y-specs[path].rect[3])
+			var room:float = specs[path].rect[3]
+			if kit:                                          # một dòng của font này cao hơn ô nhưng vẫn nằm trong dòng danh sách
+				room = maxf(room,kit.font(kit.TEXT).get_height(letter_size(specs[path].text)))
+			extra = maxf(extra,nodes[path].get_combined_minimum_size().y-room)
 	nodes[row].custom_minimum_size.y = specs[row].rect[3]+extra
 
 func visual(spec:Dictionary,path:String) -> Control:

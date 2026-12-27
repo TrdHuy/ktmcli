@@ -63,6 +63,35 @@ func _init():
 		add_child(button)
 		commands[row[0]] = button
 
+# Bộ Thủy Mặc (kit.gd) do family.gd kiểm đủ món rồi mới đưa vào. LOOKS: nút theo hành động, nút không có ở đây là nút giấy.
+const LOOKS := {"kick":"chung/nut_nguy_hiem","quit":"chung/nut_nguy_hiem","deny":"chung/nut_nguy_hiem","save":"chung/nut_chinh",
+	"admit":"chung/nut_chinh","requests":"chung/nut_chinh"}
+var kit = null
+
+func dress(next):
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for i in sprites.size():                                 # cùng thứ tự với _init(): nền, hai đầu mục, tôn chỉ, tiêu đề, tên cột, hai khung
+		var key:String = ["","chung/dau_muc","chung/dau_muc","chung/khung_noi_dung","chung/dau_muc","","chung/khung_noi_dung","chung/khung_noi_dung"][i]
+		if key:
+			sprites[i][0].add_child(kit.panel(key,Rect2(Vector2.ZERO,sprites[i][0].size),0.5))
+	for node in [info_title,notice_title,heading]:
+		kit.write(node,kit.TITLE,36,kit.CREAM)
+		node.add_theme_constant_override("outline_size",0)
+	add_child(kit.picture("xa-hoi/gia_huy",Rect2(52,84,58,82)))
+	add_child(kit.picture("xa-hoi/ton_chi",Rect2(56,450,72,64)))
+	for node in get_children().filter(func(child): return child is Label and child not in [info_title,notice_title,heading]):
+		if node.size.y<42:                                   # hàng cách nhau 42 điểm, cho ô cao bằng hàng để chữ không bị thu nhỏ
+			node.position.y -= (42-node.size.y)/2
+			node.size.y = 42
+		kit.relabel(node)
+	for column in labels:
+		kit.write(column,kit.TEXT,28,kit.ACCENT)
+	kit.write(slogan,kit.TEXT,30)
+	for key in commands:
+		skin(commands[key],key)
+	kit.backdrop(self,"Gia Tộc",Rect2(0,10,1588,1000))
+
 func image(node:TextureRect,box:Rect2,region:Rect2):
 	add_child(node)
 	node.mouse_filter = MOUSE_FILTER_IGNORE
@@ -92,6 +121,13 @@ func part(region:Rect2) -> AtlasTexture:
 	return result
 
 func skin(button:Button,action:String):
+	if kit:
+		if action=="close":
+			kit.symbol(button,"chung/nut_dong",minf(64,button.size.y))
+			return
+		var key:String = LOOKS.get(action,"chung/nut_phu")
+		kit.button(button,key,kit.Fit.points(kit.font(kit.TITLE),button.text,button.size-Vector2(44,0),31,18,false),kit.INK if key=="chung/nut_phu" else kit.CREAM)
+		return
 	var index := ACTIONS.find(action)
 	if sheet and (index>=0 or action=="close"):
 		var region := Rect2(1480,1000,64,64)
@@ -113,7 +149,7 @@ func skin(button:Button,action:String):
 		button.tooltip_text = ""
 
 func populate(texture:Texture2D,values:Array,text:String,manager:bool):
-	if sheet!=texture:
+	if sheet!=texture and not kit:
 		sheet = texture
 		for entry in sprites:
 			entry[0].texture = part(entry[1]) if sheet else null
@@ -127,6 +163,9 @@ func populate(texture:Texture2D,values:Array,text:String,manager:bool):
 		var value := str(values[i]) if values[i]!=null else ""
 		var field:Label = fields[i]
 		field.text = value
+		if kit:
+			kit.relabel(field,value,29)
+			continue
 		var font := field.get_theme_font("font")
 		var width := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
 		field.add_theme_font_size_override("font_size",clampi(floori(24*239/maxf(1,width)),16,24))

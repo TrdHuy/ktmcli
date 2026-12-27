@@ -26,6 +26,12 @@ const TOO_EARLY := Color("ff0f0f")
 const CAPTION := Color("fdc091")
 const AMOUNT := Color("faed00")
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_sang","chung/nut_dong","chung/nut_nguy_hiem",
+	"chung/dong_ds","chung/dong_ds_chon","chung/dau_muc","chung/mui_len","chung/mui_xuong","chung/dau_check","chung/duong_ke"]
+const SHEET := "MainGame/TaskBox/"
+
 signal picked(value)                                        # {"kind"} của một nhóm hoặc số của một nhiệm vụ
 
 var field := Control.new()                                  # phần cuộn, các dòng nằm theo tọa độ
@@ -34,6 +40,20 @@ var lines := []                                             # dòng nhiệm vụ
 var entries := []                                           # mọi dòng đang mở, theo thứ tự: loại nhiệm vụ hoặc nhiệm vụ
 var chosen := -1
 
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"Frame":{}}
+	for row in [["btn_close",{"piece":"chung/nut_dong","whole":true,"spread":[8,8,8,8]}],["Left_Input",{"piece":"chung/dau_muc","ratio":0.5,"spread":[0,0,60,0]}],
+			["Icon_Top",{"piece":"chung/mui_len","whole":true,"spread":[6,6,6,6]}],["Icon_Bottom",{"piece":"chung/mui_xuong","whole":true,"spread":[6,6,6,6]}],
+			["TaskBackground",{"piece":"chung/dong_ds"}],["TaskBackground - Active",{"piece":"chung/dong_ds_chon"}],
+			["title_DaHoanThanh",{"piece":"chung/dau_check","whole":true}],["Icon_hinhthoi",{}],["Line_Infor",{"piece":"chung/duong_ke","spread":[0,-3,0,13]}],
+			["Btn_BoNV",{"piece":"chung/nut_nguy_hiem","text":"Bỏ nhiệm vụ","size":27}]]:
+		skins[SHEET+row[0]] = row[1]
+	inks = {GROUP+"/Category Name":Kit.CREAM}
+
 func build(panel:Dictionary) -> bool:
 	mixed = [PROGRESS,AWARDS]
 	if not super(panel) or not complete():
@@ -41,6 +61,10 @@ func build(panel:Dictionary) -> bool:
 	nodes[LIST].add_child(field)
 	field.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroller(LIST).get_v_scroll_bar().value_changed.connect(func(_value): place())
+	if kit:
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		kit.backdrop(at("Frame"),"Nhiệm Vụ",Rect2(0,10,1588,1000))
+		lay(INFO.trim_suffix("/"),kit.panel("chung/khung_sang",Rect2(480,112,1050,750),0.5))
 	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -78,6 +102,8 @@ func place(all:=false):
 		var line := {"path":stamp(QUEST,field),"row":null}
 		press(line.path).pressed.connect(func(): picked.emit(line.row.id))
 		lines.append(line)
+		if kit:                                              # tên hai dòng nằm gọn trong viền của món
+			specs[line.path+"/Task Name"].rect = [24,7,272,62]
 	var first := maxi(0,floori(scroller(LIST).scroll_vertical/step()))
 	for i in range(first,first+lines.size()):
 		var line:Dictionary = lines[i%lines.size()]
@@ -89,6 +115,8 @@ func place(all:=false):
 		at(line.path).position = Vector2(0,i*step())
 		write(line.path+"/Task Name",row.name)
 		fit(line.path+"/Task Name")
+		if kit:
+			kit.place(at(line.path+"/Task Name"),Rect2(24,7,272,62))
 		at(line.path+"/Complete Icon").visible = row.done
 		turn(line.path,row.id==chosen)
 

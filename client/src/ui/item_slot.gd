@@ -13,4 +13,6 @@ static func make(window,template:String) -> ItemBox:
 	cell.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	if window.face:
 		cell.add_theme_font_override("font",window.face)
+	if window.kit:
+		window.kit.cell(cell)
 	return cell

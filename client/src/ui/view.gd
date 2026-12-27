@@ -673,7 +673,8 @@ const EntryDress = preload("entry_dress.gd")
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress(kit:Kit):
 	bag.dress(kit)
-	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet]:
+	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
+			bag.advertisement,warehouse.advertisement,profile.gear.prompt]:
 		window.dress(kit)
 	message_box.kit = kit
 	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
@@ -692,10 +693,10 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
-	book.dress(panels.get("quest_book",{}))
-	mail.dress(panels.get("mail_box",{}))
-	friends.dress(panels.get("friend_box",{}))
-	chat.dress(panels.get("chat_box",{}))
+	book.dress(panels.get("quest_book",{}),kit)
+	mail.dress(panels.get("mail_box",{}),kit)
+	friends.dress(panels.get("friend_box",{}),kit)
+	chat.dress(panels.get("chat_box",{}),kit)
 	welfare.dress(panels.get("welfare",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))

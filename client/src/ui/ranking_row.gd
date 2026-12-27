@@ -15,6 +15,10 @@ func _init():
 		add_child(label)
 		fields.append(label)
 
+func dress(kit):
+	for field in fields:
+		kit.write(field,kit.TEXT,kit.Fit.points(kit.font(kit.TEXT),field.text,field.custom_minimum_size,21,12,false),kit.tone(field.get_theme_color("font_color")))
+
 func header():
 	for i in fields.size():
 		fields[i].text = HEADERS[i]
