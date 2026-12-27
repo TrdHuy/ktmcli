@@ -1,6 +1,8 @@
 extends Node2D
 
 const SKIN := ["male","male_on","female","female_on","name","create"]
+const Ink = preload("ink.gd")
+var ink:Theme
 var model := preload("role_intro.gd").new()
 var tabs := [TextureButton.new(),TextureButton.new()]
 var name_plate := TextureRect.new()
@@ -35,6 +37,29 @@ func _ready():
 	set_notify_transform(true)
 	get_viewport().size_changed.connect(layout)
 
+func dress(theme:Theme):
+	ink = theme
+	for i in 2:
+		tabs[i].stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		tabs[i].draw.connect(mark.bind(tabs[i],["Nam","Nữ"][i]))
+	name_plate.draw.connect(func(): name_plate.draw_style_box(Ink.box(theme,"o_ten"),Rect2(Vector2.ZERO,name_plate.size)))
+	Ink.plate(create,theme,"nut_chinh","Tạo Nhân Vật")
+	field.theme = theme
+	var gap := StyleBoxEmpty.new()                           # ô gõ lệch trái so với cuộn giấy, bù lại cho chữ đứng giữa
+	gap.content_margin_left = 48
+	field.add_theme_stylebox_override("normal",gap)
+	field.add_theme_font_size_override("font_size",32)
+	for key in ["font_color","caret_color"]:
+		field.add_theme_color_override(key,Ink.ink(theme))
+
+# Vòng sáng quanh hình đang chọn, tên giới tính ở dưới.
+func mark(tab:TextureButton,text:String):
+	if tab.button_pressed:
+		var ring := Ink.image(ink,"vong_dang_chon")
+		var extent := ring.get_size()*tab.size.y/(ring.get_width()*0.71)
+		tab.draw_texture_rect(ring,Rect2(tab.size/2-extent*Vector2(0.503,0.512),extent),false)
+	Ink.caption(tab,ink,text,tab.size.y*1.02,roundi(tab.size.y*0.36))
+
 func display(skins:Dictionary,intros:Array,images:Array,index:int):
 	if not skins.has_all(SKIN):
 		release()
@@ -45,8 +70,13 @@ func display(skins:Dictionary,intros:Array,images:Array,index:int):
 		var key := "male" if i==0 else "female"
 		tabs[i].texture_normal = skins[key]
 		tabs[i].texture_pressed = skins[key+"_on"]
-	name_plate.texture = skins.name
-	create.texture_normal = skins.create
+	if ink:
+		for i in 2:
+			tabs[i].texture_normal = Ink.image(ink,["gioi_nam","gioi_nu"][i])
+			tabs[i].texture_pressed = tabs[i].texture_normal
+	else:
+		name_plate.texture = skins.name
+		create.texture_normal = skins.create
 	show()
 	select(index)
 	layout()

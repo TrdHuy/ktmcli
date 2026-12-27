@@ -30,6 +30,8 @@ Không.
   hình khác thì thêm tên nhóm vào `GROUPS` của `interface_kit.gd`.
 - Nhóm trong `EXTRAS` không ai chờ: tải nối sau `GROUPS`, có sẵn trong
   máy lúc mở nội dung thì dùng, tải xong muộn hơn thì lần mở sau dùng. Hỏng hay thiếu một nhóm không ảnh hưởng nhóm khác.
+- `OPENING` là bốn hình cho màn mở đầu, đọc từ gói đã có trong máy theo `ui.json` của lần trước (`cache_store.gd`). Chỗ này chạy trước
+  khi có mạng và trước khung hình đầu, nên không băm lại gói và không thêm hình khi chưa đo thời gian mở app.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

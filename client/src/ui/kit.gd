@@ -16,6 +16,7 @@ const CONTRAST := 4.5
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
 	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512)}
+const KIND := "ThuyMac"                                      # kiểu của các món trong theme()
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
@@ -109,6 +110,18 @@ func around(key:String,center:Vector2,diameter:float) -> Rect2:
 	var hole:Vector3 = HOLES[key]
 	var extent:Vector2 = image(key).get_size()*diameter/(image(key).get_width()*hole.x)
 	return Rect2(center-extent*Vector2(hole.y,hole.z),extent)
+
+# Các món này trong một Theme, cho module con không được biết file này: icon và stylebox cùng tên món, bỏ tên nhóm.
+func theme(names:Array) -> Theme:
+	var result := Theme.new()
+	result.default_font = font(TEXT)
+	result.set_font("font","Button",font(TITLE))
+	result.set_color("muc",KIND,INK)
+	result.set_color("kem",KIND,CREAM)
+	for key in names:
+		result.set_icon(key.get_slice("/",1),KIND,image(key))
+		result.set_stylebox(key.get_slice("/",1),KIND,box(key))
+	return result
 
 # Một Panel chỉ để nhìn, không nhận chạm.
 func panel(key:String,area:Rect2,ratio:=0.0) -> Panel:

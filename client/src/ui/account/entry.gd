@@ -9,6 +9,8 @@ func _init():
 
 func decorate(sheet:Texture2D) -> void:
 	form.decorate(sheet)
+	if theme:
+		form.dress(theme)
 
 func set_logo(picture:Texture2D) -> void:
 	form.login_logo.texture = picture

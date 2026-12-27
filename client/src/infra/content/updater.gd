@@ -293,7 +293,7 @@ const Kit = preload("interface_kit.gd")
 const KIT_PATIENCE_MS := 8000
 
 # job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng. Các nhóm trong EXTRAS
-# (16 MB) tải nối sau, không giữ người chơi lại; xong nhóm nào thì vào job.extras.
+# tải nối sau, không giữ người chơi lại; xong nhóm nào thì vào job.extras.
 func fetch_kit(job:Dictionary):
 	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true})
 	var index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
@@ -308,6 +308,8 @@ func fetch_kit(job:Dictionary):
 	for group in extras:
 		if await ensure(extras[group],{"optional":true}):
 			job.extras[group] = extras[group]
+	if packs:
+		store.keep_kit(response[0])
 
 func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var limit := Time.get_ticks_msec()+patience

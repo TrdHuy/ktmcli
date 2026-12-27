@@ -12,6 +12,8 @@ var config_logo:Texture2D:
 			queue_redraw()
 var textures := {}
 var download_art := {}
+var ink := {}                                                # hình Thủy Mặc có sẵn trong máy từ lần trước, dùng tới khi vào màn đăng nhập
+var bars := []
 var caption := preload("atlas_image.gd").new()
 const CAPTIONS := [Vector2(-588,129),Vector2(255.5,129),Vector2(-588,226)]
 var downloading := true
@@ -38,6 +40,11 @@ func caption_rect(offset:Vector2) -> Rect2:
 	var ratio := Bar.scale_for(size)
 	return Rect2(size/2+offset*ratio,caption.extent(Vector2(353,36))*ratio)
 
+func dress(images:Dictionary):
+	ink = images
+	bars = [Bar.ink(ink.tien_do_khung),Bar.ink(ink.tien_do_ruot)] if ink else []
+	queue_redraw()
+
 func prepare_download(images:Dictionary):
 	caption.enable(images,"role_intro_loading_title.png")
 	download_art = {
@@ -62,6 +69,12 @@ func arrange():
 		Bar.place(lines[1],Bar.slider(size,230,1720,54),28,ratio)
 		Bar.place(lines[2],Bar.slider(size,320.89,400,52),28,ratio,Color(1,0.99752736,0))
 		Bar.place(lines[3],Rect2(size-Vector2(150.87,66)*ratio,Vector2(150.87,32)*ratio),26,ratio,Color(1,0.86085176,0),HORIZONTAL_ALIGNMENT_LEFT)
+	for i in ([1] if downloading else [1,2]) if ink else []:  # các dòng khác nằm trên vệt mực hoặc mặt nước tối
+		Bar.write_ink(lines[i],ratio)
+	if ink and not downloading:
+		for i in [0,3]:
+			lines[i].add_theme_color_override("font_color",Color("f6e7c1"))
+			lines[i].add_theme_constant_override("outline_size",roundi(8*ratio))
 	queue_redraw()
 
 static func amount(bytes:int) -> String:
@@ -137,6 +150,8 @@ func update_download(meter:Dictionary,now:int,opening:=false):
 		queue_redraw()
 	lines[2].text = "Tiến độ: %d%% | Tốc độ: %s/s"%[current,amount(meter.speed)]
 	lines[3].text = "Tổng số đã tải: %d/%d"%[meter.complete,meter.files]
+	if ink:
+		queue_redraw()
 
 func finish_download(data:Dictionary) -> bool:
 	if download_announced or data.phase not in ["config","ready"] or data.get("reason","")!="":
@@ -154,6 +169,8 @@ func finish_download(data:Dictionary) -> bool:
 
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("13161c"))
+	if ink:
+		return draw_ink()
 	var art:Dictionary = download_art if downloading and download_art else textures
 	var backdrop:Texture2D = art.get("back") if downloading and art.get("back") else background
 	if backdrop:
@@ -170,3 +187,19 @@ func _draw():
 		Bar.draw_bar(self,art,Bar.download_track(size,289),total,true,false,ratio)
 	else:
 		Bar.draw_bar(self,textures,Bar.slider(size,284,1207,39),current,false)
+
+func draw_ink():
+	Bar.draw_scene(self,ink.nen_tai)
+	Bar.draw_logo(self,ink.logo)
+	if not downloading:
+		Bar.draw_ink(self,bars[0],bars[1],Bar.slider(size,284,1207,39),current)
+		return
+	if caption.texture:
+		for i in CAPTIONS.size():                            # vệt mực dài theo chữ, chữ sáng không được tràn ra nền sáng
+			var plate := caption_rect(CAPTIONS[i])
+			var line:Label = lines[[0,2,3][i]]
+			var width := line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
+			plate.size.x = maxf(plate.size.x,(line.position.x-plate.position.x+width)/0.85)
+			draw_texture_rect(caption.texture,plate,false)
+	Bar.draw_ink(self,bars[0],bars[1],Bar.download_track(size,192),current)
+	Bar.draw_ink(self,bars[0],bars[1],Bar.download_track(size,289),total)

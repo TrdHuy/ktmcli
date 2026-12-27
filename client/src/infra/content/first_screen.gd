@@ -13,14 +13,15 @@ const LOGO := "role_intro_logo.png"
 var initial_pack := {}
 var retained := {}
 
-func cached(store:Store,version:int) -> Dictionary:
+# back: nền thay cho nền trong gói, có thì khỏi giải nén nền cũ.
+func cached(store:Store,version:int,back:Texture2D=null) -> Dictionary:
 	initial_pack = {}
 	retained = {}
 	var doc = store.previous()
 	if not Catalog.valid(doc,version) or not doc.packs.has("intro"):
 		return {}
 	var item:Dictionary = doc.packs.intro
-	var images := read_pack(store.path(item),item)
+	var images := read_pack(store.path(item),item,false,back)
 	if images:
 		initial_pack = item.duplicate()
 		for key in [DIALOG,LOGO]:
@@ -40,7 +41,7 @@ func controls(store:Store,pack:Dictionary) -> Dictionary:
 		return images
 	return read_pack(store.path(pack),pack,true) if pack else {}
 
-static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dictionary:
+static func read_pack(path:String,item:Dictionary,controls_only:=false,back:Texture2D=null) -> Dictionary:
 	if not preload("bundle_index.gd").matches(path,item.sha256,int(item.size)):
 		return {}
 	var archive := ZIPReader.new()
@@ -48,6 +49,9 @@ static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dicti
 		return {}
 	var images := {}
 	for key in [DIALOG,LOGO] if controls_only else [BACK,LOGO,DIALOG]+SLIDER:
+		if key==BACK and back:
+			images[key] = back
+			continue
 		if not archive.file_exists(key):
 			continue
 		var raw := Buffers.read(archive,key)

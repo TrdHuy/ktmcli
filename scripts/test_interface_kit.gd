@@ -7,6 +7,8 @@ const Bag = preload("res://src/ui/bag.gd")
 const Box = preload("res://src/ui/message_box.gd")
 const HudDress = preload("res://src/ui/hud_dress.gd")
 const Guide = preload("res://src/ui/decoration_text.gd")
+const EntryDress = preload("res://src/ui/entry_dress.gd")
+const Cover = preload("res://src/ui/loading.gd")
 const Strip = preload("res://src/ui/effect_strip.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
@@ -14,6 +16,10 @@ var failures := 0
 
 class Store:
 	var folder:String
+	var kept := PackedByteArray()
+
+	func keep_kit(bytes:PackedByteArray):
+		kept = bytes
 
 	func path(item:Dictionary) -> String:
 		return folder+"/"+item.name+".zip"
@@ -83,7 +89,7 @@ func row(name:String) -> Dictionary:
 	return {"name":name,"url":"regions/"+name.sha256_text()+".zip","size":512,"sha256":name.sha256_text()}
 
 func index() -> Dictionary:
-	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang"),"hoat-dong":row("hoat-dong")},"font":row("font")}
+	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang"),"hoat-dong":row("hoat-dong"),"vao-game":row("vao-game")},"font":row("font")}
 
 func check_index():
 	check(Pack.wanted(index()).keys()==["font","chung"],"chỉ lấy font và nhóm đang dùng")
@@ -106,6 +112,7 @@ func check_download():
 	await update.fetch_kit(job)
 	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"]+Pack.EXTRAS,"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
 	check((await update.take_kit(job,0)).keys()==["font","chung"]+Pack.EXTRAS,"đọc được đủ gói")
+	check(JSON.parse_string(update.store.kept.get_string_from_utf8())==JSON.parse_string(JSON.stringify(index())),"nhớ chỉ mục cho màn mở đầu lần sau")
 	for broken in Pack.EXTRAS:
 		update.broken = broken
 		job = {}
@@ -337,8 +344,8 @@ func check_replacements():
 # Màn chính: gói giả có đủ món, bớt một món missing.
 func main_art(missing:="") -> Dictionary:
 	var view = preload("res://src/ui/view.gd").new()
-	var names := {"chung":{},"hud":{},"hoat-dong":{}}
-	for key in HudDress.art(view)+Guide.ART:
+	var names := {"chung":{},"hud":{},"hoat-dong":{},"vao-game":{}}
+	for key in HudDress.art(view)+Guide.ART+EntryDress.ART+Cover.ART:
 		if key!=missing:
 			names[key.get_slice("/",0)][key.get_slice("/",1)] = true
 	view.free()
@@ -411,6 +418,82 @@ func check_main_screen():
 	check(ui.hud.kit!=null and ui.caption.guide==null,"thiếu hình tự tìm đường thì chỉ giữ chữ cũ")
 	ui.free()
 
+const ROSTER := [{"name":"Một","level":180,"faction":1,"sex":0,"assigned":true},{"name":"Hai","level":35,"faction":2,"sex":1,"assigned":true}]
+
+# Các màn trước khi vào game, mở lần lượt trên cả hai kiểu.
+func entry_steps() -> Dictionary:
+	var session := func(ui,phase:String): ui.show_session({"phase":phase,"role":0,"name":"","enabled":true,"choices":ROSTER,"options":[{"id":1,"label":"Thôn"}]})
+	return {"đăng nhập":func(ui): session.call(ui,"guest"),"đăng ký":func(ui): ui.access.open("register"),
+		"quên mật khẩu":func(ui): ui.access.open("recover"),"mã email":func(ui): ui.access.render({"page":"email","address":"a","seconds":9}),
+		"chọn nhân vật":func(ui):
+			ui.access.cancel()
+			session.call(ui,"roster"),
+		"tạo nhân vật":func(ui): session.call(ui,"creation")}
+
+func entry(kit:Dictionary) -> CanvasLayer:
+	var ui = window(kit)
+	var skins := {}
+	for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
+		skins[part] = ImageTexture.create_from_image(solid(Color.BLUE))
+	ui.form.set_roster_art({"skins":skins})
+	ui.form.offer_remember(true)
+	return ui
+
+func check_entry():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var views := [entry({}),entry(main_art())]
+		check(views[0].form.theme==null and views[1].form.theme!=null and views[1].cover.kit!=null,"đủ món thì các màn vào game đổi")
+		var steps := entry_steps()
+		for step in steps:
+			var found := []
+			for ui in views:
+				if step=="tạo nhân vật":
+					ui.form.set_roster_art({"skins":ui.form.form.skins})
+				steps[step].call(ui)
+				ui.layout(Vector2(extent))
+			await process_frame
+			await process_frame
+			for ui in views:
+				found.append(areas(ui.form)+areas(ui.access))
+			check(found[0]==found[1] and found[0].size()>1,"vùng bấm đổi ở màn %s, cỡ %s"%[step,extent])
+		for ui in views:
+			ui.free()
+	for missing in ["vao-game/the_nv_moi","chung/tab_doc","hud/vong_dang_chon"]:
+		var ui = entry(main_art(missing))
+		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
+		ui.free()
+
+class Shelf extends Store:
+	var files := {}
+
+	func path(item:Dictionary) -> String:
+		return files.get(item.name,"")
+
+# Màn mở đầu chỉ dùng gói đã có trong máy, thiếu hay hỏng một thứ thì dùng màn cũ.
+func check_opening():
+	var shelf := Shelf.new()
+	var fill := func(broken:=""):
+		for group in Pack.OPENING:
+			fresh(group,Pack.OPENING[group],broken)
+			shelf.files[group] = base+"/%s.zip"%group
+	fill.call()
+	var images := Pack.opening(index(),shelf)
+	check(images.keys()==["tien_do_khung","tien_do_ruot","nen_tai","logo"] and images.values().all(is_new),"hình của màn mở đầu")
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	images.merge({"role_intro_first.png":images.logo,"role_intro_logo.png":images.logo})
+	ui.first_screen.present(images)
+	ui.startup.dress(images)
+	check(ui.first_screen.ink and ui.first_screen.backdrop.texture==null and ui.startup.bars.size()==2,"màn mở đầu dùng hình mới")
+	ui.free()
+	for bad in [null,[],{},{"packs":{"chung":row("chung")}}]:
+		check(Pack.opening(bad,shelf)=={},"chỉ mục cũ hỏng: %s"%[bad])
+	fill.call("nen_tai")
+	check(Pack.opening(index(),shelf)=={},"hình hỏng thì dùng màn cũ")
+	shelf.files["vao-game"] = base+"/chua-tai.zip"
+	check(Pack.opening(index(),shelf)=={},"chưa tải gói thì dùng màn cũ")
+
 # Ruột thanh: đầy bao nhiêu cũng giữ cỡ của hai đầu, chỉ cắt bớt.
 func check_gauge():
 	var kit := Kit.new(main_art())
@@ -446,6 +529,8 @@ func run():
 	check_missing()
 	check_replacements()
 	await check_main_screen()
+	await check_entry()
+	check_opening()
 	check_gauge()
 	check_colors()
 	var folder := ""

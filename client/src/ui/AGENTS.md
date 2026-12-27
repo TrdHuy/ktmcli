@@ -45,6 +45,8 @@ Không cần port nào.
 - Màn chính (KiemTheMobile#315) đổi cùng lúc qua `hud_dress.gd`: `SWAPS` thế các hình vuông cùng vai trò ngay trong bảng `textures`, mảnh nào
   có thanh, khung hay chữ thì tự khai `ART` và viết `dress(kit)`. Thiếu một món thì cả màn giữ hình cũ. Màn này vẽ mỗi khung hình nên tạo
   StyleBox và tra hình một lần trong `dress()`, không tạo trong `_draw()`.
+- Các màn trước khi vào game (KiemTheMobile#315): `entry_dress.gd` khai `ART` và đưa bộ hình cho `account` qua `theme`, vì module con không
+  được biết `kit.gd`. Đặt `theme` trước khi gọi `decorate()`. Màn chờ bản đồ tự có `ART` và `dress(kit)` trong `loading.gd`.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
