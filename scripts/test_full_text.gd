@@ -45,6 +45,12 @@ func towns():
 		var fitted := Fit.block(overlay.font,town,room,16)
 		var extent:Vector2 = overlay.font.get_multiline_string_size(town,HORIZONTAL_ALIGNMENT_LEFT,room.x,fitted.points)
 		assert(extent.x<=room.x and extent.y<=room.y and extent.y==fitted.height and fitted.points>10,"town "+town)
+	# Biển của bộ Thủy Mặc: mọi dòng nằm lọt trong lòng biển, không mất chữ nào.
+	for town in names:
+		var fitted := Fit.plaque(overlay.font,town,overlay.PLAQUE[0],overlay.PLAQUE[1],overlay.PLAQUE[2],16)
+		var widths:Array = fitted.lines.map(func(line): return overlay.font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fitted.points).x)
+		assert(" ".join(fitted.lines)==" ".join(town.split(" ",false)) and fitted.lines.size()<=2 and fitted.points>=7,"plaque "+town)
+		assert(widths[0]<=overlay.PLAQUE[0] if widths.size()==1 else widths[0]<=overlay.PLAQUE[1] and widths[1]<=overlay.PLAQUE[2],"plaque width "+town)
 	var short := Fit.block(overlay.font,TOWNS[0],room,16)
 	assert(short.points==16 and short.height==overlay.font.get_height(16),"short town keeps its size")
 	overlay.free()

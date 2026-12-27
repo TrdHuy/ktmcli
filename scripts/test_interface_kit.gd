@@ -1126,6 +1126,17 @@ func check_entry():
 		root.size = extent
 		var views := [entry({}),entry(main_art())]
 		check(views[0].form.theme==null and views[1].form.theme!=null and views[1].cover.kit!=null,"đủ món thì các màn vào game đổi")
+		# Tên bản đồ dài nhất trong dữ liệu, ở cả hai thứ tự: báo tên trước hoặc xếp chỗ trước.
+		var cover:Control = views[1].cover
+		for town in ["Đấu trường môn phái (Thiên Vương)","Vân Trung Trấn","Đông Long Hổ Huyễn Cảnh"]:
+			cover.report({"name":town})
+			for view in [Vector2(1280,800),Vector2(1600,720)]:
+				cover.layout(view)
+				var label:Label = cover.title
+				var width:float = label.get_theme_font("font").get_string_size(town,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
+				var side:float = label.position.x-cover.plaque.position.x
+				check(width<=label.size.x and side>10 and is_equal_approx(cover.plaque.end.x-label.get_rect().end.x,side),"tên bản đồ chạm mép biển ở màn tải: "+town)
+		cover.report({})
 		var steps := entry_steps()
 		for step in steps:
 			var found := []

@@ -16,6 +16,24 @@ static func block(font:Font,text:String,area:Vector2,largest:int) -> Dictionary:
 		size = points(font,text,area,largest)
 	return {"text":text,"points":size,"height":font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,area.x,size).y}
 
+# Một tên trên biển có bốn góc hoa văn: vừa một dòng thì để một dòng, không thì ngắt làm hai. Dòng trên nằm giữa hai góc nên hẹp hơn dòng dưới.
+# Chọn chỗ ngắt cho chữ to nhất.
+static func plaque(font:Font,text:String,one:float,above:float,below:float,largest:int) -> Dictionary:
+	var least := roundi(largest*0.75)
+	var best := {"lines":[text],"points":points(font,text,Vector2(one,INF),largest,least,false)}
+	if font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,best.points).x<=one:
+		return best
+	best.points = 0
+	var words := text.split(" ",false)
+	for i in range(1,words.size()):
+		var lines := [" ".join(words.slice(0,i))," ".join(words.slice(i))]
+		var size := mini(points(font,lines[0],Vector2(above,INF),least,1,false),points(font,lines[1],Vector2(below,INF),least,1,false))
+		if size>best.points:
+			best = {"lines":lines,"points":size}
+	if best.points==0:                                       # một từ dài, không có chỗ ngắt
+		best.points = points(font,text,Vector2(one,INF),least,1,false)
+	return best
+
 static func fit(label:Label,text:String,largest:int,smallest:=10):
 	# A label grows with its text. Later texts must fit the box it started with.
 	if not label.has_meta("fit_box"):
