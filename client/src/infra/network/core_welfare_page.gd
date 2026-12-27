@@ -50,7 +50,11 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 		# list arrives. No core page has been initialized for this tab yet.
 		super.receive(code,body,level,tips,now)
 	elif category in [541,543]:
-		bridge.roll(body.get_string_from_utf8(),now)
+		var reply := body.get_string_from_utf8()
+		if reply.get_slice_count(":")==5 and reply.get_slice(":",1)!="1":
+			refuse()
+			return
+		bridge.roll(reply,now)
 		awake = true
 	else:
 		var result = bridge.reward(body.get_string_from_utf8())
@@ -65,7 +69,7 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 	if category in [637,850] or not loaded:
 		return super.snapshot(now,delta)
 	if not awake:
-		return {}
+		return take_refusal()
 	pending = {}
 	var view:Dictionary = bridge.snapshot(now,delta)
 	if view:
@@ -74,7 +78,7 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 			# A level change can arrive between the list and a claim response.
 			view.record = shown_level
 	awake = rolling
-	return view
+	return view if view else take_refusal()
 
 func bonus(code:int,body:PackedByteArray,tips:Array):
 	if code==637:

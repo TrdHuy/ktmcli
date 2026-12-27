@@ -69,6 +69,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 61 · Mã thiết bị | `SystemInfo.deviceUniqueIdentifier` của Unity. | [Godot](../../client/src/infra/device_id.gd) gửi MD5 của mã Android. Nền tảng không có mã thì tạo số ngẫu nhiên và lưu lại. Máy đã dùng bản Unity sẽ có mã khác. | [Kiểm thử](../../scripts/test_device_id.gd). |
 | 62 · Địa chỉ từng máy chủ | Luôn nối tới IP trong danh sách. | Chỉ làm vậy khi `session.json` có `direct_servers`. Mặc định dùng chung `game_host` để chạy được qua LAN hoặc tunnel. | [Danh sách và vào game](../../scripts/test_core_roles.gd), [chuyển liên máy chủ](../../scripts/test_core_server_switch.gd). |
 | 63 · Phí luyện hóa | `UIEquipLevelUp.cs:573` chỉ ghi phần phí theo cấp cường hóa, bỏ sót `Fee` của công thức. Món +0 hiện 0 nhưng server vẫn trừ. | [Godot](../../client/src/game/equip_level_up.gd) cộng `Fee` của công thức đang chọn vào phí ghi trên bảng. | [Phí của Loại 1 và Loại 2](../../client/tests/equip_level_up.gd) |
+| 64 · Phúc Lợi bị từ chối | `PlayZone_Network.cs:2292–2320,2350–2378` chỉ xử lý mã 1. Túi thiếu ô trống thì nút Nhận khóa tới khi đóng bảng. | [Godot](../../client/src/ui/welfare.gd) mở lại nút Nhận ở Online ngày, Đăng nhập và Tích lũy khi server từ chối. | [Từ chối rồi nhận lại](../../scripts/test_activity_windows.gd) |
 
 ## Điều chỉnh bố cục
 
