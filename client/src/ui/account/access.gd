@@ -115,9 +115,7 @@ func select_tab(page:String):
 		var button:Button = links.get_child(i)
 		var active:bool = TABS[i]==page
 		if paper:
-			for key in ["tab_doc","tab_doc_chon"]:
-				Ink.box(theme,key).content_margin_left = 52          # chừa chùm tua ngọc
-			Ink.button(button,theme,"tab_doc_chon" if active else "tab_doc",Ink.ink(theme) if active else Ink.cream(theme))
+			Ink.tab(button,theme,active)
 			continue
 		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
 		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)

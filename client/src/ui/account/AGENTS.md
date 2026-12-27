@@ -33,8 +33,9 @@ phản tối thiểu 4,5:1. `scripts/test_login_contrast.gd` tính theo màu, `s
 
 ## Bộ hình Thủy Mặc
 
-`ui` đặt `theme` cho `Entry` và `Access` trước `decorate()`. Trong đó mỗi món là một icon và một stylebox cùng tên, kiểu `ThuyMac`, tra
-bằng `ink.gd`. Không có `theme` thì các màn giữ hình cũ. `dress(theme)` chỉ thay hình, font, màu; vùng bấm giữ nguyên. `Servers` chưa đổi.
+`ui` đặt `theme` cho `Entry`, `Access` và `Servers` trước `decorate()`. Trong đó mỗi món là một icon và một stylebox cùng tên, kiểu `ThuyMac`, tra
+bằng `ink.gd`. Không có `theme` thì các màn giữ hình cũ. `dress(theme)` chỉ thay hình, font, màu; vùng bấm giữ nguyên.
+Chấm trạng thái ở màn chọn máy chủ vẫn lấy từ hình cũ vì bộ mới chỉ có chấm đỏ.
 
 ## Nhân vật ở màn chọn và tạo
 

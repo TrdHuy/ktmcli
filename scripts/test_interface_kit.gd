@@ -966,6 +966,9 @@ func check_main_screen():
 const ROSTER := [{"name":"Một","level":180,"faction":1,"sex":0,"assigned":true},{"name":"Hai","level":35,"faction":2,"sex":1,"assigned":true}]
 
 # Các màn trước khi vào game, mở lần lượt trên cả hai kiểu.
+const SERVERS := {"phase":"servers","role":0,"name":"","enabled":true,"recent":2,"servers":[{"title":"Máy chủ đề cử","rows":[]},
+	{"title":"Cụm 1 - 10","rows":[{"id":1,"status":"Tốt","name":"Một","message":"Mở"},{"id":2,"status":"Bảo trì","name":"Hai","message":"Mở"}]}]}
+
 func entry_steps() -> Dictionary:
 	var session := func(ui,phase:String): ui.show_session({"phase":phase,"role":0,"name":"","enabled":true,"choices":ROSTER,"options":[{"id":1,"label":"Thôn"}]})
 	return {"đăng nhập":func(ui): session.call(ui,"guest"),"đăng ký":func(ui): ui.access.open("register"),
@@ -973,7 +976,9 @@ func entry_steps() -> Dictionary:
 		"chọn nhân vật":func(ui):
 			ui.access.cancel()
 			session.call(ui,"roster"),
-		"tạo nhân vật":func(ui): session.call(ui,"creation")}
+		"tạo nhân vật":func(ui): session.call(ui,"creation"),
+		"máy chủ vừa chơi":func(ui): ui.show_session(SERVERS),
+		"chọn máy chủ":func(ui): ui.servers.show_group(1)}
 
 func entry(kit:Dictionary) -> CanvasLayer:
 	var ui = window(kit)
@@ -981,6 +986,8 @@ func entry(kit:Dictionary) -> CanvasLayer:
 	for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
 		skins[part] = ImageTexture.create_from_image(solid(Color.BLUE))
 	ui.form.set_roster_art({"skins":skins})
+	# Hình cũ đủ cỡ thì nút quay lại không có chữ, đúng như client thật.
+	ui.servers.decorate(ImageTexture.create_from_image(Image.create(1024,816,false,Image.FORMAT_RGBA8)))
 	ui.form.offer_remember(true)
 	return ui
 
@@ -1000,13 +1007,13 @@ func check_entry():
 			await process_frame
 			await process_frame
 			for ui in views:
-				found.append(areas(ui.form)+areas(ui.access))
+				found.append(areas(ui.form)+areas(ui.access)+areas(ui.servers))
 			check(found[0]==found[1] and found[0].size()>1,"vùng bấm đổi ở màn %s, cỡ %s"%[step,extent])
 		for ui in views:
 			ui.free()
 	for missing in ["vao-game/the_nv_moi","chung/tab_doc","hud/vong_dang_chon"]:
 		var ui = entry(main_art(missing))
-		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
+		check(ui.form.theme==null and ui.access.theme==null and ui.access.paper==null and ui.servers.theme==null and ui.login_scene.texture==null,"thiếu %s mà còn màn đổi hình"%missing)
 		ui.free()
 
 # Màn mở đầu dùng hình nằm sẵn trong app, nên máy trắng cũng có.

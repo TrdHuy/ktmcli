@@ -1,5 +1,5 @@
 extends RefCounted
-# Bộ hình Thủy Mặc của account (KiemTheMobile#315). ui đặt sẵn trong thuộc tính theme của Entry và Access: mỗi món là một icon và
+# Bộ hình Thủy Mặc của account (KiemTheMobile#315). ui đặt sẵn trong thuộc tính theme của Entry, Access và Servers: mỗi món là một icon và
 # một stylebox cùng tên, kiểu KIND. Không có theme thì các màn giữ hình cũ.
 const KIND := "ThuyMac"
 const STATES := ["normal","hover","pressed","hover_pressed","focus"]
@@ -26,6 +26,12 @@ static func button(node:Button,theme:Theme,key:String,color:Color):
 	# Nền mực và nền màu có vân sáng nên chữ sáng cần viền. Chữ mực trên giấy thì không.
 	node.add_theme_color_override("font_outline_color",ink(theme))
 	node.add_theme_constant_override("outline_size",0 if color==ink(theme) else 6)
+
+# Thẻ bên trái bảng, đầu thẻ có chùm tua ngọc nên chữ lùi vào.
+static func tab(node:Button,theme:Theme,active:bool):
+	var key := "tab_doc_chon" if active else "tab_doc"
+	box(theme,key).content_margin_left = 52
+	button(node,theme,key,ink(theme) if active else cream(theme))
 
 # Nút hình cũ có chữ nằm sẵn trong hình. Hình mới là tấm nền trơn, chữ vẽ đè lên và to theo nút.
 static func plate(node:TextureButton,theme:Theme,key:String,text:String):
