@@ -1,5 +1,6 @@
 extends Control
 
+const Markup = preload("markup.gd")
 const OPTIONS := [2,10,50]
 var launch := Button.new()
 var panel := Panel.new()
@@ -76,14 +77,14 @@ func _ready():
 	owned.modulate = Color("fffc00")
 	place(history,388,622,356,740)
 	history.scroll_following = true
-	history.add_theme_font_size_override("normal_font_size",27)
+	Markup.resize(history,27)
 	for line in [award,status]:
 		line.bbcode_enabled = true
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		line.scroll_active = false
 		line.add_theme_color_override("default_color",Color("fff000"))
-		line.add_theme_font_size_override("normal_font_size",25)
+		Markup.resize(line,25)
 		line.add_theme_color_override("font_outline_color",Color.BLACK)
 		line.add_theme_constant_override("outline_size",5)
 	place(status,1015,311,520,84)

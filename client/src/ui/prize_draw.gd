@@ -1,5 +1,6 @@
 extends Panel
 
+const Markup = preload("markup.gd")
 class Journal extends "rich_text.gd":
 	var inked := false                                       # nằm trên giấy của bộ Thủy Mặc
 	var item_count := 0
@@ -64,9 +65,9 @@ func _ready():
 	place(history,Vector2(1228,407),Vector2(318,575))
 	place(award,Vector2(593,570),Vector2(512,125))
 	history.scroll_following = true
-	history.add_theme_font_size_override("normal_font_size",22)
+	Markup.resize(history,22)
 	history.meta_clicked.connect(show_record)
-	award.add_theme_font_size_override("normal_font_size",26)
+	Markup.resize(award,26)
 	award.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	award.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	award.scroll_active = false

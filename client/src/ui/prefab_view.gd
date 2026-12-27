@@ -18,6 +18,7 @@ extends Control
 # trong tra ở specs.
 
 const Fit = preload("fit_text.gd")
+const Markup = preload("markup.gd")
 # Viền chữ theo material mặc định của TextMesh Pro trong bản Unity (underlay 0.45, màu nâu đỏ sẫm).
 const RIM := Color(0.245,0,0)
 const RIM_SIZE := 0.18
@@ -194,7 +195,7 @@ func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
 	# Ô thấp hơn một dòng mà bật xuống dòng thì Godot ẩn luôn cả dòng đó, nên chữ vừa một dòng thì tắt đi.
 	var tall := font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>font.get_height(points)*1.5
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
-	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
+	for key in Markup.SIZES if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,points)
 	node.add_theme_constant_override("outline_size",rim(path,points))
 
@@ -209,10 +210,10 @@ func lend(path:String,node:RichTextLabel):
 func dress(path:String,node:Control):
 	var text:Dictionary = specs[path].text
 	var rich := node is RichTextLabel
-	for style in [["normal_font",[]],["bold_font",["bold"]]] if rich else [["font",text.get("style",[])]]:
+	for style in [["normal_font",[]],["italics_font",[]],["bold_font",["bold"]],["bold_italics_font",["bold"]]] if rich else [["font",text.get("style",[])]]:
 		if font_of(style[1]):
 			node.add_theme_font_override(style[0],font_of(style[1]))
-	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
+	for key in Markup.SIZES if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,letter_size(text))
 	node.add_theme_color_override("default_color" if rich else "font_color",tone(path,shade(text.color)))
 	node.add_theme_color_override("font_outline_color",RIM)
@@ -580,12 +581,7 @@ func words(text:Dictionary,path:String) -> Control:
 func font_of(style:Array) -> Font:
 	if not "bold" in style:
 		return face
-	var letters := FontVariation.new()
-	letters.base_font = face
-	letters.variation_embolden = 0.6
-	if face and face.has_meta(Fit.TAIL):
-		letters.set_meta(Fit.TAIL,face.get_meta(Fit.TAIL))
-	return letters
+	return Fit.embolden(face)
 
 func letter_size(text:Dictionary) -> int:
 	return roundi(text.size*((KIT_LETTERS if text.size<KIT_HEADING else 1.0) if kit else (1.0 if face else SUBSTITUTE_SCALE)))

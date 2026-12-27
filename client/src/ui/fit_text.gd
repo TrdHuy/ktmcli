@@ -15,6 +15,15 @@ const TAIL := &"tail"
 static func overhang(font:Font,size:int) -> float:
 	return font.get_meta(TAIL,0.0)*size
 
+# Nét đậm cho font chỉ có một nét.
+static func embolden(letters:Font) -> Font:
+	var result := FontVariation.new()
+	result.base_font = letters
+	result.variation_embolden = 0.6
+	if letters and letters.has_meta(TAIL):
+		result.set_meta(TAIL,letters.get_meta(TAIL))
+	return result
+
 # For text drawn without a label. Short text stays on one line. A longer one shrinks, then takes a second line.
 static func block(font:Font,text:String,area:Vector2,largest:int) -> Dictionary:
 	var size := points(font,text,area,largest,roundi(largest*0.75),false)

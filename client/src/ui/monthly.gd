@@ -65,7 +65,7 @@ func _ready():
 	slogan.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slogan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slogan.add_theme_font_size_override("normal_font_size",16)
+	Markup.resize(slogan,16)
 	slogan.add_theme_constant_override("outline_size",3)
 	slogan.add_theme_color_override("font_outline_color",Color.BLACK)
 	slogan.mouse_filter = MOUSE_FILTER_IGNORE

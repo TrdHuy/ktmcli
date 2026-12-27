@@ -60,7 +60,7 @@ func description(parent:Control,rect:Rect2,text:String,points:int,justify:=false
 	label.bbcode_enabled = true
 	label.scroll_active = false
 	label.text = Markup.colors(text)
-	label.add_theme_font_size_override("normal_font_size",points)
+	Markup.resize(label,points)
 	# Approximate the centered underlay of the assignment prefab's SDF material.
 	if parent==frame:
 		label.add_theme_color_override("font_outline_color",Color(0.24528301,0,0))

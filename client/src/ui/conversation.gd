@@ -34,7 +34,7 @@ func place(node:Control,rect:Rect2):
 
 func rich(label:RichTextLabel,points:int):
 	label.bbcode_enabled = true
-	label.add_theme_font_size_override("normal_font_size",points)
+	Markup.resize(label,points)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _ready():

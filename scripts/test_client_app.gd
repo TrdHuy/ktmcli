@@ -839,7 +839,7 @@ func differences(a:Node,b:Node,where:String,out:Array):
 			names.append(key)
 	if a.get_script():
 		for property in b.get_property_list():
-			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
+			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE and property.name in a:   # biến client cũ chưa có thì không có gì để so
 				names.append(property.name)
 	for key in names:
 		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.

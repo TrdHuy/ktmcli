@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Markup = preload("markup.gd")
 const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 const FRAME := Vector2(477,578)
 const CANVAS := Vector2(2230,1080)
@@ -62,7 +63,7 @@ func _ready():
 	place(help,Rect2(26,76,425,96))
 	help.bbcode_enabled = true
 	help.scroll_active = false
-	help.add_theme_font_size_override("normal_font_size",23)
+	Markup.resize(help,23)
 	help.text = "[center]Nhập [color=green]nội dung quảng bá[/color] và chọn [color=green]kênh[/color] tương ứng để tiến hành [color=orange]quảng bá[/color].[/center]"
 	place(preview,Rect2(188,179,100,100))
 	preview.pressed.connect(inspect)

@@ -49,7 +49,7 @@ func _ready():
 	panel.add_child(detail)
 	for label in [heading,description,detail]:
 		label.bbcode_enabled = true
-		label.add_theme_font_size_override("normal_font_size",30)
+		Markup.resize(label,30)
 	place(panel,code,Rect2(80,180,675,65))
 	bag.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	bag.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -183,7 +183,7 @@ func display(data:Dictionary,fresh:=false):
 	heading.position = Vector2(24,12) if gift else Vector2(196,17.54)
 	heading.size = Vector2(600,48) if gift else Vector2(1192,57.46)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if gift else HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("normal_font_size",22 if gift else 36)
+	Markup.resize(heading,22 if gift else 36)
 	heading.add_theme_color_override("default_color",Color.WHITE if gift else Color("00ffa4"))
 	heading.text = Markup.colors(data.get("title","GiftCode") if data.get("title","GiftCode") else "")
 	if kit:

@@ -1,5 +1,6 @@
 extends Control
 
+const Markup = preload("markup.gd")
 const Fit = preload("fit_text.gd")
 const TITLES := ["Nhạc nền:","Âm hiệu:","Tầm nhìn","Ẩn tên đối tượng khác","Ẩn thanh máu đối tượng khác",
 	"Ẩn nhân vật","Ẩn người chơi khác","Ẩn quái và NPC","Ẩn hiệu ứng xuất chiêu","Ẩn hiệu ứng nổ","Ẩn hiệu ứng đạn",
@@ -62,7 +63,7 @@ func _ready():
 	tip.mouse_filter = MOUSE_FILTER_IGNORE
 	tip.position = Vector2(82,907)
 	tip.size = Vector2(1184,78)
-	tip.add_theme_font_size_override("normal_font_size",22)
+	Markup.resize(tip,22)
 	tip.text = "[color=yellow][u]Khuyến nghị:[/u][/color] Vì lý do [color=#1af4ff]hiệu năng[/color], với thiết bị [color=green]Android[/color] tầm trung, nên chọn mức thiết lập [color=orange]Trung bình[/color], trong khi với thiết bị [color=green]iOS[/color] có thể chọn mức thiết lập [color=orange]Chất lượng cao[/color] để nâng cao trải nghiệm."
 	panel.add_child(tip)
 	make_button(close,Rect2(1464,0,124,109),"Đóng")

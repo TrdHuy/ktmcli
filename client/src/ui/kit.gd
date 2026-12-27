@@ -4,6 +4,7 @@ extends RefCounted
 const InkBox = preload("ink_box.gd")
 const Region = preload("recharge_card.gd")
 const Fit = preload("fit_text.gd")
+const Markup = preload("markup.gd")
 const BoundCoin = preload("bound_coin.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
@@ -184,6 +185,13 @@ func font(key:String) -> Font:
 				made[key] = letters
 	return made[key]
 
+# Nét đậm của font trong bộ, vì bộ chỉ có một nét.
+func heavy(key:String) -> Font:
+	var name := key+"#dam"
+	if not made.has(name):
+		made[name] = Fit.embolden(font(key))
+	return made[name]
+
 func box(key:String,ratio:=0.0) -> StyleBox:
 	var result := InkBox.new()
 	result.picture = image(key)
@@ -333,12 +341,19 @@ static func place(node:Control,area:Rect2) -> Control:
 func write(node:Control,key:String,points:int,color:=INK):
 	var rich := node is RichTextLabel
 	node.add_theme_font_override("normal_font" if rich else "font",font(key))
+	if rich:                                                 # chữ đậm, nghiêng server gửi cũng dùng font của bộ
+		node.add_theme_font_override("italics_font",font(key))
+		for style in ["bold_font","bold_italics_font"]:
+			node.add_theme_font_override(style,heavy(key))
 	resize(node,points)
 	node.add_theme_color_override("default_color" if rich else "font_color",color)
 	tail(node,points)
 
 static func resize(node:Control,points:int):
-	node.add_theme_font_size_override("normal_font_size" if node is RichTextLabel else "font_size",points)
+	if node is RichTextLabel:
+		Markup.resize(node,points)
+	else:
+		node.add_theme_font_size_override("font_size",points)
 
 # Chừa chỗ cho nét cuối nhô ra: chữ căn phải và RichTextLabel cắt đúng ở mép ô. Đặt căn lề trước khi gọi, đổi sau thì gọi lại.
 static func tail(node:Control,points:int):

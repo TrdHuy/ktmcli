@@ -48,7 +48,7 @@ func rich(label:RichTextLabel):
 	label.bbcode_enabled = true
 	label.scroll_active = false
 	label.mouse_filter = MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("normal_font_size",30)
+	Markup.resize(label,30)
 
 func section(title:String,node:Control):
 	var heading := Label.new()

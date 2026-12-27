@@ -199,14 +199,12 @@ func _ready():
 		layers.add_window(panel)
 	for window in [local_map,bag,dialogue,resource_bonus.box,revival,challenge]:
 		layers.add_window(window)
+		window.visibility_changed.connect(update_launchers)
 	layers.add_ui(local_map)
-	local_map.visibility_changed.connect(update_launchers)
-	bag.visibility_changed.connect(update_launchers)
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
 	layers.add_ui(dialogue)
 	layers.add_ui(resource_bonus)
-	resource_bonus.box.visibility_changed.connect(update_launchers)
 	layers.add_ui(inspection)
 	for panel in [inspection,profile.gear]+team.previews:
 		add_preview(panel)
@@ -246,6 +244,7 @@ func update_launchers():
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available and not bag.visible
+	notifications.hold(not available or [bag,dialogue,revival,challenge,profile.modes].any(func(window): return window.visible))
 	shells.launch.visible = false
 	prayer.launch.visible = false
 	welfare.launch.visible = false

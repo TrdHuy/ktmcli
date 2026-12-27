@@ -243,7 +243,7 @@ func rich(parent:Control,box:Rect2,text:String,color:Color) -> RichTextLabel:
 	label.bbcode_enabled = true
 	label.scroll_active = false
 	label.text = Markup.colors(text)
-	label.add_theme_font_size_override("normal_font_size",24)
+	Markup.resize(label,24)
 	label.add_theme_color_override("default_color",color)
 	if kit:
 		kit.write(label,kit.TEXT,28,color)

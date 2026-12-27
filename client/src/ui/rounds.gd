@@ -48,7 +48,7 @@ func _ready():
 	label("Thuyết minh hoạt động:",Rect2(37,100,420,39),Color("06ff00"))
 	place(guide,Rect2(37,139,1499,214))
 	guide.bbcode_enabled = true
-	guide.add_theme_font_size_override("normal_font_size",25)
+	Markup.resize(guide,25)
 	for i in 20:
 		var cell := ItemBox.new()
 		place(cell,Rect2(95+140*(i%10),434+140*floori(i/10.0),120,120))

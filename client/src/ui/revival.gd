@@ -26,7 +26,7 @@ func _ready():
 	notice.bbcode_enabled = true
 	notice.position = Vector2(30,24)
 	notice.size = Vector2(590,115)
-	notice.add_theme_font_size_override("normal_font_size",22)
+	Markup.resize(notice,22)
 	panel.add_child(clock)
 	clock.position = Vector2(0,150)
 	clock.size = Vector2(650,50)

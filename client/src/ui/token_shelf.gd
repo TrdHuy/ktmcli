@@ -1,5 +1,6 @@
 extends GridContainer
 
+const Markup = preload("markup.gd")
 const Sale = preload("sale_limit.gd")
 const Cell = preload("item_box.gd")
 const Fit = preload("fit_text.gd")
@@ -56,7 +57,7 @@ static func cost_label(parent:Control,at:Vector2,width:int) -> RichTextLabel:
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	line.scroll_active = false
 	line.bbcode_enabled = true
-	line.add_theme_font_size_override("normal_font_size",PRICE_POINTS)
+	Markup.resize(line,PRICE_POINTS)
 	parent.add_child(line)
 	return line
 
@@ -68,7 +69,7 @@ static func draw_price(label:RichTextLabel,row:Dictionary,textures:Dictionary,co
 	var amount := price(row,0,coupon)
 	# Dòng giá chỉ cao một dòng: số dài thì thu nhỏ chữ, nếu xuống dòng sẽ mất phần cuối.
 	var room := Vector2(label.size.x-(COIN if sprite else 0)-2,INF)
-	label.add_theme_font_size_override("normal_font_size",
+	Markup.resize(label,
 		Fit.points(label.get_theme_font("normal_font"),amount+(" "+row.old_text if reduced else ""),room,18 if paper else PRICE_POINTS,7,false))
 	if sprite:
 		label.add_image(sprite,COIN,0 if paper else COIN)

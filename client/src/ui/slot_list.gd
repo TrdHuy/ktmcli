@@ -37,7 +37,7 @@ func _ready():
 	heading.bbcode_enabled = true
 	heading.scroll_active = false
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
-	heading.add_theme_font_size_override("normal_font_size",28)
+	Markup.resize(heading,28)
 	place(scroll,Rect2(30.52,234,494.63,120))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER

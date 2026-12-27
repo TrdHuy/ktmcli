@@ -5,6 +5,7 @@ const HOLD := 5.0
 const FADE := 2.0
 const SPEED := 200.0
 const PAUSE := 2.0
+const BACKLOG := 3                                            # số tin giữ lại lúc dải phải chờ, tin cũ hơn thì bỏ
 const Markup = preload("markup.gd")
 # Hình của bộ Thủy Mặc cần cho dòng báo và dải chạy ngang, xem kit.gd.
 const ART := ["chung/toast","chung/marquee"]
@@ -20,6 +21,7 @@ var window := Control.new()
 var caption := RichTextLabel.new()
 var distance := 0.0
 var gap := 0.0
+var held := false                                             # đang mở bảng, dải chạy ngang chờ để không che
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -38,7 +40,7 @@ func _ready():
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	caption.scroll_active = false
 	caption.fit_content = true
-	caption.add_theme_font_size_override("normal_font_size",36)
+	Markup.resize(caption,36)
 	caption.add_theme_color_override("default_color",Color.WHITE)
 	window.add_child(caption)
 	set_process(false)
@@ -72,7 +74,7 @@ func resize_tip(node:RichTextLabel):
 	if kit:
 		fit_toast(node)
 		return
-	node.add_theme_font_size_override("normal_font_size",maxi(1,roundi(30*tip_scale)))
+	Markup.resize(node,maxi(1,roundi(30*tip_scale)))
 	node.size = Vector2(800*tip_scale,0)
 	node.size.y = node.get_content_height()
 
@@ -113,6 +115,24 @@ func push(message:String):
 
 func broadcast(message:String):
 	waiting.append(Markup.colors(message))
+	if held:
+		trim()
+	set_process(true)
+
+func trim():
+	waiting = waiting.slice(-BACKLOG)
+
+# Mở bảng thì dải nhường chỗ. Đóng bảng thì tin đang chạy dở chạy lại từ đầu, rồi tới các tin đang chờ.
+func hold(on:bool):
+	if held==on:
+		return
+	held = on
+	if held:
+		if marquee.visible and gap==0 and caption.text:
+			waiting.push_front(caption.text)
+		trim()
+		marquee.hide()
+		gap = 0
 	set_process(true)
 
 func reset():
@@ -143,7 +163,7 @@ func _process(dt:float):
 		gap = maxf(0.0,gap-dt)
 		if gap==0:
 			marquee.hide()
-	if not marquee.visible and not waiting.is_empty():
+	if not held and not marquee.visible and not waiting.is_empty():
 		caption.text = waiting.pop_front()
 		caption.reset_size()
 		distance = 1137
@@ -154,4 +174,4 @@ func _process(dt:float):
 			distance = 1137
 			gap = PAUSE
 		caption.position = Vector2(distance,(window.size.y-caption.size.y)*0.5)
-	set_process(not messages.is_empty() or marquee.visible or not waiting.is_empty())
+	set_process(not messages.is_empty() or marquee.visible or not held and not waiting.is_empty())

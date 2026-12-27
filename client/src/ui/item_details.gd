@@ -1,5 +1,6 @@
 extends Control
 
+const Markup = preload("markup.gd")
 const Region = preload("recharge_card.gd")
 const Kit = preload("kit.gd")
 const Stars = preload("item_stars.gd")
@@ -72,7 +73,7 @@ func create_card(current:bool) -> Dictionary:
 		close.pressed.connect(hide)
 		close_icon = image(close,Rect2(41.5,13.76,45.66,51.49))
 	var body := RichTextLabel.new()
-	body.add_theme_font_size_override("normal_font_size",30)
+	Markup.resize(body,30)
 	body.selection_enabled = false
 	body.scroll_active = true
 	place(box,body,Rect2(20,BODY_TOP+20,760,MAX_BODY-20))
@@ -212,7 +213,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	for row in data.lines:
 		content.push_color(tone(Color(row[1])))
 		if row.size()>2:
-			var words:String = preload("markup.gd").colors(row[2])
+			var words:String = Markup.colors(row[2])
 			content.append_text((kit.on_paper(words,Kit.GOLD) if kit else words)+"\n")
 		else:
 			content.add_text(row[0]+"\n")

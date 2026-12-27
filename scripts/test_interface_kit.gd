@@ -585,6 +585,36 @@ func check_leftovers():
 		check(Kit.contrast(Color(tint,1))>=Kit.CONTRAST and tab.has_theme_icon_override("radio_unchecked_disabled") and tab.has_theme_icon_override("radio_checked_disabled"),"Loại 1, Loại 2 lúc khóa khó đọc")
 	ui.free()
 
+# Server gửi chữ đậm, nghiêng: cỡ và font phải theo phần chữ thường. Ô rich_text.gd bỏ hết thẻ đậm nên không cần.
+func check_styles():
+	for kit in [{},whole()]:
+		var ui = window(kit)
+		ui.layout(Vector2(root.size))
+		ui.notifications.push("<b>Đậm</b>")
+		for node in ui.find_children("*","RichTextLabel",true,false):
+			if node.get_script() or not node.bbcode_enabled:
+				continue
+			var sizes := Kit.Markup.SIZES.map(func(key): return node.get_theme_font_size(key))
+			check(sizes.all(func(points): return points==sizes[0]),"cỡ chữ đậm khác chữ thường: %s %s"%[ui.get_path_to(node),sizes])
+			if node.get_theme_font("normal_font")!=ThemeDB.fallback_font and node.has_theme_font_override("normal_font"):
+				check(["bold_font","italics_font","bold_italics_font"].all(func(key): return node.has_theme_font_override(key)),"chữ đậm dùng font khác: %s"%ui.get_path_to(node))
+		ui.free()
+	# Dải chạy ngang nhường chỗ cho bảng đang mở, đóng bảng thì chạy lại.
+	var ui = window(whole())
+	ui.update_launchers()
+	var box = ui.notifications
+	box.broadcast("Boss")
+	box._process(0.1)
+	check(box.marquee.visible,"dải chạy ngang không hiện")
+	for panel in [ui.bag,ui.dialogue,ui.auto_panel.panel,ui.profile.panel]:
+		panel.show()
+		box._process(0.1)
+		check(not box.marquee.visible,"dải chạy ngang che %s"%panel.name)
+		panel.hide()
+		box._process(0.1)
+		check(box.marquee.visible and box.caption.get_parsed_text()=="Boss","đóng bảng mà tin không chạy lại")
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1385,6 +1415,7 @@ func run():
 	check_medals()
 	check_leftovers()
 	await check_hud_letters()
+	check_styles()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

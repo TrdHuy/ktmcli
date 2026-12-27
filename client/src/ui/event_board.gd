@@ -84,7 +84,7 @@ func setup_text(node:RichTextLabel):
 	node.bbcode_enabled = true
 	node.mouse_filter = MOUSE_FILTER_IGNORE
 	node.scroll_active = false
-	node.add_theme_font_size_override("normal_font_size",30)
+	Markup.resize(node,30)
 
 func art(rect:Rect2) -> AtlasTexture:
 	if not sheet:

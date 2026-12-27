@@ -1062,10 +1062,12 @@ func after_test():
 	await shoot("tu-danh-chon-chieu")
 	ui.auto_panel.picker.hide()
 	ui.notifications.broadcast("Cao thủ võ lâm <b><color=#ffe83c>[Tần Thủy Hoàng]</color></b> đã xuất hiện tại <b><color=#24c1ff>Đông Long Hổ Huyễn Cảnh</color></b>, <i>mau đến</i>!")
-	await create_timer(4).timeout
+	ui.notifications._process(0.1)
+	ui.notifications._process(3)
 	await shoot("dai-thong-bao-tren-bang")
 	ui.auto_panel.panel.hide()
-	await create_timer(1).timeout
+	for wait in 3:
+		ui.notifications._process([0.1,2.5,1.6][wait])
 	await shoot("dai-thong-bao")
 	ui.notifications.reset()
 	ui.notifications.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm!")

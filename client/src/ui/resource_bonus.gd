@@ -1,5 +1,6 @@
 extends Control
 
+const Markup = preload("markup.gd")
 const ItemBox = preload("item_box.gd")
 var state := preload("resource_bonus_state.gd").new()
 var launch := Button.new()
@@ -57,7 +58,7 @@ func _ready():
 	for label in [info,warning]:
 		label.bbcode_enabled = true
 		label.scroll_active = false
-		label.add_theme_font_size_override("normal_font_size",29)
+		Markup.resize(label,29)
 		label.add_theme_constant_override("line_separation",-4)
 	place(info,Rect2(35.5,84.7,772,114.5))
 	place(warning,Rect2(35.5,199.2,772,92))
