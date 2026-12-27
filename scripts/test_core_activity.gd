@@ -209,7 +209,11 @@ func compare_welfare():
 				original.receive(code+1,reply.to_utf8_buffer(),4,[],1000)
 				core.roll(original.steady(reply),1000)
 			for tick in [[1000,9.0],[7999,6.9],[8000,0.1],[9000,1]]:
-				assert(original.snapshot(tick[0],tick[1] if delta else -1) == core.snapshot(tick[0],tick[1] if delta else -1))
+				var expected := original.snapshot(tick[0],tick[1] if delta else -1)
+				if expected and not expected.rolling:                # lõi C++ ghi lúc quay xong, bản GDScript ghi lúc có trả lời (KiemTheMobile#358)
+					assert(expected.received_ms==1000)
+					expected.received_ms = tick[0]
+				assert(expected == core.snapshot(tick[0],tick[1] if delta else -1))
 				assert(original.request({"action":"claim","kind":code},9) == core.claim(9,0))
 	var tabs := Tabs.new()
 	for id in [541,541,553,850]:

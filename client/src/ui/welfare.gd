@@ -431,7 +431,7 @@ func update_daily(view:Dictionary,was_rolling:bool):
 	var daily = daily_pages[view.kind]
 	var button:Button = claims[view.kind]
 	var spinning:bool = view.get("rolling",false)
-	if (not spinning and not was_rolling) or not daily.visible:
+	if (not spinning and not was_rolling and view.get("refresh",true)) or not daily.visible:
 		daily.display(view,items,icons,textures)
 	if view.kind==541:
 		seconds = view.record

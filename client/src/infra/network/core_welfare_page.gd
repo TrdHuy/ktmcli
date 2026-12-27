@@ -21,6 +21,9 @@ func request(intent:Dictionary,role:int) -> Array:
 	if category==637:
 		# The claim names both the activity and the reward, not just its ID.
 		return super.request(intent,role)
+	if category==541 and intent.action=="claim":
+		# Mốc vừa đủ giờ chỉ có trong bản đã gửi cho bảng, lõi C++ chưa biết.
+		return [542,str(role)] if not rolling and shown.get("rows",[]).any(func(row): return row.state==1) else []
 	if intent.action=="claim":
 		return bridge.claim(role,intent.get("id",0))
 	return []
@@ -56,6 +59,7 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 			refuse()
 			return
 		bridge.roll(steady(reply),now)
+		received_ms = now
 		awake = true
 	else:
 		var result = bridge.reward(body.get_string_from_utf8())
@@ -70,10 +74,16 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 	if category in [637,850] or not loaded:
 		return super.snapshot(now,delta)
 	if not awake:
-		return take_refusal()
+		return ripen(now)
 	pending = {}
 	var view:Dictionary = bridge.snapshot(now,delta)
 	if view:
+		if category==541:
+			if view.rolling and shown:
+				view.merge({"record":shown.record,"received_ms":shown.received_ms,"rows":shown.rows},true)
+			elif rolling:                                    # số giây trong trả lời tính tới lúc trả lời, trước khi quay
+				view.received_ms = received_ms
+			shown = view
 		rolling = view.get("rolling",false)
 		if category==634:
 			# A level change can arrive between the list and a claim response.

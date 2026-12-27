@@ -224,6 +224,8 @@ func check_welfare():
 		panel.receive(driver.snapshot(),{})
 		assert(first.claim.disabled and not driver.request(claim,9))
 	preload("res://tests/welfare_slots.gd").check(panel,driver,Proto)
+	for tabs in ["welfare_tabs","core_welfare_tabs"]:
+		preload("res://tests/welfare_slots.gd").ripen(panel,load("res://src/infra/network/%s.gd"%tabs).new(),Proto)
 	preload("res://tests/welfare_hints.gd").check(panel,driver,Proto)
 	preload("res://tests/milestones.gd").check(panel)
 	preload("res://tests/welfare_tabs.gd").check(panel,preload("res://src/infra/network/welfare_tabs.gd").new(),Proto)

@@ -14,6 +14,8 @@ var page := {}
 var received_ms := 0
 # Số ngày đăng nhập liên tiếp lúc mở bảng.
 var days := 0
+# Bản gần nhất đã gửi cho bảng ở thẻ Online ngày và Đăng nhập.
+var shown := {}
 var monthly = preload("monthly.gd").new()
 
 func clear():
@@ -27,6 +29,7 @@ func clear():
 	rows = []
 	pending = {}
 	refused = {}
+	shown = {}
 
 func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 	if roll:
@@ -38,7 +41,7 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 			roll.elapsed += delta
 		roll.published = true
 	if roll and Vector2(roll.elapsed,0).x>=7.0:
-		received_ms = now
+		received_ms = roll.start                          # số giây trong trả lời tính tới lúc trả lời, trước khi quay
 		page[4] = roll.record
 		page[5] = roll.step
 		for row in rows:
@@ -47,10 +50,36 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 		roll = {}
 		refresh()
 	if not pending:
-		return take_refusal()
+		return ripen(now)
 	var value := pending
 	pending = {}
+	if category==541:
+		shown = value
 	return value
+
+# Đang mở bảng mà online đủ giờ: mở quà của mốc kế, không chờ mở lại bảng (KiemTheMobile#358). Đang quay hoặc còn quà
+# chưa nhận thì giữ nguyên, nên một lần bấm Nhận đang chờ trả lời không bị mở lại nút.
+func ripen(now:int) -> Dictionary:
+	if category!=541 or not shown.get("open",false) or shown.rolling or shown.rows.any(func(row): return row.state==1):
+		return take_refusal()
+	@warning_ignore("integer_division")
+	var passed:int = (now-shown.received_ms)/1000
+	var next = null
+	for row in shown.rows:
+		if row.id>shown.step and shown.record+passed>row.threshold and (next==null or row.id<next.id):      # server cũng so lớn hơn
+			next = row
+	if next==null:
+		return take_refusal()
+	shown = shown.duplicate(true)
+	for row in shown.rows:
+		if row.id==next.id:
+			row.state = 1
+	shown.merge({"record":shown.record+passed,"received_ms":shown.received_ms+passed*1000,"refresh":false},true)
+	if page:
+		rows = shown.rows.duplicate(true)
+		received_ms = shown.received_ms
+		page[4] = shown.record
+	return shown
 
 func refuse(id:=0):
 	refused = {"kind":category,"refused":id}

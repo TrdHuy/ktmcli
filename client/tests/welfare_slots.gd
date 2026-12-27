@@ -107,6 +107,53 @@ static func check(panel,driver,model):
 	assert(not slots.visible and not slots.is_processing() and not panel.is_processing())
 	print("PASS welfare item states, elapsed progress, server gating, reels, history and reset")
 
+# Đang mở thẻ Online ngày mà đủ giờ (KiemTheMobile#358): nút sáng đúng lúc server cho nhận, kể cả sau khi bị từ chối hoặc vừa nhận xong mốc trước.
+static func ripen(panel,driver,model):
+	var definitions := {"37":{"Name":"Food"}}
+	var goods := [{1:37,2:1},{1:37,2:2}]
+	panel.events.clear()
+	panel.show()
+	panel.panel.show()
+	panel.choose(541)
+	assert(driver.request(panel.events.pop_front(),9)==[541,"9"])
+	driver.receive(541,model.encode("every_day_on_line_event",{2:true,3:[{1:1,2:300,3:goods},{1:2,2:310,3:goods},{1:3,2:320,3:goods}],4:298}),3,[],0)
+	var tick := func(now:int) -> bool:
+		var view:Dictionary = driver.snapshot(now)
+		if view:
+			panel.receive(view,definitions)
+		panel.advance(now)
+		return not panel.claims[541].disabled
+	var claim := func():
+		panel.claims[541].pressed.emit()
+		assert(panel.claims[541].disabled and driver.request(panel.events.pop_front(),9)==[542,"9"] and panel.events.is_empty())
+	assert(not tick.call(0) and not tick.call(2999) and not driver.request({"action":"claim","kind":541},9))
+	assert(not panel.hints[541].visible)
+	var cells:Array = panel.daily_pages[541].cells.duplicate()
+	assert(tick.call(3000) and panel.hints[541].visible)
+	assert(panel.daily_pages[541].cells==cells and panel.daily_pages[541].footer.text.contains("Nhấn"))
+	# Chờ trả lời thì nút khóa, kể cả khi mốc sau cũng vừa đủ giờ.
+	claim.call()
+	assert(not tick.call(3500) and not tick.call(13500))
+	driver.receive(542,"9:-1:0:311:".to_utf8_buffer(),3,[],13500)
+	assert(tick.call(13500))
+	claim.call()
+	driver.receive(542,"9:1:1:312:37,2".to_utf8_buffer(),3,[],14000)
+	for now in [14000,17000,20999]:
+		assert(not tick.call(now) and panel.views[541].rolling)
+	# Quay xong: mốc 2 đủ giờ từ trước nên sáng ngay, đồng hồ không lùi 7 giây.
+	assert(tick.call(21000) and panel.seconds==319 and panel.daily_pages[541].cells[0].state==2)
+	claim.call()
+	driver.receive(542,"9:1:2:319:37,1".to_utf8_buffer(),3,[],21000)
+	assert(not tick.call(21000) and not tick.call(27999))
+	# Quay xong ở giây 326, mốc 3 đủ giờ trong lúc quay: khung sau thì nút sáng.
+	tick.call(28000)
+	assert(tick.call(28001) and panel.seconds==326)
+	claim.call()
+	driver.receive(542,"9:1:3:326:37,1".to_utf8_buffer(),3,[],28000)
+	assert(not tick.call(28000) and not tick.call(35000) and not tick.call(99000) and not panel.hints[541].visible)
+	panel.dismiss()
+	panel.events.clear()
+
 static func check_extended(panel,kind:int,items:Dictionary):
 	var view := {"kind":kind,"rows":[],"step":0,"record":301,"open":false,"received_ms":100}
 	panel.receive(view,items)
