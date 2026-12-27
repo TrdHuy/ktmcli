@@ -87,8 +87,12 @@ func check_model(art:Dictionary):
 	model.layout()
 	var view := root.get_visible_rect().size
 	var ratio := minf(view.x/2230,view.y/1080)
-	assert(model.live.global_position.distance_to(Vector2(view.x/2,view.y-234*ratio))<0.01)
+	assert(model.live.global_position.distance_to(Vector2(view.x/2,view.y*846/1080))<0.01)
 	assert(is_equal_approx(model.live.global_scale.y,710.0/8*ratio))
+	# Màn 16:10: chân vẫn ở đúng chỗ đó trên nền.
+	model.live.place(Vector2(2230,1394),1.0)
+	assert(is_equal_approx(model.live.position.y/1394,846.0/1080))
+	model.layout()
 	# Chọn lại đúng nhân vật đó thì không phát lại từ đầu; đổi nhân vật thì có.
 	model.live.seek(2)
 	model.activate(art.clips[0],art.sheets[0])
