@@ -75,8 +75,43 @@ func check_villages():
 	driver.body = ""
 	session.phase = "roster"
 	await session.perform("new_role",{})
-	assert(session.phase=="guest" and not driver.failure)
+	assert(session.phase=="guest" and driver.failure==session.LOST)
 	session.free()
+
+class Cut extends VillageReply:
+	var alive := true
+	func check_role_connection() -> bool:
+		return alive
+
+# Máy chủ ngắt kết nối ở màn chọn hoặc tạo nhân vật: về màn trước và phải có câu báo, đọc xong đăng nhập lại thì hết.
+func check_cut():
+	for case in [["roster",true,false],["creation",true,false],["creation",false,false],["roster",true,true]]:
+		var session := preload("res://src/infra/network/session.gd").new()
+		session.driver.free()
+		var driver := Cut.new()
+		driver.body = "1:7"
+		session.driver = driver
+		root.add_child(session)
+		await session.perform("login",{"user":"mock","password":"mock"})
+		session.phase = case[0]
+		if case[1]:
+			driver.gate.start(0)
+			assert(driver.gate.check(120000)=="ping")
+		if case[2]:
+			driver.verified_account = {"uid":"7"}
+			driver.directory.groups = [{"title":"Cụm 1","rows":[]}]
+		assert(session.snapshot().phase==case[0])
+		driver.alive = false
+		var state:Dictionary = session.snapshot()
+		var message := preload("res://src/flow/client_dialog.gd").session(state.phase,state.failure,state.failure_title)
+		assert(state.phase==("servers" if case[2] else "guest"))
+		assert(message.title=="Thông báo" and message.content==(session.IDLE if case[1] else session.LOST))
+		driver.alive = true
+		driver.verified_account = {}
+		session.phase = "guest"
+		await session.perform("login",{"user":"mock","password":"mock"})
+		assert(session.phase=="creation" and not driver.failure and not driver.gate.idle)
+		session.free()
 
 class History:
 	func select(_id:int):
@@ -210,6 +245,7 @@ func _initialize():
 func verify():
 	await check_waiting()
 	await check_villages()
+	await check_cut()
 	await check_back(101,true)
 	await check_back(40000,false)
 	var form := Form.new()

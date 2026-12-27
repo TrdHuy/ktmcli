@@ -34,18 +34,25 @@ var zoom := 1.0                                              # cỡ chữ so v�
 func dress(next):
 	kit = next
 	font = kit.font(kit.TEXT)
+	town_fit = {}
 	zoom = 1.2
 	for key in PLATES:
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
 		skins[key] = kit.filling(FILLS[key],136)
 
+const Fit = preload("fit_text.gd")
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
 const TOWN_ROOM := Vector2(136,37)
-func town_room() -> Vector2:                                  # biển mới có viền nên chữ hẹp hơn
-	return Vector2(112,34) if kit else TOWN_ROOM
+# Lòng biển mới, đo trên hình: bề ngang của tên một dòng, của dòng trên và dòng dưới khi tên có hai dòng.
+const PLAQUE := [88.0,60.0,88.0]
+const BASELINES := {1:[30.0],2:[23.0,37.0]}                  # chân chữ, tính từ mép trên của biển
+func fit_town(town:String) -> Dictionary:
+	if kit:
+		return Fit.plaque(font,town,PLAQUE[0],PLAQUE[1],PLAQUE[2],16)
+	return Fit.block(font,town,TOWN_ROOM,16)
 
 func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	var at := (p-Vector2(300,0)).round()
@@ -53,10 +60,18 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-# view.gd measures the name for town_room() and sends the result as town_fit.
-func draw_town(corner:Vector2,town:String):
-	var fitted:Dictionary = state.get("town_fit",{"points":16,"height":font.get_height(16)})
-	var room := town_room()
+var town_fit := {}                                           # đo một lần cho mỗi tên
+func draw_town(middle:Vector2,town:String):
+	if town_fit.get("text")!=town:
+		town_fit = fit_town(town)
+		town_fit.text = town
+	var fitted := town_fit
+	if kit:
+		for i in fitted.lines.size():
+			draw_string(font,middle+Vector2(-60,BASELINES[fitted.lines.size()][i]),fitted.lines[i],HORIZONTAL_ALIGNMENT_CENTER,120,fitted.points,GOLD)
+		return
+	var room := TOWN_ROOM
+	var corner := middle+Vector2(-room.x/2,2)
 	draw_multiline_string(font,corner+Vector2(0,(room.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
 		HORIZONTAL_ALIGNMENT_CENTER,room.x,fitted.points,-1,GOLD)
 
@@ -135,7 +150,7 @@ func _draw():
 	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
 	if compact:
 		draw_header(Rect2(map_center+Vector2(-70,16),Vector2(140,68)))
-		draw_town(map_center+Vector2(-town_room().x/2,18+TOWN_ROOM.y-town_room().y),town_name)
+		draw_town(map_center+Vector2(0,16),town_name)
 	else:
 		draw_header(Rect2(middle+Vector2(-119,16),Vector2(238,68)))
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)

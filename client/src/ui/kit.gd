@@ -120,14 +120,16 @@ func blank(key:String,extent:Vector2i,turned:=false) -> Texture2D:
 	waiting.append({"key":key,"pack":piece(key).pack,"texture":result,"extent":extent,"turned":turned,"image":Image.new()})
 	return result
 
-static func decode(job:Dictionary):
-	if job.image.load_webp_from_buffer(job.pack.bytes(job.key.get_slice("/",1)+".webp"))==OK:
-		if job.turned:
-			job.image.rotate_90(CLOCKWISE)
-		job.image.generate_mipmaps()                             # hình lớn hơn cỡ hiện, không có mipmap thì răng cưa
+# Nhiều luồng cùng chạy hàm này nên mọi giá trị phải khai kiểu. Phép toán trên giá trị không kiểu thì Godot ghi đệm vào mã lệnh ở lần
+# chạy đầu, luồng khác đọc đúng lúc đó là sập game. Cũng không đưa job vào đây: luồng chính còn ghi vào từ điển đó.
+static func decode(picture:Image,pack:Object,entry:String,turned:bool):
+	if picture.load_webp_from_buffer(pack.bytes(entry))==OK:
+		if turned:
+			picture.rotate_90(CLOCKWISE)
+		picture.generate_mipmaps()                               # hình lớn hơn cỡ hiện, không có mipmap thì răng cưa
 
 func begin(job:Dictionary,urgent:=false):
-	job.handle = WorkerThreadPool.add_task(decode.bind(job),urgent)
+	job.handle = WorkerThreadPool.add_task(decode.bind(job.image,job.pack,job.key.get_slice("/",1)+".webp",job.turned),urgent)
 	active.append(job)
 
 func finish(job:Dictionary):

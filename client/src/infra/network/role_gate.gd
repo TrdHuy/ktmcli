@@ -11,6 +11,9 @@ var next_check := -1
 var message := ""
 var title := "Lỗi"
 var waiting := false
+# Hết PERIOD ở màn nhân vật thì client gửi gói nhịp tim để máy chủ ngắt kết nối, như PreGameTCPCmdHandler.CheckSocketStatus của
+# Unity: chưa vào nhân vật thì máy chủ coi gói đó là lỗi và đóng socket.
+var idle := false
 var village_error := ""
 
 func start(now:int):
@@ -20,6 +23,7 @@ func start(now:int):
 
 func acknowledge(now:int):
 	bridge.acknowledge(now)
+	idle = false
 	if next_check>=0:
 		received = now
 
@@ -27,6 +31,7 @@ func check(now:int) -> String:
 	var action:String = ["","ping","close"][bridge.check(now)]
 	if action!="":
 		next_check = now+PERIOD
+		idle = true
 	return action
 
 func reject(text:String,heading:="Lỗi"):
