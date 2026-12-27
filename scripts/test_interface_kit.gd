@@ -930,12 +930,21 @@ func check_main_screen():
 				ui.bottom.select(menu,true)
 				ui.profile.modes.visible = menu
 				ui.draw_state(SCREEN.duplicate(true))
+				for id in ui.board.BUTTONS:
+					ui.board.accept(50063,{1:id,2:1})
+				ui.board.accept(50061,{1:"Tống Kim",2:"TIME|60",3:["Hạng 1","Hạng 2"]})
+				ui.board.accept(50062,{1:1234})
+				for now in [0,2000]:
+					ui.stall_labels.update_rows([{"id":2,"leader":false,"mounted":false,"point":Vector2(extent)/2}],{2:"Thu Mua Huyền Tinh Các"},"",1.0,1,now)
 			await process_frame
 			await process_frame
 			var found := []
 			for ui in views:
 				found.append(areas(ui.layers)+[ui.hud.skill_bar.cells])
 			check(found[0]==found[1] and found[0].size()>20,"vùng bấm màn chính đổi ở cỡ %s, menu %s"%[extent,menu])
+		var sign:Button = views[1].stall_labels.active[2].sign
+		check(sign.get_theme_font("font").get_string_size(sign.text,HORIZONTAL_ALIGNMENT_LEFT,-1,sign.get_theme_font_size("font_size")).x<=sign.size.x,"tên cửa hàng dài bị cắt")
+		check(views[1].board.streak.fallback.text=="1234" and views[1].board.streak.fallback.size.x<=190,"số liên trảm tràn khỏi nền")
 		check(views[0].hud.kit==null and views[1].hud.kit!=null and views[1].caption.guide!=null,"đủ món thì cả màn đổi")
 		var ui = views[1]
 		check(is_new(ui.auto_panel.launch.icon) and is_new(ui.mount.icon) and is_new(ui.menu_skins.bag.picture) and ui.menu_skins.bag.background==null,"nút và menu dùng hình mới")

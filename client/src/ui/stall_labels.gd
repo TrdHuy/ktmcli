@@ -9,6 +9,20 @@ var selected := 0
 var generation := -1
 var tick := 0
 
+const ART := ["hud/bien_ten"]
+var kit = null
+
+func dress(next):
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for sign in get_children():
+		ink(sign)
+
+func ink(sign:Button):
+	kit.button(sign,"hud/bien_ten",28)
+	sign.add_theme_constant_override("outline_size",4)
+	sign.add_theme_color_override("font_outline_color",kit.EDGE)
+
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	# Five seller signs plus the five floating notices fit the initial
@@ -33,6 +47,8 @@ func add_sign():
 	for state in ["normal","pressed","hover","hover_pressed"]:
 		sign.add_theme_stylebox_override(state,plate)
 		sign.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("f8ff00"))
+	if kit:
+		ink(sign)
 	add_child(sign)
 	pool.register(sign)
 
@@ -101,6 +117,8 @@ func update_rows(rows:Array,vendors:Dictionary,own:String,zoom:float,scene:int,n
 		var label:Button = entry.sign
 		if label.text!=text:
 			label.text = text
+			if kit:                                          # tên dài thì chữ nhỏ dần để đọc được cả tên
+				label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TITLE),text,Vector2(SIGN.x-44,INF),28,18,false))
 		if now<entry.due:
 			continue
 		var foot:Vector2 = row.point+Vector2(0,90 if row.mounted else 70)*zoom
