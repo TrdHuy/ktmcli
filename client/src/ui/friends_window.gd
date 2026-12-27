@@ -29,12 +29,42 @@ const REMOVE := MENU+"/Button Remove"
 const SLOTS := 6
 const COLUMNS := 2
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. SIGNS cùng thứ tự với TABS.
+const Kit = preload("kit.gd")
+const SIGNS := ["xa-hoi/them_ban","xa-hoi/chan","xa-hoi/ke_thu"]
+const ART := SIGNS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_menu","chung/duong_ke","chung/nut_dong",
+	"chung/nut_chinh","chung/nut_phu","chung/tab_ngang","chung/tab_ngang_chon","chung/dong_ds","chung/dong_ds_chon","chung/mui_trai_doi",
+	"chung/mui_phai_doi","chung/o_tick","chung/o_tick_co","hud/khung_chan_dung"]
+const SHEET := "MainGame/FriendBox/"
+
 signal tapped(slot,point)                                   # point theo hệ tọa độ của bảng này
 signal guest_tapped(index)
 
 var slots := []                                             # đường dẫn sáu ô
 var guests := []                                            # đường dẫn các dòng lời mời
 var point := Vector2.ZERO                                   # chỗ vừa bấm
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"Frame":{},ASK_FRAME:{},FRIEND+FACE.get_base_dir():{}}
+	for row in [["line",{"piece":"chung/duong_ke","spread":[0,5,0,5]}],["Background_thongtin",{"piece":"chung/khung_menu","ratio":0.4}],
+			["Btn_Clóe",{"piece":"chung/nut_dong","whole":true,"spread":[8,8,8,8]}],["background_ketban_thongtin",{"piece":"chung/dong_ds"}],
+			["Background_avt_active",{"piece":"chung/dong_ds"}],["Background_active",{"piece":"chung/dong_ds_chon"}],
+			["tick",{"piece":"chung/o_tick","whole":true}],["tick_active",{"piece":"chung/o_tick_co","whole":true}],
+			["Btn_ketbannhanh",{"piece":"chung/nut_chinh","text":"Kết bạn nhanh","size":27}],["Btn_ThemBan",{"piece":"chung/nut_chinh","text":"Thêm bạn"}],
+			["Btn_TuChoi",{"piece":"chung/nut_phu","text":"Từ chối","tint":Kit.INK}]]:
+		skins[SHEET+row[0]] = row[1]
+	for pair in [["Btn_Prev","mui_trai_doi"],["Btn_Next","mui_phai_doi"]]:
+		skins[SHEET+pair[0]] = {"piece":"chung/"+pair[1],"whole":true,"spread":[8,8,8,8]}
+		skins[SHEET+pair[0]+"_Disable"] = {"piece":"chung/"+pair[1],"whole":true,"spread":[8,8,8,8],"alpha":0.4}
+	for row in [["Btn_Haohuu","Btn_Haohuu_Active","Hảo hữu"],["Btn_Chan","Btn_Chan_Active","Chặn"],["btn_kethu","btn_kethu_active","Kẻ thù"]]:
+		skins[SHEET+row[0]] = {"piece":"chung/tab_ngang","text":row[2],"tint":Kit.INK}
+		skins[SHEET+row[1]] = {"piece":"chung/tab_ngang_chon","text":row[2],"tint":Kit.ACCENT}
+	for path in [INFO,REMOVE]:
+		inks[path+"/Text"] = Kit.CREAM
 
 func build(panel:Dictionary) -> bool:
 	if not super(panel) or not complete():
@@ -49,6 +79,14 @@ func build(panel:Dictionary) -> bool:
 		press(slot).pressed.connect(func(): tapped.emit(i,point))
 		at(slot).hide()
 		slots.append(slot)
+		if kit:
+			at(slot+FACE.get_base_dir()).add_child(kit.picture("hud/khung_chan_dung",Rect2(-26,-16,165,161)))
+	if kit:
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		kit.backdrop(at("Frame"),"Hảo Hữu",Rect2(0,10,1588,1000))
+		kit.backdrop(at(ASK_FRAME),"Yêu Cầu Kết Bạn",Rect2(0,10,954,835))
+		for i in TABS.size():
+			at(TABS[i]).add_child(kit.picture(SIGNS[i],Rect2(12,8,48,48)))
 	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.

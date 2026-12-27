@@ -16,6 +16,11 @@ func _init():
 		add_child(field)
 		fields.append(field)
 
+func dress(kit):
+	kit.row(self)
+	for field in fields:
+		kit.relabel(field,field.text,22)
+
 func display(row:Dictionary,school:Dictionary,color:Color):
 	fields[0].text = row.get(3,"") if row.get(3) else ""
 	fields[1].text = school.get("Name","")

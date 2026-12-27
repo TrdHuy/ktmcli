@@ -27,6 +27,23 @@ func button(node:Button,label:String,point:Vector2):
 	node.size = Vector2(145,48)
 	node.text = label
 
+var kit = null
+
+func dress(next):
+	kit = next
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	families.kit = kit
+	players.kit = kit
+	kit.write(heading,kit.TEXT,24,kit.ACCENT)
+	kit.symbol(close,"chung/nut_dong",46)
+	for button in [back,forward]:
+		kit.button(button,"chung/nut_phu",20,kit.INK)
+	kit.button(kick,"chung/nut_nguy_hiem",20)
+	ranks.size = ranks.custom_minimum_size                   # mũi tên vẽ theo chiều cao của ô
+	kit.menu(ranks,21)
+	for button in options.get_children()+[confirm,picker.get_child(-1)]:
+		kit.snug(button)
+
 func _ready():
 	hide()
 	size = Vector2(800,480)

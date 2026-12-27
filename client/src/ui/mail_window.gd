@@ -25,10 +25,43 @@ const DATE := Color("70bcff")
 const CLOCK := Color("70fffd")
 const SMALL := 0.7                                          # dòng thư dài hơn nữa thì cắt bằng dấu ba chấm, tên đầy đủ ở bên phải
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_sang","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_nguy_hiem","chung/dong_ds","chung/dong_ds_chon","chung/o_nhap","chung/dong","chung/bac","chung/khoa","xa-hoi/thu_dong","xa-hoi/thu_mo"]
+const SHEET := "MainGame/MailBox/"
+
 signal picked(id)
 
 var letters := {}                                           # số thư → đường dẫn dòng
 var pane := ScrollContainer.new()
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"Frame":{},"MainGame/Bag/Icon_GoldKhoa":{"piece":"chung/dong","whole":true},"MainGame/Bag/Icon_BacKhoa":{"piece":"chung/bac","whole":true},
+		SUBJECT.get_base_dir():{"piece":"chung/dong_ds"},SENDER.get_base_dir():{"piece":"chung/dong_ds"},
+		COINS.get_base_dir():{"piece":"chung/o_nhap"},SILVER.get_base_dir():{"piece":"chung/o_nhap"}}
+	for row in [["Btn_Close",{"piece":"chung/nut_dong","whole":true,"spread":[8,8,8,8]}],["Icon_KhungThu",{}],
+			["Background_Thu",{"piece":"chung/dong_ds","ratio":0.6,"spread":[0,4,0,8]}],["Background_Thu_hover",{"piece":"chung/dong_ds_chon","ratio":0.6,"spread":[0,4,0,8]}],
+			["Icon_ThuOff",{"piece":"xa-hoi/thu_dong","whole":true}],["Icon_ThuOpen",{"piece":"xa-hoi/thu_mo","whole":true}],
+			["Btn_Nhan",{"piece":"chung/nut_chinh","text":"Nhận"}],["Btn_XoaThu",{"piece":"chung/nut_nguy_hiem","text":"Xóa thư"}]]:
+		skins[SHEET+row[0]] = row[1]
+
+# Phần không có sẵn node trong prefab: nền giấy, khung nội dung, chữ "Đính kèm" in sẵn trên nền cũ, dấu khóa của tiền khóa.
+func decorate():
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.backdrop(at("Frame"),"Hộp Thư",Rect2(0,10,1588,1000))
+	lay(MESSAGE,kit.panel("chung/khung_sang",Rect2(539,284,990,348),0.5))
+	var caption := Label.new()
+	caption.text = "Đính kèm:"
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.write(caption,Kit.TEXT,36)
+	at("Frame").add_child(kit.place(caption,Rect2(560,760,175,60)))
+	for path in [COINS,SILVER]:
+		at(path.get_base_dir()).add_child(kit.picture("chung/khoa",Rect2(44,26,24,26)))
 
 func build(panel:Dictionary) -> bool:
 	mixed = [LETTER+PARTS[2]]
@@ -39,6 +72,8 @@ func build(panel:Dictionary) -> bool:
 	seat(MESSAGE,pane)
 	for path in [SUBJECT,SENDER,COINS,SILVER]:
 		write(path,"")
+	if kit:
+		decorate()
 	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -71,6 +106,8 @@ func show_letters(list:Array,chosen:int):
 			for part in [PARTS[0],PARTS[1]]:
 				at(letters[id]+part).text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 			press(letters[id]).pressed.connect(func(): picked.emit(id))
+			if kit:
+				at(letters[id]+PARTS[2]).position -= Vector2(18,8)   # ngày giờ nằm gọn trong viền của món
 		var row:String = letters[id]
 		nodes[LIST].move_child(at(row),i+1)                  # dòng mẫu ẩn luôn đứng đầu
 		for pair in [[PARTS[0],list[i].title],[PARTS[1],list[i].sender]]:
