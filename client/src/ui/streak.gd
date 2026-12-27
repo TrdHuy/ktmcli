@@ -32,12 +32,38 @@ func region(rect:Rect2) -> AtlasTexture:
 	tile.region = rect
 	return tile
 
+const ART := ["hud/bang_muc","hud/dau_lau"]
+var kit = null
+
+# Bộ Thủy Mặc không có chữ số vẽ sẵn, nên số viết bằng font tiêu đề. Nền, đầu lâu và chữ mờ dần cùng nhau như hình cũ.
+func dress(next):
+	kit = next
+	background.texture = null
+	background.add_child(kit.picture("hud/bang_muc",Rect2(0,20,530,174),TextureRect.STRETCH_SCALE))
+	background.add_child(kit.picture("hud/dau_lau",Rect2(34,62,112,88)))
+	var words := Label.new()
+	words.text = "Liên trảm"
+	background.add_child(kit.place(words,Rect2(150,66,170,80)))
+	kit.caption(words,46,kit.CREAM,kit.TITLE)
+	fallback.text = ""                                       # chữ cũ dài hơn ô mới, để lại thì ô bị nới ra
+	kit.place(fallback,Rect2(318,32,190,116))
+	fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kit.caption(fallback,104,Color("ffca52"),kit.TITLE)
+	render_digits()
+
 func art(texture:Texture2D):
+	if kit:
+		return
 	sheet = texture
 	background.texture = region(Rect2(436,0,511,242))
 	render_digits()
 
 func render_digits():
+	if kit:
+		fallback.show()
+		fallback.text = text
+		fallback.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TITLE),text,Vector2(190,INF),104,40,false))
+		return
 	fallback.visible = not sheet
 	fallback.text = "Liên trảm "+text
 	for i in text.length():
