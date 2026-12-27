@@ -1,6 +1,8 @@
 extends Panel
 
+const Markup = preload("markup.gd")
 class Journal extends "rich_text.gd":
+	var inked := false                                       # nằm trên giấy của bộ Thủy Mặc
 	var item_count := 0
 	var records := []
 
@@ -12,20 +14,28 @@ class Journal extends "rich_text.gd":
 	func append_line(value:String,color:Color=Color.WHITE):
 		if item_count:
 			newline()
-		push_color(color)
+		push_color(tone(color))
 		add_text(value)
 		pop()
 		item_count += 1
 
 	func append_prize(row:Dictionary):
 		append_line("Nhận được ")
-		push_color(Color("1afff4"))
+		push_color(tone(Color("1afff4")))
 		add_text("%d cái "%row.qty)
 		pop()
-		write_link(records.size(),[["[%s]"%row.name,row.color]])
+		write_link(records.size(),[["[%s]"%row.name,tone(row.color)]])
 		records.append(row)
 
+	func tone(color:Color) -> Color:
+		return Kit.shade(color) if inked else color
+
 const Cell = preload("draw_cell.gd")
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nguy_hiem","chung/nut_chinh",
+	"chung/nut_khoa","chung/o_tron","chung/o_tron_co","chung/o_dang_chon","chung/khung_sang","hoat-dong/phao_hoa","hoat-dong/ruong_qua"]
+var kit = null
 var events := []
 var cells := []
 var begin := Button.new()
@@ -55,9 +65,9 @@ func _ready():
 	place(history,Vector2(1228,407),Vector2(318,575))
 	place(award,Vector2(593,570),Vector2(512,125))
 	history.scroll_following = true
-	history.add_theme_font_size_override("normal_font_size",22)
+	Markup.resize(history,22)
 	history.meta_clicked.connect(show_record)
-	award.add_theme_font_size_override("normal_font_size",26)
+	Markup.resize(award,26)
 	award.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	award.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	award.scroll_active = false
@@ -79,6 +89,41 @@ func _ready():
 		place(cell,Vector2(183.46+102*x,175.39+102*y),Vector2(88,88))
 		cell.pressed.connect(show_item.bind(cell))
 		cells.append(cell)
+
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	kit.backdrop(board,"",Rect2(-14,-16,1462,925),0)
+	var sign:Panel = kit.panel("chung/bien_tieu_de",Rect2(44,8,540,88))
+	var heading := Label.new()
+	heading.text = "Vòng Quay May Mắn"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.write(heading,Kit.TITLE,42,Kit.CREAM)
+	sign.add_child(Kit.place(heading,Rect2(Vector2.ZERO,sign.size)))
+	var layers := [sign,kit.panel("chung/khung_sang",Rect2(1052,104,352,588),0.5),kit.panel("chung/khung_sang",Rect2(287,462,610,224),0.6),
+		kit.picture("hoat-dong/phao_hoa",Rect2(296,590,56,92)),kit.picture("hoat-dong/ruong_qua",Rect2(808,604,80,74))]
+	for i in layers.size():
+		board.add_child(layers[i])
+		board.move_child(layers[i],5+i)                      # trên nền giấy, dưới nút và chữ
+	kit.symbol(close,"chung/nut_dong",56)
+	kit.button(begin,"chung/nut_nguy_hiem",60)
+	kit.button(claim,"chung/nut_chinh",34)
+	begin.text = "Rút thăm"
+	claim.text = "Lãnh thưởng"
+	for state in Kit.STATES+["disabled"]:
+		begin.get_theme_stylebox(state).spread = [0,-16,0,-16]
+		claim.get_theme_stylebox(state).spread = [0,-34,0,-34]
+	for toggle in methods:
+		kit.choice(toggle,28,38)
+	kit.write(history,Kit.TEXT,25)
+	kit.write(award,Kit.TEXT,32)
+	history.inked = true
+	for cell in cells:
+		cell.dress(kit)
 
 func show_item(cell:Cell):
 	if cell.entry:
@@ -107,7 +152,9 @@ func skin(button:Button,sheet:Texture2D,caption:String,y:int):
 
 func configure(rows:Array,textures:Dictionary):
 	var sheet:Texture2D = textures.get("lucky")
-	if sheet:
+	if kit:
+		pass
+	elif sheet:
 		var bg := AtlasTexture.new()
 		bg.atlas = sheet
 		bg.region = Rect2(Vector2.ZERO,board.size)
@@ -116,9 +163,10 @@ func configure(rows:Array,textures:Dictionary):
 	else:
 		board.texture = null
 		remove_theme_stylebox_override("panel")
-	skin(begin,sheet,"Rút thăm",0)
-	skin(claim,sheet,"Lãnh thưởng",310)
-	skin(close,sheet,"Đóng",580)
+	if not kit:
+		skin(begin,sheet,"Rút thăm",0)
+		skin(claim,sheet,"Lãnh thưởng",310)
+		skin(close,sheet,"Đóng",580)
 	for i in cells.size():
 		cells[i].configure(rows[i],textures)
 	methods[0].button_pressed = true
@@ -161,11 +209,12 @@ func display(state:Dictionary,opening:bool=false,textures:Dictionary={}):
 		var prize:Dictionary = state.rows[state.index]
 		if prize.source:
 			award.add_text("Nhận được ")
-			award.push_color(Color("1afff4"))
+			award.push_color(history.tone(Color("1afff4")))
 			award.add_text("%d cái "%prize.qty)
 			award.pop()
-			award.push_color(prize.color)
+			award.push_color(history.tone(prize.color))
 			award.add_text("[%s]"%prize.name)
 			award.pop()
 			return
-	award.append_text("Mỗi lượt quay tiêu hao [color=yellow]1000 Đồng[/color]\nẤn [color=green]Rút thăm[/color] để bắt đầu quay.")
+	var note := "Mỗi lượt quay tiêu hao [color=yellow]1000 Đồng[/color]\nẤn [color=green]Rút thăm[/color] để bắt đầu quay."
+	award.append_text(Kit.on_paper(note) if kit else note)

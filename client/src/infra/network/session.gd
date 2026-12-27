@@ -43,10 +43,16 @@ func resources_failed():
 	state = "resource_error"
 	settle("resources")
 
-func leave_roles() -> String:
+# Unity về màn trước mà không báo gì ở cả hai trường hợp, người chơi tưởng game lỗi.
+const IDLE := "Bạn ở màn nhân vật quá lâu nên máy chủ đã ngắt kết nối. Hãy vào lại để tiếp tục."
+const LOST := "Mất kết nối tới máy chủ. Hãy vào lại để tiếp tục."
+
+func leave_roles(reason:="") -> String:
 	var keep := keeps_servers()
 	driver.drop(keep)
-	driver.failure = ""
+	driver.failure = reason
+	if reason:
+		driver.failure_title = "Thông báo"
 	return "servers" if keep else "guest"
 
 func role_failure() -> String:
@@ -61,7 +67,10 @@ func role_failure() -> String:
 		return "entering"
 	if driver.gate.message:
 		return "role_error"
-	return leave_roles()
+	return leave_roles(cut_off())
+
+func cut_off() -> String:
+	return IDLE if driver.gate.idle else LOST
 
 func take_switch() -> bool:
 	var pending:bool = driver.route.pending
@@ -87,7 +96,7 @@ func snapshot() -> Dictionary:
 	report_flags()
 	life.snapshot(connected,driver.active,driver.transfer,driver.resume_state.has("role"))
 	if not connected:
-		state = leave_roles()
+		state = leave_roles(cut_off())
 	if phase=="playing" and driver.active:
 		driver.advance_monsters(Engine.get_process_frames())
 		driver.advance_people(Engine.get_process_frames())

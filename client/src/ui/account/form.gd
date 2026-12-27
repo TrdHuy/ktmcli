@@ -1,6 +1,7 @@
 extends HBoxContainer
 
 const Art = preload("controls.gd")
+const Ink = preload("ink.gd")
 var login := Control.new()
 var login_logo := TextureRect.new()
 var sign_in := Button.new()
@@ -79,6 +80,26 @@ func _ready():
 
 func decorate(sheet:Texture2D):
 	Art.action(sign_in,sheet)
+
+func dress(theme:Theme):
+	login.theme = theme
+	var paper := Panel.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
+	paper.position = Vector2(-372,-222)
+	paper.size = Vector2(744,500)
+	login.add_child(paper)
+	login.move_child(paper,0)
+	login_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	login_logo.position = Vector2(-330,-424)
+	login_logo.size = Vector2(660,180)
+	Ink.button(sign_in,theme,"nut_chinh",Ink.cream(theme))
+	Ink.field(user,theme,"tai_khoan")
+	Ink.field(password,theme,"mat_khau")
+	remember.dress(theme)
+	frame.dress(theme)
+	picker.dress(theme)
+	creation.dress(theme)
 
 func release_hidden():
 	if not is_visible_in_tree():

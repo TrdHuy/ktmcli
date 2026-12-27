@@ -33,7 +33,10 @@ static func read(zip:ZIPReader) -> Dictionary:
 	return result
 
 static func numbers(value,count:int) -> bool:
-	return value is Array and value.size()==count and value.all(func(n): return typeof(n) in [TYPE_INT,TYPE_FLOAT])
+	if not value is Array:
+		return false
+	var list:Array = value                                   # có kiểu: hàm này chạy cả ở luồng nền, xem decode() trong ui/kit.gd
+	return list.size()==count and list.all(func(n): return typeof(n) in [TYPE_INT,TYPE_FLOAT])
 
 # [x, y, rộng, cao], thêm [trái, trên, phải, dưới] nếu hình có viền 9-slice.
 static func fits(box,extent:Vector2i) -> bool:

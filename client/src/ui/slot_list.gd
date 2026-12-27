@@ -37,12 +37,24 @@ func _ready():
 	heading.bbcode_enabled = true
 	heading.scroll_active = false
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
-	heading.add_theme_font_size_override("normal_font_size",28)
+	Markup.resize(heading,28)
 	place(scroll,Rect2(30.52,234,494.63,120))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.add_child(rewards)
 	rewards.add_theme_constant_override("separation",20)
+
+var kit = null
+
+func dress(next):
+	kit = next
+	frame.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.popup(frame)
+	for title in frame.get_children():
+		if title is Label:
+			kit.write(title,kit.TITLE,40)
+	kit.write(heading,kit.TEXT,32)
+	kit.symbol(back,"chung/nut_dong",64)
 
 func layout(view:Vector2):
 	size = view
@@ -51,6 +63,8 @@ func layout(view:Vector2):
 	frame.position = (view-frame.size*factor)/2-Vector2(0,16.93)*factor
 
 func decorate(sheet:Texture2D):
+	if kit:
+		return
 	if sheet:
 		var style := StyleBoxTexture.new()
 		style.texture = sheet
@@ -67,11 +81,13 @@ func display(options:Array,textures:Dictionary,description:=RANDOM,select_only:=
 	decorate(textures.get("hand_skill"))
 	report_choice = select_only
 	close_action = on_close.duplicate(true)
-	heading.text = Markup.colors(description)
+	heading.text = kit.on_paper(Markup.colors(description)) if kit else Markup.colors(description)
 	for option in options:
 		var box := Item.new()
 		rewards.add_child(box)
 		box.custom_minimum_size = Vector2(120,120)
+		if kit:
+			kit.cell(box)
 		box.display(option,textures,false)
 		box.pressed.connect(inspect.bind(box))
 	scroll.scroll_horizontal = 0

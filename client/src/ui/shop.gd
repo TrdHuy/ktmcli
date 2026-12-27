@@ -46,6 +46,13 @@ var count := 1
 var cards := {}
 var textures := {}
 var sheet:Texture2D
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa","chung/o_nhap",
+	"chung/khung_hop_thoai","chung/cuon_nen","chung/cuon_num","chung/nut_nho","chung/o_dang_chon","chung/nut_them","chung/nut_tru",
+	"chung/dong_ds","hoat-dong/the_hang","hoat-dong/dong_ho"]
+var kit = null
+var coins := {}
 
 func _ready():
 	hide()
@@ -80,6 +87,45 @@ func _ready():
 	close.pressed.connect(hide)
 	build_order()
 	artwork({})
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	backdrop.hide()
+	kit.backdrop(board,"",Rect2(0,22,1588,980),760.0)
+	kit.rule(board,Rect2(150,104,18,860))
+	heading.uppercase = false
+	heading.position = Vector2(494,2)                        # tên tiệm nằm trên biển
+	heading.size = Vector2(600,82)
+	kit.write(heading,kit.TITLE,44,kit.CREAM)
+	coins = kit.coins()
+	rows.kit = kit
+	kit.scrollbar(rows.get_v_scroll_bar())
+	balance_box.add_theme_stylebox_override("panel",kit.box("chung/o_nhap"))
+	balance.largest = 36
+	kit.write(balance.value,kit.TEXT,36)
+	counter.dress(kit)
+	kit.symbol(close,"chung/nut_dong",70)
+	order_back.hide()
+	kit.dialog(order_frame,0.55,Rect2(150,-24,400,76))
+	order_title.position.y = -24
+	order_title.size.y = 76
+	kit.write(order_title,kit.TITLE,38,kit.CREAM)
+	kit.cell(preview)
+	for line in [unit_price,total_price]:
+		kit.write(line,kit.TEXT,32)
+	kit.write(product,kit.TEXT,34)
+	kit.symbol(less,"chung/nut_tru",64)
+	kit.symbol(more,"chung/nut_them",64)
+	kit.symbol(cancel,"chung/nut_dong",64)
+	kit.button(input.button,"chung/o_nhap",36,kit.INK)
+	kit.button(buy,"chung/nut_chinh",42)
+	buy.text = "Mua"
+	mark_tab()
 
 func build_order():
 	Art.place(board,order,Rect2(0,0,1588,1002))
@@ -117,6 +163,8 @@ func build_order():
 
 func artwork(images:Dictionary):
 	sheet = images.get("shop")
+	if kit:
+		return
 	backdrop.texture = Art.image(images,"Background")
 	order_back.texture = Art.image(images,"Background__Show_VP")
 	order_title.visible = sheet==null
@@ -143,12 +191,16 @@ func artwork(images:Dictionary):
 func mark_tab():
 	for i in tabs.size():
 		var active := i==section
+		if kit:
+			tabs[i].text = TABS[i][1].replace(" ","\n")
+			kit.button(tabs[i],"chung/o_dang_chon" if active else "chung/nut_nho",30,Color("ffe38a") if active else kit.CREAM)
+			continue
 		Art.skin(tabs[i],{"shop":sheet} if sheet else {},TABS[i][0]+("_Active" if active else ""),TABS[i][1])
 		tabs[i].add_theme_color_override("font_color",Color("fff600") if active else Color.WHITE)
 
 func wallet(labels:Array,art:Dictionary):
 	amounts = labels
-	currency_art = art
+	currency_art = art.merged(coins,true)
 	if art.get("shop")!=sheet:
 		artwork(art)
 	balance.update_amount(currency,amounts,currency_art)
@@ -173,7 +225,7 @@ func display(state:Dictionary):
 		refresh()
 		return
 	show()
-	Fit.fit(heading,state.name,40)
+	Fit.fit(heading,state.name,44 if kit else 40)
 	offers = state.offers
 	sale_start = Time.get_ticks_msec()
 	var units := ["bạc khóa","bạc","đồng","đồng khóa"]
@@ -199,7 +251,7 @@ func switch_to(index:int):
 	if section==1:
 		select(-1)
 		return
-	var images := currency_art.merged(textures,true)
+	var images := pictures()
 	rows.clear()
 	for row in offers:
 		rows.add_offer(row,card_of(row),images,price_parts(row,images))
@@ -207,6 +259,10 @@ func switch_to(index:int):
 			set_process(true)
 	next_tick = 0
 	select(-1)
+
+# Hình món và hình tiền dùng trên kệ và trong hộp mua.
+func pictures() -> Dictionary:
+	return currency_art.merged(textures,true).merged(coins,true)
 
 # A listing number can return with another item before its preview arrives.
 func card_of(row:Dictionary) -> Dictionary:
@@ -304,12 +360,12 @@ func refresh():
 	var card := card_of(offer)
 	preview.display(card,textures,false)
 	preview.visible = card.has("source")
-	Fit.fit(product,card.name,30)
-	product.add_theme_color_override("font_color",card.color)
-	var images := currency_art.merged(textures,true)
+	Fit.fit(product,card.name,34 if kit else 30)
+	product.add_theme_color_override("font_color",kit.tone(card.color) if kit else card.color)
+	var images := pictures()
 	var total := price_parts(offer,images,count) if allowed else {"now":"Không đủ","unit":"","old":"","icon":null,"color":Color("ff0f0f")}
-	rows.draw_price(unit_price,"Đơn giá: ",price_parts(offer,images),28,HORIZONTAL_ALIGNMENT_LEFT)
-	rows.draw_price(total_price,"Tổng tiền: ",total,28,HORIZONTAL_ALIGNMENT_LEFT)
+	rows.draw_price(unit_price,"Đơn giá: ",price_parts(offer,images),32 if kit else 28,HORIZONTAL_ALIGNMENT_LEFT,rows.PAPERED if kit else rows.ORIGINAL)
+	rows.draw_price(total_price,"Tổng tiền: ",total,32 if kit else 28,HORIZONTAL_ALIGNMENT_LEFT,rows.PAPERED if kit else rows.ORIGINAL)
 
 func quote() -> String:
 	return unit_price.get_parsed_text()+"\n"+total_price.get_parsed_text()

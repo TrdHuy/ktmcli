@@ -61,6 +61,7 @@ client/src/game/skill_timing.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/co
 client/src/game/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
 client/src/game/stage/sprite_trail.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs
 client/src/infra/content/interface_kit.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/kit_check.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/live_role.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/ink_box.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/kit.gd	M10	ktmcli/ui	TODO	-	-
@@ -560,6 +561,7 @@ client/src/ui/bag_close.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_prompt.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_slots.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Grid.cs
 client/src/ui/bottom_bar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlButtons.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs
+client/src/ui/bound_coin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bottom_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/browse_row.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs
 client/src/ui/button_audio.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonAudioInputModule.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs|Assets/Tests/PlayMode/UIButtonAudioTests.cs
@@ -887,6 +889,7 @@ scripts/test_event_board.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_example_movement.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_exchange_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_family_ui.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_first_run.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_first_screen.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_fitted_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_forge_dispatch.gd	M10	ktmcli/tests	TODO	-	-
@@ -1097,6 +1100,9 @@ client/src/infra/network/gateway.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/speech.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/account/ink.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/entry_dress.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/hud_dress.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/login_capture.gd	M10	ktmcli/tests	TODO	-	-
@@ -1108,6 +1114,7 @@ scripts/parts/suite.gd	M10	ktmcli/tests	TODO	-	-
 scripts/reference/content.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 scripts/reference/game.gd	M10	ktmcli/tests	TODO	-	-
 scripts/reference/network.gd	M10	ktmcli/tests	TODO	-	-
+scripts/startup_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_bag_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_character_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_chat_checks.gd	M10	ktmcli/tests	TODO	-	-

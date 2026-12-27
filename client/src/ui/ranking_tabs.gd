@@ -32,6 +32,19 @@ func add_tab(parent:Control,section:ButtonGroup,id:int,caption:String):
 	parent.add_child(button)
 	buttons[id] = button
 
+func dress(kit):
+	for id in buttons:
+		var branch := SCHOOLS.has(id)
+		if branch:
+			kit.button(buttons[id],"chung/dong_ds",18,kit.INK)
+			for state in ["pressed","hover_pressed"]:
+				buttons[id].add_theme_stylebox_override(state,kit.box("chung/dong_ds_chon"))
+			for state in kit.STATES:
+				buttons[id].get_theme_stylebox(state).content_margin_right = 16
+		else:
+			kit.side_tab(buttons[id],21)
+	kit.scrollbar(get_v_scroll_bar())
+
 func reset():
 	for button in buttons.values():
 		button.set_pressed_no_signal(false)

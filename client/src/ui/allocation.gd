@@ -52,10 +52,11 @@ func _ready():
 	set_process(false)
 
 # Đổi sang khung dựng từ prefab: nút của khung thay nút cũ, phần tính điểm giữ nguyên.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("allocation_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Tiềm Năng trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()

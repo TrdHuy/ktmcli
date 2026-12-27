@@ -19,6 +19,12 @@ const ART := {
 	"guild":"BangHoi","family":"GiaToc","friends":"HaoHuu","book":"NhiemVu",
 	"people":"TimNguoiChoi_2","mail":"HopThu","settings":"CaiDat"
 }
+const CAPTIONS := {
+	"profile":"Nhân vật","bag":"Túi đồ","skills":"Kỹ năng","crafting":"Kỹ n.sống",
+	"guild":"Bang hội","family":"Gia tộc","friends":"Hảo hữu","book":"Nhiệm vụ",
+	"people":"Tìm n.chơi","mail":"Hộp thư","settings":"Cài đặt","nearby":"Gần"
+}
+const LOCKED := Color(1.0,0.72,0.28)
 # FunctionButtonType 0..4 are owned by the top menu. Family has no entry.
 const FUNCTIONS := ["settings","friends","guild","book","people","mail","bag","profile","skills","crafting"]
 enum Action { SHOW, HIDE, ENABLE, DISABLE, HINT }
@@ -156,8 +162,16 @@ func set_locked(value:bool) -> String:
 		lock_move.icon = lock_icons[int(value)]
 	lock_move.flat = lock_move.icon!=null
 	lock_move.tooltip_text = "Mở khóa di chuyển" if value else "Khóa di chuyển"
+	if kit:                                                  # bộ mới chỉ có một hình, đang khóa thì ngả vàng
+		lock_move.self_modulate = LOCKED if value else Color.WHITE
 	lock_move.text = "" if lock_move.icon else ("Mở khóa" if value else "Khóa")
 	return ("Mở" if value else "Tắt")+" chức năng dùng JoyStick chỉ đổi hướng nhân vật."
+
+var kit = null
+
+func dress(next):
+	kit = next
+	emblem.hide()
 
 func artwork(textures:Dictionary):
 	admin.icon = textures.get("Btn_GM")

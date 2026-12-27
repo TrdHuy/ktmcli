@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 const Table = preload("guild_table.gd")
 var heading := Label.new()
 var rows := Table.new()
@@ -14,6 +15,20 @@ var selected := {}
 var events := []
 var view := {}
 var factions := {}
+
+var kit = null
+
+func dress(next):
+	kit = next
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	rows.kit = kit
+	kit.write(heading,kit.TEXT,23,kit.ACCENT)
+	kit.write(detail,kit.TEXT,23)
+	kit.write(school,kit.TEXT,23)
+	kit.symbol(close,"chung/nut_dong",46)
+	for button in [previous,forward,offices]:
+		kit.button(button,"chung/nut_phu",21,kit.INK)
+	kit.button(vote,"chung/nut_chinh",23)
 
 func _ready():
 	hide()
@@ -59,9 +74,9 @@ func choose(index:int):
 	rows.select(index)
 	selected = view.rows[index]
 	var faction := Table.faction(selected,factions)
-	detail.text = "Hạng %d     %s     Cấp %d     %d phiếu"%[selected[14],selected[2],selected[5],selected[13]]
+	detail.text = "Hạng %d     %s     Cấp %d     %d phiếu"%[selected[14],Spans.plain(selected[2]),selected[5],selected[13]]
 	school.text = faction.name
-	school.add_theme_color_override("font_color",faction.color)
+	school.add_theme_color_override("font_color",kit.tone(faction.color) if kit else faction.color)
 	vote.disabled = view.data[4]!=null and view.data[4]!=""
 
 func display(state:Dictionary,schools:Dictionary={}):
@@ -85,7 +100,7 @@ func display(state:Dictionary,schools:Dictionary={}):
 		"vote":
 			heading.text = "Tuần %d    %s - %s    %d/%d"%[data[1],data[2] if data[2] else "",data[3] if data[3] else "",state.page,state.total]
 			if data[4]:
-				heading.text += "    Đã chọn "+data[4]
+				heading.text += "    Đã chọn "+Spans.plain(data[4])
 			for row in state.rows:
 				var button := rows.add([row[14],row[2],row[9],"%d phiếu"%row[13]],[80,260,260,135])
 				button.pressed.connect(choose.bind(rows.item_count-1))

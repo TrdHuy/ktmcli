@@ -65,7 +65,7 @@ func _ready():
 	slogan.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slogan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slogan.add_theme_font_size_override("normal_font_size",16)
+	Markup.resize(slogan,16)
 	slogan.add_theme_constant_override("outline_size",3)
 	slogan.add_theme_color_override("font_outline_color",Color.BLACK)
 	slogan.mouse_filter = MOUSE_FILTER_IGNORE
@@ -103,6 +103,28 @@ func dress(frame_:Control,path:String):
 		[SIDE+"/Bound Token Box/Bound Token Text",credit],[SIDE+"/Bound Token Box/Icon",lock],["/Grid",grid]])
 	var gap:Array = window.specs[tab+"/Grid"].flow.gap
 	step = window.spot_of(tab,CELL).size+Vector2(gap[0],gap[1])
+
+func inked() -> bool:
+	return window!=null and window.kit!=null
+
+func ink():
+	var kit = window.kit
+	window.banner(banner,[])
+	for art in [side,lock,stamp]:
+		art.show()
+	if side.get_child_count()==0:
+		side.add_child(kit.panel("chung/khung_sang",Rect2(0,8,side.size.x,side.size.y-16),0.6))
+	lock.texture = kit.bound("chung/dong")
+	stamp.texture = kit.image("hoat-dong/dau_da_nhan")
+	for art in [lock,stamp]:
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	kit.write(heading,kit.TITLE,44,kit.ACCENT)
+	slogan.add_theme_constant_override("line_separation",-9)
+	for row in [[heading,Rect2(96,12,560,53)],[slogan,Rect2(96,62,570,76)],[remaining,Rect2(96,134,400,38)]]:   # tránh cành trúc và vệt đỏ
+		row[0].custom_minimum_size = Vector2.ZERO                # prefab để ô rộng hơn, chữ sẽ đè lên túi tiền
+		row[0].position = row[1].position
+		row[0].size = row[1].size
+	kit.cell(preview)
 
 func update_clock():
 	set_process(is_visible_in_tree() and lights and sheet!=null)
@@ -163,6 +185,8 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 	grid.add_child(box)
 	box.custom_minimum_size = Vector2(56,56)
 	box.size = box.custom_minimum_size
+	if inked():
+		window.kit.cell(box,row.get("available",row.state==1))
 	box.display(reward,textures,false)
 	box.disabled = false
 	var available:bool = row.get("available",row.state==1)
@@ -193,12 +217,16 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 		else:
 			badge.add_theme_color_override("font_color",Color.GOLD)
 	if row.state==2:
-		if sheet:
+		if sheet or inked():
 			var mark := TextureRect.new()
 			box.add_child(mark)
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			mark.mouse_filter = MOUSE_FILTER_IGNORE
 			apply(mark,Rect2(0,5,56,46),Rect2(0,312,134,110))
+			if inked():
+				mark.show()
+				mark.texture = window.kit.image("chung/dau_check")
+				mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			parts.append(["/Mark Already Gotten",mark])
 		else:
 			badge.text = "✓ %d"%row.id
@@ -207,21 +235,33 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 	box.position = step*Vector2(index%6,index/6)
 	badge.pivot_offset = badge.size/2
 	badge.rotation = -PI/4
+	if inked():                                              # ngày viết thẳng ở mép trên của ô, không có dải chéo
+		badge.rotation = 0
+		badge.position = Vector2(0,-4)
+		badge.size = Vector2(box.size.x,26)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		window.kit.caption(badge,23)
 	cells.append({"box":box,"row":row,"reward":reward,"available":available})
 
 func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
 	var previous := -1 if view.get("refresh",not pending) else selected
 	clear()
 	sheet = textures.get("monthly")
-	if sheet and sheet.get_size()!=Vector2(1024,744):
+	if inked() or (sheet and sheet.get_size()!=Vector2(1024,744)):
 		sheet = null
 	apply(banner,Rect2(0,0,855,94),Rect2(0,0,1022,198))
 	apply(side,Rect2(657,100,198,295),Rect2(0,200,1022,111))
 	apply(lock,Rect2(813,235,34,27),Rect2(570,312,42,33))
 	apply(stamp,Rect2(719,266,74,61),Rect2(0,312,134,110))
+	if inked():
+		ink()
 	stamp.hide()
-	credit.text = Menu.money(view.credit)+("" if sheet else " đồng khóa")
+	credit.text = Menu.money(view.credit)+("" if sheet or inked() else " đồng khóa")
 	slogan.text = Markup.colors(view.slogan if view.slogan else "")
+	if inked():
+		slogan.text = window.kit.on_paper(slogan.text)
+		var kit = window.kit
+		kit.resize(slogan,kit.Fit.points(slogan.get_theme_font("normal_font"),slogan.get_parsed_text(),slogan.size+Vector2(0,9),30,16))
 	remaining.text = "Số ngày còn lại: %d"%view.remaining
 	glow.atlas = sheet
 	for row in view.rows:
@@ -236,5 +276,5 @@ func select(index:int,textures:Dictionary):
 	selected = cell.row.id
 	day.text = "Ngày %d"%selected
 	preview.display(cell.reward,textures,false)
-	stamp.visible = sheet!=null and cell.row.state==2
-	taken.visible = sheet==null and cell.row.state==2
+	stamp.visible = (sheet!=null or inked()) and cell.row.state==2
+	taken.visible = sheet==null and not inked() and cell.row.state==2

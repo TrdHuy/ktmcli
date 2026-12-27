@@ -10,17 +10,22 @@ var remaining := 0.0
 var selected := -1
 var options := []
 var panel := Panel.new()
+var heading := Label.new()
+var help := RichTextLabel.new()
+const Kit = preload("kit.gd")
+const ART := ["chung/khung_hop_thoai","chung/bien_tieu_de","chung/tab_ngang","chung/tab_ngang_chon","chung/nut_chinh","chung/nut_khoa","chung/khung_noi_dung"]
+const PLATE := Rect2(155,-28,300,56)
+var kit = null
 
 func _ready():
 	hide()
 	color = Color("000000a8")
 	add_child(panel)
 	panel.size = Vector2(610,430)
-	var title := Label.new()
+	var title := heading
 	title.text = "Kiểm tra BOT!"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size",24)
-	var help := RichTextLabel.new()
 	help.bbcode_enabled = true
 	help.scroll_active = false
 	help.text = "[center][color=orange]Nhìn[/color] [color=green]hình[/color] bên dưới và [color=orange]chọn[/color] [color=green]đáp án[/color] phù hợp, sau đó ấn [color=orange]Xác nhận[/color].\n[color=yellow]Trả lời sai[/color] sẽ ngay lập tức bị tống vào [color=green]nhà lao[/color].[/center]"
@@ -37,6 +42,24 @@ func _ready():
 		panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.dialog(panel,0.4,PLATE)
+	kit.write(heading,Kit.TITLE,30,Kit.CREAM)
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.place(heading,PLATE)
+	kit.write(time_left,Kit.TEXT,24,Kit.ACCENT)
+	kit.write(help,Kit.TEXT,21)
+	help.add_theme_constant_override("line_separation",-4)
+	help.text = Kit.on_paper(help.text)
+	var mat:Panel = kit.panel("chung/khung_noi_dung",picture.get_rect().grow(8))
+	panel.add_child(mat)
+	panel.move_child(mat,picture.get_index())
+	kit.button(submit,"chung/nut_chinh",26)
 
 func layout(view:Vector2):
 	size = view
@@ -73,6 +96,8 @@ func present(data:Dictionary):
 		button.toggle_mode = true
 		button.custom_minimum_size = Vector2(126,50)
 		button.pressed.connect(choose.bind(i))
+		if kit:
+			kit.tab(button,24)
 		choices.add_child(button)
 	remaining = SECONDS
 	time_left.text = clock(remaining)

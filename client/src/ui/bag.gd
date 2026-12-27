@@ -19,11 +19,9 @@ var close := preload("bag_close.gd").new()
 var window:Texture2D
 var scroll := ScrollContainer.new()
 var selected := Label.new()
-# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. RIMS theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
-const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
-const ART := RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_cong",
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_cong",
 	"chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa"]
-const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
 var kit = null
 var coins := {}
 
@@ -115,32 +113,18 @@ func dress(next):
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	var heading := Label.new()
-	heading.text = "Hành Trang"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	kit.write(heading,kit.TITLE,44,kit.CREAM)
-	var paper = kit.picture("chung/nen",Rect2(20,46,1050,1012),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
-	paper.clip_contents = true
-	var back := [paper,kit.panel("chung/khung",Rect2(0,22,1090,1056),0.5),kit.panel("chung/bien_tieu_de",Rect2(315,2,460,82)),
-		kit.place(heading,Rect2(315,2,460,82)),kit.picture("chung/day_treo",Rect2(-14,104,46,168))]
-	for i in back.size():
-		add_child(back[i])
-		move_child(back[i],i)
-	kit.write(title,kit.TITLE,34)
-	kit.write(selected,kit.TEXT,28,kit.ACCENT)
+	kit.backdrop(self,"Hành Trang",Rect2(0,22,1090,1056))
+	kit.write(title,kit.TITLE,38)
+	kit.write(selected,kit.TEXT,33,kit.ACCENT)
 	kit.button(sort_button,"chung/nut_chinh",31)
 	kit.button(sell,"chung/nut_phu",31,kit.INK)
 	kit.symbol(close.graphic,"chung/nut_dong",74)
 	for i in deposits:
 		kit.symbol(deposits[i],"chung/nut_cong",56)
 	for i in balances.size():
-		kit.write(balances[i].value,kit.TEXT,28)
-	for i in [0,3]:                                          # bạc khóa, đồng khóa
-		balances[i].picture.add_child(kit.picture("chung/khoa",Rect2(18,14,22,24)))
-	for key in COINS:
-		coins[key] = kit.image(COINS[key])
-	grid.rims = RIMS.map(func(key): return kit.box(key,0.36))
+		kit.write(balances[i].value,kit.TEXT,37)
+	coins = kit.coins()
+	grid.rims = kit.rims()
 	grid.face = kit.font(kit.TEXT)
 
 func style(rect:Rect2) -> StyleBoxTexture:

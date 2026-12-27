@@ -4,6 +4,8 @@ extends RefCounted
 const LOADING := ["loading_region","entering"]
 const ROSTER := ["roster","creation"]
 # Hai bước này giữ nguyên màn trước, chỉ thêm hộp thoại của flow.
+# Ở các bước này chưa bảng nào trong game mở được, nên view.fit() còn làm dở cũng không sao.
+const QUIET := ["guest","servers"]
 const SILENT := ["creating","entering","role_error"]
 
 var state
@@ -38,6 +40,8 @@ func update():
 func change():
 	var frame = state.frame
 	previous = frame.phase
+	if frame.phase not in QUIET:
+		view.fit(false)
 	state.visit += 1
 	login_wait = ""
 	view.form.set_factions(state.factions())

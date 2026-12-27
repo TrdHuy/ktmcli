@@ -84,7 +84,7 @@ func setup_text(node:RichTextLabel):
 	node.bbcode_enabled = true
 	node.mouse_filter = MOUSE_FILTER_IGNORE
 	node.scroll_active = false
-	node.add_theme_font_size_override("normal_font_size",30)
+	Markup.resize(node,30)
 
 func art(rect:Rect2) -> AtlasTexture:
 	if not sheet:
@@ -106,7 +106,54 @@ func skin(button:Button,rect:Rect2,title:String):
 	else:
 		button.remove_theme_stylebox_override("normal")
 
+# Chữ dưới icon ba bảng xếp hạng, vì bộ Thủy Mặc dùng chung một hình.
+const NAMES := {20:"Tống Kim",50:"Chiến công",21:"Môn phái"}
+const ART := ["hud/bang_muc","hud/nut_thu_gon","hud/cn_xep_hang","chung/nut_chinh","chung/sao_vang"]
+var kit = null
+
+func dress(next):
+	kit = next
+	var ink:StyleBox = kit.box("hud/bang_muc",0.9)
+	ink.glow = [30,24,30,24]                                 # mép cọ lởm chởm nằm ngoài chữ
+	panel.add_theme_stylebox_override("panel",ink)
+	panel.self_modulate.a = 0.88
+	write(heading,kit.TITLE,36,kit.CREAM)
+	write(label,kit.TEXT,32,kit.CREAM)
+	for node in [heading,label]:                             # font này cao hơn dòng cũ, ô thấp thì mất chân chữ
+		node.position.y -= 6
+		node.size.y += 12
+	team.text = "Tổ đội"
+	kit.button(team,"chung/nut_chinh",28)
+	for button in [collapse,expand]:
+		kit.symbol(button,"hud/nut_thu_gon",66)
+	expand.pivot_offset = expand.size/2
+	expand.rotation = PI
+	for id in buttons:
+		kit.symbol(buttons[id],"hud/cn_xep_hang",0)
+		buttons[id].expand_icon = true
+		var title := Label.new()
+		title.text = NAMES[id]
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		buttons[id].add_child(title)
+	for line in lines:
+		ink_line(line)
+
+func write(node:RichTextLabel,face:String,points:int,color:Color):
+	kit.write(node,face,points,color)
+	node.add_theme_constant_override("outline_size",6)
+	node.add_theme_color_override("font_outline_color",kit.EDGE)
+
+func ink_line(line:Dictionary):
+	line.icon.texture = kit.image("chung/sao_vang")
+	line.icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	line.row.custom_minimum_size.y = scroll.size.y/4             # vừa đủ bốn dòng, dòng cuối không bị cắt chân chữ
+	line.text.size.y = scroll.size.y/4
+	line.icon.position.y = (scroll.size.y/4-line.icon.size.y)/2
+	write(line.text,kit.TEXT,32,kit.CREAM)
+
 func apply_images(images:Dictionary):
+	if kit:
+		return
 	for id in buttons:
 		var button:Button = buttons[id]
 		button.icon = images.get("event_"+BUTTONS[id][5])
@@ -151,6 +198,8 @@ func content(rows:Array):
 		row.add_child(text)
 		info.add_child(row)
 		lines.append({"row":row,"icon":icon,"text":text})
+		if kit:
+			ink_line(lines[-1])
 	for i in lines.size():
 		lines[i].row.visible = i<rows.size()
 		if i<rows.size():
@@ -194,6 +243,11 @@ func layout(view:Vector2):
 		var button:Button = buttons[id]
 		button.size = Vector2(box[2],box[3])*ratio
 		button.position = Vector2(view.x,0)+Vector2(-box[0],box[1])*ratio-button.size*Vector2(1,0)
+		if kit:
+			var title:Label = button.get_child(0)
+			title.size = Vector2(button.size.x*1.5,0)
+			title.position = Vector2(-button.size.x*0.25,button.size.y*0.82)
+			kit.caption(title,roundi(27*ratio),kit.CREAM,kit.TITLE)
 	chart.position = (view-chart.size)/2
 	size = view
 	var factor := minf(ratio,view.x/2230.0)

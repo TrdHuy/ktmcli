@@ -20,6 +20,10 @@ var pool := []
 var pending := false
 var exchange := 0
 var warning := ""
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu","chung/nut_nguy_hiem",
+	"chung/nut_khoa","chung/khung_noi_dung","chung/duong_ke"]
+var kit = null
 
 func place(node:Control,rect:Rect2):
 	add_child(node)
@@ -44,7 +48,7 @@ func _ready():
 	label("Thuyết minh hoạt động:",Rect2(37,100,420,39),Color("06ff00"))
 	place(guide,Rect2(37,139,1499,214))
 	guide.bbcode_enabled = true
-	guide.add_theme_font_size_override("normal_font_size",25)
+	Markup.resize(guide,25)
 	for i in 20:
 		var cell := ItemBox.new()
 		place(cell,Rect2(95+140*(i%10),434+140*floori(i/10.0),120,120))
@@ -65,6 +69,31 @@ func _ready():
 	add_child(confirm)
 	confirm.dialog.accept.pressed.connect(leave)
 
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for tag in get_children():
+		if tag is Label:
+			kit.caption(tag,32,Kit.tone(tag.get_theme_color("font_color")))
+			tag.add_theme_constant_override("outline_size",0)
+	var shelf:Panel = kit.panel("chung/khung_noi_dung",Rect2(65,408,1440,312))
+	add_child(shelf)
+	move_child(shelf,0)
+	kit.backdrop(self,"Du Long Các",Rect2(-20,0,size.x+40,size.y+20))
+	kit.rule(self,Rect2(60,750,1450,20))
+	kit.write(guide,Kit.TEXT,28)
+	guide.add_theme_constant_override("line_separation",-9)
+	kit.symbol(close,"chung/nut_dong",64)
+	for i in ACTIONS.size():
+		var plain:bool = ACTIONS[i] in [3,4]
+		kit.button(actions[ACTIONS[i]],["chung/nut_chinh","chung/nut_chinh","chung/nut_nguy_hiem","chung/nut_phu","chung/nut_phu"][i],30,Kit.INK if plain else Kit.CREAM)
+		actions[ACTIONS[i]].text = LABELS[i] if ACTIONS[i]!=-1 else "Rời khỏi"
+	for cell in cells+[prize]:
+		kit.cell(cell)
+
 func layout(view:Vector2):
 	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
 	position = (view-size*scale)/2
@@ -82,6 +111,10 @@ func skin(button:Button,title:String,sheet:Texture2D,region:Rect2,inset:=0):
 		button.add_theme_stylebox_override(key,style)
 
 func frame(sheet:Texture2D,instructions:String):
+	if kit:
+		guide.text = Kit.on_paper(Markup.colors(instructions))
+		guide.scroll_to_line(0)
+		return
 	if sheet:
 		var style := StyleBoxTexture.new()
 		style.texture = sheet
@@ -180,4 +213,4 @@ func display(data:Dictionary,items:Dictionary,icons:Dictionary={},textures:Dicti
 	for code in actions:
 		var active:bool = code in [[0],[0,2],[3,4,-1]][stage]
 		actions[code].disabled = not active
-		actions[code].modulate = Color.WHITE if active else Color("c8c8c880")
+		actions[code].modulate = Color.WHITE if active or kit else Color("c8c8c880")

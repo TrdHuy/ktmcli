@@ -2,6 +2,7 @@ extends ColorRect
 
 # Coordinates are in the original 1080-high UI space. The panel pivots
 # around its upper midpoint, as does the icon slot.
+const Markup = preload("markup.gd")
 const OFFSET := Vector2(0,100)
 var icon := TextureRect.new()
 var title := Label.new()
@@ -34,8 +35,19 @@ func _ready():
 	close.pressed.connect(dismiss)
 	details.position = Vector2(24,135)
 	details.size = Vector2(452,152)
-	details.add_theme_font_size_override("normal_font_size",26)
+	Markup.resize(details,26)
 	details.bbcode_enabled = true
+
+const ART := ["chung/khung_toi","chung/nut_dong"]
+
+func dress(kit):
+	color = Color.TRANSPARENT
+	add_child(kit.panel("chung/khung_toi",Rect2(Vector2.ZERO,size),0.5))
+	move_child(get_child(-1),0)
+	kit.write(title,kit.TITLE,27,Color("ffdf92"))
+	kit.write(level,kit.TEXT,30,kit.CREAM)
+	kit.write(details,kit.TEXT,31,kit.CREAM)
+	kit.symbol(close,"chung/nut_dong",56)
 
 func dismiss():
 	hide()
@@ -48,7 +60,7 @@ func display(effect:Dictionary,anchor:Vector2,texture:Texture2D):
 	position = anchor+(OFFSET-Vector2(size.x/2,0))*scale
 	title.text = effect.name
 	level.text = "Cấp %d"%effect.level
-	details.text = preload("markup.gd").colors(effect.attributes)
+	details.text = Markup.colors(effect.attributes)
 	set_process(true)
 	show()
 	print("EFFECT_DETAIL ",effect.id)

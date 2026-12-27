@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 const Entry = preload("stall_entry.gd")
 const Grid = preload("stall_grid.gd")
 var events := []
@@ -33,6 +34,12 @@ var minimized := false
 var revision := 0
 var pending := {}
 var background:StyleBox
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa","chung/o_nhap",
+	"chung/khung_hop_thoai","chung/cuon_nen","chung/cuon_num"]
+var kit = null
+var ground:Control                                           # nền giấy của bộ, ẩn khi thu gọn cửa hàng
 
 func _ready():
 	hide()
@@ -87,6 +94,33 @@ func _ready():
 	post.pressed.connect(confirm)
 	preview.icon.pressed.connect(inspect_preview)
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ground = kit.sheet(self,"Cửa Hàng")
+	kit.write(title,kit.TITLE,27)
+	kit.entry(name_input,26)
+	kit.write(fee,kit.TEXT,20,kit.ACCENT)
+	fee.add_theme_constant_override("line_spacing",-6)
+	for row in [[accept,"nut_chinh"],[post,"nut_chinh"],[toggle,"nut_phu"],[back,"nut_phu"],[set_price,"nut_phu"],[price.button,"o_nhap"]]:
+		kit.button(row[0],"chung/"+row[1],25,kit.CREAM if row[1]=="nut_chinh" else kit.INK)
+	kit.symbol(cancel,"chung/nut_dong",46)
+	kit.scrollbar(sale.get_v_scroll_bar())
+	purse.dress(kit)
+	inventory.grid.rims = kit.rims()
+	inventory.grid.face = kit.font(kit.TEXT)
+	# Lớp tối phủ cả phần khung nhô ra, hộp ở giữa giữ nguyên chỗ.
+	shade.position = ground.position
+	shade.size = ground.size*ground.scale
+	frame.position -= ground.position
+	kit.popup(frame)
+	preview.dress(kit)
+	kit.write(quote,kit.TEXT,23)
+	quote.add_theme_constant_override("line_spacing",-6)
+
 func accept_name():
 	if not visible or not naming:
 		return
@@ -130,7 +164,9 @@ func toggle_frame():
 func refresh_frame():
 	toggle.visible = not naming and not browsing
 	toggle.text = "Hiện cửa hàng" if minimized else "Ẩn cửa hàng"
-	add_theme_stylebox_override("panel",StyleBoxEmpty.new() if minimized else background)
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new() if minimized or kit else background)
+	if kit:
+		ground.visible = not minimized
 	mouse_filter = MOUSE_FILTER_IGNORE if minimized else MOUSE_FILTER_STOP
 	title.visible = not minimized
 	cancel.visible = not minimized
@@ -192,7 +228,7 @@ func display(state:Dictionary,images:Dictionary={},limit:=0):
 		title.text = "Đặt tên cửa hàng"
 		name_input.clear()
 		return
-	title.text = state.title
+	title.text = Spans.plain(state.title)
 	sale.position.x = 24 if browsing else 436
 	sale.size = Vector2(840,380) if browsing else Vector2(432,336)
 	rows.columns = 2 if browsing else 1
@@ -203,6 +239,7 @@ func display(state:Dictionary,images:Dictionary={},limit:=0):
 	listed = state.listed
 	for index in listed.size():
 		var row := Entry.new()
+		row.kit = kit
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rows.add_child(row)
 		row.display(listed[index],textures,browsing)

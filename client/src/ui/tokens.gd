@@ -36,6 +36,13 @@ var store := 0
 # Khung dựng từ prefab, null khi gói nội dung chưa có: lúc đó dùng bảng vẽ bằng code.
 var window
 var plain := []                                             # phần của bảng cũ, ẩn khi có khung mới
+var backing:Button
+# Hình của bộ Thủy Mặc hộp mua cần, xem kit.gd. Khung lớn có danh sách riêng ở token_window.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/khung_hop_thoai","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_them","chung/nut_tru",
+	"chung/o_nhap","chung/dong","chung/bac","chung/khoa","chung/nut_dong"]
+var kit:Kit
+var coins := {}
 var shown := 0                                              # số món hoặc gói nạp đang hiện
 
 func _ready():
@@ -90,6 +97,7 @@ func _ready():
 	order.hide()
 	order.visibility_changed.connect(func():blocker.visible = order.visible)
 	var cancel := Button.new()
+	backing = cancel
 	for node in [preview,less,more,count,coupon,details,total,purchase,cancel]:
 		order.add_child(node)
 	preview.position = Vector2(24,16)
@@ -145,15 +153,18 @@ func _ready():
 			close())
 
 # Đổi sang khung dựng từ prefab. Hộp xác nhận mua giữ nguyên, đặt giữa khung.
-func dress(layout_data:Dictionary):
+func dress(layout_data:Dictionary,next:Kit=null):
 	if window or layout_data.is_empty():
 		return
 	var frame := preload("token_window.gd").new()
+	frame.ink(next)
 	if not frame.build(layout_data):
 		push_warning("Bố cục Kỳ Trân Các trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		frame.free()
 		return
 	window = frame
+	if frame.kit and next.ready(ART):
+		ink(next)
 	for node in plain:
 		node.hide()
 	purse = window
@@ -172,6 +183,22 @@ func dress(layout_data:Dictionary):
 	window.press(window.NEXT).pressed.connect(func():display(page+1))
 	layout(get_viewport_rect().size)
 
+# Hộp mua theo bộ Thủy Mặc, không đổi chỗ hay cỡ của nút và ô.
+func ink(next:Kit):
+	kit = next
+	coins = kit.coins()
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.popup(order)
+	kit.cell(preview)
+	kit.write(unit,Kit.TEXT,18)
+	kit.symbol(less,"chung/nut_tru",44)
+	kit.symbol(more,"chung/nut_them",44)
+	for row in [[count.button,"o_nhap",24],[coupon,"nut_phu",18],[details,"nut_phu",21],[purchase,"nut_chinh",26],[backing,"nut_phu",26]]:
+		kit.button(row[0],"chung/"+row[1],row[2],Kit.CREAM if row[1]=="nut_chinh" else Kit.INK)
+	kit.write(total,Kit.TEXT,20)
+	total_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picker.dress(kit)
+
 func layout(view:Vector2):
 	if not window:
 		panel.position = (view-panel.size)/2
@@ -183,7 +210,7 @@ func layout(view:Vector2):
 
 func open(data:Dictionary,images:Dictionary={}):
 	catalog = data
-	textures = images
+	textures = images.merged(coins,true)
 	panel.show()
 	change(1)
 
@@ -370,13 +397,14 @@ func refresh():
 	coupon.icon = Shelf.atlas(picked.icon,textures) if picked else null
 	coupon.text = picked.name if picked else "Chọn phiếu giảm giá"
 	coupon.add_theme_font_size_override("font_size",Fit.points(coupon.get_theme_font("font"),coupon.text,
-		Vector2(coupon.size.x-coupon.size.y-16,INF),16,8,false))   # tên phiếu có mức giảm, không được cắt
+		Vector2(coupon.size.x-coupon.size.y-16,INF),19 if kit else 16,8,false))   # tên phiếu có mức giảm, không được cắt
 	details.disabled = id<0
-	Shelf.draw_price(unit,item,textures,id,not coupon_changed and id<0)
+	Shelf.draw_price(unit,item,textures,id,not coupon_changed and id<0,kit!=null)
 	total_icon.texture = null if purchase.disabled else Shelf.payment_icon(item,textures)
 	var bill:String = "Không đủ" if purchase.disabled else "%s × %d    •    %s"%[item.name,amount,Shelf.price(item,amount,id)]
-	Fit.fit(total,bill,16)
-	total.add_theme_color_override("font_color",Color("ff0f0f") if purchase.disabled else Color("ffdf3d"))
+	Fit.fit(total,bill,20 if kit else 16)
+	var tint := Color("ff0f0f") if purchase.disabled else Color("ffdf3d")
+	total.add_theme_color_override("font_color",Kit.shade(tint,Kit.GOLD) if kit else tint)
 
 func confirm():
 	if count.dialog.visible or not order.visible:

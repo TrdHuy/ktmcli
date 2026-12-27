@@ -25,8 +25,9 @@ static func read(source:String,base:Color) -> Array:
 		result.append([source.substr(offset),stack[-1]])
 	return result
 
-static func plain(source:String) -> String:
-	return "".join(read(source,Color.WHITE).map(func(part): return part[0]))
+# Tên để ghi vào ô chữ, bỏ thẻ màu. Bản ghi của server có thể thiếu tên (null).
+static func plain(source) -> String:
+	return "".join(read(source,Color.WHITE).map(func(part): return part[0])) if source else ""
 
 # Draws one line centred on `at.x`, baseline at `at.y`.
 static func draw(canvas:CanvasItem,font:Font,parts:Array,at:Vector2,pixels:int,rim_width:int,rim:Color):

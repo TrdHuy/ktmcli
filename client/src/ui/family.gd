@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Rows = preload("family_rows.gd")
 var launch := Button.new()
 var summary := Label.new()
@@ -30,6 +31,37 @@ var joined := false
 var request_state := ""
 var member_id := -1
 var applicant_id := -1
+
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. Khung lớn là bảng của gia tộc mình, khung nhỏ để tạo và xin vào.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_noi_dung","chung/dau_muc","chung/dong_ds",
+	"chung/dong_ds_chon","chung/o_nhap","chung/nut_dong","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_nguy_hiem",
+	"xa-hoi/gia_huy","xa-hoi/ton_chi"]
+var kit = null
+var small:Control                                           # nền của khung nhỏ
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	small = Control.new()
+	panel.add_child(small)
+	panel.move_child(small,0)
+	small.mouse_filter = MOUSE_FILTER_IGNORE
+	kit.ground(small,"Gia Tộc",Rect2(-20,-62,840,562))
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	info.dress(kit)
+	rows.kit = kit
+	kit.entry(creator,27)
+	kit.write(summary,kit.TITLE,28,kit.ACCENT)
+	for state in ["normal","focus","read_only"]:
+		editor.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	editor.add_theme_font_override("font",kit.font(kit.TEXT))
+	editor.add_theme_font_size_override("font_size",33)
+	for key in ["font_color","caret_color"]:
+		editor.add_theme_color_override(key,kit.INK)
+	editor.add_theme_color_override("font_placeholder_color",Color(kit.INK,0.5))
+	configure(info.visible)
 
 func _ready():
 	hide()
@@ -93,6 +125,8 @@ func configure(active:bool):
 	cancel.show()
 	message.show()
 	layout(view_size)
+	if kit:
+		close.icon = null                                    # hình cũ không giữ nút cao hơn cỡ mới
 	close.position = Vector2(1505,16) if active else Vector2(680,10)
 	close.size = Vector2(64,64) if active else Vector2(100,46)
 	rows.position = Vector2(509,241) if active else Vector2(20,62)
@@ -106,7 +140,13 @@ func configure(active:bool):
 	cancel.size = Vector2(170,60) if active else Vector2(180,50)
 	submit.position = Vector2(1366,865) if active else Vector2(580,410)
 	submit.size = Vector2(170,60) if active else Vector2(200,50)
-	if not active:
+	if kit:
+		small.visible = not active
+		kit.write(message,kit.TEXT,32 if active else 22,kit.INK)
+		if not active:
+			for pair in [[close,"close"],[cancel,"back"],[submit,"save"]]:
+				info.skin(pair[0],pair[1])
+	elif not active:
 		for button in [close,cancel,submit]:
 			info.skin(button,"")
 
@@ -273,6 +313,9 @@ func receive(state:Dictionary,schools:Dictionary={},sheet:Texture2D=null):
 	cancel.text = "Hủy" if creator.visible else "Quay lại"
 	editor.hide()
 	submit.text = "Tạo gia tộc" if creator.visible else "Xin gia nhập"
+	if kit:
+		info.skin(submit,"save")
+		info.skin(cancel,"back")
 	if creator.visible:
 		page = "create"
 		summary.text = "Tạo gia tộc"
@@ -417,7 +460,7 @@ func choose(action:String,rank:=0):
 			message.text = editor.placeholder_text
 			submit.show()
 		"ranks":
-			message.text = "Bổ nhiệm %s"%selected[2]
+			message.text = "Bổ nhiệm %s"%Spans.plain(selected[2])
 			if authority==1:
 				option(Rows.rank_name(1),"appoint",1)
 				option(Rows.rank_name(2),"appoint",2)

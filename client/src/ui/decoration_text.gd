@@ -76,13 +76,42 @@ func _ready():
 	add_child(path)
 	add_child(fight)
 
+const ART := ["chung/dau_muc","hoat-dong/tu_tim_duong","hud/auto_bat"]
+var guide:Control                                            # thay hai chữ động "Tự tìm đường", "Tự động đánh" khi có bộ Thủy Mặc
+var duel:Control
+
+func dress(kit):
+	if guide or not kit.ready(ART):
+		return
+	guide = banner(kit,ART[1],"Tự tìm đường")
+	duel = banner(kit,ART[2],"Tự động đánh")
+	size = Vector2.ZERO
+
+func banner(kit,key:String,words:String) -> Control:
+	var strip:Panel = kit.panel(ART[0],Rect2(0,0,430,70))
+	strip.add_child(kit.picture(key,Rect2(28,-16,78,98)))
+	var label := Label.new()
+	label.text = words
+	strip.add_child(kit.place(label,Rect2(112,0,300,70)))
+	kit.caption(label,42,kit.CREAM,kit.TITLE)
+	strip.hide()
+	add_child(strip)
+	return strip
+
 func display(view:Vector2,sheet:Texture2D,finding:bool,fighting:bool):
 	if view!=size:
 		size = view
 		var ratio := minf(view.x/REFERENCE.x,view.y/REFERENCE.y)
 		path.layout(view,ratio)
 		fight.layout(view,ratio)
+		if guide:
+			for strip in [guide,duel]:                       # hai việc cùng lúc thì hai dải xếp chồng
+				strip.scale = Vector2.ONE*ratio
+				strip.position = Vector2(view.x/2,view.y-(271.75 if strip==guide else 271.75+80)*ratio)-strip.size*ratio/2
 	if sheet and sheet.get_size()!=SHEET:
 		sheet = null
-	path.toggle(sheet,finding)
-	fight.toggle(sheet,fighting)
+	if guide:
+		guide.visible = finding
+		duel.visible = fighting
+	path.toggle(sheet,finding and not guide)
+	fight.toggle(sheet,fighting and not duel)

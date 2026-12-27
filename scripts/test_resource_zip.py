@@ -130,6 +130,8 @@ def verify(folder, assets, godot):
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout
     assert result.stdout.count("PASS ZIP") == 2
+    # The interface kit index is asked for once per valid catalog. This origin has none.
+    assert hits.pop("regions/ui.json") == 2, hits
     if "loading" in catalog:
         assert list(hits)[:3] == ["catalog.json", "loading.png", "world.zip"]
         assert hits.pop("loading.png") == 2

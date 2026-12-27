@@ -38,6 +38,8 @@ func enter(now:int):
 	for command in INTERVAL:
 		restart(command,now)
 	waiting = 0
+	# Trả lời tới trong lúc chuyển bản đồ không tới được received(). Còn giữ lượt đo cũ thì sample() không gửi nữa.
+	started.erase(613)
 
 func sent(command:int,now:int):
 	if command in [23,107,112,114,613]:
@@ -46,8 +48,10 @@ func sent(command:int,now:int):
 func received(command:int,now:int):
 	waiting = 0
 	if command==613:
+		if not started.has(613):                             # trả lời muộn của lượt đo đã bỏ
+			return
 		samples += 1
-		displayed = now-started.get(613,0)
+		displayed = now-started[613]
 		if displayed<=0:
 			displayed = 20
 		started.erase(613)

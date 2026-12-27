@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
@@ -77,7 +78,7 @@ func style(box:Rect2) -> StyleBoxTexture:
 	return skin
 
 func decorate(atlas:Texture2D):
-	if not atlas or sheet==atlas:
+	if kit or not atlas or sheet==atlas:
 		return
 	sheet = atlas
 	frame.add_theme_stylebox_override("panel",style(Rect2(0,0,394,313)))
@@ -96,6 +97,35 @@ func decorate(atlas:Texture2D):
 		if b.toggle_mode:
 			b.add_theme_color_override("icon_normal_color",Color("999999"))
 			b.add_theme_color_override("icon_pressed_color",Color.WHITE)
+
+# Mảnh của ảnh ghép cũ -> món thế chỗ.
+const PIECES := {Rect2(394,125,102,102):"hud/khung_chan_dung",Rect2(496,125,30,38):"hud/vuong_mien",
+	Rect2(526,125,34,31):"chung/dau_check",Rect2(0,313,391,2):"chung/duong_ke"}
+const ART := ["hud/khung_chan_dung","hud/vuong_mien","chung/dau_check","chung/duong_ke","hud/bang_muc","hud/the_muc","hud/the_muc_chon","hud/nut_thu_gon",
+	"hud/thanh_khung","hud/ruot_mau","chung/nut_chinh","chung/nut_khoa"]
+var kit = null
+
+func dress(next):
+	kit = next
+	frame.self_modulate.a = 0.82
+	var ink:StyleBox = kit.box("hud/bang_muc",0.8)
+	ink.glow = [10,36,0,12]                                  # mép cọ lởm chởm phải nằm ngoài dòng chữ đầu
+	frame.add_theme_stylebox_override("panel",ink)
+	for pair in [[quests,"NV"],[tab,"Tổ\nĐội"]]:
+		var b:Button = pair[0]
+		b.text = pair[1]
+		kit.button(b,"hud/the_muc",29)
+		for state in ["pressed","hover_pressed"]:
+			b.add_theme_stylebox_override(state,kit.box("hud/the_muc_chon",0.45))
+			b.add_theme_color_override("font_%s_color"%state,kit.INK)
+		for state in ["normal","hover"]:
+			b.add_theme_stylebox_override(state,kit.box("hud/the_muc",0.45))
+	manage.text = "Thông tin đội"
+	kit.button(manage,"chung/nut_chinh",23)
+	for b in [collapse,expand]:
+		kit.symbol(b,"hud/nut_thu_gon",60)
+	expand.pivot_offset = expand.size/2
+	expand.rotation = PI
 
 func slide(hide_frame:bool):
 	folded = hide_frame
@@ -147,13 +177,19 @@ func label_at(parent:Control,x:int,y:int,width:int) -> Label:
 	field.add_theme_font_size_override("font_size",24)
 	field.mouse_filter = MOUSE_FILTER_IGNORE
 	place(parent,field,Rect2(x,y,width,30))
+	if kit:
+		kit.caption(field,28)
 	return field
 
 func image(parent:Control,box:Rect2,rect:Rect2) -> TextureRect:
 	var part := TextureRect.new()
 	part.mouse_filter = MOUSE_FILTER_IGNORE
 	part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	if sheet:
+	if kit and PIECES.has(box):
+		part.texture = kit.image(PIECES[box])
+		if box.size.y>2:
+			part.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	elif sheet:
 		part.texture = region(box)
 	place(parent,part,rect)
 	return part
@@ -161,11 +197,16 @@ func image(parent:Control,box:Rect2,rect:Rect2) -> TextureRect:
 func make_row(id:int) -> Dictionary:
 	var card := Button.new()
 	card.flat = true
+	if kit:
+		kit.hush(card)
 	card.custom_minimum_size = Vector2(367,126.68)
 	card.pressed.connect(pick.bind(id))
 	roster.add_child(card)
-	image(card,Rect2(394,125,102,102),Rect2(0,12,102,102))
-	var face := image(card,Rect2(),Rect2(5,17,92,92))
+	if not kit:
+		image(card,Rect2(394,125,102,102),Rect2(0,12,102,102))
+	var face := image(card,Rect2(),Rect2(15,26,74,74) if kit else Rect2(5,17,92,92))
+	if kit:
+		image(card,Rect2(394,125,102,102),kit.around("hud/khung_chan_dung",Vector2(52,63),74))
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var hp := ProgressBar.new()
 	hp.mouse_filter = MOUSE_FILTER_IGNORE
@@ -176,11 +217,13 @@ func make_row(id:int) -> Dictionary:
 		hp.add_theme_stylebox_override("background",style(Rect2(0,315,280,30)))
 		hp.add_theme_stylebox_override("fill",style(Rect2(534,50,24,22)))
 	place(card,hp,Rect2(90,65,278.77,29))
+	if kit:
+		kit.gauge(hp,"hud/thanh_khung","hud/ruot_mau")
 	var caption := label_at(card,90,63,278)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var star:Control
-	if sheet:
-		star = image(card,Rect2(496,125,30,38),Rect2(341,29,26,32))
+	if sheet or kit:
+		star = image(card,Rect2(496,125,30,38),Rect2(326,27,42,32) if kit else Rect2(341,29,26,32))
 	else:
 		star = label_at(card,341,29,26)
 		star.text = "★"
@@ -188,6 +231,8 @@ func make_row(id:int) -> Dictionary:
 	level.add_theme_color_override("font_color",Color("ffee00"))
 	var school := label_at(card,94,94,273)
 	school.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if kit:
+		kit.tail(school,28)
 	image(card,Rect2(0,313,391,2),Rect2(0,125,367,2))
 	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
 		"level":level,"title":label_at(card,152,31,184),"school":school}
@@ -198,8 +243,13 @@ func rich(parent:Control,box:Rect2,text:String,color:Color) -> RichTextLabel:
 	label.bbcode_enabled = true
 	label.scroll_active = false
 	label.text = Markup.colors(text)
-	label.add_theme_font_size_override("normal_font_size",24)
+	Markup.resize(label,24)
 	label.add_theme_color_override("default_color",color)
+	if kit:
+		kit.write(label,kit.TEXT,28,color)
+		label.add_theme_constant_override("line_separation",-7)
+		label.add_theme_constant_override("outline_size",5)
+		label.add_theme_color_override("font_outline_color",kit.EDGE)
 	place(parent,label,box)
 	label.fit_content = true
 	return label
@@ -227,13 +277,15 @@ func update_tasks(data:Array):
 func make_task(item:Dictionary) -> Button:
 	var card := Button.new()
 	card.flat = true
+	if kit:
+		kit.hush(card)
 	entries.add_child(card)
 	var name_text:String = item.title
 	if item.db==-1:
 		name_text = name_text.replace("Tiếp theo:","<color=#ed61ff>Tiếp theo:</color>")
 	var title := rich(card,Rect2(0,0,317,62.74),name_text,Color("fff100"))
 	if item.done:
-		if sheet:
+		if sheet or kit:
 			image(card,Rect2(526,125,34,31),Rect2(318,0,33,30))
 		else:
 			label_at(card,318,0,38).text = "✓"
@@ -261,7 +313,7 @@ func pick(id:int):
 
 func update_row(row:Dictionary,person:Dictionary,school:Dictionary,texture:Texture2D):
 	row.face.texture = texture
-	row.title.text = person.name
+	row.title.text = Spans.plain(person.name)
 	row.level.text = str(person.level)
 	row.school.text = school.get("Name","")
 	row.school.add_theme_color_override("font_color",SCHOOL_COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

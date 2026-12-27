@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const RankRow = preload("ranking_row.gd")
 const RankTabs = preload("ranking_tabs.gd")
 var ranks := RankTabs.new()
@@ -22,6 +23,8 @@ var page := 1
 var pages := 1
 var back := Button.new()
 var next := Button.new()
+var close:Button
+var kit = null
 var me := 0
 var affiliation := [0,0,0,0]
 var team_id := -1
@@ -34,6 +37,29 @@ var names := {}
 var search_button:Button
 var launch := HBoxContainer.new()
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu","chung/nut_khoa",
+	"chung/nut_nho","chung/o_nhap","chung/tim","chung/dong_ds","chung/dong_ds_chon","chung/khung_hop_thoai","hud/khung_chan_dung",
+	"chung/tab_doc","chung/tab_doc_chon","chung/cuon_nen","chung/cuon_num"]+RankRow.MEDALS
+
+func dress(look):
+	if kit or not look.ready(ART):
+		return
+	kit = look
+	title.hide()
+	title = kit.ground(panel,title.text,Rect2(-20,-62,900,654))      # tên bảng chuyển lên biển tiêu đề
+	name_input.add_child(kit.picture("chung/tim",Rect2(-50,2,44,44)))
+	kit.entry(name_input,24)
+	kit.button(submit,"chung/nut_chinh",26)
+	kit.symbol(close,"chung/nut_dong",46)
+	for button in [back,next]:
+		kit.button(button,"chung/nut_phu",20,kit.INK)
+	kit.write(own,kit.TEXT,24,kit.ACCENT)
+	kit.write(footer,kit.TEXT,21,kit.ACCENT)
+	kit.scrollbar(scroll.get_v_scroll_bar())
+	ranks.dress(kit)
+	report.dress(kit)
+
 func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,7 +71,7 @@ func _ready():
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(860,568)
-	var close := action(panel,"Đóng","close")
+	close = action(panel,"Đóng","close")
 	title.add_theme_font_size_override("font_size",21)
 	name_input.placeholder_text = "Tên người chơi"
 	submit.text = "Tìm"
@@ -130,6 +156,8 @@ func change_rank(id:int):
 	if id==-1:
 		return
 	headings.fields[4].text = RankTabs.HEADINGS.get(id,RankTabs.HEADINGS[-1])[1]
+	if kit:
+		headings.dress(kit)
 	mode = id
 	page = 1
 	pages = 1
@@ -159,13 +187,15 @@ func show_ranking(row:Dictionary):
 	var mine := "Không xếp hạng"
 	if entries:
 		# The last record stores the viewer's zero-based rank, never a list entry.
-		var rank:int = entries[-1].get(8,0)
-		if rank!=-1000:
-			mine = "%d/%d"%[rank+1,total]
+		if entries[-1].get(8,0)!=-1000:
+			mine = "%d/%d"%[RankRow.place(entries[-1]),total]
 		for i in entries.size()-1:
 			var line := RankRow.new()
 			line.display(entries[i],factions)
 			results.add_child(line)
+			if kit:
+				line.dress(kit)
+				line.decorate(kit,RankRow.place(entries[i]))
 		pages = ceili(total/10.0)
 	else:
 		page = 1
@@ -206,7 +236,10 @@ func choose(op:String,data:Dictionary):
 				button.visible = op=="rank"
 			if op=="rank":
 				ranks.reset()
+				ranks.select(0)
 				headings.header()
+				if kit:
+					headings.dress(kit)
 				mode = 0
 				page = 1
 				pages = 1
@@ -276,7 +309,7 @@ func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	heading.add_child(face)
 	avatar(selected_id,portraits.get(str(row.get(25,0)),{}),textures)
 	var label := Label.new()
-	label.text = "%s · Cấp %d  "%[row[3],row[7]]
+	label.text = "%s · Cấp %d  "%[Spans.plain(row[3]),row[7]]
 	heading.add_child(label)
 	var school:Dictionary = factions.get(str(row.get(5,0)),{})
 	var faction := Label.new()
@@ -311,6 +344,19 @@ func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 		action(bar,"Mời vào đội","invite",row)
 
 	action(commands,"Quay lại","return")
+	if kit:
+		dress_commands(heading)
+
+func dress_commands(heading:Container):
+	var last:Button = commands.get_child(-1)                 # nút Quay lại giãn theo cả bảng, chữ to hơn không được kéo nó rộng ra
+	last.custom_minimum_size.x = commands.get_combined_minimum_size().x
+	last.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	face.add_child(kit.picture("hud/khung_chan_dung",Rect2(-8,-7,57,55)))
+	heading.add_theme_constant_override("separation",14)
+	for label in heading.get_children().filter(func(node): return node is Label):
+		kit.write(label,kit.TEXT,24,kit.tone(label.get_theme_color("font_color")))
+	for button in commands.find_children("*","Button",true,false):
+		kit.snug(button)
 
 func pick_player(selected:bool,row:Dictionary,portraits:Dictionary,textures:Dictionary):
 	if selected and row[2]!=me:
@@ -331,6 +377,8 @@ func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary
 				var player = preload("browse_row.gd").new()
 				var school:Dictionary = factions.get(str(item.get(5,0)),{})
 				player.display(item,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+				if kit:
+					player.dress(kit)
 				player.button_group = group
 				player.toggled.connect(pick_player.bind(item,portraits,textures))
 				results.add_child(player)

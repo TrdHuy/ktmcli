@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 var launch := Button.new()
 var panel := Panel.new()
 var rows = preload("mail_rows.gd").new()
@@ -80,10 +81,11 @@ func _ready():
 	button(remove,"Xóa thư",Vector2(630,408),"delete")
 
 # Đổi sang khung dựng từ prefab. Danh sách và chữ cũ thôi hiện, chỉ giữ trạng thái.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("mail_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Hộp Thư trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -150,8 +152,10 @@ func receive(state:Dictionary):
 		if row[1]!=selected:
 			continue
 		subject.text = row[11]
-		sender.text = "Người gửi: "+row[3]
+		sender.text = "Người gửi: "+Spans.plain(row[3])
 		message.text = Markup.colors(row[12])
+		if window and window.kit:
+			message.text = window.kit.on_paper(message.text)
 		remove.disabled = false
 		if not window:
 			message.scroll_to_line(0)
@@ -172,7 +176,7 @@ func show_rows(letters:Array):
 		return
 	window.show_letters(letters.map(func(row):
 		var entry:Dictionary = rows.entries[row[1]]
-		return {"id":row[1],"title":row[11],"sender":row[3],"date":entry.date.text.trim_suffix(" -"),"clock":entry.clock.text,"read":row[8]==1}),selected)
+		return {"id":row[1],"title":row[11],"sender":Spans.plain(row[3]),"date":entry.date.text.trim_suffix(" -"),"clock":entry.clock.text,"read":row[8]==1}),selected)
 
 func clear_detail():
 	subject.text = ""

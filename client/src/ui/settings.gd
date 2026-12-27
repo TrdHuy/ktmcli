@@ -1,5 +1,7 @@
 extends Control
 
+const Markup = preload("markup.gd")
+const Fit = preload("fit_text.gd")
 const TITLES := ["Nhạc nền:","Âm hiệu:","Tầm nhìn","Ẩn tên đối tượng khác","Ẩn thanh máu đối tượng khác",
 	"Ẩn nhân vật","Ẩn người chơi khác","Ẩn quái và NPC","Ẩn hiệu ứng xuất chiêu","Ẩn hiệu ứng nổ","Ẩn hiệu ứng đạn",
 	"Ẩn hiệu ứng Buff","Ẩn hiệu ứng đổ bóng","Ẩn hiệu ứng cường hóa vũ khí","Chất lượng hiệu ứng:"]
@@ -25,6 +27,13 @@ var controls := []
 var readouts := {}
 var decorations := []
 var sheet:Texture2D
+var tip := RichTextLabel.new()
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
+	"chung/nut_khoa","chung/dau_muc","chung/duong_ke","chung/nhac","chung/loa","chung/truot_nen","chung/truot_ruot","chung/truot_num",
+	"chung/o_tick","chung/o_tick_co","hoat-dong/thoat_game"]
+const HEADINGS := {"Âm thanh":128,"Tầm nhìn":334,"Hiển thị":457}
+var kit = null
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -38,10 +47,10 @@ func _ready():
 	panel.hide()
 	panel.size = FRAME
 	image(Rect2(Vector2.ZERO,FRAME),Rect2(0,0,1588,999))
-	for row in [["Âm thanh",128],["Tầm nhìn",334],["Hiển thị",457]]:
-		var y:int = row[1]
+	for title in HEADINGS:
+		var y:int = HEADINGS[title]
 		image(Rect2(73,y-13,25,25),Rect2(165,1034,25,25))
-		label(panel,row[0],Rect2(117,y-29,190,58),36)
+		label(panel,title,Rect2(117,y-29,190,58),36)
 		image(Rect2(312,y,1168,4),Rect2(110,1034,49,4))
 	image(Rect2(314,160,42,45),Rect2(200,1034,42,45))
 	image(Rect2(310,238,48,39),Rect2(250,1034,48,39))
@@ -49,13 +58,12 @@ func _ready():
 	for i in [0,1,2,14]:
 		add_slider(i)
 	add_options()
-	var tip := RichTextLabel.new()
 	tip.bbcode_enabled = true
 	tip.scroll_active = false
 	tip.mouse_filter = MOUSE_FILTER_IGNORE
 	tip.position = Vector2(82,907)
 	tip.size = Vector2(1184,78)
-	tip.add_theme_font_size_override("normal_font_size",22)
+	Markup.resize(tip,22)
 	tip.text = "[color=yellow][u]Khuyến nghị:[/u][/color] Vì lý do [color=#1af4ff]hiệu năng[/color], với thiết bị [color=green]Android[/color] tầm trung, nên chọn mức thiết lập [color=orange]Trung bình[/color], trong khi với thiết bị [color=green]iOS[/color] có thể chọn mức thiết lập [color=orange]Chất lượng cao[/color] để nâng cao trải nghiệm."
 	panel.add_child(tip)
 	make_button(close,Rect2(1464,0,124,109),"Đóng")
@@ -188,7 +196,7 @@ func style(rect:Rect2) -> StyleBoxTexture:
 	return box
 
 func artwork(texture:Texture2D):
-	if not texture or texture==sheet or texture.get_size()!=Vector2(1588,1080):
+	if kit or not texture or texture==sheet or texture.get_size()!=Vector2(1588,1080):
 		return
 	sheet = texture
 	for icon in decorations:
@@ -211,6 +219,65 @@ func artwork(texture:Texture2D):
 			key.text = ""
 		for state in ["normal","hover","pressed","hover_pressed"]:
 			key.add_theme_stylebox_override(state,style(rect))
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for icon in decorations:
+		icon[0].hide()
+	for title in HEADINGS:
+		var y:int = HEADINGS[title]
+		var stroke:Panel = kit.panel("chung/dau_muc",Rect2(62,y-30,420,60))
+		panel.add_child(stroke)
+		panel.move_child(stroke,0)
+		kit.rule(panel,Rect2(440,y-8,1040,20))
+	panel.add_child(kit.picture("chung/nhac",Rect2(310,158,50,50)))
+	panel.add_child(kit.picture("chung/loa",Rect2(310,233,50,50)))
+	for line in panel.get_children():
+		if line is Label:
+			line.add_theme_constant_override("outline_size",0)
+			if HEADINGS.has(line.text):
+				kit.write(line,kit.TITLE,36,kit.CREAM)
+				line.position.y -= 6
+			else:
+				kit.write(line,kit.TEXT,34)
+	for index in readouts:
+		var slider:HSlider = controls[index]
+		slider.add_theme_stylebox_override("slider",bar("chung/truot_nen",38))
+		for suffix in ["","_highlight"]:
+			slider.add_theme_icon_override("grabber"+suffix,kit.icon("chung/truot_num",54))
+			slider.add_theme_stylebox_override("grabber_area"+suffix,bar("chung/truot_ruot",20))
+	# Cỡ chữ lớn nhất, chung cho mọi ô, mà tên dài nhất của cột vẫn nằm trên một dòng.
+	var boxes := OPTIONS.map(func(index): return controls[index])
+	var points:int = boxes.reduce(func(least,box): return mini(least,
+		Fit.points(kit.font(kit.TEXT),box.accessibility_name,Vector2(box.size.x-CAPTION_AT,INF),36,22,false)),36)
+	for box in boxes:
+		kit.choice(box,points,64,kit.INK,["chung/o_tick","chung/o_tick_co"])
+		kit.write(box.get_child(0),kit.TEXT,points)
+		box.get_child(0).add_theme_constant_override("outline_size",0)
+	kit.write(tip,kit.TEXT,25)
+	tip.text = kit.on_paper(tip.text)
+	kit.button(save,"chung/nut_chinh",32)
+	save.text = "Lưu thiết lập"
+	kit.symbol(close,"chung/nut_dong",76)
+	kit.symbol(quit_game,"hoat-dong/thoat_game",112)
+	quit_game.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	var words := label(quit_game,"Thoát Game",Rect2(0,136,198,50))
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kit.caption(words,34,kit.CREAM,kit.TITLE)
+	for button in [leave,outfit]:
+		kit.button(button,"chung/nut_phu",32,kit.INK)
+	kit.backdrop(panel,"Thiết Lập Hệ Thống",Rect2(0,0,1588,1026),560.0)
+
+# Khung hoặc ruột của thanh trượt, thick là bề dày hiện.
+func bar(key:String,thick:float) -> StyleBox:
+	var result:StyleBox = kit.box(key,thick/kit.image(key).get_height())
+	result.set_content_margin_all(thick/2)
+	return result
 
 func percent(amount:float) -> int:
 	# Match the two single-precision operations before the integer cast.

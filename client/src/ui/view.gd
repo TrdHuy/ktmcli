@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Spans = preload("name_spans.gd")
 var layers := preload("canvas.gd").new()
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
@@ -9,8 +10,6 @@ var admin_sheet
 var admin_open := false
 var shortcuts := {}
 var caption = preload("decoration_text.gd").new()
-const Fit = preload("fit_text.gd")
-var town_fit := {"text":"","points":16,"height":0.0}
 var hud = preload("overlay.gd").new()
 var first_screen = preload("first_screen.gd").new()
 var startup = preload("startup.gd").new()
@@ -201,13 +200,12 @@ func _ready():
 		layers.add_window(panel)
 	for window in [local_map,bag,dialogue,resource_bonus.box,revival,challenge]:
 		layers.add_window(window)
+		window.visibility_changed.connect(update_launchers)
 	layers.add_ui(local_map)
-	local_map.visibility_changed.connect(update_launchers)
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
 	layers.add_ui(dialogue)
 	layers.add_ui(resource_bonus)
-	resource_bonus.box.visibility_changed.connect(update_launchers)
 	layers.add_ui(inspection)
 	for panel in [inspection,profile.gear]+team.previews:
 		add_preview(panel)
@@ -246,7 +244,8 @@ func update_launchers():
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
-	mount.visible = available
+	mount.visible = available and not bag.visible
+	notifications.hold(not available or [bag,dialogue,revival,challenge,profile.modes].any(func(window): return window.visible))
 	shells.launch.visible = false
 	prayer.launch.visible = false
 	welfare.launch.visible = false
@@ -290,6 +289,8 @@ func sync_admin(data:Dictionary):
 		admin_sheet = preload("admin_sheet.gd").new(hud.textures)
 		layers.add_ui(admin_sheet)
 		layers.add_window(admin_sheet)
+		if hud.kit:
+			admin_sheet.dress(hud.kit)
 		admin_sheet.layout(get_viewport().get_visible_rect().size)
 		admin_sheet.populate(data.get("gm_help",[]))
 	if opening or admin_sheet.visible:
@@ -303,6 +304,7 @@ func layout(view:Vector2,margin:=0.0):
 		admin_sheet.layout(view)
 	query_progress.layout(view)
 	resource_bonus.layout(view)
+	radar.layout(view,margin)
 	top_functions.layout(view,margin)
 	servers.layout(view)
 	access.layout(view)
@@ -367,7 +369,7 @@ func layout(view:Vector2,margin:=0.0):
 	if friends.pending.is_visible_in_tree():
 		notifications.action_top = friends.pending.accept.global_position.y
 	spectator.size = Vector2(view.x*0.6,32)
-	# Below the minimap and its collapse button, above the hero.
+	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
 	spectator_note.size = Vector2(view.x*0.6,24)
 	spectator_note.position = Vector2(view.x*0.2,198)
@@ -639,7 +641,7 @@ func show_spectator(data:Dictionary):
 	var name:String = data.get("name","")
 	var ended:String = data.get("ended","")
 	spectator.visible = (in_scene and not name.is_empty()) or not ended.is_empty()
-	spectator.text = ("Đang xem: "+name if name else "Chế độ xem")+("\n"+ended if ended else "")
+	spectator.text = ("Đang xem: "+Spans.plain(name) if name else "Chế độ xem")+("\n"+ended if ended else "")
 	spectator.size.y = 64 if ended else 32
 	# A quiet gap while the bot enters the game again. Hidden once frames return.
 	spectator_note.visible = data.get("rejoining",false) and ended.is_empty()
@@ -667,32 +669,65 @@ func set_riding(riding:bool):
 
 const MessageBox = preload("message_box.gd")
 const Kit = preload("kit.gd")
+const HudDress = preload("hud_dress.gd")
+const EntryDress = preload("entry_dress.gd")
 
-# Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
-func dress(kit:Kit):
-	bag.dress(kit)
+const FIT_BUDGET := 6000                                     # micro giây mỗi khung hình ở màn đăng nhập
+var fitting := []                                             # việc mặc hình chưa làm, theo thứ tự: [nơi có hàm, tên hàm, tham số]
+
+# Mặc các màn đăng nhập ngay. Hơn ba mươi bảng còn lại chưa ai mở được: later thì fit() làm dần, không thì làm luôn.
+func open(textures:Dictionary,panels:={},art:={},skills:={},later:=false):
+	var kit := Kit.new(art)
+	kit.install(textures,skills)
+	EntryDress.apply(self,kit,textures)
+	client_dialog.frame.dress(kit)
 	message_box.kit = kit
-	for box in find_children("*","ColorRect",true,false):
-		if box is MessageBox:
-			box.dress(kit)
-
-func open(textures:Dictionary,panels:={},kit:={}):
-	dress(Kit.new(kit))
-	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
-	local_map.dress(panels.get("local_map",{}))
-	tokens.dress(panels.get("token_shop",{}))
-	book.dress(panels.get("quest_book",{}))
-	mail.dress(panels.get("mail_box",{}))
-	friends.dress(panels.get("friend_box",{}))
-	chat.dress(panels.get("chat_box",{}))
-	welfare.dress(panels.get("welfare",{}))
 	cover.textures = textures
-	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
 	login_scene.texture = textures.get("login_scene")
 	access.decorate(textures.get("login_controls"),textures.get("challenge_glyphs"))
 	servers.decorate(textures.get("login_controls"))
-	notifications.marquee.texture = textures.get("Input_ThongBao")
+	kit.settle(EntryDress.FIRST)
+	hud.show()                                               # ngay ở đây, vì màn đăng nhập ẩn nó trước khi fit() xong
+	fitting = windows(kit,textures,panels)
+	fitting.append([self,&"furnish",[kit,textures]])
+	if not later:
+		fit(false)
+
+func fit(paced:=true):
+	var limit := Time.get_ticks_usec()+FIT_BUDGET
+	while fitting:
+		var work:Array = fitting.pop_front()
+		work[0].callv(work[1],work[2])
+		if paced and Time.get_ticks_usec()>limit:
+			return
+
+func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
+	var result := []
+	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
+			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
+			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+		result.append([window,&"dress",[kit]])
+	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
+		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
+	for row in [[local_map,"local_map"],[tokens,"token_shop"],[book,"quest_book"],[mail,"mail_box"],[friends,"friend_box"],[chat,"chat_box"],[welfare,"welfare"]]:
+		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
+	return result
+
+# Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
+func dress_boxes(kit:Kit):
+	for box in find_children("*","ColorRect",true,false):
+		if box is MessageBox:
+			box.dress(kit)
+
+func dress_hud(kit:Kit,textures:Dictionary):
+	HudDress.apply(self,kit,textures)
+
+func furnish(kit:Kit,textures:Dictionary):
+	offline.decorate(textures.get("disconnect"))
+	if not notifications.kit:
+		notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
 	chat.set_stickers(textures.get("stickers"))
 	chat.preview.artwork(textures)
@@ -729,7 +764,9 @@ func open(textures:Dictionary,panels:={},kit:={}):
 			var skin := preload("bottom_skin.gd").new()
 			link.add_child(skin)
 			menu_skins[key] = skin
-		menu_skins[key].setup(null if key=="nearby" else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		menu_skins[key].setup(null if key=="nearby" or bottom.kit else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		if bottom.kit:
+			menu_skins[key].write(bottom.kit,bottom.CAPTIONS[key])
 		link.text = "" if textures.get(icon) else link.tooltip_text
 		link.flat = textures.get(icon)!=null
 		link.clip_text = true
@@ -737,7 +774,7 @@ func open(textures:Dictionary,panels:={},kit:={}):
 	auto_panel.textures = textures
 	book.textures = textures
 	mail.textures = textures
-	hud.show()
+	kit.tidy(self)
 
 func draw_state(data:Dictionary):
 	bag.advertisement.refresh_private(chat.last_private)
@@ -745,10 +782,10 @@ func draw_state(data:Dictionary):
 	if bottom.visible:
 		var view := get_viewport().get_visible_rect().size
 		bottom.layout(view,data.get("margin",0),get_process_delta_time())
-		# The ping panel sits at the top right, clear of the mini chat.
+		# The ping panel sits above the function icons and ends at the minimap frame.
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
-		network.position = Vector2(view.x-data.get("margin",0),0)+Vector2(-451.1,22)*factor-network.size*factor/2
+		network.position = Vector2(radar.axis-radar.REACH-8,22*factor)-network.size*Vector2(1,0.5)*factor
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
@@ -770,10 +807,6 @@ func draw_state(data:Dictionary):
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
 	hit_labels.display(data if hud.visible else {})
-	var town:String = data.get("town","")
-	if town_fit.text!=town:
-		town_fit = Fit.block(hud.font,town,hud.TOWN_ROOM,16)
-	data.town_fit = town_fit
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:

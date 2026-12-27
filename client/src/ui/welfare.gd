@@ -136,10 +136,11 @@ func _ready():
 
 # Đổi sang khung dựng từ prefab. Các trang nội dung chuyển vào khung mới và xếp lại theo số đo của prefab, nút tab cũ nằm
 # trong một hộp ẩn để giữ trạng thái.
-func dress(layout:Dictionary):
+func dress(layout:Dictionary,kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("welfare_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Phúc Lợi trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -171,12 +172,27 @@ func dress(layout:Dictionary):
 	window.arrange(content(541),[["/Item List Box/Button Get",claims[541]]])
 	window.arrange(content(543),[["/Button Get",claims[543]]])
 	window.arrange(content(850),[["/Right Panel/Button Buy Now",buy],["/Right Panel/Button Get Award",claims[850]]])
+	if window.kit:
+		ink(window.kit)
 	bonus_back.window = window
 	for activity in bonus_pages:
 		bonus_pages[activity].dress(window,content(637),event_part(activity))
 	if kind:
 		window.open_tab(window.TABS,TAB_LABELS.keys().find(kind))
 	layout(view)
+
+func ink(kit):
+	for button in [claims[541],claims[543],claims[850]]:
+		kit.button(button,"chung/nut_chinh",32)
+	kit.button(buy,"chung/nut_nguy_hiem",34)
+	for hint in hints.values()+recharge.hints.values():
+		hint.picture = kit.image("chung/cham_do")
+	for daily in daily_pages.values():
+		daily.popup.dress(kit)
+	for page in daily_pages.values()+award_pages.values()+bonus_pages.values():
+		var area:ScrollContainer = page if page is ScrollContainer else page.scroll
+		kit.scrollbar(area.get_v_scroll_bar())
+		kit.scrollbar(area.get_h_scroll_bar())
 
 # Bốn mục nạp xếp trong prefab cùng thứ tự với bốn thẻ.
 func event_part(activity:int) -> String:
@@ -379,6 +395,9 @@ func update_month(view:Dictionary):
 	button.disabled = true
 	for spec in [[buy,"Mua ngay",Rect2(372,312,196,68)],[button,"Nhận thưởng",Rect2(228,312,141,51)]]:
 		var action:Button = spec[0]
+		if window and window.kit:                            # nút đã có hình và chữ thật
+			action.text = "Mua ngay" if action==buy else "Nhận"
+			continue
 		action.flat = monthly.sheet!=null
 		action.text = "" if action.flat else spec[1]
 		action.expand_icon = true
@@ -419,6 +438,9 @@ func update_daily(view:Dictionary,was_rolling:bool):
 				cell.play(view.prize)
 				break
 	button.disabled = spinning or not view.rows.any(func(row):return row.state==1)
+	if window and window.kit:
+		button.text = "Đang quay…" if spinning else "Nhận"
+		return
 	button.flat = daily.sheet!=null
 	button.expand_icon = true
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

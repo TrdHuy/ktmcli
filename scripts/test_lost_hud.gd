@@ -25,7 +25,7 @@ class Scene extends "parts/client_scene.gd":
 			"fraction":0.0,"trial":{"actors":0,"window":0},"vitals":frame.hero.vitals,"effects":[],"zoom":1.0,"focus":VIEW/2,
 			"stick":{"center":Vector2(150,590),"diameter":180.0,"alpha":0.5,"offset":Vector2.ZERO,"handle":80.0},
 			"bar":[{"id":5,"timer":{"duration":0.0,"left":0.0}},{"id":0,"timer":{"duration":0.0,"left":0.0}}] if playing else []}
-		next.radar = {"anchor":VIEW/2,"focus":VIEW/2,"rows":[],"allowed":false,"tasks":{},"sources":{}} if playing else {}
+		next.radar = {"focus":VIEW/2,"rows":[],"allowed":false,"tasks":{},"sources":{}} if playing else {}
 		ui.screen().draw(next)
 
 func _initialize():

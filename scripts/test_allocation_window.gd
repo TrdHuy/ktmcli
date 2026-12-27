@@ -13,7 +13,7 @@ func check(value:bool,label:String):
 		failures += 1
 		push_error("SCRIPT ERROR allocation window: "+label)
 
-func plan(without:="") -> Dictionary:
+static func plan(without:="") -> Dictionary:
 	var made := Fixture.new()
 	made.put("Overlay",{"rect":[0,0,2230,1080],"anchor":[0,0,1,1],"image":{"color":[0,0,0,0.2]}})
 	made.picture("Frame",[770,193,689,694],{"anchor":[0.5,0.5,0.5,0.5]})

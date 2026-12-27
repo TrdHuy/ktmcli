@@ -17,11 +17,11 @@ func _ready():
 	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
 	heading.scroll_active = false
 	heading.add_theme_color_override("default_color",Color(0.04273,0.51887,0))
-	heading.add_theme_font_size_override("normal_font_size",60)
+	Markup.resize(heading,60)
 	body.position = Vector2(738.55,200.35)
 	body.size = Vector2(435.8,649.9)
 	body.add_theme_color_override("default_color",Color(0.40566,0,0))
-	body.add_theme_font_size_override("normal_font_size",36)
+	Markup.resize(body,36)
 	add_child(accept)
 	accept.position = Vector2(1095.5,872)
 	accept.size = Vector2(147,71)

@@ -1,5 +1,11 @@
 extends Control
 
+const Fit = preload("fit_text.gd")
+const Kit = preload("kit.gd")
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
+	"chung/nut_khoa","chung/tab_ngang","chung/tab_ngang_chon","chung/cong_tac_bat","chung/cong_tac_tat","chung/o_nhap","chung/nut_nho",
+	"chung/mui_phai","chung/dong_ds","chung/cuon_nen","chung/cuon_num"]
 const GROUPS := [
 	["Hỗ trợ và PK",1,[
 		[1,"Tự dùng thuốc"],[4,"Tự ăn thức ăn"],[2,"Sinh lực (%)",0,100],[3,"Nội lực (%)",0,100],
@@ -109,6 +115,45 @@ func _ready():
 		button.pressed.connect(finish.bind(save))
 	add_picker()
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(panel,"Tự Đánh")
+	for tab in buttons:
+		kit.tab(tab,25)
+	for field in fields:
+		if field[2] is CheckButton:
+			kit.choice(field[2],21,30,Kit.INK,["chung/cong_tac_tat","chung/cong_tac_bat"])
+		else:
+			kit.button(field[2],"chung/o_nhap",24,Kit.INK)
+	for page in pages:
+		for line in page.get_children():
+			if line is Label:
+				kit.write(line,Kit.TEXT,21)
+				line.position.y -= 4
+	for slot in slots:
+		kit.button(slot[4],"chung/nut_nho",18)
+		indent(slot[4],7)
+	for arrow in arrows:
+		arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		arrow.position.y -= 7
+		arrow.size.y = 25
+	for button in panel.get_children():
+		if button is Button and button not in buttons:
+			kit.button(button,"chung/nut_chinh" if button.text=="Lưu" else "chung/nut_phu",27,Kit.CREAM if button.text=="Lưu" else Kit.INK)
+	kit.sheet(picker,"Tự Đánh")
+	kit.button(back,"chung/nut_phu",27,Kit.INK)
+	kit.scrollbar(scroll.get_v_scroll_bar())
+
+# Chừa chỗ cho viền của nút để icon không đè lên.
+func indent(button:Button,margin:int):
+	for state in Kit.STATES:
+		button.get_theme_stylebox(state).content_margin_left = margin
+		button.get_theme_stylebox(state).content_margin_right = margin
+
 func edit_number(field:SettingNumber):
 	if not field.is_visible_in_tree() or numbers.dialog.visible:
 		return
@@ -183,6 +228,7 @@ var textures := {}
 var slots := []
 var choices := {}
 var picker := Panel.new()
+var kit:Kit                                                  # bộ Thủy Mặc, null thì giữ giao diện cũ
 var grid := GridContainer.new()
 
 func build_slots():
@@ -232,8 +278,10 @@ func fill(button:Button,data:Dictionary):
 	button.tooltip_text = data.title
 	if not box:
 		return
-	var skill := box.size()==4
-	var key := "skill_icons" if skill else "items%d"%int(box[0])
+	if box.size()==4:
+		button.icon = Kit.skill(textures,box)
+		return
+	var key := "items%d"%int(box[0])
 	if textures.has(key):
 		var atlas := AtlasTexture.new()
 		atlas.atlas = textures[key]
@@ -242,7 +290,7 @@ func fill(button:Button,data:Dictionary):
 
 func refresh():
 	for arrow in arrows:
-		arrow.texture = textures.get("auto_arrow")
+		arrow.texture = kit.image("chung/mui_phai") if kit else textures.get("auto_arrow")
 	for slot in slots:
 		var button:Button = slot[4]
 		var value = draft[slot[0]][slot[1]]
@@ -258,6 +306,15 @@ func refresh():
 			if data.id==id:
 				fill(button,data)
 				break
+	if kit:
+		for slot in slots:
+			spread(slot[4],Vector2(slot[4].size.x-(58 if slot[4].icon else 16),slot[4].size.y-6),18)
+
+# Tên chiêu xuống dòng rồi mới nhỏ lại, trong phần còn lại của ô sau khi trừ icon.
+func spread(button:Button,room:Vector2,largest:int):
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.add_theme_constant_override("line_spacing",-7)
+	button.add_theme_font_size_override("font_size",Fit.points(kit.font(Kit.TITLE),button.text,room,largest,10))
 
 func show_choices(slot:Array):
 	if not panel.visible or picker.visible or numbers.dialog.visible:
@@ -271,7 +328,12 @@ func show_choices(slot:Array):
 		option.custom_minimum_size = Vector2(276,72)
 		option.clip_text = true
 		option.add_theme_constant_override("icon_max_width",48)
+		if kit:
+			kit.button(option,"chung/dong_ds",22,Kit.INK)
+			indent(option,12)
 		fill(option,data)
+		if kit:
+			spread(option,option.custom_minimum_size-Vector2(78 if option.icon else 26,6),22)
 		option.pressed.connect(assign.bind(slot,data.id))
 		grid.add_child(option)
 	picker.show()

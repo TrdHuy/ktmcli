@@ -1,5 +1,6 @@
 extends "role_preview.gd"
 
+const Spans = preload("name_spans.gd")
 var unopened := ItemBox.new()
 var current := {}
 var underneath := {}
@@ -14,6 +15,34 @@ var element:Label
 var selected:Label
 var close := Button.new()
 var role_id := 0
+
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. SHADOWS cùng thứ tự với POSITIONS.
+const Kit = preload("kit.gd")
+const SHADOWS = preload("role_window.gd").SHADOWS
+const ART := Kit.RIMS+SHADOWS+["nhan-vat/san_khau","chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","hud/khung_chan_dung"]
+var kit = null
+var shadows := []
+var stage:TextureRect
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	heading.hide()
+	heading = kit.ground(self,heading.text,Rect2(-20,-62,900,654),520.0)
+	kit.symbol(close,"chung/nut_dong",46)
+	stage = kit.picture("nhan-vat/san_khau",Rect2(518,150,236,328),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	stage.clip_contents = true
+	stage.show_behind_parent = true
+	add_child(stage)
+	face.add_child(kit.picture("hud/khung_chan_dung",Rect2(-24,-22,197,191)))
+	for i in equipment.size():
+		kit.cell(equipment[i])
+		var shadow:TextureRect = kit.picture(SHADOWS[i],Rect2(14,14,52,52))
+		shadow.modulate.a = 0.6
+		equipment[i].add_child(shadow)
+		shadows.append(shadow)
+	kit.cell(unopened)
 
 func _ready():
 	hide()
@@ -59,6 +88,8 @@ func show_item(position:int):
 		events.append({"op":"inspect_item","row":item.source})
 	selected.add_theme_color_override("font_color",item.color)
 	selected.text = "%s × %d"%[item.name,item.count]
+	if kit:
+		kit.relabel(selected,selected.text,24)
 
 func reset():
 	current = {}
@@ -125,7 +156,7 @@ func present(card:Dictionary,textures:Dictionary):
 	var x := 211.0 if card.full else 430.0
 	face.position = Vector2(x-72,80)
 	character.position = Vector2(x-175,236)
-	character.text = card.name
+	character.text = Spans.plain(card.name)
 	level.position = Vector2(x-175,282)
 	level.text = "Cấp %d"%card.level
 	faction.position = Vector2(x-175,320)
@@ -140,7 +171,7 @@ func present(card:Dictionary,textures:Dictionary):
 	element.text = card.get("element","")
 	element.add_theme_color_override("font_color",card.color)
 	var background := StyleBoxTexture.new()
-	if textures.get("bag_effects"):
+	if textures.get("bag_effects") and not kit:
 		background.texture = textures.bag_effects
 		background.region_rect = Rect2(0,0,80,80)
 	unopened.visible = card.full
@@ -158,8 +189,14 @@ func present(card:Dictionary,textures:Dictionary):
 			cell.add_theme_stylebox_override("disabled",background)
 		var item:Dictionary = slots.get(i,{})
 		cell.display(item,textures,false)
-		if not item:
+		if not item and not kit:
 			cell.text = POSITIONS[i]
-		cell.tooltip_text = "%s · %s"%[POSITIONS[i],item.name] if item else cell.text
+		if kit:
+			shadows[i].visible = item.is_empty()
+		cell.tooltip_text = "%s · %s"%[POSITIONS[i],item.name] if item else POSITIONS[i]
 		cell.add_theme_color_override("font_color",item.get("color",Color.WHITE))
+	if kit:
+		stage.visible = card.full
+		for label in [character,level,faction,family,guild,element,selected]:
+			kit.relabel(label,label.text,30 if label==character else 24)
 	show()

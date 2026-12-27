@@ -38,7 +38,25 @@ Không cần port nào.
   thêm hiệu ứng co, sáng.
 - `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
   thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.
-  `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn.
+  `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn. Hộp có khung gỗ và biển tiêu đề dùng
+  `kit.dialog()` với `kit.headline()`, thanh cuộn dùng `kit.scrollbar()`. Bảng vẽ thẳng theo điểm hiện dùng `kit.sheet()` làm nền, bảng đo
+  theo khung 2230x1080 dùng `kit.backdrop()`. Màu server gửi thì qua `kit.shade()` khi nằm trên giấy, `kit.lift()` khi nằm trên nền mực.
+- Bản Đồ và Phúc Lợi dựng từ prefab: hình thay theo tên sprite trong `skins`, chữ trong `inks`. Hình bản đồ, điểm và tên trên bản đồ giữ nguyên.
+- Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
+  `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
+  `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ.
+- `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
+  hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
+- Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm
+  phép toán không kiểu ngay trong mã lệnh ở lần chạy đầu, hai luồng gặp nhau ở đó là sập game (signal 11).
+- `view.open()` chỉ mặc các màn đăng nhập, bảng khác vào hàng `fitting` và `fit()` làm dần mỗi khung hình. `phase_screens.gd` làm nốt trước khi
+  rời màn đăng nhập. Bảng mới thì thêm vào `windows()`.
+- Màn chính (KiemTheMobile#315) đổi cùng lúc qua `hud_dress.gd`: `SWAPS` thế các hình vuông cùng vai trò ngay trong bảng `textures`, mảnh nào
+  có thanh, khung hay chữ thì tự khai `ART` và viết `dress(kit)`. Thiếu một món thì cả màn giữ hình cũ. Màn này vẽ mỗi khung hình nên tạo
+  StyleBox và tra hình một lần trong `dress()`, không tạo trong `_draw()`.
+- Các màn trước khi vào game (KiemTheMobile#315): `entry_dress.gd` khai `ART` và đưa bộ hình cho `account` qua `theme`, vì module con không
+  được biết `kit.gd`. Đặt `theme` trước khi gọi `decorate()`. Màn chờ bản đồ tự có `ART` và `dress(kit)` trong `loading.gd`.
+- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
 

@@ -35,14 +35,39 @@ func _init():
 	set_process(false)
 
 func artwork(images:Dictionary):
-	background.texture = images.get("Background_Chat")
+	background.texture = null if paper else images.get("Background_Chat")
 	launcher.icon = images.get("Icon_chat")
 	launcher.flat = launcher.icon!=null
 	launcher.text = "" if launcher.icon else "Chat"
 	queue_redraw()
 
+const ART := ["hud/bang_muc_chat"]
+var face:Font                                                # font của bộ Thủy Mặc
+var paper:TextureRect
+
+func dress(kit):
+	face = kit.font(kit.TEXT)
+	# Khung cuộn thấy trọn ba dòng: phần bị cắt ở mép trên chỉ là khoảng trống trên dấu của dòng đầu.
+	gap = floori(scroll.size.y/VISIBLE-face.get_height(LETTERS))
+	contents.add_theme_constant_override("separation",gap)
+	for line in rows:
+		letters(line)
+	paper = kit.picture("hud/bang_muc_chat",Rect2(),TextureRect.STRETCH_SCALE)
+	paper.self_modulate.a = 0.82
+	add_child(paper)
+	move_child(paper,0)
+
+const LETTERS := 30
+const VISIBLE := 3                                           # số dòng thấy cùng lúc
+var gap := 0
+
+func letters(line:RichTextLabel):
+	line.add_theme_font_override("normal_font",face)
+	line.add_theme_font_size_override("normal_font_size",LETTERS)
+	line.add_theme_constant_override("line_separation",gap)
+
 func _draw():
-	if not background.texture:
+	if not paper and not background.texture:
 		draw_rect(background.get_rect(),Color("101923a8"))
 
 func layout(view:Vector2):
@@ -51,6 +76,9 @@ func layout(view:Vector2):
 	size = view/factor
 	var frame := Vector2(size.x/2-301,size.y-142.82103)
 	background.position = frame
+	if paper:
+		paper.position = frame-Vector2(24,16)                # mép cọ lởm chởm nằm ngoài vùng chữ
+		paper.size = background.size+Vector2(90,20)
 	scroll.position = frame+Vector2(300.92136,66.472)-scroll.size/2
 	launcher.position = Vector2(739,size.y-104.75)-launcher.size/2
 
@@ -66,6 +94,8 @@ func add_line(label:String):
 	line.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_theme_font_size_override("normal_font_size",30)
 	line.add_theme_constant_override("outline_size",3)
+	if face:
+		letters(line)
 	contents.add_child(line)
 	rows.append(line)
 	text = label

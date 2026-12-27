@@ -49,6 +49,68 @@ var packs := GridContainer.new()
 var stamped := {}                                           # khung chứa → đường dẫn các bản sao trong đó
 var timers := []
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nho","chung/o_dang_chon",
+	"chung/tab_ngang","chung/tab_ngang_chon","chung/o_nhap","chung/mui_trai_doi","chung/mui_phai_doi","chung/khung_sang","chung/nut_chinh",
+	"chung/dong","chung/bac","chung/khoa","hoat-dong/the_hang_vip","hoat-dong/gio_hang","hoat-dong/nhan_giam_gia","hoat-dong/nap_1",
+	"hoat-dong/nap_2","hoat-dong/nap_3","hoat-dong/nap_4","hoat-dong/nap_5","hoat-dong/nap_6"]
+const SHEET := "MainGame/TokenShop/"
+var coins := {}
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next:Kit):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	coins = kit.coins()
+	for i in range(1,7):
+		coins["token_icon_goi_%d"%i] = kit.image("hoat-dong/nap_%d"%i)
+	skins = {"Frame":{},"MainGame/ItemBox/Left_Item":{},"MainGame/Bag/Input_VangBac":{"piece":"chung/o_nhap"},
+		SHEET+"btn_close":{"piece":"chung/nut_dong"},SHEET+"Background_Item":{"piece":"chung/khung_sang","ratio":0.5},
+		SHEET+"Background_goinap":{"piece":"hoat-dong/the_hang_vip","ratio":0.8},
+		SHEET+"btn_muangay":{"piece":"chung/nut_chinh","text":"Mua ngay","size":31},
+		SHEET+"btn_top_disable (2)":{"piece":"chung/tab_ngang"},SHEET+"btn_top_active":{"piece":"chung/tab_ngang_chon"}}
+	for key in ["","_Disable"]:
+		skins[SHEET+"Btn_Prev"+key] = {"piece":"chung/mui_trai_doi"}
+		skins[SHEET+"Btn_Next"+key] = {"piece":"chung/mui_phai_doi"}
+	for row in [["Btn_left_Dong_Disable","Btn_left_Dong_Active","Đồng"],["Btn_left_DongKhoa_Disable","Btn_left_DongKhoa_Active","Đồng\nKhóa"],
+			["btn_napngay","btn_napngay_active","Nạp\nNgay"]]:
+		skins[SHEET+row[0]] = {"piece":"chung/nut_nho","ratio":0.45,"text":row[2]}
+		skins[SHEET+row[1]] = {"piece":"chung/o_dang_chon","ratio":0.45,"text":row[2],"tint":Color("ffe38a")}
+	inks = {PACK+PACK_PARTS[0]:Color("ffe38a"),PACK+PACK_PARTS[3]:Kit.CREAM,PACK+PACK_PARTS[4]:Color("ffe38a"),BADGE+"/Limitation Text":Kit.CREAM}
+
+# Tiền trên giấy là màu vàng nâu, màu đỏ để dành cho giá cũ.
+func tone(path:String,color:Color) -> Color:
+	var result := super(path,color)
+	return Kit.GOLD if kit and result==Kit.ACCENT else result
+
+# Tên bảng vẫn nằm trên cột trái, vì mép trên là hàng tab.
+func decorate():
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var title := Label.new()
+	title.text = "Kỳ\nTrân\nCác"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_constant_override("line_spacing",-14)
+	kit.write(title,Kit.TITLE,58)
+	at("Frame").add_child(Kit.place(title,Rect2(24,30,120,230)))
+	at("Frame").add_child(kit.picture("hoat-dong/gio_hang",Rect2(24,270,120,120)))
+	kit.backdrop(at("Frame"),"",Rect2(-10,-8,1771,1050),0,-22.0)
+
+# Quà tặng kèm dài thì xuống hai dòng trong lòng thẻ.
+func fold(line:Label,words:String):
+	var area := Rect2(30,186,400,80)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_constant_override("line_spacing",-6)
+	line.add_theme_font_size_override("font_size",Fit.points(kit.font(Kit.TEXT),words,area.size,32,18))
+	line.position = area.position
+	line.size = area.size
+
+# Dải băng chéo ở góc trên trái, hình của bộ vẽ theo chiều ngược lại.
+func ribbon(node:TextureRect):
+	node.texture = kit.image("hoat-dong/nhan_giam_gia")
+	node.flip_h = true
+
 func build(panel:Dictionary) -> bool:
 	mixed = [PRICE+"/Item Price Text"]
 	if not super(panel) or not complete():
@@ -72,6 +134,8 @@ func build(panel:Dictionary) -> bool:
 	list.add_child(packs)
 	seat(PACK_LIST,list)
 	set_process(false)
+	if kit:
+		decorate()
 	return true
 
 # Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -81,7 +145,7 @@ func complete() -> bool:
 		BADGE+"/Limitation Text",TAB+"/Shop Name Text",PACK+PACK_PARTS[0],PACK+PACK_PARTS[3],PACK+PACK_PARTS[4]]
 	return ([CLOSE,PREV,NEXT]+SECTIONS.values()).all(func(path): return buttons.has(path)) \
 		and [PAGE,BALANCES[2]+"/Token Text",BALANCES[3]+"/Token Text"].all(func(path): return nodes.get(path) is Label) \
-		and [BALANCES[2]+"/Icon",BALANCES[3]+"/Icon",PREV+"/Background",NEXT+"/Background"].all(func(path): return nodes.get(path) is TextureRect) \
+		and [BALANCES[2]+"/Icon",BALANCES[3]+"/Icon",PREV+"/Background",NEXT+"/Background"].all(func(path): return nodes.get(path) is TextureRect or nodes.get(path) is Panel) \
 		and [SHOP,TOP,GRID,PACKS,PACK_LIST].all(func(path): return nodes.has(path)) \
 		and [TAB,PACK].all(func(path): return specs.has(path) and specs[path.get_base_dir()].has("flow")) \
 		and specs[GRID].has("flow") and [INFO,PRICE,LIMIT].all(func(path): return specs.get(path,{}).has("flow")) \
@@ -132,6 +196,8 @@ func show_page(index:int,pages:int):
 	for pair in [[PREV,index>0],[NEXT,index+1<pages]]:
 		enable(pair[0],pair[1])
 		show_sprite(pair[0]+"/Background",ARROWS[pair[0]][0 if pair[1] else 1])
+		if kit:
+			at(pair[0]+"/Background").modulate.a = 1.0 if pair[1] else 0.35
 	empty(at(GRID))
 	timers.clear()
 	set_process(false)
@@ -149,6 +215,9 @@ func add_offer(row:Dictionary,textures:Dictionary) -> Array:
 		cell.add_theme_stylebox_override(look,StyleBoxEmpty.new())
 	if face:
 		cell.add_theme_font_override("font",face)
+	if kit:
+		kit.cell(cell)
+		textures = textures.merged(coins,true)
 	seat(inside(path,BOX),cell)
 	cell.display(row.card,textures,false)
 	show_limit(row,path)
@@ -175,6 +244,9 @@ func show_limit(row:Dictionary,path:String):
 	var box:Array = specs[BADGE+"/Limitation Text"].rect     # cỡ thật của nhãn chưa đúng khi vừa nhân bản
 	tag.pivot_offset = Vector2(box[2],box[3])/2
 	tag.rotation_degrees = -45                              # prefab xoay chữ nằm theo cạnh chéo của nhãn
+	if kit:
+		ribbon(at(inside(path,BADGE+"/Background")))
+		at(inside(path,BADGE+"/Background")).position -= Vector2(18,18)
 	write(inside(path,BADGE+"/Limitation Text"),TAGS[row.limit])
 	write(inside(path,LIMIT+"/Item Limitation Text"),str(row.remaining))
 	if row.limit==3:
@@ -201,8 +273,21 @@ func add_pack(row:Dictionary,textures:Dictionary) -> Button:
 	var path := put(PACK,packs)
 	write(path+PACK_PARTS[0],row.name)
 	at(path+PACK_PARTS[1]).visible = row.recommended
+	if kit:
+		textures = textures.merged(coins,true)
+		ribbon(at(path+PACK_PARTS[1]))
+		var tag := Label.new()
+		tag.text = "Tiến cử"
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		kit.write(tag,Kit.TITLE,26,Kit.CREAM)
+		at(path+PACK_PARTS[1]).add_child(Kit.place(tag,Rect2(-14,35,140,40)))
+		tag.pivot_offset = tag.size/2
+		tag.rotation_degrees = -45
 	at(path+PACK_PARTS[2]).texture = textures.get("token_"+str(row.icon))
 	write(path+PACK_PARTS[3],row.hint)
+	if kit:
+		fold(at(path+PACK_PARTS[3]),row.hint)
 	write(path+PACK_PARTS[4],row.amount)
 	return buttons[path]
 
@@ -213,7 +298,7 @@ func wallet(labels:Array,textures:Dictionary):
 		var value:String = Array(labels[kind].split("  ")).back() if kind<labels.size() else ""
 		if at(BALANCES[kind]+"/Token Text").text!=value:
 			write(BALANCES[kind]+"/Token Text",value)
-		var icon:Texture2D = Money.sprite(kind,textures)
+		var icon:Texture2D = Money.sprite(kind,textures.merged(coins,true))
 		if icon:
 			at(BALANCES[kind]+"/Icon").texture = icon
 

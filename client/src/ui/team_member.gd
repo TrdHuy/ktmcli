@@ -1,5 +1,6 @@
 extends "sprite_button.gd"
 
+const Spans = preload("name_spans.gd")
 const COLORS = preload("contact_row.gd").COLORS
 
 class Standing extends "role_preview.gd":
@@ -15,6 +16,7 @@ var area := Label.new()
 var title := Label.new()
 var level := Label.new()
 var labels := []
+var kit = null
 
 func _init():
 	custom_minimum_size = Vector2(280,564)
@@ -53,6 +55,18 @@ func _init():
 		label.add_theme_constant_override("outline_size",3)
 	clear()
 
+func dress(next):
+	kit = next
+	wear([kit.box("xa-hoi/the_thanh_vien"),kit.box("xa-hoi/the_thanh_vien_chon"),kit.box("xa-hoi/the_trong")])
+	captain.texture = kit.image("hud/vuong_mien")
+	captain.position = Vector2(108,98)
+	captain.size = Vector2(64,38)
+	for pair in [[faction,22],[area,62],[title,432],[level,480]]:      # bốn dòng chữ nằm gọn trong viền của thẻ
+		pair[0].position.y = pair[1]
+	plus.modulate.a = 0                                      # hình thẻ trống đã có dấu cộng
+	if disabled:
+		text = ""
+
 func decorate(images:Dictionary):
 	captain.texture = images.get("team_Icon_Doitruong")
 	plus.texture = images.get("team_Icon_Plus")
@@ -71,6 +85,8 @@ func clear():
 	text = "" if plus.texture else "+"
 	plus.show()
 	preview.release_model()
+	if kit:
+		text = ""
 
 func display(id:int,person:Dictionary,is_leader:bool,school:Dictionary,map_name:String,look:Dictionary):
 	preview.update_model(id,look)
@@ -81,8 +97,16 @@ func display(id:int,person:Dictionary,is_leader:bool,school:Dictionary,map_name:
 	for layer in [faction,area,title,level,preview]+labels:
 		layer.show()
 	captain.visible = is_leader
-	title.text = ("★ " if is_leader and not captain.texture else "")+person.name
+	title.text = ("★ " if is_leader and not captain.texture else "")+Spans.plain(person.name)
 	level.text = "Cấp: %d"%person.level
 	faction.text = school.get("Name","")
 	faction.add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
 	area.text = map_name
+	if kit:
+		for pair in [[faction,38],[area,28]]:
+			kit.relabel(pair[0],pair[0].text,pair[1])
+		for label in [title,level]:                           # hai dòng cuối nằm trên dải núi mực của thẻ
+			kit.relabel(label,label.text,34)
+			label.add_theme_color_override("font_color",kit.CREAM)
+			label.add_theme_color_override("font_outline_color",kit.INK)
+			label.add_theme_constant_override("outline_size",8)

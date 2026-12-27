@@ -20,7 +20,7 @@ func check(value:bool,label:String):
 		failures += 1
 		push_error("SCRIPT ERROR chat window: "+label)
 
-func plan(without:="") -> Dictionary:
+static func plan(without:="") -> Dictionary:
 	var made := Fixture.new()
 	made.picture("Frame",[321,40,1588,999],{"anchor":[0.5,0.5,0.5,0.5]})
 	made.button(Window_.CLOSE,[1480,0,103,99])

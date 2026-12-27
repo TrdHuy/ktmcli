@@ -4,6 +4,11 @@ var queue := []
 var pending := {}
 var next := 0.5
 var textures := {}
+var kit = null
+
+func dress(next):
+	if next.ready(preload("reward_hint.gd").ART):
+		kit = next
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -49,6 +54,7 @@ func _process(dt:float):
 	if item.is_empty():
 		return
 	var hint := preload("reward_hint.gd").new()
+	hint.kit = kit
 	add_child(hint)
 	hint.present(item,textures,size)
 	print("ITEM_HINT amount=",item.count)

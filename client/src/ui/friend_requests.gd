@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 const Contact = preload("contact_row.gd")
 var accept := Button.new()
 var reject := Button.new()
@@ -64,6 +65,8 @@ func dress(next:Control):
 	warning.size = Vector2(840,46)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warning.add_theme_font_size_override("font_size",28)
+	if window.kit:
+		window.kit.write(warning,window.Kit.TEXT,32,window.Kit.ACCENT)
 	warning.show()
 
 func show_list(requests:Array,factions:Dictionary):
@@ -76,7 +79,7 @@ func show_list(requests:Array,factions:Dictionary):
 	if window:
 		window.show_guests(requests.map(func(row):
 			var faction:Dictionary = factions.get(str(row[5]),{})
-			return {"name":row[3],"level":str(row[7]),"school":faction.get("Name",""),"color":Contact.COLORS.get(int(faction.get("Elemental",0)),Color.WHITE)}))
+			return {"name":Spans.plain(row[3]),"level":str(row[7]),"school":faction.get("Name",""),"color":Contact.COLORS.get(int(faction.get("Elemental",0)),Color.WHITE)}))
 	var group := ButtonGroup.new()
 	for row in requests:
 		var button := Button.new()
@@ -85,7 +88,7 @@ func show_list(requests:Array,factions:Dictionary):
 		button.button_group = group
 		button.toggled.connect(choose.bind(row))
 		list.add_child(button)
-		field(button,22,370,row[3])
+		field(button,22,370,Spans.plain(row[3]))
 		field(button,403,108,str(row[7]))
 		var faction:Dictionary = factions.get(str(row[5]),{})
 		var color:Color = Contact.COLORS.get(int(faction.get("Elemental",0)),Color.WHITE)

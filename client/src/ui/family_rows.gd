@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 const COLORS = preload("contact_row.gd").COLORS
 const HEADINGS := {
 	"list":["Gia tộc","Tộc trưởng","Thành viên","Điểm","Bang hội"],
@@ -14,6 +15,7 @@ const WIDTHS := {
 var group := ButtonGroup.new()
 var list := VBoxContainer.new()
 var buttons := []
+var kit = null                                               # kit.gd, null thì dùng dòng cũ
 var item_count:int:
 	get: return buttons.size()
 
@@ -60,11 +62,18 @@ func line(mode:String,values:Array,colors:Dictionary,header:=false) -> Button:
 		field.mouse_filter = MOUSE_FILTER_IGNORE
 		field.clip_text = true
 		field.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		field.text = str(values[i]) if values[i]!=null else ""
+		field.text = Spans.plain(str(values[i])) if values[i]!=null else ""
 		field.add_theme_color_override("font_color",Color("ffda8b") if header else colors.get(i,Color.WHITE))
 		field.position.x = x
 		field.size = Vector2(WIDTHS[mode][i]-4,row.custom_minimum_size.y)
 		x += WIDTHS[mode][i]
+		if kit:
+			if i==0:                                         # cột đầu tránh cành trúc của hình dòng
+				field.position.x += 14
+				field.size.x -= 14
+			kit.relabel(field,field.text,21)
+	if kit and not header:
+		kit.row(row)
 	return row
 
 func add(mode:String,entry:Dictionary,factions:Dictionary) -> Button:

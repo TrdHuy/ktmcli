@@ -28,6 +28,19 @@ func _ready():
 	scroll.add_child(list)
 	list.add_theme_constant_override("separation",10)
 
+# Bộ Thủy Mặc, xem kit.gd. Thiếu một món thì giữ nguyên hộp cũ.
+const ART := ["chung/khung_hop_thoai","chung/nut_dong","chung/o_thuong"]
+var kit = null
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",kit.box("chung/khung_hop_thoai",0.45))
+	kit.write(heading,kit.TITLE,36)
+	kit.symbol(close,"chung/nut_dong",68)
+
 func layout(view:Vector2):
 	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
 	position = (view-size*scale)/2
@@ -41,7 +54,9 @@ static func region(sheet:Texture2D,area:Rect2) -> AtlasTexture:
 
 func open(caption:String,entries:Array,textures:Dictionary):
 	heading.text = caption
-	if textures.get("hand_skill"):
+	if kit:
+		pass
+	elif textures.get("hand_skill"):
 		var style := StyleBoxTexture.new()
 		style.texture = textures.hand_skill
 		style.region_rect = Rect2(823,953,450,380)
@@ -61,7 +76,11 @@ func open(caption:String,entries:Array,textures:Dictionary):
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_theme_constant_override("icon_max_width",80)
-		if textures.get("bag_effects"):
+		if kit:
+			kit.write(button,kit.TEXT,20,kit.CREAM)
+			for state in ["normal","hover","pressed","focus"]:
+				button.add_theme_stylebox_override(state,kit.box("chung/o_thuong",0.36))
+		elif textures.get("bag_effects"):
 			var tile := StyleBoxTexture.new()
 			tile.texture = textures.bag_effects
 			tile.region_rect = Rect2(0,0,80,80)

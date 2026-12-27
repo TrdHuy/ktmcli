@@ -8,6 +8,7 @@ var tint := RegEx.create_from_string('^<color=#([0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})
 
 # Biểu tượng chat (KiemTheMobile#307): thẻ <sprite=N> vẽ hình thứ N. Để trống thì thẻ bị xóa như mọi thẻ khác.
 var icons := []
+var kit = null                                               # kit.gd khi chữ nằm trên giấy: màu đậm lại cho đọc được, vẫn giữ sắc
 var icon_tag := RegEx.create_from_string("^<sprite=([0-9]{1,3})>$")
 
 func plain(raw:String) -> String:
@@ -17,6 +18,9 @@ func plain(raw:String) -> String:
 const NAMED := {"red":Color("ff0000"),"yellow":Color("ffeb04"),"green":Color("00ff00"),"orange":Color("ff8000"),
 	"white":Color("ffffff"),"black":Color("000000"),"blue":Color("0000ff"),"purple":Color("a020f0")}
 var paint_tag := RegEx.create_from_string('^<color="?(#[0-9a-fA-F]{8}|#[0-9a-fA-F]{6}|[a-z]+)"?>$')
+
+func dye(color:Color):
+	push_color(kit.shade(color) if kit else color)
 
 # Literal text split by nested color tags: [text, Color or null].
 func spans(raw:String) -> Array:
@@ -50,7 +54,7 @@ func paint(raw:String):
 			add_image(part[0],0,roundi(get_theme_font("normal_font").get_ascent(get_theme_font_size("normal_font_size"))))
 			continue
 		if part[1] is Color:
-			push_color(part[1])
+			dye(part[1])
 		add_text(part[0])
 		if part[1] is Color:
 			pop()
@@ -84,7 +88,7 @@ func write_link(meta,parts:Array):
 	push_meta(meta)
 	for part in parts:
 		if part[1] is Color:
-			push_color(part[1])
+			dye(part[1])
 		add_text(part[0])
 		if part[1] is Color:
 			pop()

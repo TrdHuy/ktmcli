@@ -20,7 +20,7 @@ def build_project(project, site, editor, env, tpz, kind, *, probe=False):
     exclude = "" if probe else "*/tests/*,app/check.gd"
     (project / "export_presets.cfg").write_text(
         '[preset.0]\nname="Web"\nplatform="Web"\nrunnable=true\nexport_filter="all_resources"\n'
-        f'include_filter=""\nexclude_filter="{exclude}"\n[preset.0.options]\n'
+        f'include_filter="src/infra/content/opening.zip"\nexclude_filter="{exclude}"\n[preset.0.options]\n'
         f'custom_template/{kind}="{template.as_posix()}"\nvariant/thread_support=false\n'
         + ("variant/extensions_support=false\nhtml/export_icon=false\n" if probe else "variant/extensions_support=true\n"))
     actions = [] if probe else [["--import"]]

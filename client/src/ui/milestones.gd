@@ -26,6 +26,9 @@ func dress(frame:Control,path:String):
 	window.arrange(tab,[["",self],["/Banner",banner],["/Banner",title],["/Bottom Panel",bottom],
 		["/Bottom Panel"+window.child(tab+"/Bottom Panel",0),footer],["/Item List",scroll],[GOODS,column]])
 
+func inked() -> bool:
+	return window!=null and window.kit!=null
+
 func _ready():
 	hide()
 	position = Vector2(15,70)
@@ -105,6 +108,8 @@ func add_item(card:Dictionary,entry:Dictionary,box_data:Array,textures:Dictionar
 	box.mouse_filter = MOUSE_FILTER_PASS
 	entry.icon = box_data if box_data.size()==5 else []
 	entry.unbound = false
+	if inked():
+		window.kit.cell(box)
 	box.display(entry,textures,false)
 	box.pressed.connect(func(): previews.append(box.preview()))
 	if sheet:
@@ -160,6 +165,11 @@ func add_row(row:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionar
 		window.arrange(tab+ROW,[["",host],["",host.get_child(0)],[window.child(tab+ROW,0),value],["/Item List",strip],
 			[GOODS,boxes],["/Button Get",button],["/Mark - Can Not Get",marker],["/Mark - Can Not Get",status]])
 		window.arrange(tab+ROW+"/Button Get",[["",button.get_child(0)]] if sheet else [])
+	if inked():
+		host.get_child(0).add_theme_stylebox_override("panel",window.kit.box("chung/dong_ds",0.9))
+		window.kit.write(value,window.kit.TITLE,64)
+		window.kit.button(button,"chung/nut_chinh",30)
+		marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var goods := Slots.entries(row.goods,items,{},{})
 	var animation := AtlasTexture.new()
 	animation.atlas = sheet
@@ -185,25 +195,39 @@ func update(card:Dictionary,state:int):
 	card.status.visible = not sheet and state!=1
 	art(card.marker,Rect2(280 if state==2 else 144,685,134,110))
 	card.marker.visible = sheet!=null and state!=1
+	if inked():
+		var kit = window.kit
+		card.marker.texture = kit.image("hoat-dong/dau_da_nhan" if state==2 else "hoat-dong/dau_chua_dat")
+		card.marker.visible = state!=1
+		card.status.hide()
+		card.value.add_theme_color_override("font_color",[kit.INK,kit.GOLD,kit.shade(Color.GREEN)][state])
+		for box in card.boxes.get_children():
+			kit.cell(box,state==1)
 	set_frame(card,0)
 
 func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
 	clear()
 	has_data = true
 	sheet = textures.get("milestones")
-	if sheet and (sheet.get_width()<1024 or sheet.get_height()<1520):   # gói mới nối thêm hình khung hội thoại vào bên phải và dưới
+	if inked() or (sheet and (sheet.get_width()<1024 or sheet.get_height()<1520)):   # gói mới nối thêm hình khung hội thoại vào bên phải và dưới
 		sheet = null
 	var level:bool = view.kind==634
 	title.text = "Thưởng cấp" if level else "Tích lũy đăng nhập"
 	title.visible = not sheet
 	art(banner,Rect2(0,0 if level else 200,1022,198))
 	art(bottom,Rect2(0,572,1022,111))
+	if inked():
+		title.hide()
+		window.banner(banner,["Tăng cấp tặng quà khủng","Cực nhiều phần thưởng đang đợi bạn"] if level else ["Tích lũy đăng nhập","Tặng quà hậu hĩnh!"],
+			"hoat-dong/len_cap" if level else "hoat-dong/hop_ngay")
 	if not level and not view.get("open",true):
 		footer.text = "[center]Phúc lợi này chưa được mở![/center]"
 	else:
 		var pattern := "Bạn đang đạt cấp [color=green]%d[/color]." if level else "Bạn đã đăng nhập liên tiếp [color=green]%d ngày[/color]."
 		var prompt := "Nhấn [color=yellow]Nhận[/color] tại mốc tương ứng để nhận quà." if view.get("hint",false) else ""
 		footer.text = "[center]"+pattern%view.get("record",0)+prompt+"[/center]"
+		if inked():
+			footer.text = window.kit.on_paper(footer.text)
 		for row in view.rows:
 			add_row(row,items,icons,textures)
 	show()

@@ -5,6 +5,13 @@ extends RefCounted
 static var tags := RegEx.create_from_string(
 	"(?i)<(?:(br)|(/?)([bisu])|color=(#[a-f0-9]{6}(?:[a-f0-9]{2})?|[a-z]+)|/color(?:=[^<>]*)?)>")
 
+const SIZES := ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"]
+
+# Cỡ chữ cho ô nhận chữ từ colors(). Phần đậm và nghiêng có cỡ riêng, chỉ đặt cỡ thường thì chúng về cỡ mặc định của Godot.
+static func resize(node:RichTextLabel,points:int):
+	for key in SIZES:
+		node.add_theme_font_size_override(key,points)
+
 static func colors(source:String) -> String:
 	var text := source.replace("[","[lb]")
 	var offset := 0

@@ -56,7 +56,7 @@ func verify():
 	assert(prompts.size()==5)
 	for row in prompts:
 		box.present(row)
-		assert(box.rich.visible and box.rich.get_parsed_text()==row[4])
+		assert(box.rich.visible and box.rich.get_parsed_text()==row[4].replace("<b>","").replace("</b>",""))
 		assert(box.details.highlights.size()==(1 if row.has("trade") else 2))
 		if row.has("guild"):
 			assert(row.highlights==[["[A]","24c1ff"],["[A]","ffeb04"]])

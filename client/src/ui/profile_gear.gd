@@ -1,5 +1,6 @@
 extends "role_preview.gd"
 
+const Spans = preload("name_spans.gd")
 var reserve := CheckButton.new()
 var state := {}
 var identity:Label
@@ -65,6 +66,8 @@ func move_into(next:Control):
 	for i in equipment.size():
 		var slot:ItemBox = equipment[i]
 		remove_child(slot)
+		if window.kit:                                       # ô trống để lộ viền và hình gợi ý của khung bên dưới
+			slot.rims = [StyleBoxEmpty.new()]+window.kit.rims().slice(1)
 		window.seat(window.GEAR+window.SLOTS[i],slot)
 		for look in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 			slot.add_theme_stylebox_override(look,StyleBoxEmpty.new())
@@ -95,7 +98,7 @@ func display_own(card:Dictionary,textures:Dictionary,snapshot:Dictionary):
 		return
 	update_model(card.id,card)
 	state = snapshot.duplicate(true)
-	identity.text = "%s   ·   Cấp %d"%[card.name,card.level]
+	identity.text = "%s   ·   Cấp %d"%[Spans.plain(card.name),card.level]
 	faction.text = "%s   %s"%[card.school,card.element]
 	faction.add_theme_color_override("font_color",card.color)
 	scores.text = "Vinh dự  %d    Uy danh  %d\nTài phú  %d"%[state.world,state.prestige,state.wealth]

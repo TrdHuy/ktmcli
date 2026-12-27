@@ -2,6 +2,11 @@ extends ColorRect
 
 const Countdown = preload("countdown.gd")
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. Hình nằm trong bộ nhớ từ lúc mở nội dung nên mất mạng vẫn hiện.
+const ART := ["chung/khung_hop_thoai","chung/bien_tieu_de","chung/nut_chinh","chung/nut_nguy_hiem","chung/nut_khoa",
+	"hoat-dong/mat_ket_noi"]
+const PLATE := Rect2(150,-28,400,76)
+var kit = null
 var frame := Panel.new()
 var notice := Label.new()
 var caption := Label.new()
@@ -42,7 +47,29 @@ func _ready():
 	again.pressed.connect(choose.bind("reconnect"))
 	leave.pressed.connect(choose.bind("exit_game"))
 
+# Tiêu đề của bảng cũ nằm trong ảnh nên phải thêm chữ. Nút giữ nguyên chỗ và cỡ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	decorate(null)
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var title := Label.new()
+	title.text = "Mất Kết Nối"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	frame.add_child(kit.place(title,PLATE))
+	kit.headline(kit.dialog(frame,0.6,PLATE),title,PLATE.size.x,46)
+	frame.add_child(kit.picture("hoat-dong/mat_ket_noi",Rect2(300,54,100,106)))
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for label in [caption,notice,timer]:
+		kit.write(label,kit.TEXT,34,kit.ACCENT if label==timer else kit.INK)
+	kit.button(again,"chung/nut_chinh",32)
+	kit.button(leave,"chung/nut_nguy_hiem",32)
+
 func decorate(sheet:Texture2D):
+	if kit:
+		return
 	for entry in [[frame,Rect2(0,0,700,466)],[again,Rect2(0,468,230,65)],[leave,Rect2(232,468,230,65)]]:
 		var node:Control = entry[0]
 		var modes := ["panel"] if node==frame else ["normal","hover","pressed","focus"]

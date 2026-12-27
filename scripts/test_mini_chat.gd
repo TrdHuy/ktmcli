@@ -40,7 +40,7 @@ func run():
 	for i in 4:
 		await process_frame
 	ui.draw_state({"margin":0})
-	assert(ui.network.get_global_rect().get_center().distance_to(Vector2(1021,13))<1)
+	assert(Vector2(ui.network.get_global_rect().end.x,ui.network.get_global_rect().get_center().y).distance_to(Vector2(1120,13))<1)
 	assert(not ui.network.get_global_rect().intersects(mini.background.get_global_rect()))
 	var vbar = mini.scroll.get_v_scroll_bar()
 	assert(vbar.value>0 and vbar.max_value-vbar.value-vbar.page<1.1)

@@ -107,6 +107,11 @@ func _ready():
 		close.size = Vector2(114,48)
 		close.pressed.connect(box.hide)
 		box.add_child(close)
+		if box==modes:                                       # bảng chỉ rộng 216, nút nằm ở góc trên phải
+			close.text = "X"
+			close.tooltip_text = "Đóng"
+			close.position = Vector2(170,2)
+			close.size = Vector2(44,40)
 		if box==panel:
 			plain = [close,face,swap,badge,ranks,points,pk_value]
 	panel.hidden.connect(picker.hide)
@@ -122,11 +127,12 @@ func change_set():
 	events.append({"op":"swap_set"})
 
 # Đổi sang khung dựng từ prefab. Bốn tab, trang bị và phần đầu bảng đều hiện theo Unity.
-# points là bố cục của bảng cộng điểm tiềm năng, mở từ khung này.
-func dress(layout:Dictionary,points_layout:={}):
+# points là bố cục của bảng cộng điểm tiềm năng, mở từ khung này. kit là bộ hình Thủy Mặc, xem kit.gd.
+func dress(layout:Dictionary,points_layout:={},kit=null):
 	if window or layout.is_empty():
 		return
 	var next := preload("role_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout):
 		push_warning("Bố cục bảng Nhân Vật trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -167,7 +173,7 @@ func dress(layout:Dictionary,points_layout:={}):
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("201e1c")
 	allocation.add_theme_stylebox_override("panel",surface)
-	allocation.dress(points_layout)                          # khung mới tự có nền tối phủ cả màn hình
+	allocation.dress(points_layout,kit)                          # khung mới tự có nền tối phủ cả màn hình
 	allocation.visibility_changed.connect(func(): veil.visible = allocation.visible and not allocation.window)
 	allocation.move_to_front()
 	panel.hidden.connect(home)
@@ -242,7 +248,9 @@ func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
 		mode.icon = image
 		mode.text = "" if image else "PK"
 		mode.flat = image!=null
-		mode.self_modulate = Color(1,0,0.8311391) if selected==6 else Color.WHITE
+		if modes.kit:
+			modes.kit.hush(mode)
+		mode.self_modulate = Color.WHITE if selected!=6 else modes.SERVER if modes.kit else Color(1,0,0.8311391)
 	if panel.visible:
 		pk_value.text = "Sát khí  %d"%value
 		if window:
@@ -262,7 +270,7 @@ func populate(portraits:Dictionary,textures:Dictionary,sex:int):
 		if row.Sex!=sex:
 			continue
 		var b := TextureButton.new()
-		b.texture_normal = textures.get(row.SpriteName)
+		picker.show_face(b,textures.get(row.SpriteName))
 		b.custom_minimum_size = picker.CELL
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.ignore_texture_size = true

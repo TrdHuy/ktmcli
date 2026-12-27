@@ -1,10 +1,13 @@
 extends GridContainer
 
+const Markup = preload("markup.gd")
 const Sale = preload("sale_limit.gd")
 const Cell = preload("item_box.gd")
 const Fit = preload("fit_text.gd")
+const Kit = preload("kit.gd")
 const PRICE_POINTS := 14
 const COIN := 20
+const OLD := Color("ff0a0a")
 const MONEY := ["bạc khóa","bạc","đồng","đồng khóa"]
 
 var timers := []
@@ -54,26 +57,27 @@ static func cost_label(parent:Control,at:Vector2,width:int) -> RichTextLabel:
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	line.scroll_active = false
 	line.bbcode_enabled = true
-	line.add_theme_font_size_override("normal_font_size",PRICE_POINTS)
+	Markup.resize(line,PRICE_POINTS)
 	parent.add_child(line)
 	return line
 
-static func draw_price(label:RichTextLabel,row:Dictionary,textures:Dictionary,coupon:int=-1,old:bool=true):
+# paper: dòng giá nằm trên giấy của bộ Thủy Mặc, chữ to hơn và màu cho nền tối phải đổi.
+static func draw_price(label:RichTextLabel,row:Dictionary,textures:Dictionary,coupon:int=-1,old:bool=true,paper:=false):
 	label.clear()
 	var sprite := payment_icon(row,textures)
 	var reduced:bool = old and row.discount and row.guild_cost<=0 and row.shop.listing[11]<=0
 	var amount := price(row,0,coupon)
 	# Dòng giá chỉ cao một dòng: số dài thì thu nhỏ chữ, nếu xuống dòng sẽ mất phần cuối.
 	var room := Vector2(label.size.x-(COIN if sprite else 0)-2,INF)
-	label.add_theme_font_size_override("normal_font_size",
-		Fit.points(label.get_theme_font("normal_font"),amount+(" "+row.old_text if reduced else ""),room,PRICE_POINTS,7,false))
+	Markup.resize(label,
+		Fit.points(label.get_theme_font("normal_font"),amount+(" "+row.old_text if reduced else ""),room,18 if paper else PRICE_POINTS,7,false))
 	if sprite:
-		label.add_image(sprite,COIN,COIN)
-	label.push_color(Color("ffdf3d"))
+		label.add_image(sprite,COIN,0 if paper else COIN)
+	label.push_color(Kit.GOLD if paper else Color("ffdf3d"))
 	label.add_text(amount)
 	label.pop()
 	if reduced:
-		label.append_text(" [s][color=#ff0a0a]%s[/color][/s]"%row.old_text)
+		label.append_text(" [s][color=#%s]%s[/color][/s]"%[(Kit.shade(OLD) if paper else OLD).to_html(false),row.old_text])
 
 func product(row:Dictionary,textures:Dictionary) -> Button:
 	var card := Button.new()

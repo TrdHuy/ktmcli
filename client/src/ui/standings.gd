@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 var heading := Label.new()
 var list = preload("standings_rows.gd").new()
 var factions := {}
@@ -25,6 +26,22 @@ func _ready():
 	add_child(list)
 	list.position = Vector2(24,75)
 	list.size = Vector2(832,411)
+
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_phu","chung/nut_khoa","chung/dong_ds","chung/khung_menu",
+	"chung/cuon_nen","chung/cuon_num"]
+var kit = null
+
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(self,"Xếp Hạng")
+	kit.button(close,"chung/nut_phu",25,Kit.INK)
+	kit.write(heading,Kit.TEXT,23)
+	kit.scrollbar(list.get_v_scroll_bar())
+	list.kit = kit
 
 func reset():
 	windows.clear()
@@ -133,7 +150,7 @@ func players(data:Dictionary,with_camp:bool):
 		var row:Dictionary = rows[i]
 		var faction:Dictionary = factions.get(str(row[4]),{})
 		var color:Color = ELEMENTS.get(int(faction.get("Elemental",0)),Color.WHITE)
-		var fields := [row[1],row[2],row[3],faction.get("Name",""),row[6],row[5],row[7]]
+		var fields := [row[1],Spans.plain(row[2]),row[3],faction.get("Name",""),row[6],row[5],row[7]]
 		if with_camp:
 			fields.append(row[8])
 		list.line(widths,fields,{3:color})
@@ -147,7 +164,7 @@ func achievements(data:Dictionary):
 	list.line(members,["Thành viên","Điểm"],{},true,columns[0])
 	if data[2]:
 		for member in data[2]:
-			list.line(members,[member[1],member[2]],{},false,columns[0])
+			list.line(members,[Spans.plain(member[1]),member[2]],{},false,columns[0])
 	var areas := [210,110,76]
 	list.line(areas,["Bản đồ","Điểm","Hạng"],{},true,columns[1])
 	if data[3]:
@@ -165,6 +182,6 @@ func teams(rows:Array):
 	var widths := [54,143,194,69,54,66,198]
 	list.line(widths,["Hạng","Đội","Thành viên","Điểm","Bậc","Trận","Thắng gần nhất"],{},true)
 	for team in rows:
-		var members:String = ", ".join(team[3].values()) if team[3] else ""
+		var members:String = Spans.plain(", ".join(team[3].values())) if team[3] else ""
 		var last := "Chưa có" if team[11]==0 else time_label(team[11])
 		list.line(widths,[team[8],team[2],members,team[5],team[7],team[6],last])

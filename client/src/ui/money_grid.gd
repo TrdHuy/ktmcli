@@ -16,9 +16,19 @@ func _init(font_size:=23,order:=[2,3,1,0]):
 		box.value.add_theme_color_override("font_outline_color",Color.BLACK)
 		add_child(box)
 
+var coins := {}                                              # hình tiền của bộ Thủy Mặc, xem kit.gd
+
+func dress(kit):
+	coins = kit.coins()
+	for i in currencies.size():
+		var box:Box = get_child(i)
+		box.largest = roundi(box.largest*1.2)
+		kit.write(box.value,kit.TEXT,box.largest)
+		box.value.add_theme_constant_override("outline_size",0)
+
 func wallet(labels:Array,textures:Dictionary):
 	for i in currencies.size():
-		get_child(i).update_amount(currencies[i],labels,textures)
+		get_child(i).update_amount(currencies[i],labels,textures.merged(coins,true))
 	share()
 
 func _notification(what:int):

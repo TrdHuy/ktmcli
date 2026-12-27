@@ -2,6 +2,12 @@ extends ColorRect
 
 const Markup = preload("markup.gd")
 const ItemBox = preload("item_box.gd")
+const Fit = preload("fit_text.gd")
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong",
+	"chung/khung_sang","chung/dong_ds","chung/nut_chinh","chung/nut_khoa","chung/cuon_nen","chung/cuon_num"]
+const PLATE := 660.0
+var kit = null
 var textures := {}
 var frame := Panel.new()
 var close := Button.new()
@@ -28,7 +34,7 @@ func place(node:Control,rect:Rect2):
 
 func rich(label:RichTextLabel,points:int):
 	label.bbcode_enabled = true
-	label.add_theme_font_size_override("normal_font_size",points)
+	Markup.resize(label,points)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _ready():
@@ -75,7 +81,33 @@ func layout(view:Vector2):
 	frame.scale = Vector2.ONE * minf(view.x/2230.0,view.y/1080.0)
 	frame.position = Vector2(0,(view.y-frame.size.y*frame.scale.y)/2)
 
+# Thay hình và font. Lời thoại nằm trên một tờ giấy vừa đúng khung chữ cũ, nút và vùng cuộn giữ nguyên chỗ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	frame.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	kit.backdrop(frame,"",Rect2(2,38,895,1040),PLATE,0.0)
+	header.position.y = 18
+	header.size.y = 82
+	header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var page = kit.box("chung/khung_sang",0.5)
+	page.content_margin_left = 24
+	page.content_margin_right = 24
+	page.content_margin_top = 12
+	page.content_margin_bottom = 12
+	body.add_theme_stylebox_override("normal",page)
+	kit.write(body,kit.TEXT,36)
+	kit.write(title,kit.TITLE,34,kit.ACCENT)
+	kit.symbol(close,"chung/nut_dong",74)
+	kit.button(accept,"chung/nut_chinh",36)
+	for bar in [body.get_v_scroll_bar(),scroll.get_v_scroll_bar(),rewards.get_h_scroll_bar()]:
+		kit.scrollbar(bar)
+
 func skin(node:Control,region:Rect2):
+	if kit:
+		return
 	var atlas:Texture2D = textures.get("milestones")
 	if not atlas or atlas.get_width()<1819:
 		return
@@ -110,6 +142,9 @@ func display(data:Dictionary):
 	skin(accept,Rect2(1024,955,637,65))
 	header.text = Markup.colors(data.title)
 	body.text = Markup.colors(data.body)
+	if kit:
+		body.text = kit.on_paper(body.text)
+		kit.write(header,kit.TITLE,Fit.points(kit.font(kit.TITLE),header.get_parsed_text(),Vector2(PLATE-230,INF),44,20,false),kit.CREAM)
 	body.scroll_to_line(0)
 	var has_items:bool = data.get("has_rewards",not data.items.is_empty())
 	body.size.y = 343.8262 if has_items else (529.07 if data.choices else 942.31)
@@ -118,6 +153,9 @@ func display(data:Dictionary):
 	title.text = "Chọn một vật phẩm trong danh sách sau:" if data.selectable else "Danh sách vật phẩm:"
 	for item in data.items:
 		var option := ItemBox.new()
+		if kit:
+			option.rims = kit.rims()
+			option.add_theme_font_override("font",kit.font(kit.TEXT))
 		items.add_child(option)
 		option.custom_minimum_size = Vector2(120,120)
 		option.display({"id":item.source[2],"count":item.quantity,"icon":item.icon,
@@ -141,6 +179,10 @@ func display(data:Dictionary):
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			label.text = Markup.colors(data.choices[key])
+			if kit:
+				kit.button(choice,"chung/dong_ds",36,kit.INK)
+				label.text = kit.on_paper(label.text)
+				kit.write(label,kit.TITLE,Fit.points(kit.font(kit.TITLE),label.get_parsed_text(),Vector2(745,84),36,16))
 			choice.add_child(label)
 			label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			label.offset_left = 35

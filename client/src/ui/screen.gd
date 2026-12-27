@@ -36,6 +36,7 @@ func update(delta:float,frame:Data.Frame) -> void:
 		dialogs.advance()
 		return
 	view.nearby.age += delta
+	view.fit()
 	if state.playing():
 		boards.ask()
 	boards.answer()
@@ -57,13 +58,15 @@ func holding() -> bool:
 func open(assets:Data.Assets) -> void:
 	boot.finish()
 	state.open(assets)
-	view.open(state.textures,state.visuals.get("panels",{}),state.visuals.get("kit",{}))
+	view.open(state.textures,state.visuals.get("panels",{}),state.visuals.get("kit",{}),state.skill_icons,true)
 
 func decorate(kind:Art,art:Dictionary) -> void:
 	match kind:
 		Art.FIRST:
 			if art:
 				view.first_screen.present(art)
+				if art.has("nen_tai"):
+					view.startup.dress(art)
 				decorate_login(art)
 		Art.CONFIG:
 			boot.decorate(art)

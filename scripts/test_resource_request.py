@@ -99,7 +99,7 @@ def run(godot):
     assert result.returncode == 0 and "ERROR" not in result.stdout and "PASS transfer" in result.stdout
     assert hits == {"success": 1, "missing": 1, "truncated": 1,
                     "binary": 4, "fragments": 1, "short": 3, "chunks": 1, "204": 1, "200": 3, "slow": 1, "404": 2, "500": 1, "catalog.json": 2,
-                    "actors.zip": 2, "world.zip": 1, "regions/3.json": 1, "regions/4.json": 1,
+                    "actors.zip": 2, "world.zip": 1, "regions/ui.json": 1, "regions/3.json": 1, "regions/4.json": 1,
                     region["grid"]["url"]: 1, region["images"]["url"]: 1}, hits
     print("PASS transfer request counts")
 

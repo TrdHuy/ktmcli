@@ -15,6 +15,8 @@ const TERRITORIES := 50123
 var spinner := preload("frame_strip.gd").new()
 var hint := Label.new()
 var waiting := 0
+const ART := ["hud/vong_dang_chon"]
+var ring:TextureRect                                         # vòng của bộ quay thay cho dải hình cũ
 
 func _init():
 	hide()
@@ -28,6 +30,29 @@ func _init():
 	hint.add_theme_constant_override("outline_size",3)
 	hint.add_theme_font_size_override("font_size",36)
 
+func dress(kit):
+	if ring or not kit.ready(ART):
+		return
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.caption(hint,40)
+	ring = kit.picture(ART[0],Rect2())
+	add_child(ring)
+	move_child(ring,0)
+	spinner.self_modulate.a = 0
+	spinner.hide()
+	set_process(true)
+	circle()
+
+func circle():
+	if ring:
+		ring.size = spinner.size
+		ring.position = spinner.position
+		ring.pivot_offset = ring.size/2
+
+func _process(delta:float):
+	if ring and visible:
+		ring.rotation = fmod(ring.rotation+delta*TAU*0.75,TAU)
+
 func layout(view:Vector2):
 	if size==view or view.x<=0 or view.y<=0:
 		return
@@ -35,6 +60,7 @@ func layout(view:Vector2):
 	var factor := preload("loading_bar.gd").scale_for(view)
 	spinner.size = Vector2(150,150)*factor
 	spinner.position = (view-spinner.size)/2
+	circle()
 	hint.scale = Vector2.ONE*factor
 	hint.size = Vector2(view.x/factor-400,50)
 	hint.position = (view-hint.size*factor)/2

@@ -79,6 +79,22 @@ func dress(window:Control,path:String):
 	if window.specs.has(path+"/Progress Bar"):
 		window.arrange(path,[["/Progress Bar",progress]])
 		window.dress(path+"/Progress Bar/Percent Text",progress.report)
+	if window.kit:
+		ink(window.kit)
+
+var kit = null
+
+func ink(next):
+	kit = next
+	kit.progress(progress,progress.report,26)
+	kit.hush(preview)
+	# Thanh ngắn mà cao, để nguyên thì hai đầu của hình không đủ chỗ, nên vẽ thấp hơn ô.
+	for row in [["background",0,-7],["fill",-3,-11]]:
+		var look:StyleBox = progress.get_theme_stylebox(row[0])
+		look.spread = [row[1],row[2],row[1],row[2]]
+		look.full = progress.size.x+row[1]*2
+	mark.texture = kit.image("chung/dau_check")
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dictionary):
 	row = data
@@ -97,14 +113,14 @@ func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dic
 		taken.position.y -= 18
 		title.position.y = 101
 	var sheet:Texture2D = textures.get("daily")
-	if sheet and sheet.get_size()==Vector2(1024,492):
+	if not kit and sheet and sheet.get_size()==Vector2(1024,492):
 		mark.texture = Card.region(sheet,Rect2(342,400,90,90))
 		for part in ["background","fill"]:
 			var style := StyleBoxTexture.new()
 			style.texture = Card.region(sheet,Rect2(200,400,128,26) if part=="background" else Rect2(330,400,9,22))
 			progress.add_theme_stylebox_override(part,style)
 	var atlas:Texture2D = textures.get("milestones")
-	if atlas and atlas.get_width()>=1024 and atlas.get_height()>=1520:
+	if not kit and atlas and atlas.get_width()>=1024 and atlas.get_height()>=1520:
 		effect.texture = Card.region(atlas,Rect2(0,800,80,80))
 	for entry in prizes:
 		var tile := Item.new()
@@ -112,6 +128,8 @@ func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dic
 		tile.mouse_filter = MOUSE_FILTER_IGNORE
 		tile.custom_minimum_size = preview.size
 		tile.size = preview.size
+		if kit:
+			kit.cell(tile)
 		tile.display(entry,textures,false)
 		tiles.append(tile)
 	draw_tiles()
@@ -125,6 +143,11 @@ func set_state(value:int):
 	mark.visible = value==2
 	taken.visible = value==2
 	title.add_theme_color_override("font_color",[Color("b2bac9"),Color("ffd869"),Color("88e8b2")][value])
+	if kit:
+		taken.hide()
+		title.add_theme_color_override("font_color",[kit.INK,kit.GOLD,kit.shade(Color.GREEN)][value])
+		for tile in tiles:
+			kit.cell(tile,value==1)
 	update_clock()
 	draw_effect()
 

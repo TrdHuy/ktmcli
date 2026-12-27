@@ -1,8 +1,11 @@
 extends ScrollContainer
 
+const Kit = preload("kit.gd")
 const WIDTH := 52
 const EDGE := 42
 const HEIGHT := 61
+const SPARE := 8                                             # chữ dưới ô đầu rộng hơn ô, chừa chỗ bên trái để không bị cắt
+const ICONS := 779.0/2230                                     # top_functions.gd: từ mép phải tới mép trái cột nút thứ tư
 var row := GridContainer.new()
 var slots := []
 
@@ -13,7 +16,15 @@ func _ready():
 	row.add_theme_constant_override("h_separation",0)
 	row.add_theme_constant_override("v_separation",0)
 	add_child(row)
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_left = SPARE
+	add_theme_stylebox_override("panel",inset)
 	hide()
+
+var kit = null
+
+func dress(next):
+	kit = next
 
 func make_slot() -> Dictionary:
 	var box := Control.new()
@@ -38,18 +49,23 @@ func make_slot() -> Dictionary:
 	label.add_theme_constant_override("outline_size",5)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
-	return {"button":button,"picture":picture,"label":label,"effect":{},"box":box}
+	if kit:
+		kit.caption(label,17)
+		label.position.y = 34
+		for state in kit.STATES:
+			button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	return {"button":button,"picture":picture,"label":label,"effect":{},"sheet":null,"box":box}
 
-func refresh(entries:Array,sheet:Texture2D,margin:float,view_width:float) -> Array:
+func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) -> Array:
 	var added := []
 	visible = not entries.is_empty()
-	# Màn hẹp chỉ còn chỗ cho vài ô trước bản đồ nhỏ. Không đủ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
-	var room := maxf(WIDTH,view_width/2-124-margin-342)
+	# Dải dừng trước cụm nút hoạt động. Không đủ chỗ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
+	var room := maxf(WIDTH,view_width*(1-ICONS)-margin*2-342-12)
 	var fit := floori(room/WIDTH)
 	var lines := 2 if entries.size()>fit else 1
 	row.columns = maxi(fit,ceili(entries.size()/2.0))
-	position = Vector2(margin+342,48 if lines==1 else 0)
-	size = Vector2(room,HEIGHT*lines)
+	position = Vector2(margin+342-SPARE,48 if lines==1 else 0)
+	size = Vector2(room+SPARE,HEIGHT*lines)
 	while slots.size()>entries.size():
 		var slot:Dictionary = slots.pop_back()
 		row.remove_child(slot.box)
@@ -61,17 +77,15 @@ func refresh(entries:Array,sheet:Texture2D,margin:float,view_width:float) -> Arr
 			added.append(created)
 		var target:Dictionary = slots[i]
 		var effect:Dictionary = entries[i]
-		var picture:AtlasTexture = target.picture.texture
-		var atlas = picture.atlas if picture else null
-		if not is_same(effect,target.effect) or (effect.icon.size()>=4 and atlas!=sheet):
+		var sheet = textures.get("skill_icons")
+		if not is_same(effect,target.effect) or target.sheet!=sheet:
 			target.effect = effect
-			target.picture.texture = null
-			if effect.icon.size()>=4 and sheet:
-				var slice := AtlasTexture.new()
-				slice.atlas = sheet
-				slice.region = Rect2(effect.icon[0],effect.icon[1],effect.icon[2],effect.icon[3])
-				target.picture.texture = slice
-		target.label.text = effect.timer
+			target.sheet = sheet
+			target.picture.texture = Kit.skill(textures,effect.icon)
+		if target.label.text!=effect.timer:
+			target.label.text = effect.timer
+			if kit:
+				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TEXT),effect.timer,target.label.size,17,11,false))
 	return added
 
 func hits() -> Array:

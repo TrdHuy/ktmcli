@@ -1,12 +1,12 @@
 extends ColorRect
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const Fit = preload("fit_text.gd")
 # Hình của bộ Thủy Mặc hộp này cần, xem kit.gd.
 const ART := ["chung/khung_hop_thoai","chung/bien_tieu_de","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_tru",
 	"chung/nut_them","chung/o_nhap"]
 const PLATE := Rect2(130,-17,300,52)                         # biển tiêu đề đè lên mép trên của khung
-const PLATE_ENDS := 146.0                                    # phần hoa văn hai đầu biển, chữ không đè lên
 var panel := Panel.new()
 var title := Label.new()
 var content := Label.new()
@@ -61,10 +61,7 @@ func dress(next):
 		return
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	panel.add_theme_stylebox_override("panel",kit.box("chung/khung_hop_thoai",0.37))
-	plate = kit.panel("chung/bien_tieu_de",PLATE)
-	panel.add_child(plate)
-	panel.move_child(plate,0)
+	plate = kit.dialog(panel,0.37,PLATE)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rich.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -72,27 +69,15 @@ func dress(next):
 	kit.button(cancel,"chung/nut_phu",25,kit.INK)
 	kit.symbol(less,"chung/nut_tru",50)
 	kit.symbol(more,"chung/nut_them",50)
-	kit.write(edit,kit.TEXT,24)
+	kit.entry(edit,28)
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	edit.add_theme_color_override("caret_color",kit.INK)
-	edit.add_theme_color_override("font_placeholder_color",Color(kit.INK,0.75))
-	for state in ["normal","focus","read_only"]:
-		var field = kit.box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
-		field.content_margin_left = 24
-		field.content_margin_right = 24
-		edit.add_theme_stylebox_override(state,field)
 
-# Biển dài theo tiêu đề. Câu ngắn thì chữ to, câu dài thì nhỏ dần cho vừa chỗ cũ.
+# Câu ngắn thì chữ to, câu dài thì nhỏ dần cho vừa chỗ cũ.
 func fit_words():
-	plate.visible = not title.text.is_empty()
-	var face:Font = kit.font(kit.TITLE)
-	var points := Fit.points(face,title.text,Vector2(title.size.x-PLATE_ENDS,INF),28,14,false)
-	kit.write(title,kit.TITLE,points,kit.CREAM)
-	plate.size.x = maxf(PLATE.size.x,face.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+PLATE_ENDS)
-	plate.position.x = (panel.size.x-plate.size.x)/2
+	kit.headline(plate,title,PLATE.size.x,28)
 	title.position.y = PLATE.position.y
 	title.size.y = PLATE.size.y
-	points = Fit.points(kit.font(kit.TEXT),rich.get_parsed_text() if rich.visible else content.text,content.size,24,13)
+	var points := Fit.points(kit.font(kit.TEXT),rich.get_parsed_text() if rich.visible else content.text,content.size,28,15)
 	for node in [content,rich]:
 		kit.write(node,kit.TEXT,points)
 
@@ -103,6 +88,7 @@ static func integer(text:String) -> bool:
 	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
 # Local notices supply ordered literal spans, never markup from a player. Server prompts may carry tags.
+# Tên người chơi có thể mang thẻ màu (GM), hộp hỏi có màu riêng cho tên nên bỏ thẻ ở đây cho mọi câu hỏi.
 func highlight(parts:Array):
 	rich.clear()
 	var tagged := parts.is_empty() and Markup.tags.search(content.text)!=null
@@ -119,12 +105,12 @@ func highlight(parts:Array):
 		var start := content.text.find(label,pair[2] if pair.size()>2 else offset)
 		if start<0 or label.is_empty():
 			continue
-		rich.add_text(content.text.substr(offset,start-offset))
+		rich.add_text(Spans.plain(content.text.substr(offset,start-offset)))
 		rich.push_color(kit.shade(Color(pair[1])) if kit else Color(pair[1]))
-		rich.add_text(label)
+		rich.add_text(Spans.plain(label))
 		rich.pop()
 		offset = start+label.length()
-	rich.add_text(content.text.substr(offset))
+	rich.add_text(Spans.plain(content.text.substr(offset)))
 
 func present(row:Dictionary,local_input:=false):
 	if row.has("pin") and details.has("pin"):

@@ -1,10 +1,17 @@
 config_version=5
 [application]
-config/name="Wayfarer Village"
-config/icon="res://app/boot/assets/mark.svg"
+config/name="Chí Tang Bồng"
+; The desktop data folder was named after the old title. Keep it, or players lose their downloaded packs and saved account.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Wayfarer Village"
+config/icon="res://app/boot/assets/icon.png"
 run/main_scene="res://app/main.tscn"
 ; Unity leaves the Android back key to the game, which ignores it.
 config/quit_on_go_back=false
+; The canvas is 2230x1080, the size loading_bar.gd scales from, so the logo stays put when the first screen takes over.
+boot_splash/image="res://app/boot/assets/splash.png"
+boot_splash/bg_color=Color(0.953, 0.925, 0.898, 1)
+boot_splash/stretch_mode=2
 [audio]
 driver/enable_input=true
 [display]
@@ -13,6 +20,8 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 [rendering]
+; Only the interface kit images carry mipmaps, every other texture still samples linearly.
+textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true

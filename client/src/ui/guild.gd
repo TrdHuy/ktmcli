@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 var launch := Button.new()
 var tools := HBoxContainer.new()
 var prompt := Panel.new()
@@ -24,6 +25,54 @@ var create := Button.new()
 var close := Button.new()
 var page := ""
 var events := []
+
+# Hình của bộ Thủy Mặc các bảng bang hội cần, xem kit.gd. SIGNS: hình ở đầu trái của nút.
+const SIGNS := {"donate":"xa-hoi/dong_gop","withdraw":"chung/bac","profit":"xa-hoi/loi_tuc","slogan":"xa-hoi/ton_chi","quit":"xa-hoi/roi_bang",
+	"shares":"xa-hoi/loi_tuc","vote":"xa-hoi/bo_phieu","land":"xa-hoi/lanh_tho"}
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_noi_dung","chung/khung_hop_thoai","chung/dong_ds",
+	"chung/dong_ds_chon","chung/o_nhap","chung/nut_dong","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_nguy_hiem","chung/nut_nho",
+	"chung/nut_mui_ten_xuong","chung/khung_menu","chung/o_tron","chung/o_tron_co","chung/bac","xa-hoi/gia_huy","xa-hoi/dong_gop",
+	"xa-hoi/loi_tuc","xa-hoi/ton_chi","xa-hoi/roi_bang","xa-hoi/bo_phieu","xa-hoi/lanh_tho"]
+var kit = null
+var crest:Control                                           # gia huy và khung của phần tóm tắt, chỉ có ở trang chính
+
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	kit.ground(panel,"Bang Hội",Rect2(-20,-62,840,562))
+	crest = kit.place(Control.new(),Rect2(Vector2.ZERO,panel.size))
+	panel.add_child(crest)
+	panel.move_child(crest,1)
+	crest.add_child(kit.panel("chung/khung_noi_dung",Rect2(10,12,622,308),0.4))
+	crest.add_child(kit.picture("xa-hoi/gia_huy",Rect2(648,84,128,180)))
+	crest.visible = page=="home"
+	summary.add_theme_constant_override("line_spacing",-3)
+	kit.write(summary,kit.TEXT,23)
+	kit.entry(name_box,26)
+	kit.symbol(close,"chung/nut_dong",46)
+	kit.button(create,"chung/nut_chinh",27)
+	kit.button(members,"chung/nut_phu",23,kit.INK)
+	for i in 5:
+		mark(tools.get_child(i),["donate","withdraw","profit","slogan","quit"][i])
+	for i in 3:
+		mark(actions.get_child(i),["shares","vote","land"][i])
+	prompt.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	prompt.add_theme_stylebox_override("panel",kit.box("chung/khung_hop_thoai",0.5))
+	kit.write(hint,kit.TEXT,23)
+	hint.position += Vector2(16,12)
+	hint.size.x = 490
+	kit.entry(value,24)
+	kit.button(donation,"chung/o_nhap",26,kit.INK)
+	kit.button(send,"chung/nut_chinh",26)
+	kit.button(cancel,"chung/nut_phu",26,kit.INK)
+	for page_view in [land,board,list]:
+		page_view.dress(kit)
+
+func mark(button:Button,key:String):
+	var risky := key=="quit"
+	kit.button(button,"chung/nut_nguy_hiem" if risky else "chung/nut_phu",21,kit.CREAM if risky else kit.INK)
+	button.add_child(kit.picture(SIGNS[key],Rect2(-7,button.custom_minimum_size.y/2-18,36,36)))
 
 func _ready():
 	hide()
@@ -138,6 +187,8 @@ func switch_page(key:String):
 	create.visible = key=="create"
 	name_box.visible = create.visible
 	summary.visible = key in ["home","create"]
+	if crest:
+		crest.visible = key=="home"
 	close.visible = summary.visible
 	toggle_tools()
 
@@ -200,7 +251,10 @@ func receive(view:Dictionary,schools:Dictionary={}):
 	tools.get_child(1).visible = row[10]>1
 	tools.get_child(2).visible = view.get("rank",0) in [1,2]
 	tools.get_child(3).visible = tools.get_child(2).visible
-	summary.text = "%s     Bang chủ %s\n\nGia tộc %d      Thành viên %d      Lãnh thổ %d\nUy danh %d      Quỹ %s      Lợi tức %d%%\nTiền thưởng %s      Cá nhân %s\n\n%s"%[row[2],row[12],row[3],row[4],row[5],row[6],view[7],row[8],view[9],view[10],row[11] if row[11] else ""]
+	summary.text = "%s     Bang chủ %s\n\nGia tộc %d      Thành viên %d      Lãnh thổ %d\nUy danh %d      Quỹ %s      Lợi tức %d%%\nTiền thưởng %s      Cá nhân %s\n\n%s"%[row[2],Spans.plain(row[12]),row[3],row[4],row[5],row[6],view[7],row[8],view[9],view[10],row[11] if row[11] else ""]
+	if kit:
+		summary.size = Vector2(600,300)
+		kit.relabel(summary,summary.text,23)
 
 const CAPTIONS := {"donate":"Cống hiến","withdraw":"Rút bạc","profit":"Lợi tức","slogan":"Tôn chỉ","quit":"Rời bang"}
 

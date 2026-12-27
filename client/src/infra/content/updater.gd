@@ -43,6 +43,7 @@ func loading_image(item,native:bool,measure=null) -> Texture2D:
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var transfer := preload("resource_request.gd").new()
 	transfer.optional = progress.get("optional",false)
+	transfer.patience_ms = progress.get("patience_ms",0)
 	add_child(transfer)
 	var answer := await transfer.read(url,limit,destination,progress)
 	transfer.queue_free()
@@ -216,6 +217,8 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	var exhausted := false
 	if Catalog.valid(doc,settings.app_version):
 		boot_stage(measure,"manifest_ready")
+		kit = {}
+		read_kit_index(kit)
 		reason = ""
 		var previous = store.previous()
 		if interactive and Catalog.needs_confirmation(previous,doc,settings.app_version):
@@ -231,15 +234,18 @@ func start(config:Dictionary,measure=null,interactive:=false):
 				missing.append(item)
 			else:
 				print("CACHE ",item.url)
-		if doc.has("loading") and (missing or Startup.changed(previous,doc.loading)):
+		while not kit.has("index"):
+			await get_tree().process_frame
+		var pictures := missing_kit(kit.index)
+		if doc.has("loading") and (missing or pictures or Startup.changed(previous,doc.loading)):
 			background = await loading_image(doc.loading,Startup.native_cache(),measure)
 			if not background:
 				status = {"phase":"error","version":"","reason":"loading_image"}
 				busy = false
 				return
-		elif missing and not missing.has(doc.packs.world):
+		elif (missing or pictures) and not missing.has(doc.packs.world):
 			background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
-		meter.plan(missing)
+		meter.plan(missing+pictures.values())
 		if measure!=null:
 			measure.hits = measure.get("hits",0)+Catalog.required(doc.packs).size()-missing.size()
 			meter.transfer.measure = measure
@@ -263,6 +269,8 @@ func start(config:Dictionary,measure=null,interactive:=false):
 			status.erase("opening_zip")
 			if id=="world" and not doc.has("loading"):
 				background = Startup.decode(Startup.embedded(store.path(item)))
+		if reason.is_empty() and pictures:
+			kit.stalled = not await download_kit(pictures)
 		if reason.is_empty() and not await install(doc,true,measure):
 			reason = "activation"
 	if not reason.is_empty():
@@ -288,28 +296,99 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	busy = false
 
 const Kit = preload("interface_kit.gd")
-# Lần đầu gói giao diện mới phải tải (khoảng 6 MB). Quá hạn này thì vào game với giao diện cũ, phần tải chạy tiếp và lần
-# mở sau dùng được ngay.
-const KIT_PATIENCE_MS := 8000
+# Máy chưa đủ gói hình thì tải hết trong màn tải, chậm mấy cũng chờ. Đứng yên quá hạn này thì vào game với giao diện cũ, phần tải
+# chạy tiếp và lần mở sau dùng được ngay.
+var kit_patience_ms := 8000
+# Việc tải bộ hình của lần mở này: index, stalled, rồi packs và extras.
+var kit := {}
 
-# job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng.
+# job.index có khi xong: nội dung ui.json, null khi nguồn không có.
+func read_kit_index(job:Dictionary):
+	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true,"patience_ms":kit_patience_ms})
+	job.index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
+
+# Tên nhóm -> gói chưa có trong máy. Không băm gói đã có: fetch_kit() sẽ kiểm, làm hai lần thì mở app chậm.
+func missing_kit(index) -> Dictionary:
+	var packs := Kit.wanted(index)
+	if packs:
+		packs.merge(Kit.extras(index))
+	for group in packs.keys():
+		if FileAccess.file_exists(store.path(packs[group])):
+			packs.erase(group)
+	return packs
+
+# Tải lần lượt: mạng là chỗ nghẽn nên tải song song không nhanh hơn, mà thanh tiến độ chỉ có một file một lúc. Trả false khi mạng
+# đứng yên. Nguồn thiếu một gói thì bỏ qua gói đó, các nhóm khác vẫn dùng được.
+func download_kit(packs:Dictionary) -> bool:
+	meter.transfer.optional = true
+	meter.transfer.patience_ms = kit_patience_ms
+	for group in packs:
+		status.phase = "loading ui"
+		meter.begin(packs[group],Time.get_ticks_msec())
+		meter.file = group+".zip"
+		if await ensure(packs[group],meter.transfer):
+			meter.finish()
+		elif meter.transfer.get("response_code",0)==0:
+			return false
+	return true
+
+# job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng. Nhóm trong EXTRAS xong thì vào
+# job.extras. job.rows là các món đã đọc. Gói có sẵn thì kiểm và đọc ở luồng nền trong lúc luồng chính đọc cấu hình.
 func fetch_kit(job:Dictionary):
-	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true})
-	var packs := Kit.wanted(JSON.parse_string(response[0].get_string_from_utf8())) if response else {}
-	for item in packs.values():
-		if not await ensure(item,{"optional":true}):
+	if not job.has("index"):
+		await read_kit_index(job)
+	var packs := Kit.wanted(job.index)
+	var extras := Kit.extras(job.index) if packs else {}
+	job.extras = {}
+	job.checking = true
+	job.rows = await read_kit(packs.merged(extras),true)
+	job.erase("checking")
+	for group in packs:
+		if not await take_group(job,group,packs[group]):
 			packs = {}
+			extras = {}
 			break
+	# Nhóm có sẵn đi trước, để một nhóm còn phải tải không giữ các nhóm đã xong lại.
+	for group in extras:
+		if job.rows.has(group):
+			job.extras[group] = extras[group]
 	job.packs = packs
+	for group in extras:
+		if not job.extras.has(group) and await take_group(job,group,extras[group]):
+			job.extras[group] = extras[group]
 
+# Nhóm chưa có trong bảng món thì tải rồi đọc.
+func take_group(job:Dictionary,group:String,item:Dictionary) -> bool:
+	if job.rows.has(group):
+		return true
+	if not await ensure(item,{"optional":true,"patience_ms":kit_patience_ms}):
+		return false
+	job.rows.merge(await read_kit({group:item},false))
+	return job.rows.has(group)
+
+func read_kit(packs:Dictionary,verify:bool) -> Dictionary:
+	var work := preload("kit_check.gd").new()
+	for group in packs:
+		if FileAccess.file_exists(store.path(packs[group])):
+			work.files[group] = store.path(packs[group])
+			if verify:
+				work.items[group] = packs[group]
+	if work.files:
+		await preload("background_jobs.gd").run(work)
+	if verify:
+		for group in work.rows:
+			print("CACHE ",packs[group].url)
+	return work.rows
+
+# Hết hạn chờ thì vẫn đợi phần kiểm gói có sẵn, vì phần đó không phụ thuộc mạng.
 func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var limit := Time.get_ticks_msec()+patience
-	while not job.has("packs") and Time.get_ticks_msec()<limit:
+	while not job.has("packs") and (job.has("checking") or Time.get_ticks_msec()<limit):
 		await get_tree().process_frame
-	var files := {}
-	for group in job.get("packs",{}):
-		files[group] = store.path(job.packs[group])
-	return Kit.read(files)
+	var result := {}
+	for group in job.get("packs",{}).keys()+(job.extras.keys() if job.get("packs") else []):
+		result[group] = job.rows[group]
+	return result
 
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:
@@ -328,11 +407,10 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		status.measure = measure
 	# Chạy cùng lúc với bước đọc cấu hình, nên gói đã có trong máy không làm vào game lâu hơn. Đang dùng bản dự phòng thì
 	# mạng hoặc nguồn có vấn đề, không chờ thêm.
-	var kit := {}
 	if commit:
 		fetch_kit(kit)
 	else:
-		kit.packs = {}
+		kit = {"packs":{}}
 	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
 	if measure!=null:
 		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
@@ -342,7 +420,7 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		measure.decode = floori(measure.decode/1000.0)
 	if data.is_empty() or (commit and not store.activate(doc)):
 		return false
-	data.visuals.kit = await take_kit(kit,KIT_PATIENCE_MS)
+	data.visuals.kit = await take_kit(kit,0 if kit.get("stalled",false) else kit_patience_ms)
 	retire_index()
 	active = doc
 	assets = data

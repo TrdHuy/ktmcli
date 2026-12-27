@@ -33,8 +33,9 @@ static func run(root,model,panel):
 		assert([row.sprite,row.width,row.offset]==markers[key],key)
 	assert(found.n1.name=="Guide" and found.n1.task==3 and found.m13.name=="B")
 	assert(not found.has("n2") and not found.has("m14") and not found.has("r46"))
+	panel.layout(Vector2(1280,720))
 	panel.refresh(data,{},{},{},8,0)
-	assert(panel.rows.is_empty() and panel.contains(Vector2(420,12)))
+	assert(panel.rows.is_empty() and panel.contains(Vector2(1160,12)))
 	panel.refresh(data,{},{},{},8,99)
 	assert(panel.rows.is_empty())
 	panel.refresh(data,{},{},{},8,100)
@@ -64,7 +65,7 @@ static func run(root,model,panel):
 	check_fold(panel,model,state,session,gates)
 	session.phase = "roster"
 	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,810)
-	assert(not panel.visible and not panel.contains(Vector2(420,12)))
+	assert(not panel.visible and not panel.contains(Vector2(1160,12)))
 	check_follow(model,panel)
 	check_reference(model,panel)
 	panel.free()
@@ -73,15 +74,16 @@ static func run(root,model,panel):
 static func check_follow(model,panel):
 	# The world camera can lag behind the player. Both the terrain and
 	# marker layer follow the player, while the HUD stays at its anchor.
-	var state := {"anchor":Vector2(500,350),"focus":Vector2(420,340),"hero":Vector2(1000,1000),
+	var state := {"focus":Vector2(420,340),"hero":Vector2(1000,1000),
 		"trial":{"actors":0},"players":[]}
 	var world := {"phase":"playing","residents":{},"npc_states":[],"gather_points":{},
 		"monsters":{},"nearby":{},"bot_headers":{}}
 	var gate := [[10,"Gate",900,995]]
+	panel.layout(Vector2(1280,720),20)
 	for step in 3:
 		var data:Dictionary = model.project(state,world,gate,true,false)
 		panel.refresh(data,{},{},{},10,400+step*100)
-		assert(panel.position==Vector2(381,6) and panel.center==state.focus)
+		assert(panel.position==Vector2(1126,6) and panel.center==state.focus)
 		var origin:Vector2 = state.focus-state.hero*Vector2(1,-1)
 		if step:
 			assert(panel.rows[0].offset==origin+Vector2(900,-995)-panel.center)
@@ -100,14 +102,15 @@ static func check_fold(panel,model,state,session,gates):
 	assert(model.project(state,session,gates,true,true).world_position=="")
 	session.gm_auth = 1
 	assert(model.project(state,session,gates,false,true).world_position=="1000,1000")
-	var header := Vector2(711,48)
+	var header := Vector2(1204,166)
 	var view := Vector2(1280,720)
 	var start:Vector2 = panel.position
+	assert(start==Vector2(1146,6) and not panel.hits_map(Vector2(711,48),view))
 	assert(panel.fold.visible and not panel.reveal.visible and panel.hits_map(header,view))
 	panel.fold.pressed.emit()
 	panel.toggle()
 	panel.refresh(locked,{},{},{},9,420)
-	assert(panel.position==start-Vector2(0,110) and not panel.fold.visible and not panel.reveal.visible)
+	assert(panel.position==start-Vector2(0,panel.TRAVEL/2) and not panel.fold.visible and not panel.reveal.visible)
 	assert(not panel.hits_map(header,view))
 	panel.refresh(locked,{},{},{},9,520)
 	assert(panel.reveal.visible and not panel.fold.visible and panel.reveal.global_position==start)

@@ -16,6 +16,11 @@ var payments := []
 var fee:Label
 var state := {}
 var sheet:Texture2D
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_khoa","chung/o_tron","chung/o_tron_co","chung/dong","chung/bac","chung/khoa","nhan-vat/mui_ten_luyen"]
+var kit = null
 
 func _ready():
 	hide()
@@ -34,6 +39,17 @@ func _ready():
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	bag.rims = kit.rims()
+	bag.face = kit.font(kit.TEXT)
+	purse.dress(kit)
+
 func region(x:int,y:int,w:int,h:int) -> Texture2D:
 	if not sheet:
 		return null
@@ -48,6 +64,13 @@ func place(node:Control,x:int,y:int,w:int,h:int):
 	node.position = Vector2(x,y)-node.size/2
 
 func skin(button:Button,caption:String,image:Texture2D):
+	if kit:
+		button.text = caption
+		if button==close:
+			kit.symbol(close,"chung/nut_dong",close.size.y)
+		else:
+			kit.button(button,"chung/nut_chinh",34)
+		return
 	button.text = "" if image else caption
 	for mode in ["normal","hover","pressed","disabled"]:
 		if not image:
@@ -66,10 +89,14 @@ func label(text:String,x:int,y:int,w:int,h:int,font:=28,tint:="ffffff") -> Label
 	line.add_theme_color_override("font_color",Color(tint))
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	place(line,x,y,w,h)
+	if kit:
+		kit.relabel(line,text if text else "0")
 	return line
 
 func box(x:int,y:int,source:bool):
 	var button := ItemBox.new()
+	if kit:
+		kit.cell(button)
 	place(button,x,y,120,120)
 	if source:
 		button.pressed.connect(inspect.bind(true,slots.size()))
@@ -82,18 +109,21 @@ func build_refine():
 	place(close,1665,74,60,60)
 	skin(close,"Đóng",region(834,2044,60,60))
 	place(submit,1511,954,312,66)
-	skin(submit,"Luyện hóa",region(894,2044,312,66))
+	skin(submit,"Xác nhận" if kit else "Luyện hóa",region(894,2044,312,66))
 	label("Trang bị chế (không khóa) từ cấp 7 trở lên và Phi Phong thời hạn còn lại trên 1 ngày có thể được tách thành một số lượng nhất định [Ngũ Hành Hồn Thạch].\nVới Phi Phong thì lượng [Ngũ Hành Hồn Thạch] nhận lại sẽ tương ứng số ngày còn lại có thể sử dụng Phi Phong.",606,291,646,250,24)
 	label("Trang bị chế hoặc Phi Phong",430,548,250,74,26,"ffdd00")
 	label("Ngũ Hành Hồn Thạch",751,565,300,40,26,"ffdd00")
 	label("Chú ý: [Ngũ Hành Hồn Thạch] nhận được từ trang bị chế sẽ không khóa trong khi nhận được từ Phi Phong thì sẽ khóa.",596,907,627,115,24)
 	box(430,693,true)
 	box(751,693,false)
+	if kit:
+		board.add_child(kit.picture("nhan-vat/mui_ten_luyen",Rect2(540,643,104,90)))
 
 func build_forge(mode:int):
 	place(close,1704,48,64,64)
 	skin(close,"Đóng",region(0,2044,64,64))
-	label("Tách Huyền Tinh" if mode else "Ghép Huyền Tinh",960,48,455,50,32,"fff261")
+	if not kit:
+		label("Tách Huyền Tinh" if mode else "Ghép Huyền Tinh",960,48,455,50,32,"fff261")
 	if mode:
 		place(submit,1156,990,320,65)
 		skin(submit,"Tách Huyền Tinh",region(394,2044,320,65))
@@ -103,7 +133,7 @@ func build_forge(mode:int):
 		label("Chú ý: Huyền Tinh sau khi tách khỏi %s sẽ khóa. Ngoài ra quá trình tách huyền tinh sẽ không mất phí."%source,576,410,646,112,26)
 	else:
 		place(submit,1168,992,330,70)
-		skin(submit,"Ghép Huyền Tinh",region(64,2044,330,70))
+		skin(submit,"Ghép" if kit else "Ghép Huyền Tinh",region(64,2044,330,70))
 		label("Sau khi ghép có tỷ lệ đạt được",576,142,768,50)
 		var group := ButtonGroup.new()
 		for i in 2:
@@ -117,6 +147,8 @@ func build_forge(mode:int):
 			if sheet:
 				option.add_theme_icon_override("radio_unchecked",region(714,2044,60,60))
 				option.add_theme_icon_override("radio_checked",region(774,2044,60,60))
+			if kit:
+				kit.choice(option,30,50)
 			option.pressed.connect(pay.bind(i==1))
 			place(option,398+i*350,404,326,63)
 			payments.append(option)
@@ -136,10 +168,11 @@ func rebuild(mode:int,textures:Dictionary):
 	chances.clear()
 	payments.clear()
 	sheet = textures.get("crystals")
+	close.icon = null                                        # hình của lần mở trước không được nới nút
 	var bg := TextureRect.new()
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.texture = region(0,1022 if mode==REFINE else 0,1501,1022)
-	if not sheet:
+	bg.texture = region(0,1022 if mode==REFINE else 0,1501,1022) if not kit else null
+	if not sheet and not kit:
 		var backing := ColorRect.new()
 		backing.color = Color("192332")
 		place(backing,960,540,1588,1080)
@@ -153,6 +186,11 @@ func rebuild(mode:int,textures:Dictionary):
 		build_forge(mode)
 		place(purse,1358,847,705,137)
 		place(scroll,1358,398,710,599)
+	if kit:
+		var area := Rect2(210,50,1501,1001) if mode==REFINE else Rect2(166,22,1588,1056)
+		kit.backdrop(board,"Tách Trang Bị Chế" if mode==REFINE else ("Tách Huyền Tinh" if mode else "Ghép Huyền Tinh"),area,520.0)
+		kit.rule(board,Rect2(968,area.position.y+80,22,area.size.y-120))
+		kit.rule(board,Rect2(1000,738 if mode==REFINE else 736,area.end.x-1040,22))
 	scroll.scroll_horizontal = 0
 
 func inspect_product(button:ItemBox):
@@ -177,7 +215,7 @@ func display(data:Dictionary,textures:Dictionary={},opening:=false):
 	state = data
 	show()
 	submit.disabled = not data.enabled
-	submit.modulate = Color.WHITE if data.enabled else Color("999999")
+	submit.modulate = Color.WHITE if data.enabled or kit else Color("999999")
 	if not data.mode:
 		fee.text = data.fee
 		payments[int(data.bound)].button_pressed = true

@@ -7,6 +7,7 @@ var duration:float:
 	set(value):
 		timeline.duration = value
 var auto_play := true
+var picture:Texture2D                                       # chấm của bộ Thủy Mặc, thay cho hình trong sheet
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -16,7 +17,9 @@ func _ready():
 	activated()
 
 func apply(sheet:Texture2D):
-	if sheet and sheet.get_size()==Vector2(1100,110):
+	if picture:
+		texture = picture
+	elif sheet and sheet.get_size()==Vector2(1100,110):
 		var image := AtlasTexture.new()
 		image.atlas = sheet
 		image.region = Rect2(7*110,0,32,32)

@@ -22,7 +22,7 @@ static func role(result:Dictionary,key:String,offset:Vector2,icon:String,title,d
 static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bool,pk:bool,visits:={}) -> Dictionary:
 	if session.phase!="playing" or state.trial.actors:
 		return {}
-	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":[],"allowed":allowed,"tasks":{},"sources":{}}
+	var result := {"focus":state.focus,"rows":[],"allowed":allowed,"tasks":{},"sources":{}}
 	var hero:Vector2 = state.hero.round()
 	var sample:Vector2 = state.get("map_point",hero)
 	result.world_position = "%d,%d"%[sample.x,sample.y] if session.get("gm_auth",0)==1 else ""
