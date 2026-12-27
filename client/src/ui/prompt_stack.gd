@@ -5,6 +5,7 @@ const Prompt = preload("message_box.gd")
 # Each ordinary notification owns its editor and reply target until answered.
 # The independent account dialog never enters this stack.
 var stack := []
+var kit = null
 var completed := []
 var edit:LineEdit:
 	get:
@@ -25,6 +26,8 @@ func present(row:Dictionary):
 	collect_closed()
 	var box := Prompt.new()
 	add_child(box)
+	if kit:
+		box.dress(kit)
 	box.layout(size)
 	box.present(row)
 	if not box.visible:

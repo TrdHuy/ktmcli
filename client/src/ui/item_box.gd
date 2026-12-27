@@ -9,6 +9,8 @@ var repeating := false
 var use_time := -1.0
 var use_index := 0
 var locked := false
+# Viền của bộ Thủy Mặc: món thường, rồi trang bị theo bốn bậc màu của tên món. Hình có góc vát nên phần tô nằm lọt vào trong.
+var rims := []
 var opened := true:
 	set(value):
 		opened = value
@@ -84,11 +86,18 @@ func display(item:Dictionary,textures:Dictionary,animate:bool):
 			icon = textures.get("item_fallback")
 			if not icon:
 				text = item.get("name","")
+	if rims:
+		for state in ["normal","hover","pressed","disabled"]:
+			add_theme_stylebox_override(state,rim())
 	if not animate or not same or disabled:
 		use_time = -1
 	restart()
 	if used:
 		play_use()
+
+# Mỗi bậc màu tên trong List_StarLevelStruct gồm bốn mức sao; cam và vàng chung một viền, lớp sáng động phân biệt tiếp.
+func rim() -> StyleBox:
+	return rims[clampi(ceili(entry.get("units",0)/4.0),1,4) if entry.get("equip",false) and not locked else 0]
 
 func restart():
 	elapsed = 0
@@ -139,6 +148,8 @@ func underlay() -> Color:
 
 func _draw():
 	var area := Rect2(Vector2.ZERO,size)
+	if rims:
+		area = area.grow(-size.x*0.075)
 	var ratio := minf(size.x,size.y)/120.0
 	if frames and text.is_empty() and not has_theme_stylebox_override("normal"):
 		draw_texture_rect_region(frames,area,Rect2(0,0,80,80))

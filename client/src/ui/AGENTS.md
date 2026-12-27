@@ -36,6 +36,9 @@ Không cần port nào.
   tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
 - `button_audio.gd` lo tiếng và hiệu ứng nhấn của mọi nút (KiemTheMobile#300). Bảng mới không cần khai báo gì và không tự
   thêm hiệu ứng co, sáng.
+- `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
+  thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.
+  `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
 

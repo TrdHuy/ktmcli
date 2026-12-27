@@ -665,7 +665,19 @@ func set_riding(riding:bool):
 	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
 	mount.text = "" if mount.icon else mount.tooltip_text
 
-func open(textures:Dictionary,panels:={}):
+const MessageBox = preload("message_box.gd")
+const Kit = preload("kit.gd")
+
+# Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
+func dress(kit:Kit):
+	bag.dress(kit)
+	message_box.kit = kit
+	for box in find_children("*","ColorRect",true,false):
+		if box is MessageBox:
+			box.dress(kit)
+
+func open(textures:Dictionary,panels:={},kit:={}):
+	dress(Kit.new(kit))
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))

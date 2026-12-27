@@ -1,7 +1,8 @@
 extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
-const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare"}
+const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
+	"hanh-trang":"satchel"}
 
 func run():
 	var panel := option("panel")
@@ -31,6 +32,8 @@ func points():
 const QUEST := 113
 
 func more_role() -> Dictionary:
+	if option("panel")=="hanh-trang":
+		return {7:9997646,32:9999793,25:100,40:10000000,41:10019200,27:belongings()}
 	return {26:[{1:81,2:QUEST,3:0,4:0}],61:[{1:0,2:112}]} if option("panel")=="nhiem-vu" else {}
 
 func quests():
@@ -126,3 +129,54 @@ func welfare():
 	for activity in [1,38]:
 		box.open_bonus(activity)
 		await shoot("phuc-loi-nap-%d"%activity)
+
+# Túi đồ của nhân vật giả: mỗi bậc sao một trang bị, thêm vật phẩm thường, món khóa và món có hạn dùng.
+func belongings() -> Array:
+	var field = client.game.field
+	var gear := {}
+	var goods := []
+	for id in field.items:
+		var item:Dictionary = field.items[id]
+		if not field.icons.has(item.IconBundleDir+"/"+item.Icon):
+			continue
+		if item.IsEquip:
+			for level in [0,8,16]:
+				var units:int = field.rating.calculate(item,level,{}).get("StarLevel",0)
+				if units and not gear.has(units):
+					gear[units] = [int(id),level]
+		elif goods.size()<200 and (item.IsMedicine or item.IsScriptItem):
+			goods.append([int(id),0])
+	var picks := []
+	for units in range(1,21):
+		if gear.has(units):
+			picks.append(gear[units])
+	picks.append_array(range(20).map(func(i): return goods[i*7%goods.size()]))
+	print("BAG_STARS ",gear.keys())
+	return range(picks.size()).map(func(i): return {1:500+i,2:picks[i][0],3:-1,4:picks[i][1],
+		6:"2027-06-01 08:30:00" if i%9==4 else "",7:0,9:1 if i<gear.size() else 1+i*37%250,10:i%3%2,11:i*3%53,12:100-i*9%90,13:1+i%5})
+
+func satchel():
+	var bag = ui.bag
+	ui.wallet(["Bạc khóa  1001 Vạn 9200","Bạc  999 Vạn 9793","Đồng  999 Vạn 7646","Đồng khóa  1000 Vạn"])
+	ui.open_bag(client.game.desk.bag_cells())
+	await step(20)
+	await shoot("hanh-trang")
+	bag.scroll.scroll_horizontal = 100000
+	await shoot("hanh-trang-cuoi")
+	var popup = bag.prompt
+	popup.ask({"action":"discard","item":{"count":1}},"Vô Hạn Truyền Tống Phù(7 Ngày)")
+	await shoot("vut-bo")
+	popup.hide()
+	popup.ask({"action":"split","item":{"count":196}},"Nhập số lượng muốn tách")
+	await shoot("tach")
+	popup.hide()
+	bag.hide()
+	ui.message_box.present({1:0,2:0,3:"Thông báo",4:"<color=#24c1ff>[Thiên Hạ Đệ Nhất]</color> mời nhân sĩ gia nhập bang hội. Sau khi vào bang, <color=yellow>gia tộc cũ</color> sẽ được giữ nguyên chức vụ, "
+		+"cống hiến cá nhân tính lại từ đầu và phải chờ <color=green>24 giờ</color> mới được nhận phúc lợi. Có đồng ý không?",5:["1"]})
+	await shoot("cau-dai")
+	ui.message_box.dismiss()
+	ui.pin_box.present({1:0,2:2,3:"",4:"Nhập mật khẩu cấp 2",5:[],"pin":true})
+	await shoot("mat-khau")
+	ui.pin_box.dismiss()
+	ui.message_box.present({1:0,2:0,3:"",4:"Không có tiêu đề và chỉ có một nút.",5:["0"]})
+	await shoot("mot-nut")
