@@ -17,6 +17,7 @@ extends Control
 # Node có "hold" (panel_layouts.py) là phần bên gọi tự vẽ: chỉ dựng khung rỗng đúng chỗ, số đo và hình của các node bên
 # trong tra ở specs.
 
+const Fit = preload("fit_text.gd")
 # Viền chữ theo material mặc định của TextMesh Pro trong bản Unity (underlay 0.45, màu nâu đỏ sẫm).
 const RIM := Color(0.245,0,0)
 const RIM_SIZE := 0.18
@@ -185,7 +186,7 @@ func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
 	var rich := node is RichTextLabel
 	var font := node.get_theme_font("normal_font" if rich else "font")
 	var normal := letter_size(text)
-	var room := Vector2(specs[path].rect[2]-WRAP_SLACK,maxf(specs[path].rect[3],font.get_height(normal)))
+	var room := Vector2(specs[path].rect[2]-WRAP_SLACK-Fit.overhang(font,normal),maxf(specs[path].rect[3],font.get_height(normal)))
 	var words:String = node.get_parsed_text() if rich else node.text
 	var points := normal
 	while points>ceili(normal*smallest) and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>room.y:
@@ -219,6 +220,8 @@ func dress(path:String,node:Control):
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
+	if kit:
+		kit.tail(node,letter_size(text))
 	node.show()
 
 # Chỗ của node above+part, tính từ góc của above. Dùng được cho cả node trong phần "hold", part có thể đi lên bằng "..".
@@ -272,6 +275,9 @@ func seat_input(path:String,input:LineEdit,align:=HORIZONTAL_ALIGNMENT_CENTER):
 	input.placeholder_text = hint.value
 	# Ô cao ghi chữ sát mép trên như Unity; cả ô vẫn bấm được.
 	var blank := StyleBoxEmpty.new()
+	if kit:                                                  # dòng của font này cao hơn ô: nới đều trên dưới, ô nhập tự cắt chữ
+		at(path).clip_contents = false
+		input.grow_vertical = GROW_DIRECTION_BOTH
 	if hint.align[1]=="top":
 		blank.content_margin_bottom = maxf(0,specs[path].rect[3]-input.get_theme_font("font").get_height(letter_size(text)))
 	for state in ["normal","focus","read_only"]:
@@ -391,9 +397,9 @@ func extent_of(part:String,axis:int,shrink:float) -> float:
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",points)
 	var words:String = node.get_parsed_text() if rich else node.text
 	if axis==0:
-		return ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x)+2
+		return ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+Fit.overhang(font,points))+2
 	# Label ngắt dòng sớm hơn phép đo một chút khi chữ vừa khít, nên đo hẹp hơn để không sót dòng cuối.
-	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2]-WRAP_SLACK,points).y
+	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2]-WRAP_SLACK-Fit.overhang(font,points),points).y
 
 # Khung cuộn chứa danh sách này.
 func scroller(list:String) -> ScrollContainer:
@@ -555,6 +561,8 @@ func words(text:Dictionary,path:String) -> Control:
 	node.grow_horizontal = GROW[text.align[0]]
 	node.grow_vertical = GROW[text.align[1]]
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text.wrap else TextServer.AUTOWRAP_OFF
+	if kit:
+		kit.tail(node,letter_size)
 	if rich:
 		node.scroll_active = false
 		node.fit_content = text.overflow=="show"
@@ -575,6 +583,8 @@ func font_of(style:Array) -> Font:
 	var letters := FontVariation.new()
 	letters.base_font = face
 	letters.variation_embolden = 0.6
+	if face and face.has_meta(Fit.TAIL):
+		letters.set_meta(Fit.TAIL,face.get_meta(Fit.TAIL))
 	return letters
 
 func letter_size(text:Dictionary) -> int:
@@ -587,7 +597,7 @@ func squeeze(path:String):
 	var font := node.get_theme_font("font")
 	var normal := letter_size(text)
 	var tall:bool = scrolls.keys().any(func(list): return path.begins_with(list+"/"))
-	var room := Vector2(specs[path].rect[2],maxf(specs[path].rect[3],font.get_height(normal)))
+	var room := Vector2(specs[path].rect[2]-Fit.overhang(font,normal),maxf(specs[path].rect[3],font.get_height(normal)))
 	var size_now := normal
 	while size_now>ceili(normal*SMALLEST):
 		var need := font.get_multiline_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,room.x if text.wrap or tall else -1.0,size_now)

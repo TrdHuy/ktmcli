@@ -19,6 +19,7 @@ const GOLD := Color("7a5400")                               # chữ vàng trên 
 const EMBER := Color("a03a00")                              # chữ cam trên giấy
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
+const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -175,6 +176,7 @@ func font(key:String) -> Font:
 			letters.generate_mipmaps = true
 			if letters.get_face_count()>0:
 				letters.fallbacks = [ThemeDB.fallback_font]
+				letters.set_meta(Fit.TAIL,TAIL)                  # mọi phép đo của fit_text.gd tự trừ phần nhô ra
 				made[key] = letters
 	return made[key]
 
@@ -318,8 +320,20 @@ static func place(node:Control,area:Rect2) -> Control:
 func write(node:Control,key:String,points:int,color:=INK):
 	var rich := node is RichTextLabel
 	node.add_theme_font_override("normal_font" if rich else "font",font(key))
-	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",points)
+	resize(node,points)
 	node.add_theme_color_override("default_color" if rich else "font_color",color)
+	tail(node,points)
+
+static func resize(node:Control,points:int):
+	node.add_theme_font_size_override("normal_font_size" if node is RichTextLabel else "font_size",points)
+
+# Chừa chỗ cho nét cuối nhô ra: chữ căn phải và RichTextLabel cắt đúng ở mép ô. Đặt căn lề trước khi gọi, đổi sau thì gọi lại.
+static func tail(node:Control,points:int):
+	var framed := node.has_theme_stylebox_override("normal") and not node.get_theme_stylebox("normal") is StyleBoxEmpty
+	if node is RichTextLabel and not framed or node is Label and node.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT:
+		var spare := StyleBoxEmpty.new()
+		spare.content_margin_right = ceilf(points*TAIL)
+		node.add_theme_stylebox_override("normal",spare)
 
 # Chữ sáng viền tối nằm trên cảnh game hoặc trên hình. Dòng của font này cao hơn font cũ nên nới ô đều trên dưới, chữ không lệch.
 func caption(label:Label,points:int,color:=CREAM,key:=TEXT):

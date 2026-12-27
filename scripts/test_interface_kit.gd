@@ -442,6 +442,45 @@ func check_details():
 		ui.free()
 	check(found[0]==found[1],"nút ở chi tiết món đổi chỗ: %s"%[found])
 
+# Font nghiêng có nét cuối nhô ra ngoài bề ngang đo được: ô cắt chữ phải chừa chỗ, phép đo phải tính cả phần đó.
+func check_tails():
+	var kit = Kit.new(full())
+	var font:Font = kit.font(kit.TEXT)
+	var width := font.get_string_size("30/100",HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
+	check(Kit.Fit.points(font,"30/100",Vector2(width+30*Kit.TAIL-1,60),30,10,false)<30
+		and Kit.Fit.points(font,"30/100",Vector2(width+30*Kit.TAIL+1,60),30,10,false)==30,"phép đo quên nét cuối nhô ra")
+	var spare := ceilf(30*Kit.TAIL)
+	for node in [RichTextLabel.new(),Label.new()]:
+		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		kit.write(node,kit.TEXT,30)
+		check(node.get_theme_stylebox("normal").content_margin_right==spare,"chữ căn phải không chừa nét cuối: %s"%node.get_class())
+		node.free()
+	var ui = window(full())
+	ui.layout(Vector2(root.size))
+	var toast = ui.notifications
+	toast.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm! ".repeat(2))
+	var node:RichTextLabel = toast.messages[0].node
+	var bottom := node.get_theme_stylebox("normal").content_margin_bottom
+	check(node.get_line_count()>1 and bottom>=node.size.y*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
+	ui.free()
+	ui = window(whole())
+	var auto = ui.auto_panel
+	var title := "Bôn Lôi Toàn Long Thương Trấn Phái"
+	var saved := {1:{12:-1,13:-1},2:{},3:{},4:[]}
+	for field in auto.fields:
+		saved[field[0]][field[1]] = false if field[2] is CheckBox else 0
+	saved[1][11] = [-1,-1,-1,-1,-1]
+	saved[3][4] = [-1,-1,-1,-1,-1]
+	auto.open(saved,{"skills":[{"id":1,"title":title,"icon":[]}]})
+	auto.show_choices(auto.slots[0])
+	for option in auto.grid.get_children().filter(func(choice): return choice.text==title):
+		var room:Vector2 = option.custom_minimum_size
+		var lines := font.get_multiline_string_size(title,HORIZONTAL_ALIGNMENT_CENTER,room.x-26,option.get_theme_font_size("font_size"))
+		check(option.autowrap_mode!=TextServer.AUTOWRAP_OFF and lines.x<=room.x and lines.y<=room.y,"tên chiêu ở bảng chọn không vừa ô: %s"%lines)
+		title = ""
+	check(title=="","bảng chọn chiêu không có ô cần kiểm")
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1223,6 +1262,7 @@ func run():
 	await check_decoding()
 	check_gauge()
 	await check_social()
+	check_tails()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

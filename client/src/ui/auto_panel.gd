@@ -137,8 +137,6 @@ func dress(next:Kit):
 	for slot in slots:
 		kit.button(slot[4],"chung/nut_nho",18)
 		indent(slot[4],7)
-		slot[4].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		slot[4].add_theme_constant_override("line_spacing",-7)
 	for arrow in arrows:
 		arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		arrow.position.y -= 7
@@ -309,10 +307,14 @@ func refresh():
 				fill(button,data)
 				break
 	if kit:
-		for slot in slots:                                   # tên chiêu xuống dòng trong phần còn lại của ô
-			var button:Button = slot[4]
-			var room := Vector2(button.size.x-(58 if button.icon else 16),button.size.y-6)
-			button.add_theme_font_size_override("font_size",Fit.points(kit.font(Kit.TITLE),button.text,room,18,10))
+		for slot in slots:
+			spread(slot[4],Vector2(slot[4].size.x-(58 if slot[4].icon else 16),slot[4].size.y-6),18)
+
+# Tên chiêu xuống dòng rồi mới nhỏ lại, trong phần còn lại của ô sau khi trừ icon.
+func spread(button:Button,room:Vector2,largest:int):
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.add_theme_constant_override("line_spacing",-7)
+	button.add_theme_font_size_override("font_size",Fit.points(kit.font(Kit.TITLE),button.text,room,largest,10))
 
 func show_choices(slot:Array):
 	if not panel.visible or picker.visible or numbers.dialog.visible:
@@ -330,6 +332,8 @@ func show_choices(slot:Array):
 			kit.button(option,"chung/dong_ds",22,Kit.INK)
 			indent(option,12)
 		fill(option,data)
+		if kit:
+			spread(option,option.custom_minimum_size-Vector2(78 if option.icon else 26,6),22)
 		option.pressed.connect(assign.bind(slot,data.id))
 		grid.add_child(option)
 	picker.show()

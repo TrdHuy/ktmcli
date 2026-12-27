@@ -230,6 +230,8 @@ func make_row(id:int) -> Dictionary:
 	level.add_theme_color_override("font_color",Color("ffee00"))
 	var school := label_at(card,94,94,273)
 	school.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if kit:
+		kit.tail(school,28)
 	image(card,Rect2(0,313,391,2),Rect2(0,125,367,2))
 	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
 		"level":level,"title":label_at(card,152,31,184),"school":school}
