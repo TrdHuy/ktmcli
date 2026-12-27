@@ -5,6 +5,7 @@ const Kit = preload("res://src/ui/kit.gd")
 const Pack = preload("res://src/infra/content/interface_kit.gd")
 const Bag = preload("res://src/ui/bag.gd")
 const Box = preload("res://src/ui/message_box.gd")
+const Strip = preload("res://src/ui/effect_strip.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
@@ -20,6 +21,7 @@ class Transfer extends "res://src/infra/content/updater.gd":
 	var broken := ""
 	var asked := []
 	var held := false
+	var slow := ""
 
 	func fetch(url:String,_limit:int,_destination:="",_progress:Dictionary={}) -> Array:
 		asked.append(url)
@@ -29,6 +31,8 @@ class Transfer extends "res://src/infra/content/updater.gd":
 
 	func ensure(item:Dictionary,_progress:Dictionary={}) -> bool:
 		asked.append(item.name)
+		while item.name==slow:
+			await get_tree().process_frame
 		return item.name!=broken
 
 func _initialize():
@@ -77,13 +81,14 @@ func row(name:String) -> Dictionary:
 	return {"name":name,"url":"regions/"+name.sha256_text()+".zip","size":512,"sha256":name.sha256_text()}
 
 func index() -> Dictionary:
-	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud")},"font":row("font")}
+	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang")},"font":row("font")}
 
 func check_index():
 	check(Pack.wanted(index()).keys()==["font","chung"],"chỉ lấy font và nhóm đang dùng")
 	for bad in [null,[],{},{"schema":2,"packs":index().packs,"font":row("font")},{"schema":1,"packs":[],"font":row("font")},
 			{"schema":1,"packs":{},"font":row("font")},{"schema":1,"packs":index().packs},{"schema":"1","packs":3}]:
 		check(Pack.wanted(bad)=={},"chỉ mục sai phải bị bỏ: %s"%[bad])
+	check(Pack.extras(index()).keys()==["chan-dung","ky-nang"] and Pack.extras({"packs":{"ky-nang":"hỏng"}})=={},"nhóm thêm")
 	var outside := index()
 	outside.packs.chung.url = "https://fixture.invalid/ui.zip"
 	check(Pack.wanted(outside)=={},"gói trỏ ra ngoài nguồn phải bị bỏ")
@@ -97,8 +102,24 @@ func check_download():
 	update.index = index()
 	var job := {}
 	await update.fetch_kit(job)
-	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"],"chỉ tải gói cần: %s"%[update.asked])
-	check((await update.take_kit(job,0)).keys()==["font","chung"],"đọc được hai gói")
+	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung","chan-dung","ky-nang"],"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
+	check((await update.take_kit(job,0)).keys()==["font","chung","chan-dung","ky-nang"],"đọc được đủ gói")
+	for broken in ["chan-dung","ky-nang"]:
+		update.broken = broken
+		job = {}
+		await update.fetch_kit(job)
+		var groups:Array = (await update.take_kit(job,0)).keys()
+		check(groups.size()==3 and not groups.has(broken),"thiếu %s thì các gói khác vẫn dùng"%broken)
+	# Nhóm thêm còn đang tải thì vào game ngay, không chờ hết hạn.
+	update.broken = ""
+	update.slow = "chan-dung"
+	job = {}
+	update.fetch_kit(job)
+	var start := Time.get_ticks_msec()
+	check((await update.take_kit(job,5000)).keys()==["font","chung"] and Time.get_ticks_msec()-start<1000,"nhóm thêm giữ người chơi lại")
+	update.slow = ""
+	while job.extras.size()<2:
+		await process_frame
 	for broken in ["font","chung"]:
 		update.broken = broken
 		job = {}
@@ -236,6 +257,81 @@ func check_colors():
 	check(Kit.contrast(Kit.INK)>=7 and Kit.contrast(Kit.ACCENT)>=Kit.CONTRAST,"màu chữ chính")
 	check(Kit.on_paper("a[color=#24c1ff]b[/color][b]c[/b]").ends_with("]b[/color][b]c[/b]"),"giữ nguyên các thẻ khác")
 
+func solid(color:Color,extent:=Vector2i(64,64)) -> Image:
+	var picture := Image.create_empty(extent.x,extent.y,false,Image.FORMAT_RGBA8)
+	picture.fill(color)
+	return picture
+
+# Nhóm thay theo từng món: hình mới màu đỏ, hình cũ màu xanh.
+func fresh(group:String,names:Array,broken:="") -> Dictionary:
+	var files := {}
+	var sizes := {}
+	for name in names:
+		sizes[name] = {"rong":64,"cao":64}
+		files[name+".webp"] = "hỏng".to_utf8_buffer() if name==broken else solid(Color.RED).save_webp_to_buffer()
+	files["ui.json"] = JSON.stringify({"schema":Pack.SCHEMA,"mon":sizes}).to_utf8_buffer()
+	return Pack.read({group:pack(group,files)})
+
+func old_art() -> Dictionary:
+	return {"skill_icons":ImageTexture.create_from_image(solid(Color.BLUE,Vector2i(256,64))),
+		"Male_1":ImageTexture.create_from_image(solid(Color.BLUE)),"Male_2":ImageTexture.create_from_image(solid(Color.BLUE))}
+
+func is_new(picture:Texture2D) -> bool:
+	return picture is ImageTexture and picture.get_image().get_pixel(9,9).r>0.9
+
+const TILES := {"708-1":[1.0,1.0,60.0,60.0],"709-1":[62.0,1.0,60.0,60.0],"buff":[124.0,1.0,60.0,60.0]}
+
+# Đủ gói, thiếu món, hỏng món và thiếu gói, ở mọi chỗ vẽ icon kỹ năng và chân dung.
+func check_replacements():
+	var faces := fresh("chan-dung",["Male_1","Male_2"],"Male_2")
+	for case in [["đủ gói",fresh("ky-nang",["708-1","709-1"]).merged(faces),[true,true,false]],
+			["thiếu món",fresh("ky-nang",["708-1"]).merged(faces),[true,false,false]],
+			["hỏng món",fresh("ky-nang",["708-1","709-1"],"709-1").merged(faces),[true,false,false]],
+			["thiếu gói",{},[false,false,false]]]:
+		var ui = preload("res://src/ui/view.gd").new()
+		root.add_child(ui)
+		var art := old_art()
+		ui.open(art,{},case[1],TILES)
+		check(is_new(art.Male_1)==(case[1]!={}) and art.Male_2 and not is_new(art.Male_2),case[0]+": chân dung")
+		if case[1]:
+			check(not art.kit.made.keys().any(func(key): return str(key).begins_with("ky-nang")),"giải nén icon khi chưa ai dùng")
+		else:
+			check(art.keys()==old_art().keys(),"không có gói mà bảng hình bị đổi")
+		for i in 3:
+			var code:String = TILES.keys()[i]
+			var found := {"tra":Kit.skill(art,TILES[code]),"phím tắt":ui.hotkeys.skill_icon({"icon":TILES[code]}),
+				"chi tiết":ui.item_details.item_icon({"skill":true,"icon":code},TILES,art)}
+			var button := Button.new()
+			ui.auto_panel.textures = art
+			ui.auto_panel.fill(button,{"icon":TILES[code],"title":""})
+			found["tự đánh"] = button.icon
+			button.free()
+			var strip := Strip.new()
+			root.add_child(strip)
+			var row := {"icon":TILES[code],"timer":"","id":1}
+			strip.refresh([row],{},0,1280)
+			check(strip.slots[0].picture.texture==null,"chưa có hình")
+			strip.refresh([row],art,0,1280)
+			found["hiệu ứng"] = strip.slots[0].picture.texture
+			strip.free()
+			for place in found:
+				var picture:Texture2D = found[place]
+				check(picture!=null and is_new(picture)==case[2][i],"%s, %s, %s"%[case[0],place,code])
+				if picture is AtlasTexture:
+					check(picture.region==Kit.tile(TILES[code]),"%s, %s: sai ô hình cũ"%[case[0],place])
+		check(Kit.skill(art,[])==null and Kit.skill({},TILES.buff)==null,"kỹ năng không có hình")
+		# Chưa học thì xám, khóa thì tắt nút; hình mới không được bỏ hai trạng thái này.
+		ui.skill_tree.configure(art,TILES)
+		var rows := ["708-1","709-1","khong-co"].map(func(code): return {"icon":code,"learned":code=="708-1","name":"Chiêu","short":"","bonus":0,
+			"display":"1","buttons":true,"more":code=="708-1","less":false})
+		ui.skill_tree.display({"names":["Nhánh"],"rows":rows,"selected":0,"remaining":1,"changed":false})
+		var cells:Array = ui.skill_tree.cells
+		check(is_new(cells[0].icon.icon)==case[2][0] and is_new(cells[1].icon.icon)==case[2][1],case[0]+": cây kỹ năng")
+		check(cells[2].icon.icon==null and cells[2].icon.text=="?",case[0]+": kỹ năng không có hình")
+		check(cells[0].icon.modulate==Color.WHITE and cells[1].icon.modulate==Color("797979"),case[0]+": chưa học phải xám")
+		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
+		ui.free()
+
 func check_packs(folder:String):
 	var kit := Kit.new(Pack.read({"font":folder+"/font.zip","chung":folder+"/chung.zip"}))
 	check(kit.ready(Bag.ART+Box.ART),"gói thật thiếu món")
@@ -248,12 +344,15 @@ func run():
 	DirAccess.make_dir_recursive_absolute(base)
 	pack("font",letters())
 	pack("chung",art())
+	for group in Pack.EXTRAS:
+		fresh(group,["708-1"])
 	check_index()
 	await check_download()
 	await check_areas(Vector2i(1280,800))
 	await check_areas(Vector2i(1600,720))
 	await check_actions()
 	check_missing()
+	check_replacements()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
@@ -263,9 +362,9 @@ func run():
 		check_packs(folder)
 	else:
 		print("SKIP gói thật: không có --packs")
-	for name in ["font.zip","chung.zip","hong.zip"]:
+	for name in ["font.zip","chung.zip","chan-dung.zip","ky-nang.zip","hong.zip"]:
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

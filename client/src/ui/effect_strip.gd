@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Kit = preload("kit.gd")
 const WIDTH := 52
 const EDGE := 42
 const HEIGHT := 61
@@ -38,9 +39,9 @@ func make_slot() -> Dictionary:
 	label.add_theme_constant_override("outline_size",5)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
-	return {"button":button,"picture":picture,"label":label,"effect":{},"box":box}
+	return {"button":button,"picture":picture,"label":label,"effect":{},"sheet":null,"box":box}
 
-func refresh(entries:Array,sheet:Texture2D,margin:float,view_width:float) -> Array:
+func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) -> Array:
 	var added := []
 	visible = not entries.is_empty()
 	# Màn hẹp chỉ còn chỗ cho vài ô trước bản đồ nhỏ. Không đủ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
@@ -61,16 +62,11 @@ func refresh(entries:Array,sheet:Texture2D,margin:float,view_width:float) -> Arr
 			added.append(created)
 		var target:Dictionary = slots[i]
 		var effect:Dictionary = entries[i]
-		var picture:AtlasTexture = target.picture.texture
-		var atlas = picture.atlas if picture else null
-		if not is_same(effect,target.effect) or (effect.icon.size()>=4 and atlas!=sheet):
+		var sheet = textures.get("skill_icons")
+		if not is_same(effect,target.effect) or target.sheet!=sheet:
 			target.effect = effect
-			target.picture.texture = null
-			if effect.icon.size()>=4 and sheet:
-				var slice := AtlasTexture.new()
-				slice.atlas = sheet
-				slice.region = Rect2(effect.icon[0],effect.icon[1],effect.icon[2],effect.icon[3])
-				target.picture.texture = slice
+			target.sheet = sheet
+			target.picture.texture = Kit.skill(textures,effect.icon)
 		target.label.text = effect.timer
 	return added
 

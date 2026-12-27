@@ -1,5 +1,6 @@
 extends Control
 
+const Kit = preload("kit.gd")
 const GROUPS := [
 	["Hỗ trợ và PK",1,[
 		[1,"Tự dùng thuốc"],[4,"Tự ăn thức ăn"],[2,"Sinh lực (%)",0,100],[3,"Nội lực (%)",0,100],
@@ -232,8 +233,10 @@ func fill(button:Button,data:Dictionary):
 	button.tooltip_text = data.title
 	if not box:
 		return
-	var skill := box.size()==4
-	var key := "skill_icons" if skill else "items%d"%int(box[0])
+	if box.size()==4:
+		button.icon = Kit.skill(textures,box)
+		return
+	var key := "items%d"%int(box[0])
 	if textures.has(key):
 		var atlas := AtlasTexture.new()
 		atlas.atlas = textures[key]

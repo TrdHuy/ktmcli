@@ -151,7 +151,7 @@ func _ready():
 	visibility_changed.connect(popup.hide)
 
 func refresh_effects(entries:Array,margin:float):
-	for slot in strip.refresh(entries,textures.get("skill_icons"),margin,get_viewport_rect().size.x):
+	for slot in strip.refresh(entries,textures,margin,get_viewport_rect().size.x):
 		slot.button.pressed.connect(open_effect.bind(slot))
 
 func open_effect(slot:Dictionary):

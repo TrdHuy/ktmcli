@@ -1,6 +1,7 @@
 extends Control
 
 const Markup = preload("markup.gd")
+const Kit = preload("kit.gd")
 const SLOTS := [
 	Rect2(985.78,491.5,180,180),Rect2(825.78,594.5,134,134),
 	Rect2(825.78,440.9,134,134),Rect2(945.78,333.5,134,134),
@@ -115,10 +116,7 @@ func decorate(panel:Panel,atlas:Texture2D,box:Rect2):
 	panel.add_theme_stylebox_override("panel",style)
 
 func skill_icon(entry:Dictionary) -> Texture2D:
-	var box:Array = entry.get("icon",[])
-	if box.size()!=4 or not textures.get("skill_icons"):
-		return null
-	return region(textures.skill_icons,Rect2(box[0],box[1],box[2],box[3]))
+	return Kit.skill(textures,entry.get("icon",[]))
 
 func open(data:Dictionary):
 	if visible:

@@ -20,7 +20,7 @@ func verify():
 			strip.scroll_horizontal = 0
 			# HUD gọi refresh() mỗi khung hình.
 			for frame in 3:
-				strip.refresh(range(count).map(func(i): return {"icon":[],"timer":"0:%02d"%i,"id":i}),null,0,width)
+				strip.refresh(range(count).map(func(i): return {"icon":[],"timer":"0:%02d"%i,"id":i}),{},0,width)
 				await process_frame
 			var whole := strip.hits().filter(func(hit): return hit[0].size==Vector2(Strip.EDGE,Strip.EDGE)).size()
 			var area := strip.get_global_rect()
@@ -28,7 +28,7 @@ func verify():
 				failures += 1
 				print("FAIL màn rộng %d, %d hiệu ứng: hiện trọn %d ô, khung %s"%[width,count,whole,area])
 	# Nhiều hơn thì cuộn ngang tới được ô cuối.
-	strip.refresh(range(12).map(func(i): return {"icon":[],"timer":"","id":i}),null,0,1280.0)
+	strip.refresh(range(12).map(func(i): return {"icon":[],"timer":"","id":i}),{},0,1280.0)
 	await process_frame
 	strip.scroll_horizontal = 1000
 	await process_frame

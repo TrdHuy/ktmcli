@@ -292,15 +292,22 @@ const Kit = preload("interface_kit.gd")
 # mở sau dùng được ngay.
 const KIT_PATIENCE_MS := 8000
 
-# job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng.
+# job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng. Các nhóm trong EXTRAS
+# (16 MB) tải nối sau, không giữ người chơi lại; xong nhóm nào thì vào job.extras.
 func fetch_kit(job:Dictionary):
 	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true})
-	var packs := Kit.wanted(JSON.parse_string(response[0].get_string_from_utf8())) if response else {}
+	var index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
+	var packs := Kit.wanted(index)
 	for item in packs.values():
 		if not await ensure(item,{"optional":true}):
 			packs = {}
 			break
+	job.extras = {}
 	job.packs = packs
+	var extras := Kit.extras(index) if packs else {}
+	for group in extras:
+		if await ensure(extras[group],{"optional":true}):
+			job.extras[group] = extras[group]
 
 func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var limit := Time.get_ticks_msec()+patience
@@ -309,7 +316,11 @@ func take_kit(job:Dictionary,patience:int) -> Dictionary:
 	var files := {}
 	for group in job.get("packs",{}):
 		files[group] = store.path(job.packs[group])
-	return Kit.read(files)
+	var result := Kit.read(files)
+	if result:
+		for group in job.extras:
+			result.merge(Kit.read({group:store.path(job.extras[group])}))
+	return result
 
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:

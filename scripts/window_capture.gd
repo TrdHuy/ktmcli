@@ -2,7 +2,7 @@ extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
-	"hanh-trang":"satchel"}
+	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures"}
 
 func run():
 	var panel := option("panel")
@@ -34,6 +34,8 @@ const QUEST := 113
 func more_role() -> Dictionary:
 	if option("panel")=="hanh-trang":
 		return {7:9997646,32:9999793,25:100,40:10000000,41:10019200,27:belongings()}
+	if option("panel")=="chan-dung-ky-nang":
+		return fighter()
 	return {26:[{1:81,2:QUEST,3:0,4:0}],61:[{1:0,2:112}]} if option("panel")=="nhiem-vu" else {}
 
 func quests():
@@ -180,3 +182,88 @@ func satchel():
 	ui.pin_box.dismiss()
 	ui.message_box.present({1:0,2:0,3:"",4:"Không có tiêu đề và chỉ có một nút.",5:["0"]})
 	await shoot("mot-nut")
+
+# Nhân vật Thiên Vương cấp 120 cầm thương, bốn chiêu cuối chưa học. Hai trong bốn hiệu ứng là suy yếu và choáng, không phải
+# kỹ năng môn phái nên luôn giữ hình cũ.
+const SKILLS := [38,40,41,45,43,256,46,49,47,259,823,824]
+const EFFECTS := [46,49,100001,100004]
+
+func fighter() -> Dictionary:
+	return {5:120,24:1,28:SKILLS.map(func(id): return {1:id,2:id,3:10 if SKILLS.find(id)<8 else 0,4:0,5:0,6:0,7:true}),
+		30:"38|43|46|41|47|-1|-1|-1|-1|-1",31:"826_1"}
+
+func pictures():
+	var state = client.ui.state
+	var art:Dictionary = ui.hud.textures
+	var hero = client.frame.hero
+	var status = client.game.field.effects
+	var skills:Dictionary = client.game.field.spells.data.skills
+	for id in EFFECTS:
+		status.receive(skills,client.game.field.effect_tables.icons,{2:id,3:0,4:client.game.desk.server_ms,5:900000,6:5,7:1,8:""},client.game.desk.server_ms)
+	for row in hero.learned:
+		if row[2]==43:
+			row.merge({4:client.game.desk.server_ms,5:200000},true)
+	await step(200)
+	await shoot("man-chinh")
+	await click(ui.hud.strip.slots[0].button)
+	ui.hud.open_effect(ui.hud.strip.slots[0])
+	await shoot("hieu-ung")
+	ui.hud.popup.hide()
+	var profile = ui.profile
+	profile.events.append({"op":"profile"})
+	if not await until(func(): return profile.panel.visible,"bảng Nhân Vật"):
+		return
+	profile.picker.open()
+	await step(60)
+	await shoot("chon-chan-dung")
+	profile.picker.hide()
+	await shoot("nhan-vat")
+	profile.panel.hide()
+	var tree = ui.skill_tree
+	for tab in [0,1]:
+		tree.emit("open" if tab==0 else "tab",tab)
+		await step(20)
+	await shoot("cay-ky-nang")
+	tree.list.scroll_vertical = 100000
+	await shoot("cay-ky-nang-chua-hoc")
+	tree.emit("info",0)
+	await step(10)
+	await shoot("chi-tiet-ky-nang")
+	ui.item_details.hide()
+	tree.panel.hide()
+	var context:Dictionary = client.game.desk.context
+	ui.hotkeys.open(client.game.field.bindings(context))
+	ui.hotkeys.show_group(0)
+	await shoot("phim-tat")
+	ui.hotkeys.hide()
+	var options:Dictionary = client.game.desk.options.duplicate(true)
+	options[3][4] = [38,43,46,41,-1]
+	ui.auto_panel.open(options,client.game.field.auto_choices(context.learned,context.faction,context.route,client.game.desk.options))
+	await step(10)
+	await shoot("tu-danh")
+	ui.auto_panel.panel.hide()
+	var faces:Array = state.portraits().keys()
+	var contacts:Array = range(11).map(func(i): return {1:i+1,2:1000+i,3:"Tst8d72ba%d"%i,4:120-i*9,5:1+i%5,6:int(i%2==0),10:0,14:int(faces[i])})
+	var requests:Array = range(6).map(func(i): return {2:2000+i,3:"NguoiMoi%d"%(i+1),5:1+i%5,7:12+i})
+	ui.friends.receive({"open":true,"contacts":contacts,"requests":requests},state.factions(),state.portraits(),art)
+	await shoot("ban-be")
+	ui.friends.panel.hide()
+	var members := {}
+	for i in 5:
+		members[ROLE+i] = {"name":"Tst8d72ba%d"%i,"level":120-i,"map":6,"x":7800,"y":3400,"hp":300-i*40,"max_hp":350,"portrait":int(faces[i*2]),
+			"faction":1+i,"sex":0,"outfit":{1:-1,3:-1,0:-1,15:-1},"forge":0,"series":0}
+	var asking := {}
+	for i in 4:
+		asking[3000+i] = {"name":"NguoiMoi%d"%i,"level":90+i,"faction":1+i,"portrait":int(faces[i*2+1])}
+	ui.team.me = ROLE
+	ui.team.receive({"id":1,"leader":ROLE,"members":members,"requests":asking,"invite":{},"tip":""},state.factions(),state.portraits(),art,state.tables.get("maps",{}))
+	ui.team.mini.tab.button_pressed = true
+	await shoot("to-doi-nho")
+	ui.team.open()
+	ui.team.select_tab(1)
+	await shoot("to-doi-xin-vao")
+	ui.team.panel.hide()
+	# Người đang được chọn: client không có mục tiêu thật nên dừng nó lại rồi mới dựng khung.
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	ui.nearby.target.display(4000,{4000:{1:4000,2:"MucTieu",3:0,4:3,5:118,16:260,17:350,18:0,19:0,24:1002}},{},state.factions(),state.portraits(),state.elements,art,true,true)
+	await shoot("muc-tieu")

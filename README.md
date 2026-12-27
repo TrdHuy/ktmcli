@@ -68,11 +68,13 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 Client tải `regions/ui.json`, rồi gói `chung` và gói font, cùng lúc với bước đọc cấu hình. Gói đã có trong máy thì không chờ thêm. Lần đầu phải tải thì chờ tối đa 8 giây; quá hạn, thiếu hoặc hỏng gói thì phiên đó dùng giao diện cũ. `client/src/ui/kit.gd` là chỗ duy nhất tra hình theo `nhóm/món`. Hiện có hộp hỏi (`message_box.gd`) và Hành Trang (`bag.gd`) dùng bộ hình này.
 
+Gói `chan-dung` và `ky-nang` (16 MB) tải nối sau, không ai chờ: có sẵn trong máy lúc mở nội dung thì dùng, tải xong muộn hơn thì lần mở sau dùng. Hai gói này thay chân dung và icon kỹ năng theo từng món, món thiếu giữ hình cũ.
+
 ```sh
 "$G" --headless --path client --script "$PWD/scripts/test_interface_kit.gd" -- --packs=<thư mục có chung.zip và font.zip>
 ```
 
-Bỏ `--packs` thì test chạy bằng hình tự sinh. Chụp hai màn bằng `scripts/window_capture.gd --panel=hanh-trang`. Không đưa hình và font của bộ này vào repo.
+Bỏ `--packs` thì test chạy bằng hình tự sinh. Chụp màn bằng `scripts/window_capture.gd` với `--panel=hanh-trang` hoặc `--panel=chan-dung-ky-nang`. Không đưa hình và font của bộ này vào repo.
 
 ### Bảng giao diện dựng từ prefab Unity
 

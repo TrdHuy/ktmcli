@@ -13,9 +13,10 @@ var close := Button.new()
 var prompt := preload("decision_popup.gd").new()
 var cells := []
 const Fit = preload("fit_text.gd")
+const Kit = preload("kit.gd")
 var events := []
 var sheet:Texture2D
-var skill_sheet:Texture2D
+var art := {}
 var icons := {}
 var last_scroll := 1.0
 var selected := -1
@@ -126,7 +127,7 @@ func skin(button:Button,normal:Texture2D,disabled:Texture2D,caption:String):
 
 func configure(textures:Dictionary,regions:Dictionary):
 	icons = regions
-	skill_sheet = textures.get("skill_icons")
+	art = textures
 	sheet = textures.get("skill_tree")
 	board.texture = region(0,0,1588,999)
 	if sheet:
@@ -160,13 +161,8 @@ func build_cell(row:Dictionary,index:int):
 	icon.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	icon.pressed.connect(emit.bind("info",index))
 	place(bg,icon,14,10,130,130)
-	var box:Array = icons.get(row.icon,[])
-	if skill_sheet and box.size()==4:
-		var image := AtlasTexture.new()
-		image.atlas = skill_sheet
-		image.region = Rect2(box[0],box[1],box[2],box[3])
-		icon.icon = image
-	else:
+	icon.icon = Kit.skill(art,icons.get(row.icon,[]))
+	if not icon.icon:
 		icon.icon = region(1334,999,130,130)
 		if not icon.icon:
 			icon.text = "?"

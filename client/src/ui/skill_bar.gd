@@ -1,5 +1,6 @@
 extends Node2D
 
+const Kit = preload("kit.gd")
 const CELL := 96
 var textures := {}
 var cells := []
@@ -70,10 +71,9 @@ func tile(index:int,center:Vector2,diameter:float):
 	draw_texture_rect_region(textures.skill_bar,Rect2(center-Vector2.ONE*diameter/2,Vector2.ONE*diameter),region)
 
 func icon(row:Dictionary,center:Vector2,width:float):
-	var box:Array = row.get("icon",[])
-	if box.size()>=4:
-		var rect := Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width)
-		draw_texture_rect_region(textures.skill_icons,rect,Rect2(box[0],box[1],box[2],box[3]))
+	var picture := Kit.skill(textures,row.get("icon",[]))
+	if picture:
+		draw_texture_rect(picture,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),false)
 
 func radial(center:Vector2,radius:float,value:float):
 	if value>=1.0:

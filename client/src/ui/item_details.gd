@@ -1,6 +1,7 @@
 extends Control
 
 const Region = preload("recharge_card.gd")
+const Kit = preload("kit.gd")
 const Stars = preload("item_stars.gd")
 const WIDTH := 800.0
 const BODY_TOP := 199.25
@@ -94,11 +95,11 @@ func _ready():
 	actions.mouse_filter = MOUSE_FILTER_IGNORE
 	layout(Vector2(1280,720))
 
-func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> AtlasTexture:
+func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> Texture2D:
 	if data.get("skill",false):
-		var skill:Array = icons.get(data.icon,[])
-		if skill.size()==4 and textures.get("skill_icons"):
-			return Region.region(textures.skill_icons,Rect2(skill[0],skill[1],skill[2],skill[3]))
+		var picture := Kit.skill(textures,icons.get(data.icon,[]))
+		if picture:
+			return picture
 		var fallback:Array = data.get("fallback_icon",[])
 		if fallback.size()==5 and textures.has("items%d"%int(fallback[0])):
 			return Region.region(textures["items%d"%int(fallback[0])],Rect2(fallback[1],fallback[2],fallback[3],fallback[4]))

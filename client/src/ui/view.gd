@@ -676,8 +676,10 @@ func dress(kit:Kit):
 		if box is MessageBox:
 			box.dress(kit)
 
-func open(textures:Dictionary,panels:={},kit:={}):
-	dress(Kit.new(kit))
+func open(textures:Dictionary,panels:={},art:={},skills:={}):
+	var kit := Kit.new(art)
+	kit.install(textures,skills)
+	dress(kit)
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))

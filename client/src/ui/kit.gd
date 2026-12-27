@@ -2,6 +2,9 @@ extends RefCounted
 # Bộ hình Thủy Mặc (KiemTheMobile#315): chỗ duy nhất tra món theo "nhóm/tên" và biết cỡ, lề, quầng sáng, font, màu chữ của bộ.
 # Màn muốn dùng thì hỏi ready() với mọi món nó cần. false thì giữ nguyên giao diện cũ của cả màn.
 const InkBox = preload("ink_box.gd")
+const Region = preload("recharge_card.gd")
+const FACES := "chan-dung"
+const SKILLS := "ky-nang"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 const TEXT := "font/ChiTangBong-Text"                        # nội dung, số
 const INK := Color("23282d")                                 # chữ trên giấy
@@ -14,9 +17,38 @@ const STATES := ["normal","hover","pressed","hover_pressed"]
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
 var groups := {}
 var made := {}
+var skills := {}                                             # ô trong ảnh ghép cũ -> món trong gói
 
 func _init(data:Dictionary):
 	groups = data
+
+# Đưa hai nhóm thay theo từng món vào bảng hình mà mọi bảng đang dùng: chân dung thế đúng tên cũ, icon kỹ năng tra qua
+# skill(). Món nào gói thiếu hoặc hỏng thì hình cũ còn nguyên. icons: mã icon -> ô trong ảnh ghép cũ.
+func install(textures:Dictionary,icons:Dictionary):
+	for face in groups.get(FACES,{}):
+		var picture := image(FACES+"/"+face)
+		if picture:
+			textures[face] = picture
+	for code in groups.get(SKILLS,{}):
+		if icons.has(code):
+			skills[tile(icons[code])] = SKILLS+"/"+code
+	if skills:
+		textures.kit = self
+
+static func tile(box:Array) -> Rect2:
+	return Rect2(box[0],box[1],box[2],box[3])
+
+# Hình của một icon kỹ năng hoặc hiệu ứng theo ô trong ảnh ghép cũ, vì game gửi ô chứ không gửi mã. null khi không có hình.
+static func skill(textures:Dictionary,box:Array) -> Texture2D:
+	if box.size()!=4 or not textures.get("skill_icons"):
+		return null
+	var kit = textures.get("kit")
+	var cache:Dictionary = kit.made if kit else {}
+	var key := tile(box)
+	if not cache.has(key):
+		var picture:Texture2D = kit.image(kit.skills[key]) if kit and kit.skills.has(key) else null
+		cache[key] = picture if picture else Region.region(textures.skill_icons,key)
+	return cache[key]
 
 func ready(names:Array) -> bool:
 	return names.all(func(key): return image(key)!=null) and font(TITLE)!=null and font(TEXT)!=null
