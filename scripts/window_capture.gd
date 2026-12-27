@@ -373,6 +373,78 @@ func role():
 	await shoot("chon-chan-dung-cuoi")
 
 func arts():
+	var tree = ui.skill_tree
+	for tab in [0,1]:
+		tree.emit("open" if tab==0 else "tab",tab)
+		await step(20)
+		await shoot("ky-nang-%d"%tab)
+	tree.list.scroll_vertical = 100000
+	await shoot("ky-nang-cuoi")
+	var data:Dictionary = client.game.field.bindings(client.game.desk.context)
+	data.groups[0] = data.slots.filter(func(row): return row!={})      # nhân vật giả không cầm đúng vũ khí nên danh sách trống
+	tree.panel.hide()
+	ui.hotkeys.open(data)
+	await shoot("phim-tat")
+	ui.hotkeys.show_group(0)
+	await shoot("chon-ky-nang")
+
+# Túi của nhân vật giả có trang bị, Huyền Tinh, Hồn Thạch và Ngũ Hành Ấn.
+func ores() -> Array:
+	var rows := belongings().filter(func(row): return row[9]==1).slice(0,18)
+	for id in [184,186,188,189,190,193,194,385,506,3864]:
+		rows.append({1:900+id,2:id,3:-1,4:0,7:0,9:1 if id!=506 else 200,10:id%2,11:rows.size()*2%53,12:100,13:1})
+	for i in rows.size():
+		rows[i][11] = i
+	return rows
+
+func smith():
+	var field = client.game.field
+	var desk = client.game.world.forge
+	var session:Dictionary = client.game.desk.session
+	var gear:int = session.goods.filter(func(row): return row[2]<183 or row[2]>506 and row[2]!=3864)[0][1]
+	field.online = true                                      # chỉ xem thì bảng chế tạo không mở
+	var held:Dictionary = field.inventory.slots.duplicate()  # không có server thật nên túi bị dọn giữa chừng
+	ui.wallet(["Bạc khóa  1001 Vạn 9200","Bạc  999 Vạn 9793","Đồng  999 Vạn 7646","Đồng khóa  1000 Vạn"])
+	desk.handle("production",{"action":"open"})
+	await step(10)
+	await shoot("che-tac")
+	ui.crafting.menus[1].show_popup()
+	await shoot("che-tac-danh-muc")
+	ui.crafting.menus[1].get_popup().hide()
+	desk.handle("production",{"action":"category","id":desk.crafting.choices().categories.keys()[0]})
+	desk.handle("production",{"action":"kind","id":desk.crafting.choices().kinds.keys()[0]})
+	desk.handle("production",{"action":"level","id":desk.crafting.choices().levels.keys()[0]})
+	await step(10)
+	ui.crafting.recipes.get_child(0).button_pressed = true
+	desk.handle("production",{"action":"select","id":desk.crafting.choices().cards[0].recipe})
+	await step(10)
+	ui.crafting.progress.set_progress(62)
+	await shoot("che-tac-cong-thuc")
+	ui.crafting.panel.hide()
+	for part in [["enhance","cuong-hoa",[gear,1088,1089,1090]],["signet","an",[4764,1406]]]:
+		var model = desk[part[0]]
+		model.sync(session.goods,field.items)
+		for id in part[2]:
+			print("FORGE_ADD ",part[0]," ",model.add(id,field.items))
+		var prices:Dictionary = field.upgrades if part[0]=="enhance" else field.upgrades.levels
+		desk.present(part[0],{"opening":true,"view":model.view(field.items,prices)})
+		await step(10)
+		await shoot(part[1])
+		ui[part[0]].hide()
+	for part in [["UICrystalStoneSynthesis",[],"ghep",[1088,1089,1090]],["UISplitCrystalStones",[1,100],"tach-huyen-tinh",[1093]],
+			["UISplitEquipCrystalStones",[1,100],"tach-trang-bi",[]],["UIEquipRefineToFS",[],"luyen-hoa",[]]]:
+		desk.crystals = desk.Crystals.new()
+		desk.crystals.configure(part[0],part[1],field.items,field.upgrades.values)
+		desk.crystals.sync(session)
+		for id in part[3]:
+			print("FORGE_ADD ",part[2]," ",desk.crystals.add(desk.crystals.stock[id]))
+		desk.crystals.sync(session)
+		field.inventory.slots = held
+		field.capacity = 60
+		desk.show_crystals(true)
+		await step(10)
+		await shoot(part[2])
+		ui.crystals.hide()
 
 # Lời NPC, danh sách điểm đến dài phải cuộn, và phần thưởng chọn một.
 func talks():
@@ -483,74 +555,6 @@ func tooltips():
 	for tab in [0,1]:
 		tree.emit("open" if tab==0 else "tab",tab)
 		await step(20)
-		await shoot("ky-nang-%d"%tab)
-	tree.list.scroll_vertical = 100000
-	await shoot("ky-nang-cuoi")
-	var data:Dictionary = client.game.field.bindings(client.game.desk.context)
-	data.groups[0] = data.slots.filter(func(row): return row!={})      # nhân vật giả không cầm đúng vũ khí nên danh sách trống
-	tree.panel.hide()
-	ui.hotkeys.open(data)
-	await shoot("phim-tat")
-	ui.hotkeys.show_group(0)
-	await shoot("chon-ky-nang")
-
-# Túi của nhân vật giả có trang bị, Huyền Tinh, Hồn Thạch và Ngũ Hành Ấn.
-func ores() -> Array:
-	var rows := belongings().filter(func(row): return row[9]==1).slice(0,18)
-	for id in [184,186,188,189,190,193,194,385,506,3864]:
-		rows.append({1:900+id,2:id,3:-1,4:0,7:0,9:1 if id!=506 else 200,10:id%2,11:rows.size()*2%53,12:100,13:1})
-	for i in rows.size():
-		rows[i][11] = i
-	return rows
-
-func smith():
-	var field = client.game.field
-	var desk = client.game.world.forge
-	var session:Dictionary = client.game.desk.session
-	var gear:int = session.goods.filter(func(row): return row[2]<183 or row[2]>506 and row[2]!=3864)[0][1]
-	field.online = true                                      # chỉ xem thì bảng chế tạo không mở
-	var held:Dictionary = field.inventory.slots.duplicate()  # không có server thật nên túi bị dọn giữa chừng
-	ui.wallet(["Bạc khóa  1001 Vạn 9200","Bạc  999 Vạn 9793","Đồng  999 Vạn 7646","Đồng khóa  1000 Vạn"])
-	desk.handle("production",{"action":"open"})
-	await step(10)
-	await shoot("che-tac")
-	ui.crafting.menus[1].show_popup()
-	await shoot("che-tac-danh-muc")
-	ui.crafting.menus[1].get_popup().hide()
-	desk.handle("production",{"action":"category","id":desk.crafting.choices().categories.keys()[0]})
-	desk.handle("production",{"action":"kind","id":desk.crafting.choices().kinds.keys()[0]})
-	desk.handle("production",{"action":"level","id":desk.crafting.choices().levels.keys()[0]})
-	await step(10)
-	ui.crafting.recipes.get_child(0).button_pressed = true
-	desk.handle("production",{"action":"select","id":desk.crafting.choices().cards[0].recipe})
-	await step(10)
-	ui.crafting.progress.set_progress(62)
-	await shoot("che-tac-cong-thuc")
-	ui.crafting.panel.hide()
-	for part in [["enhance","cuong-hoa",[gear,1088,1089,1090]],["signet","an",[4764,1406]]]:
-		var model = desk[part[0]]
-		model.sync(session.goods,field.items)
-		for id in part[2]:
-			print("FORGE_ADD ",part[0]," ",model.add(id,field.items))
-		var prices:Dictionary = field.upgrades if part[0]=="enhance" else field.upgrades.levels
-		desk.present(part[0],{"opening":true,"view":model.view(field.items,prices)})
-		await step(10)
-		await shoot(part[1])
-		ui[part[0]].hide()
-	for part in [["UICrystalStoneSynthesis",[],"ghep",[1088,1089,1090]],["UISplitCrystalStones",[1,100],"tach-huyen-tinh",[1093]],
-			["UISplitEquipCrystalStones",[1,100],"tach-trang-bi",[]],["UIEquipRefineToFS",[],"luyen-hoa",[]]]:
-		desk.crystals = desk.Crystals.new()
-		desk.crystals.configure(part[0],part[1],field.items,field.upgrades.values)
-		desk.crystals.sync(session)
-		for id in part[3]:
-			print("FORGE_ADD ",part[2]," ",desk.crystals.add(desk.crystals.stock[id]))
-		desk.crystals.sync(session)
-		field.inventory.slots = held
-		field.capacity = 60
-		desk.show_crystals(true)
-		await step(10)
-		await shoot(part[2])
-		ui.crystals.hide()
 	tree.emit("info",0)
 	await step(10)
 	await shoot("ky-nang")
