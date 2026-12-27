@@ -120,7 +120,8 @@ func ink():
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	kit.write(heading,kit.TITLE,44,kit.ACCENT)
 	slogan.add_theme_constant_override("line_separation",-9)
-	for row in [[heading,Rect2(96,12,560,53)],[slogan,Rect2(96,62,500,76)],[remaining,Rect2(96,134,400,38)]]:   # tránh cành trúc và vệt đỏ
+	for row in [[heading,Rect2(96,12,560,53)],[slogan,Rect2(96,62,570,76)],[remaining,Rect2(96,134,400,38)]]:   # tránh cành trúc và vệt đỏ
+		row[0].custom_minimum_size = Vector2.ZERO                # prefab để ô rộng hơn, chữ sẽ đè lên túi tiền
 		row[0].position = row[1].position
 		row[0].size = row[1].size
 	kit.cell(preview)
