@@ -11,7 +11,7 @@ const Kit = preload("kit.gd")
 const GIFT := "hoat-dong/bieu_ngu"
 const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_nguy_hiem",
 	"chung/nut_khoa","chung/tab_doc","chung/tab_doc_chon","chung/dong_ds","chung/khung_sang","chung/khung_hop_thoai","chung/duong_ke","chung/o_nhap_toi",
-	"chung/o_dang_chon","chung/tien_do_khung","chung/tien_do_ruot","chung/cuon_nen","chung/cuon_num","chung/cham_do","chung/dong","chung/dau_check",
+	"chung/o_dang_chon","chung/tien_do_khung","chung/tien_do_ruot","chung/cuon_nen","chung/cuon_num","chung/cham_do","chung/dong","chung/khoa","chung/dau_check",
 	"hoat-dong/the_hang_vip","hoat-dong/ruong_mo","hoat-dong/ruong_qua","hoat-dong/lich","hoat-dong/hop_ngay","hoat-dong/dong_ho",
 	"hoat-dong/len_cap","hoat-dong/qua_dao","hoat-dong/dau_da_nhan","hoat-dong/dau_chua_dat",GIFT]
 const SHEET := "MainGame/Welfare/"

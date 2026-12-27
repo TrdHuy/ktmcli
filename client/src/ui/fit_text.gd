@@ -4,10 +4,16 @@ extends RefCounted
 # while the text fits its box, and shrinks for a longer one.
 static func points(font:Font,text:String,area:Vector2,largest:int,smallest:=10,wrap:=true) -> int:
 	for size in range(largest,smallest,-1):
-		var extent := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,area.x if wrap else -1.0,size)
-		if extent.x<=area.x and extent.y<=area.y:
+		var room := area.x-overhang(font,size)
+		var extent := font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,room if wrap else -1.0,size)
+		if extent.x<=room and extent.y<=area.y:
 			return size
 	return smallest
+
+# Font nghiêng của bộ Thủy Mặc (kit.gd) có nét cuối nhô ra ngoài bề ngang đo được, tính theo cỡ chữ.
+const TAIL := &"tail"
+static func overhang(font:Font,size:int) -> float:
+	return font.get_meta(TAIL,0.0)*size
 
 # For text drawn without a label. Short text stays on one line. A longer one shrinks, then takes a second line.
 static func block(font:Font,text:String,area:Vector2,largest:int) -> Dictionary:

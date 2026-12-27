@@ -38,7 +38,7 @@ func _ready():
 
 # Theo thứ tự của ICONS.
 const PICTURES := ["hud/pk_luyen_cong","hud/pk_to_doi","hud/pk_bang_hoi","hud/pk_do_sat","hud/pk_thien_ac","hud/pk_server","hud/pk_server"]
-const ART := PICTURES+["chung/khung_menu","chung/duong_ke","chung/nut_phu","chung/nut_khoa"]
+const ART := PICTURES+["chung/khung_menu","chung/duong_ke","chung/nut_dong"]
 const SERVER := Color(1,0.7,0.45)                              # "Server" và chế độ bản đồ tự đặt (5) dùng chung hình
 var kit = null
 
@@ -49,7 +49,7 @@ func dress(next):
 		if child is Label:
 			kit.caption(child,23,Color("ffdf92"),kit.TITLE)
 		elif child is Button and child not in options:
-			kit.button(child,"chung/nut_phu",22,kit.INK)
+			kit.symbol(child,"chung/nut_dong",32)
 	for i in options.size():
 		var option:Button = options[i]
 		kit.symbol(option,PICTURES[OPTIONS.keys()[i]],30)

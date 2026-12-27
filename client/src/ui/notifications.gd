@@ -8,6 +8,7 @@ const PAUSE := 2.0
 const Markup = preload("markup.gd")
 # Hình của bộ Thủy Mặc cần cho dòng báo và dải chạy ngang, xem kit.gd.
 const ART := ["chung/toast","chung/marquee"]
+const TOAST_LINING := [0.04,0.13]                             # phần trên và dưới lòng dải mực dành cho viền vàng, so với chiều cao dải
 const TOAST_ENDS := 240.0                                     # đầu bút lông và mây ở mỗi đầu hình, chữ không đè lên
 var kit = null
 var messages := []
@@ -78,17 +79,17 @@ func resize_tip(node:RichTextLabel):
 # Dải mực dài vừa câu chữ. Chữ vẫn xuống dòng ở 800 như trước, cao bao nhiêu thì hình phóng theo bấy nhiêu.
 func fit_toast(node:RichTextLabel):
 	var ground = kit.box("chung/toast")
-	var lift := 5*tip_scale
 	kit.write(node,kit.TEXT,maxi(1,roundi(34*tip_scale)),kit.CREAM)
 	node.add_theme_constant_override("outline_size",0)
 	node.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
 	node.size = Vector2(800*tip_scale,0)
-	var extent := Vector2(node.get_content_width()+4,node.get_content_height()+2*lift)
+	var extent := Vector2(node.get_content_width()+4+node.get_theme_font_size("normal_font_size")*kit.TAIL,
+		node.get_content_height()/(1-TOAST_LINING[0]-TOAST_LINING[1]))
 	var ends:float = TOAST_ENDS*extent.y/ground.picture.get_height()
 	ground.content_margin_left = ends
 	ground.content_margin_right = ends
-	ground.content_margin_top = lift
-	ground.content_margin_bottom = lift
+	ground.content_margin_top = TOAST_LINING[0]*extent.y
+	ground.content_margin_bottom = TOAST_LINING[1]*extent.y
 	node.add_theme_stylebox_override("normal",ground)
 	node.size = extent+Vector2(2*ends,0)
 

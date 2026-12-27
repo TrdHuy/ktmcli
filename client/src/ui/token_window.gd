@@ -51,7 +51,6 @@ var timers := []
 
 # Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
 const Kit = preload("kit.gd")
-const Fit = preload("fit_text.gd")
 const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nho","chung/o_dang_chon",
 	"chung/tab_ngang","chung/tab_ngang_chon","chung/o_nhap","chung/mui_trai_doi","chung/mui_phai_doi","chung/khung_sang","chung/nut_chinh",
 	"chung/dong","chung/bac","chung/khoa","hoat-dong/the_hang_vip","hoat-dong/gio_hang","hoat-dong/nhan_giam_gia","hoat-dong/nap_1",

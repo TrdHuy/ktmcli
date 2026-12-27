@@ -10,7 +10,7 @@ static func run(root,people,codec):
 	assert(ui.next.disabled and ui.back.disabled and ui.loading.visible and ui.own.text.ends_with("0/0"))
 	var entries := []
 	for i in 10:
-		entries.append({2:23+i,3:"Hero %d"%i,4:7,6:42,7:100+i,8:i+1})
+		entries.append({2:23+i,3:"Hero %d"%i,4:7,6:42,7:100+i,8:i})
 	entries.append({8:0})
 	var packet = codec.decode("ranking",codec.encode("ranking",{1:entries,2:0,3:21}))
 	ui.receive(50076,packet)
@@ -26,7 +26,7 @@ static func run(root,people,codec):
 	ui.receive(50076,{1:[{8:-1000}],2:0,3:21})
 	assert(ui.own.text.ends_with("Không xếp hạng") and ui.footer.text=="2/3" and not ui.results.get_child_count())
 	ui.turn(1)
-	ui.receive(50076,{1:[{3:"Final",8:21},{8:20}],2:0,3:21})
+	ui.receive(50076,{1:[{3:"Final",8:20},{8:20}],2:0,3:21})
 	assert(ui.own.text.ends_with("21/21") and ui.next.disabled and not ui.back.disabled)
 	ui.back.pressed.emit()
 	assert(ui.events.pop_back().page==2)

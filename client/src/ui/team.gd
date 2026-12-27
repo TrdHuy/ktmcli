@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Applicant = preload("team_applicant.gd")
 const Member = preload("team_member.gd")
 const SpriteButton = preload("sprite_button.gd")
@@ -131,7 +132,7 @@ func display_invitation(row:Dictionary):
 	dialog.events.clear()
 	shown = row.duplicate()
 	if shown:
-		var who := "[%s]"%shown.name
+		var who := "[%s]"%Spans.plain(shown.name)
 		dialog.present({1:0,2:0,3:"Mời vào đội",4:"Người chơi %s mời bạn vào nhóm, đồng ý không?"%who,
 			5:["1"],"highlights":[[who,"66daf4"]]},true)
 

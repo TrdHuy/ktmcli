@@ -4,6 +4,7 @@ extends RefCounted
 const InkBox = preload("ink_box.gd")
 const Region = preload("recharge_card.gd")
 const Fit = preload("fit_text.gd")
+const BoundCoin = preload("bound_coin.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
@@ -19,6 +20,7 @@ const GOLD := Color("7a5400")                               # chữ vàng trên 
 const EMBER := Color("a03a00")                              # chữ cam trên giấy
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
+const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -27,6 +29,7 @@ const KIND := "ThuyMac"                                      # kiểu của các
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
+const BOUND := ["token_Icon_BacKhoa","token_Icon_GoldKhoa"]     # loại khóa có thêm ổ khóa
 
 # Huy hiệu ngũ hành ở khung mục tiêu và màn chính. Cỡ Small nằm trên đầu nhân vật, không thuộc phần này.
 const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan-vat/he_thuy","Fire":"nhan-vat/he_hoa","Earth":"nhan-vat/he_tho"}
@@ -177,6 +180,7 @@ func font(key:String) -> Font:
 			letters.generate_mipmaps = true
 			if letters.get_face_count()>0:
 				letters.fallbacks = [ThemeDB.fallback_font]
+				letters.set_meta(Fit.TAIL,TAIL)                  # mọi phép đo của fit_text.gd tự trừ phần nhô ra
 				made[key] = letters
 	return made[key]
 
@@ -195,8 +199,17 @@ func rims() -> Array:
 func coins() -> Dictionary:
 	var result := {}
 	for key in COINS:
-		result[key] = image(COINS[key])
+		result[key] = bound(COINS[key]) if key in BOUND else image(COINS[key])
 	return result
+
+func bound(key:String) -> Texture2D:
+	var name := key+"_khoa"
+	if not made.has(name):
+		var result := BoundCoin.new()
+		result.coin = image(key)
+		result.lock = image("chung/khoa")
+		made[name] = result if result.coin and result.lock else result.coin
+	return made[name]
 
 # Ruột của một thanh, nằm lọt trong viền của thanh. full là bề ngang của cả thanh.
 func filling(key:String,full:float,flipped:=false) -> StyleBox:
@@ -320,8 +333,20 @@ static func place(node:Control,area:Rect2) -> Control:
 func write(node:Control,key:String,points:int,color:=INK):
 	var rich := node is RichTextLabel
 	node.add_theme_font_override("normal_font" if rich else "font",font(key))
-	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",points)
+	resize(node,points)
 	node.add_theme_color_override("default_color" if rich else "font_color",color)
+	tail(node,points)
+
+static func resize(node:Control,points:int):
+	node.add_theme_font_size_override("normal_font_size" if node is RichTextLabel else "font_size",points)
+
+# Chừa chỗ cho nét cuối nhô ra: chữ căn phải và RichTextLabel cắt đúng ở mép ô. Đặt căn lề trước khi gọi, đổi sau thì gọi lại.
+static func tail(node:Control,points:int):
+	var framed := node.has_theme_stylebox_override("normal") and not node.get_theme_stylebox("normal") is StyleBoxEmpty
+	if node is RichTextLabel and not framed or node is Label and node.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT:
+		var spare := StyleBoxEmpty.new()
+		spare.content_margin_right = ceilf(points*TAIL)
+		node.add_theme_stylebox_override("normal",spare)
 
 # Chữ sáng viền tối nằm trên cảnh game hoặc trên hình. Dòng của font này cao hơn font cũ nên nới ô đều trên dưới, chữ không lệch.
 func caption(label:Label,points:int,color:=CREAM,key:=TEXT):
@@ -454,9 +479,11 @@ func choice(node:Button,points:int,extent:int,color:=INK,marks:=["chung/o_tron",
 	node.add_theme_constant_override("outline_size",0)
 	for state in STATES.slice(1)+["focus"]:
 		node.add_theme_color_override("font_%s_color"%state,color)
+	node.add_theme_color_override("font_disabled_color",Color(color,0.7))
 	for i in 2:
 		for name in ["radio_",""]:
-			node.add_theme_icon_override(name+["unchecked","checked"][i],icon(marks[i],extent))
+			for ending in ["","_disabled"]:
+				node.add_theme_icon_override(name+["unchecked","checked"][i]+ending,icon(marks[i],extent))
 
 # Nút chọn từ danh sách xổ xuống.
 func menu(node:OptionButton,points:int):

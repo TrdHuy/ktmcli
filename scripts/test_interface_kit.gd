@@ -442,6 +442,149 @@ func check_details():
 		ui.free()
 	check(found[0]==found[1],"nút ở chi tiết món đổi chỗ: %s"%[found])
 
+# Font nghiêng có nét cuối nhô ra ngoài bề ngang đo được: ô cắt chữ phải chừa chỗ, phép đo phải tính cả phần đó.
+func check_tails():
+	var kit = Kit.new(full())
+	var font:Font = kit.font(kit.TEXT)
+	var width := font.get_string_size("30/100",HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
+	check(Kit.Fit.points(font,"30/100",Vector2(width+30*Kit.TAIL-1,60),30,10,false)<30
+		and Kit.Fit.points(font,"30/100",Vector2(width+30*Kit.TAIL+1,60),30,10,false)==30,"phép đo quên nét cuối nhô ra")
+	var spare := ceilf(30*Kit.TAIL)
+	for node in [RichTextLabel.new(),Label.new()]:
+		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		kit.write(node,kit.TEXT,30)
+		check(node.get_theme_stylebox("normal").content_margin_right==spare,"chữ căn phải không chừa nét cuối: %s"%node.get_class())
+		node.free()
+	var ui = window(full())
+	ui.layout(Vector2(root.size))
+	var toast = ui.notifications
+	toast.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm! ".repeat(2))
+	var node:RichTextLabel = toast.messages[0].node
+	var bottom := node.get_theme_stylebox("normal").content_margin_bottom
+	check(node.get_line_count()>1 and bottom>=node.size.y*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
+	ui.free()
+	ui = window(whole())
+	var auto = ui.auto_panel
+	var title := "Bôn Lôi Toàn Long Thương Trấn Phái"
+	var saved := {1:{12:-1,13:-1},2:{},3:{},4:[]}
+	for field in auto.fields:
+		saved[field[0]][field[1]] = false if field[2] is CheckBox else 0
+	saved[1][11] = [-1,-1,-1,-1,-1]
+	saved[3][4] = [-1,-1,-1,-1,-1]
+	auto.open(saved,{"skills":[{"id":1,"title":title,"icon":[]}]})
+	auto.show_choices(auto.slots[0])
+	for option in auto.grid.get_children().filter(func(choice): return choice.text==title):
+		var room:Vector2 = option.custom_minimum_size
+		var lines := font.get_multiline_string_size(title,HORIZONTAL_ALIGNMENT_CENTER,room.x-26,option.get_theme_font_size("font_size"))
+		check(option.autowrap_mode!=TextServer.AUTOWRAP_OFF and lines.x<=room.x and lines.y<=room.y,"tên chiêu ở bảng chọn không vừa ô: %s"%lines)
+		title = ""
+	check(title=="","bảng chọn chiêu không có ô cần kiểm")
+	ui.free()
+
+# Đồng khóa, bạc khóa luôn có ổ khóa để phân biệt với đồng, bạc thường, kể cả hình nằm trong dòng chữ.
+func check_bound_coins():
+	var kit = Kit.new(full())
+	var coins:Dictionary = kit.coins()
+	for pair in [["token_Icon_Gold","token_Icon_GoldKhoa","chung/dong"],["token_Icon_Bac","token_Icon_BacKhoa","chung/bac"]]:
+		var bound = coins[pair[1]]
+		check(coins[pair[0]]==kit.image(pair[2]) and bound!=coins[pair[0]] and bound.lock==kit.image("chung/khoa") and bound.coin==coins[pair[0]],"ổ khóa: %s"%pair[1])
+		check(bound.get_size().x>0 and bound==kit.bound(pair[2]),"hình tiền khóa phải dùng chung")
+	var bare := Kit.new(read(art("khoa")))
+	check(bare.bound("chung/dong")==bare.image("chung/dong"),"thiếu hình ổ khóa thì dùng hình đồng")
+	var ui = window(whole())
+	var fill:Dictionary = ui.tokens.window.coins if ui.tokens.window else ui.tokens.coins
+	check(not fill or fill.token_Icon_GoldKhoa!=fill.token_Icon_Gold,"Kỳ Trân Các: đồng khóa thiếu ổ khóa")
+	ui.free()
+
+# Hạng server gửi từ 0: ba người đầu có huy chương vàng, bạc, đồng, số không nằm dưới huy chương.
+func check_medals():
+	var ui = window(whole())
+	var people = ui.people
+	people.choose("rank",{})
+	people.receive(50076,{1:range(5).map(func(i): return {2:i+1,3:"Tên %d"%i,4:1,6:9,7:1,8:i})+[{8:2}],2:0,3:5})
+	var rows:Array = people.results.get_children()
+	check(rows.size()==5 and people.own.text.ends_with("3/5"),"dòng xếp hạng: %d %s"%[rows.size(),people.own.text])
+	for i in rows.size():
+		var place:Label = rows[i].fields[0]
+		var medal = place.get_child(0) if place.get_child_count() else null
+		check(place.text==str(i+1) and (medal!=null)==(i<3),"hạng và huy chương ở dòng %d: %s"%[i,place.text])
+		if medal and people.kit:
+			check(medal.texture==people.kit.image(["hoat-dong/hang_1","hoat-dong/hang_2","hoat-dong/hang_3"][i]) and
+				medal.get_rect().end.x<place.get_theme_stylebox("normal").content_margin_left,"huy chương sai hoặc che số ở dòng %d"%i)
+	ui.free()
+
+# Các chỗ sót của KiemTheMobile#348. Tài khoản GM có tên mang thẻ màu, chỉ khung mục tiêu và đầu nhân vật vẽ màu đó.
+const GM := "<color=#0486dc>[GM]</color> Punity180"
+
+func texts(node:Node) -> Array:
+	var found := []
+	for child in node.find_children("*","",true,false):
+		if (child is Label or child is Button or child is RichTextLabel) and child.text:
+			found.append(child.text)
+	return found
+
+# Ba khung cuộn trên màn chính phải thấy trọn dòng đầu và dòng cuối.
+func check_hud_letters():
+	var kit = Kit.new(whole())
+	var chat := preload("res://src/ui/mini_chat.gd").new()
+	root.add_child(chat)
+	chat.dress(kit)
+	for i in 5:
+		chat.add_line("").text = "Chiến trường"
+	await process_frame
+	await process_frame
+	var tall:float = kit.font(kit.TEXT).get_height(chat.LETTERS)
+	var pitch:float = chat.rows[4].position.y-chat.rows[3].position.y
+	var seen:float = chat.scroll.size.y-(2*pitch+chat.rows[4].size.y)     # âm: phần trên của dòng thứ ba bị cắt
+	check(seen>=-tall*0.15,"chat nhỏ cắt dòng đầu: %.1f, dòng cao %.1f"%[seen,tall])
+	chat.free()
+	var board := preload("res://src/ui/event_board.gd").new()
+	root.add_child(board)
+	board.dress(kit)
+	board.content(["a","b","c","Hạng"])
+	check(board.lines.reduce(func(sum,line): return sum+line.row.custom_minimum_size.y,0.0)<=board.scroll.size.y+0.1,"bảng sự kiện cắt dòng thứ tư")
+	board.free()
+	var strip := Strip.new()
+	root.add_child(strip)
+	strip.dress(kit)
+	strip.refresh([{"icon":[],"timer":"29 ngày"}],{},0,1280)
+	await process_frame
+	await process_frame
+	var label:Label = strip.slots[0].label
+	var points := label.get_theme_font_size("font_size")
+	var wide := label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
+	check(label.get_global_rect().get_center().x-wide/2>=strip.get_global_rect().position.x and wide<=label.size.x,"thời gian hiệu ứng bị cắt đầu")
+	strip.free()
+
+func check_leftovers():
+	var ui = window(whole())
+	ui.layout(Vector2(root.size))
+	var people = ui.people
+	people.other({1:4002,2:GM,4:3,5:180,34:-1,24:2,11:0,6:0,8:0,38:0,39:0},{},{})
+	ui.nearby.display({"near":[{"slot":0,"id":4000,"name":GM,"kind":"","school":"","element":1,"level":180}],"enemies":[{"id":4000,"name":GM,"picture":0}]})
+	ui.board.chart.receive(50064,{1:[{1:1,2:GM,3:180,4:2,5:12,6:34,7:5,8:"Kim"},{1:1}],2:1,3:1})
+	ui.trade.display({"open":true,"available":5,"ticket":1,"name":GM,"confirmed":true,"other":true,"fixed":false,"ready":true,"full":false,
+		"labels":["0","0","0"],"mine":{"capacity":1,"slots":{}},"theirs":{"capacity":1,"slots":{}},"bag":{"capacity":1,"slots":{}}})
+	for part in [people.commands,ui.nearby.rows,ui.nearby.enemies,ui.board.chart,ui.trade]:
+		var words := texts(part).filter(func(text): return "Punity180" in text)
+		check(words.size()>0 and words.all(func(text): return "<" not in text and "[GM] " in text),"tên GM còn thẻ màu: %s %s"%[part.name,words])
+	ui.trade.hide()
+	ui.board.chart.reset()
+	people.panel.hide()
+	ui.update_launchers()
+	var ready_to_ride:bool = ui.mount.visible
+	ui.bag.show()
+	check(ready_to_ride and not ui.mount.visible,"nút ngựa đè Hành Trang")
+	ui.bag.hide()
+	check(ui.mount.visible,"đóng Hành Trang mà nút ngựa không về")
+	var modes = ui.profile.modes
+	var close:Button = modes.get_children().filter(func(child): return child is Button and child not in modes.options)[0]
+	check(Rect2(Vector2.ZERO,modes.size).encloses(close.get_rect()) and not modes.options.any(func(option): return option.get_rect().intersects(close.get_rect())),"nút đóng ngoài bảng PK: %s"%close.get_rect())
+	for tab in ui.level_up.tabs:
+		var tint:Color = Kit.PAPER.lerp(tab.get_theme_color("font_disabled_color"),tab.get_theme_color("font_disabled_color").a)
+		check(Kit.contrast(Color(tint,1))>=Kit.CONTRAST and tab.has_theme_icon_override("radio_unchecked_disabled") and tab.has_theme_icon_override("radio_checked_disabled"),"Loại 1, Loại 2 lúc khóa khó đọc")
+	ui.free()
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -1237,6 +1380,11 @@ func run():
 	await check_decoding()
 	check_gauge()
 	await check_social()
+	check_tails()
+	check_bound_coins()
+	check_medals()
+	check_leftovers()
+	await check_hud_letters()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

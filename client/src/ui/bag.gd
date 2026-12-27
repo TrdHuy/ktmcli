@@ -123,8 +123,6 @@ func dress(next):
 		kit.symbol(deposits[i],"chung/nut_cong",56)
 	for i in balances.size():
 		kit.write(balances[i].value,kit.TEXT,37)
-	for i in [0,3]:                                          # bạc khóa, đồng khóa
-		balances[i].picture.add_child(kit.picture("chung/khoa",Rect2(18,14,22,24)))
 	coins = kit.coins()
 	grid.rims = kit.rims()
 	grid.face = kit.font(kit.TEXT)

@@ -94,8 +94,6 @@ func dress(next):
 		funds[i].largest = 30
 		funds[i].shared = 30
 		kit.write(funds[i].value,Kit.TEXT,30)
-		if i in [0,3]:                                       # bạc khóa, đồng khóa
-			funds[i].picture.add_child(kit.picture("chung/khoa",Rect2(14,11,18,20)))
 
 func ink(words) -> String:
 	var written := Markup.colors(words if words else "")

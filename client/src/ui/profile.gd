@@ -107,6 +107,11 @@ func _ready():
 		close.size = Vector2(114,48)
 		close.pressed.connect(box.hide)
 		box.add_child(close)
+		if box==modes:                                       # bảng chỉ rộng 216, nút nằm ở góc trên phải
+			close.text = "X"
+			close.tooltip_text = "Đóng"
+			close.position = Vector2(170,2)
+			close.size = Vector2(44,40)
 		if box==panel:
 			plain = [close,face,swap,badge,ranks,points,pk_value]
 	panel.hidden.connect(picker.hide)

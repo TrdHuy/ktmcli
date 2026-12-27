@@ -1,5 +1,6 @@
 extends Button
 
+const Spans = preload("name_spans.gd")
 var fields := []
 
 func _init():
@@ -22,7 +23,7 @@ func dress(kit):
 		kit.relabel(field,field.text,22)
 
 func display(row:Dictionary,school:Dictionary,color:Color):
-	fields[0].text = row.get(3,"") if row.get(3) else ""
+	fields[0].text = Spans.plain(row.get(3))
 	fields[1].text = school.get("Name","")
 	fields[1].add_theme_color_override("font_color",color)
 	fields[2].text = str(row.get(7,0))

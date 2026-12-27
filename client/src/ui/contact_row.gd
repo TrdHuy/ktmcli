@@ -1,5 +1,6 @@
 extends Button
 
+const Spans = preload("name_spans.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 var face := TextureRect.new()
 var title := Label.new()
@@ -33,7 +34,7 @@ func display(row:Dictionary,factions:Dictionary,texture:Texture2D):
 	var faction:Dictionary = factions.get(str(row.get(5,0)),{})
 	role = row.get(2,-1)
 	face.texture = texture if row else null
-	title.text = row.get(3,"") if row.get(3) else ""
+	title.text = Spans.plain(row.get(3))
 	school.text = faction.get("Name","") if row else ""
 	school.add_theme_color_override("font_color",COLORS.get(int(faction.get("Elemental",0)),Color.WHITE) if row else Color.WHITE)
 	level.text = str(row.get(4,0)) if row else ""

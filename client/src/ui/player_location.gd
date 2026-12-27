@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 var portrait := TextureRect.new()
 var caption := Label.new()
 var level := Label.new()
@@ -57,7 +58,7 @@ func avatar(id:int,info:Dictionary,textures:Dictionary):
 
 func display(row:Dictionary,school:Dictionary,color:Color,area:Dictionary):
 	role = row[2]
-	caption.text = row[3] if row.get(3) else ""
+	caption.text = Spans.plain(row.get(3))
 	level.text = "Cấp %d"%row.get(7,0)
 	faction.text = school.get("Name","")
 	faction.add_theme_color_override("font_color",color)

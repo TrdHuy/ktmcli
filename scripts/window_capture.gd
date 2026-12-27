@@ -4,7 +4,7 @@ extends "role_panel_capture.gd"
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
 	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
-	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers"}
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers","sau-test":"after_test"}
 
 func run():
 	var panel := option("panel")
@@ -670,6 +670,10 @@ func token_shop():
 	await shoot("ky-tran-cac-hop-mua")
 	ui.tokens.open_coupons()
 	await shoot("ky-tran-cac-phieu")
+	ui.tokens.change(2)
+	await shoot("ky-tran-cac-dong-khoa")
+	ui.tokens.select(0)
+	await shoot("ky-tran-cac-mua-dong-khoa")
 	ui.tokens.change(3)
 	await shoot("ky-tran-cac-nap")
 	ui.tokens.change(0)
@@ -743,7 +747,7 @@ func ranking():
 	var people = ui.people
 	var schools:Array = client.game.field.visuals.factions.keys()
 	people.choose("rank",{})
-	var rows := range(11).map(func(i): return {8:i+1 if i<10 else 27,3:"Tên Dài Nhất Có Thể" if i==4 else "Tst%d"%(8720+i*37),6:150-i*3,4:int(schools[(i+1)%schools.size()]),7:987654321-i*7654321})
+	var rows := range(11).map(func(i): return {8:i if i<10 else 27,3:"Tên Dài Nhất Có Thể" if i==4 else "Tst%d"%(8720+i*37),6:150-i*3,4:int(schools[(i+1)%schools.size()]),7:987654321-i*7654321})
 	people.receive(50076,{1:rows,2:0,3:97},{},ui.hud.textures)
 	await shoot("xep-hang")
 	people.ranks.select(-1)
@@ -757,7 +761,7 @@ func ranking():
 	await shoot("tim-nguoi-chon")
 	people.panel.hide()
 	var chart = ui.board.chart
-	chart.receive(50064,{1:rows.map(func(row): return {1:row[8],2:row[3],3:row[6],4:row[4],5:12,6:3400-row[8]*90,7:5,8:"Tống" if row[8]%2 else "Kim"}),2:12300,3:11800})
+	chart.receive(50064,{1:rows.map(func(row): return {1:row[8]+1,2:row[3],3:row[6],4:row[4],5:12,6:3400-row[8]*90,7:5,8:"Tống" if row[8]%2 else "Kim"}),2:12300,3:11800})
 	await shoot("xep-hang-tong-kim")
 	chart.reset()
 
@@ -1032,3 +1036,97 @@ func leftovers():
 	await step(10)
 	await shoot("lenh-gm")
 	sheet.queue_free()
+
+const GM := "<color=#0486dc>[GM]</color> Punity180"
+
+# Các chỗ tester báo ở bản dev22 (KiemTheMobile#343 đến #348), đúng dữ liệu đã gây lỗi.
+func after_test():
+	var state = client.ui.state
+	var art:Dictionary = ui.hud.textures
+	var map = ui.local_map
+	client.game.simulation().travel.open_map()
+	if not await until(func(): return map.visible and map.art!=null,"hình bản đồ"):
+		return
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	map.window.show_place("Đông Long Hổ Huyễn Cảnh",Vector2i(244,115))
+	await shoot("ban-do")
+	map.dismiss()
+	busy_screen(art)
+	await step(5)
+	await shoot("man-chinh-day")
+	ui.board.reset()
+	ui.hud.strip.refresh([],art,state.margin,state.size.x)
+	var words := {"title":"Bôn Lôi Toàn Long Thương","id":1,"icon":state.skill_icons.values()[0]}
+	ui.auto_panel.open(client.game.desk.options.duplicate(true),{"skills":[words,words.merged({"title":"Thiên Ngoại Lưu Tinh Tuyệt Kỹ Trấn Phái","id":2},true)]})
+	ui.auto_panel.show_choices(ui.auto_panel.slots[0])
+	await shoot("tu-danh-chon-chieu")
+	ui.auto_panel.picker.hide()
+	ui.notifications.broadcast("Cao thủ võ lâm <b><color=#ffe83c>[Tần Thủy Hoàng]</color></b> đã xuất hiện tại <b><color=#24c1ff>Đông Long Hổ Huyễn Cảnh</color></b>, <i>mau đến</i>!")
+	await create_timer(4).timeout
+	await shoot("dai-thong-bao-tren-bang")
+	ui.auto_panel.panel.hide()
+	await create_timer(1).timeout
+	await shoot("dai-thong-bao")
+	ui.notifications.reset()
+	ui.notifications.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm!")
+	await shoot("bao-ngan")
+	ui.notifications.reset()
+	var welfare = ui.welfare
+	welfare.open_window(false,art)
+	welfare.choose(850)
+	welfare.monthly.display({"rows":range(30).map(func(i): return {"id":i+1,"goods":"%d,%d"%[GOODS[i%GOODS.size()][1],i+1],"state":0}),"credit":500,"remaining":0,
+		"slogan":"<color=orange>30 ngày có thể tích lũy hoàn trả <color=yellow>15.000 Đồng Khóa</color> và rất nhiều phần quà giá trị</color>"},state.items,state.icons,art)
+	await shoot("the-thang")
+	welfare.dismiss()
+	ui.npc_talk.display({"id":1,"name":"Trâu Đức Khoái"},true)
+	await shoot("nut-npc")
+	ui.npc_talk.display({},false)
+	ui.open_bag(client.game.desk.bag_cells())
+	await shoot("hanh-trang")
+	ui.bag.hide()
+	ui.profile.modes.show()
+	await shoot("trang-thai-pk")
+	ui.profile.modes.hide()
+	var people = ui.people
+	people.factions = state.factions()
+	people.choose("rank",{})
+	await shoot("xep-hang-vua-mo")
+	people.receive(50076,{1:range(10).map(func(i): return {2:23+i,3:GM if i==2 else "Tst8d72ba%d"%i,4:1+i%5,6:180-i,7:99000-i*700,8:i})+[{8:1}],2:0,3:100})
+	await shoot("xep-hang")
+	people.other({1:4002,2:GM,4:3,5:180,34:-1,24:2,11:0,6:0,8:0,38:0,39:0},state.portraits(),art)
+	await shoot("gm-menu")
+	people.panel.hide()
+	ui.nearby.panel.show()
+	ui.nearby.display({"near":range(3).map(func(i): return {"slot":i,"id":4000+i,"name":GM if i==1 else "Tst8d72ba%d"%i,"kind":"","school":"Thiên Vương","element":1,"level":180})})
+	await shoot("gm-o-gan")
+	ui.nearby.panel.hide()
+	var chart = ui.board.chart
+	chart.receive(50064,{1:range(4).map(func(i): return {1:i+1,2:GM if i==0 else "Tst%d"%i,3:180,4:2,5:12,6:3400-i*90,7:5,8:"Tống" if i%2 else "Kim"}),2:12300,3:11800})
+	await shoot("gm-tong-kim")
+	chart.reset()
+	var card:Dictionary = load("res://src/game/inspection.gd").build(111,{1:4001,2:GM,3:0,4:2,5:180,27:[]},client.game.field.visuals,client.game.field.elements,client.game.field.items)
+	client.game.world.hero.describe(card)
+	ui.inspection.display(card,art)
+	await shoot("gm-trang-bi")
+	ui.inspection.hide()
+	var none := {"capacity":10,"slots":{}}
+	ui.trade.display({"open":true,"available":5,"ticket":1,"name":GM,"confirmed":false,"other":true,"fixed":false,"ready":false,"full":false,
+		"labels":["0","0","0"],"mine":none,"theirs":none,"bag":none},art)
+	await shoot("gm-giao-dich")
+	ui.trade.hide()
+	ui.level_up.show()
+	for tab in ui.level_up.tabs:
+		tab.disabled = true
+	await shoot("luyen-hoa-chua-dat")
+	ui.level_up.hide()
+
+# Màn chính lúc đông nhất: chat ba dòng, hiệu ứng tính bằng ngày, bảng sự kiện bốn dòng.
+func busy_screen(art:Dictionary):
+	var state = client.ui.state
+	var said := "[Hệ thống]: Chiến trường Tống Kim [Dương Châu (Sơ)] đã chính thức bắt đầu."
+	ui.chat.preview.add_line(said).append_text(said)
+	ui.chat.preview.add_line("Tst1: Ở đâu?").append_text("Tst1: Ở đâu?")
+	var icons:Array = state.skill_icons.values()
+	ui.hud.strip.refresh(["29 ngày","12:34","59:30"].map(func(timer): return {"icon":icons[timer.length()],"timer":timer,"id":timer.length()}),art,state.margin,state.size.x)
+	ui.board.accept(50063,{1:20,2:1})
+	ui.board.accept(50061,{1:"Tống Kim Công Báo",2:"Thời gian: <color=#00ff00>42:18</color>",3:["Giết Địch : 3","Bị Giết : 0","Tích Lũy : 225","Hạng Hiện Tại :1"]})

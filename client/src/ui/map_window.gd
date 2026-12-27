@@ -96,6 +96,7 @@ func tab_button(index:int) -> Button:
 
 func show_place(title:String,cell:Vector2i):
 	write_runs(PLACE,[[title,NAME_COLOR],[" (%d,%d)"%[cell.x,cell.y],POINT_COLOR]])
+	fit(PLACE)
 
 # Vùng của một node, tính trong khung đã phóng theo màn hình.
 func area(path:String) -> Rect2:

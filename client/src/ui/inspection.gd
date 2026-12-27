@@ -1,5 +1,6 @@
 extends "role_preview.gd"
 
+const Spans = preload("name_spans.gd")
 var unopened := ItemBox.new()
 var current := {}
 var underneath := {}
@@ -155,7 +156,7 @@ func present(card:Dictionary,textures:Dictionary):
 	var x := 211.0 if card.full else 430.0
 	face.position = Vector2(x-72,80)
 	character.position = Vector2(x-175,236)
-	character.text = card.name
+	character.text = Spans.plain(card.name)
 	level.position = Vector2(x-175,282)
 	level.text = "Cấp %d"%card.level
 	faction.position = Vector2(x-175,320)

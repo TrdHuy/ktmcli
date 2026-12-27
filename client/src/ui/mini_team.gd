@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
@@ -230,6 +231,8 @@ func make_row(id:int) -> Dictionary:
 	level.add_theme_color_override("font_color",Color("ffee00"))
 	var school := label_at(card,94,94,273)
 	school.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if kit:
+		kit.tail(school,28)
 	image(card,Rect2(0,313,391,2),Rect2(0,125,367,2))
 	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
 		"level":level,"title":label_at(card,152,31,184),"school":school}
@@ -310,7 +313,7 @@ func pick(id:int):
 
 func update_row(row:Dictionary,person:Dictionary,school:Dictionary,texture:Texture2D):
 	row.face.texture = texture
-	row.title.text = person.name
+	row.title.text = Spans.plain(person.name)
 	row.level.text = str(person.level)
 	row.school.text = school.get("Name","")
 	row.school.add_theme_color_override("font_color",SCHOOL_COLORS.get(int(school.get("Elemental",0)),Color.WHITE))

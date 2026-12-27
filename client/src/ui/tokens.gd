@@ -40,7 +40,7 @@ var backing:Button
 # Hình của bộ Thủy Mặc hộp mua cần, xem kit.gd. Khung lớn có danh sách riêng ở token_window.gd.
 const Kit = preload("kit.gd")
 const ART := Kit.RIMS+["chung/khung_hop_thoai","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_them","chung/nut_tru",
-	"chung/o_nhap","chung/dong","chung/bac","chung/nut_dong"]
+	"chung/o_nhap","chung/dong","chung/bac","chung/khoa","chung/nut_dong"]
 var kit:Kit
 var coins := {}
 var shown := 0                                              # số món hoặc gói nạp đang hiện

@@ -86,10 +86,15 @@ func check_people():
 	assert(driver.icon_states.is_empty() and driver.bonus_updates.is_empty())
 	ui.choose("rank",{})
 	assert(ui.events.pop_front()=={"op":"people","action":"rank","page":1,"type":0})
-	var entry := {2:74,3:"Peer",6:25,7:135,8:1}
+	var entry := {2:74,3:"Peer",6:25,7:135,8:0}
 	driver.people_reply(50076,Model.encode("ranking",{1:[entry,{8:-1000}],2:0,3:11}))
 	ui.receive(50076,driver.people.pop_front()[1])
 	assert(ui.pages==2 and ui.page==1 and ui.results.get_child_count()==1)
+	# Server đánh hạng từ 0: người đầu bảng hiện hạng 1, thẻ Cấp độ sáng ngay khi mở.
+	assert(ui.results.get_child(0).fields[0].text=="1" and ui.own.text.ends_with("Không xếp hạng"))
+	assert(ui.ranks.buttons[0].button_pressed and not ui.ranks.buttons[1].button_pressed)
+	ui.receive(50076,{1:[entry,entry],2:0,3:11})
+	assert(ui.own.text=="Thứ hạng bản thân: 1/11")
 	ui.turn(1)
 	ui.turn(1)
 	assert(ui.page==2 and ui.events.size()==1)
