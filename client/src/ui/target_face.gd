@@ -56,7 +56,7 @@ func setup(player:bool):
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 func layout(view:Vector2,margin:=0.0):
-	# Leave room for the team button, the last buff row and the radar fold button.
+	# Leave room for the team button and the last buff row.
 	var right := view.x/2-124
 	var width := maxf(size.x,border.get_rect().end.x)
 	var available := maxf(1,right-margin-279)

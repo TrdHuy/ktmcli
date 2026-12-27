@@ -25,5 +25,5 @@ func disjoint(ui,width:int,margin:int):
 	for face in [ui.nearby.target,ui.monster_face]:
 		var bounds:Rect2 = face.get_global_rect().merge(face.border.get_global_rect())
 		assert(not bounds.intersects(team),"target covers team")
-		assert(not bounds.intersects(Rect2(width/2.0-119,6,116,148)),"target covers radar")
+		assert(not bounds.intersects(ui.radar.get_global_rect()),"target covers radar")
 		assert(bounds.position.y>116 and bounds.end.y<230)

@@ -585,6 +585,43 @@ func check_leftovers():
 		check(Kit.contrast(Color(tint,1))>=Kit.CONTRAST and tab.has_theme_icon_override("radio_unchecked_disabled") and tab.has_theme_icon_override("radio_checked_disabled"),"Loại 1, Loại 2 lúc khóa khó đọc")
 	ui.free()
 
+# Bản đồ nhỏ nằm sát góc trên phải, vùng bấm đi theo hình, các mảnh quanh nó không đè nhau (KiemTheMobile#309).
+func check_corner():
+	var before := root.size
+	for extent in [Vector2i(1280,800),Vector2i(1280,720),Vector2i(1600,720),Vector2i(1280,1066)]:
+		root.size = extent
+		for margin in [0.0,42.0]:
+			for art in [{},main_art()]:
+				var ui = main_screen(art)
+				var data:Dictionary = SCREEN.duplicate(true)
+				data.margin = margin
+				data.effects = range(12).map(func(i): return {"icon":TILES.buff,"timer":"1:00","id":i})
+				ui.layout(Vector2(extent),margin)
+				ui.radar.refresh({"focus":Vector2.ZERO,"allowed":true,"rows":[],"tasks":{},"sources":{}},{},{},{},1,0)
+				ui.network_info(888,1,59.8,50)
+				ui.board.accept(50063,{1:20,2:1})
+				ui.board.accept(50061,{1:"Tống Kim",2:"TIME|60",3:["Hạng 1","Hạng 2"]})
+				ui.hud.refresh_effects(data.effects,margin)
+				await process_frame
+				ui.draw_state(data)
+				await process_frame
+				var plaque:Rect2 = ui.radar.plaque(ui.radar.axis,ui.radar.shift)
+				var pieces := {"bản đồ":ui.radar.get_global_rect(),"biển tên":plaque,"thu gọn bản đồ":ui.radar.fold.get_global_rect(),"ping":ui.network.get_global_rect(),
+					"thu gọn nút":ui.top_functions.fold.get_global_rect(),"mục tiêu":ui.nearby.target.get_global_rect(),"hiệu ứng":ui.hud.strip.get_global_rect(),
+					"theo dõi sự kiện":ui.board.panel.get_global_rect(),"nút sự kiện":ui.board.launch.get_global_rect()}
+				for button in ui.top_functions.buttons:
+					pieces[button.tooltip_text] = button.get_global_rect()
+				var names := pieces.keys()
+				for i in names.size():
+					for other in names.slice(i+1):
+						check(not pieces[names[i]].grow(-1).intersects(pieces[other]),"%s đè %s ở %s, lề %d: %s %s"%[names[i],other,extent,margin,pieces[names[i]],pieces[other]])
+				check(extent.x-margin-plaque.end.x<10 and ui.radar.position.y<10,"bản đồ nhỏ chưa ở góc trên phải")
+				for point in [ui.radar.get_global_rect().get_center(),plaque.get_center()]:
+					check(ui.radar.hits_map(point,Vector2(extent)),"chạm vào bản đồ nhỏ không ăn")
+				check(not ui.radar.hits_map(Vector2(extent.x/2.0,48),Vector2(extent)),"vùng bấm bản đồ còn ở chỗ cũ")
+				ui.free()
+	root.size = before
+
 # Server gửi chữ đậm, nghiêng: cỡ và font phải theo phần chữ thường. Ô rich_text.gd bỏ hết thẻ đậm nên không cần.
 func check_styles():
 	for kit in [{},whole()]:
@@ -1416,6 +1453,7 @@ func run():
 	check_leftovers()
 	await check_hud_letters()
 	check_styles()
+	await check_corner()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

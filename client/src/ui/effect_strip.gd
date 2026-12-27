@@ -5,6 +5,7 @@ const WIDTH := 52
 const EDGE := 42
 const HEIGHT := 61
 const SPARE := 8                                             # chữ dưới ô đầu rộng hơn ô, chừa chỗ bên trái để không bị cắt
+const ICONS := 779.0/2230                                     # top_functions.gd: từ mép phải tới mép trái cột nút thứ tư
 var row := GridContainer.new()
 var slots := []
 
@@ -58,8 +59,8 @@ func make_slot() -> Dictionary:
 func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) -> Array:
 	var added := []
 	visible = not entries.is_empty()
-	# Màn hẹp chỉ còn chỗ cho vài ô trước bản đồ nhỏ. Không đủ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
-	var room := maxf(WIDTH,view_width/2-124-margin-342)
+	# Dải dừng trước cụm nút hoạt động. Không đủ chỗ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
+	var room := maxf(WIDTH,view_width*(1-ICONS)-margin*2-342-12)
 	var fit := floori(room/WIDTH)
 	var lines := 2 if entries.size()>fit else 1
 	row.columns = maxi(fit,ceili(entries.size()/2.0))

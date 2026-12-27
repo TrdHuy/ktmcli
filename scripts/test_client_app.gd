@@ -822,8 +822,12 @@ static func options_box(node:Node) -> bool:
 		script = script.get_base_script()
 	return script!=null
 
+# Bản đồ nhỏ đã dời sang góc phải (KiemTheMobile#309), test_interface_kit.gd đo chỗ mới.
+static func moved_map(node:Node) -> bool:
+	return node.get_script()!=null and node.get_script().resource_path.get_file()=="radar.gd"
+
 func differences(a:Node,b:Node,where:String,out:Array):
-	if options_box(a):
+	if options_box(a) or moved_map(a):
 		return
 	var shell := b
 	b = unwrap(b)

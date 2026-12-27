@@ -47,14 +47,15 @@ func check_folded_radar():
 	root.add_child(scene)
 	var game = scene.field
 	var view := root.get_visible_rect().size
-	var point := Vector2(view.x/2+40,48)
+	var point := Vector2(view.x-50,166)
 	var radar = scene.view.radar
+	radar.layout(view)
 	radar.show()
-	radar.place(view/2)
+	radar.place()
 	assert(scene.covered(point))
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
-	radar.place(view/2)
+	radar.place()
 	assert(not scene.covered(point))
 	game.stage.sprites.crowd.reset(true,{})
 	game.stage.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
@@ -63,12 +64,12 @@ func check_folded_radar():
 	assert(scene.game.world.targets.pick.touches.has(0))
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
-	radar.place(view/2)
+	radar.place()
 	scene.tap(0,false,point)
 	assert(not scene.game.world.targets.pick.touches and scene.game.world.targets.pick.attacking==-1)
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
-	radar.place(view/2)
+	radar.place()
 	scene.tap(0,true,point)
 	scene.tap(0,false,point)
 	assert(scene.game.world.targets.pick.attacking==21)

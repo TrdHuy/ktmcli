@@ -15,8 +15,13 @@ var textures := {}
 var clock_ms := 0
 var allowed := false
 
-# The map clips its terrain and markers. The reveal button sits outside that clip.
-const TRAVEL := 330.0 * 720.0 / 1080.0
+# Cụm ở góc trên phải, cùng một trục: bản đồ, biển tên bản đồ (overlay.gd vẽ), nút thu gọn.
+const TOP := 6.0
+const REACH := 76.0                                          # từ trục tới mép phải, đủ cho khung bản đồ và biển tên
+const PLAQUE := Vector2(140,68)
+const FOLD_TOP := SIZE+12+PLAQUE.y+2
+# Trượt hết cả cụm ra khỏi màn hình. Nút mở lại nằm ngoài vùng cắt của bản đồ.
+const TRAVEL := FOLD_TOP+32+TOP+2
 const DURATION_MS := 200
 var surface := Control.new()
 var fold := Button.new()
@@ -24,6 +29,7 @@ var reveal := Button.new()
 var folded := false
 var started := -1
 var shift := 0.0
+var axis := 0.0
 
 func _ready():
 	hide()
@@ -39,7 +45,7 @@ func _ready():
 		button.size = Vector2(SIZE,32)
 		button.pressed.connect(toggle)
 		add_child(button)
-	fold.position.y = SIZE
+	fold.position.y = FOLD_TOP
 	fold.text = "Thu gọn"
 	reveal.position.y = TRAVEL
 	reveal.text = "Bản đồ"
@@ -63,20 +69,30 @@ func toggle():
 	fold.hide()
 	reveal.hide()
 
-func place(anchor:Vector2):
+func layout(view:Vector2,margin:=0.0):
+	axis = middle(view,margin)
+	position.x = axis-SIZE/2
+
+static func middle(view:Vector2,margin:float) -> float:
+	return view.x-margin-REACH
+
+# Biển tên bản đồ, trượt cùng bản đồ.
+static func plaque(center:float,offset:float) -> Rect2:
+	return Rect2(Vector2(center-PLAQUE.x/2,TOP+SIZE+10+offset),PLAQUE)
+
+func place():
 	var t := 1.0 if started<0 else clampf(float(clock_ms-started)/DURATION_MS,0,1)
 	shift = -TRAVEL*(t if folded else 1.0-t)
-	position = Vector2(anchor.x-119,6+shift)
+	position = Vector2(axis-SIZE/2,TOP+shift)
 	if t==1.0:
 		started = -1
 		fold.visible = not folded
 		reveal.visible = folded
 
 func hits_map(point:Vector2,view:Vector2) -> bool:
-	var header := Vector2(view.x/2,48)
 	if visible:
-		header += Vector2(71,shift)
-	return contains(point) or point.distance_to(header)<65
+		return contains(point) or plaque(axis,shift).has_point(point)
+	return point.distance_to(Vector2(view.x/2,48))<65        # sân thử: biển nằm giữa phía trên
 
 func contains(point:Vector2) -> bool:
 	return is_visible_in_tree() and get_global_rect().grow(4).has_point(point)
@@ -85,7 +101,7 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	visible = not data.is_empty()
 	clock_ms = now
 	if visible:
-		place(data.get("anchor",data.focus))
+		place()
 	else:
 		folded = false
 		started = -1

@@ -4,7 +4,7 @@ extends "role_panel_capture.gd"
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
 	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
-	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers","sau-test":"after_test"}
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers","sau-test":"after_test","goc-phai":"corner"}
 
 func run():
 	var panel := option("panel")
@@ -1036,6 +1036,38 @@ func leftovers():
 	await step(10)
 	await shoot("lenh-gm")
 	sheet.queue_free()
+
+# Màn chính đông nhất: mọi thứ quanh góc trên cùng hiện một lúc.
+func corner():
+	var state = client.ui.state
+	var art:Dictionary = ui.hud.textures
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	busy_screen(art)
+	var icons:Array = state.skill_icons.values()
+	ui.spectator.hide()
+	for count in [12,3]:
+		ui.hud.state.effects = range(count).map(func(i): return {"icon":icons[i],"timer":["29 ngày","12:34","59:30"][i%3],"id":i})
+		ui.network_info(35+count,count,59.8,50)
+		ui.nearby.target.display(4000,{4000:{1:4000,2:"Tên Dài Nhất Có Thể",3:0,4:3,5:118,16:260,17:350,18:0,19:0,24:1002}},{},state.factions(),state.portraits(),state.elements,art,true,true)
+		await step(3)
+		ui.draw_state(ui.hud.state)
+		await step(3)
+		await shoot("day-%d"%count)
+	ui.notifications.broadcast("Cao thủ võ lâm <b><color=yellow>[Tần Thủy Hoàng]</color></b> đã xuất hiện, mau đến!")
+	for wait in [0.1,2.5]:
+		ui.notifications._process(wait)
+	ui.hud.state.town = "Đông Long Hổ Huyễn Cảnh"
+	ui.hud.queue_redraw()
+	await step(3)
+	await shoot("dai")
+	ui.notifications.reset()
+	ui.radar.fold.hide()
+	ui.radar.folded = true
+	ui.radar.place()
+	ui.hud.state.radar_shift = ui.radar.shift
+	ui.hud.queue_redraw()
+	await step(3)
+	await shoot("thu-gon")
 
 const GM := "<color=#0486dc>[GM]</color> Punity180"
 

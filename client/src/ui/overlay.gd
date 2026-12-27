@@ -42,6 +42,7 @@ func dress(next):
 		skins[key] = kit.filling(FILLS[key],136)
 
 const Fit = preload("fit_text.gd")
+const Radar = preload("radar.gd")
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
@@ -147,16 +148,16 @@ func _draw():
 	draw_role(title,view,pad_margin)
 	var middle := Vector2(view.x/2,0)
 	var compact:bool = meters.connected and not trial.actors
-	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
+	var plaque := Radar.plaque(Radar.middle(view,pad_margin),state.get("radar_shift",0.0)) if compact else Rect2(middle+Vector2(-119,16),Vector2(238,68))
+	var top := Vector2(plaque.get_center().x,plaque.position.y)
+	draw_header(plaque)
 	if compact:
-		draw_header(Rect2(map_center+Vector2(-70,16),Vector2(140,68)))
-		draw_town(map_center+Vector2(0,16),town_name)
+		draw_town(top,town_name)
 	else:
-		draw_header(Rect2(middle+Vector2(-119,16),Vector2(238,68)))
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
-	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],map_center+Vector2(0,71),17)
+	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],top+Vector2(0,55),17)
 	if state.get("radar_debug",""):
-		label(state.radar_debug,map_center+Vector2(0,93),17)
+		label(state.radar_debug,top+Vector2(0,plaque.size.y+52),17)
 	var stick:Dictionary = state.stick
 	sprite("Joytick",stick.center,stick.diameter,stick.alpha)
 	sprite("Joytick_Click",stick.center+stick.offset,stick.handle,stick.alpha)

@@ -303,6 +303,7 @@ func layout(view:Vector2,margin:=0.0):
 		admin_sheet.layout(view)
 	query_progress.layout(view)
 	resource_bonus.layout(view)
+	radar.layout(view,margin)
 	top_functions.layout(view,margin)
 	servers.layout(view)
 	access.layout(view)
@@ -367,7 +368,7 @@ func layout(view:Vector2,margin:=0.0):
 	if friends.pending.is_visible_in_tree():
 		notifications.action_top = friends.pending.accept.global_position.y
 	spectator.size = Vector2(view.x*0.6,32)
-	# Below the minimap and its collapse button, above the hero.
+	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
 	spectator_note.size = Vector2(view.x*0.6,24)
 	spectator_note.position = Vector2(view.x*0.2,198)
@@ -780,10 +781,10 @@ func draw_state(data:Dictionary):
 	if bottom.visible:
 		var view := get_viewport().get_visible_rect().size
 		bottom.layout(view,data.get("margin",0),get_process_delta_time())
-		# The ping panel sits at the top right, clear of the mini chat.
+		# The ping panel sits above the function icons and ends at the minimap frame.
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
-		network.position = Vector2(view.x-data.get("margin",0),0)+Vector2(-451.1,22)*factor-network.size*factor/2
+		network.position = Vector2(radar.axis-radar.REACH-8,22*factor)-network.size*Vector2(1,0.5)*factor
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
