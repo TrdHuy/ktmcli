@@ -838,11 +838,25 @@ static func options_box(node:Node) -> bool:
 static func moved_map(node:Node) -> bool:
 	return node.get_script()!=null and node.get_script().resource_path.get_file()=="radar.gd"
 
+# Nhân vật chuyển động ở màn chọn và tạo (#214) là node thêm vào role_intro.gd. Gói có nhân vật này thì node đó chạy thay
+# hình lật khung của bản cũ, và test_live_role.gd đo hình của nó. Gói không có thì node đó ẩn, phần còn lại so như mọi node.
+var moving := false
+static func live_role(node:Node) -> Node:
+	return node.live if node.get_script() and node.get_script().resource_path.get_file()=="role_intro.gd" else null
+
 func differences(a:Node,b:Node,where:String,out:Array):
 	if options_box(a) or moved_map(a):
 		return
 	var shell := b
 	b = unwrap(b)
+	var live := live_role(b)
+	if live:
+		if live.visible!=(moving and b.visible) or live.is_processing()!=live.is_visible_in_tree():
+			out.append("%s: nhân vật chuyển động hiện %s, chạy %s, gói có %s"%[where,live.visible,live.is_processing(),moving])
+		if moving:
+			if a.visible!=b.visible:
+				out.append("%s.visible: cũ %s, mới %s"%[where,a.visible,b.visible])
+			return
 	if out.size()>=6 or a is CanvasItem and not a.visible and not shell.visible:
 		return
 	var names := []
@@ -864,12 +878,19 @@ func differences(a:Node,b:Node,where:String,out:Array):
 			out.append("%s.%s: cũ %s, mới %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
+	right.erase(live)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
 		return
 	for i in left.size():
 		var script:Script = right[i].get_script()
 		differences(left[i],right[i],where+"/"+(script.resource_path.get_file().get_basename() if script else right[i].get_class())+"[%d]"%i,out)
+
+# Mở Hành Trang thì bản mới ẩn nút lên ngựa, bản cũ để nút đè lên túi (KiemTheMobile#348).
+func settle_bag(name:String):
+	await settle(name,["/settings[0]/Button[2].visible"])
+	check(views[1].bag.visible,"mở túi")
+	check(views[0].mount.visible and not views[1].mount.visible,"nút lên ngựa đè Hành Trang")
 
 # Mốc so: chờ hai cây nút giống nhau, tối đa một giây rưỡi, rồi chụp.
 # apart: các nút client mới cố ý làm khác bản cũ ở mốc này.
@@ -1296,8 +1317,7 @@ func check_panels():
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(2)
 	both(func(_feed,view): view.bottom.request_bag())
-	await settle("tui-do")
-	check(views[1].bag.visible,"mở túi")
+	await settle_bag("tui-do")
 	# Nhấn trên bảng rồi kéo ra ngoài và nhả ở cảnh.
 	label = "nhấn trên bảng kéo ra ngoài"
 	var size := Vector2(VIEW)
@@ -1510,8 +1530,7 @@ func check_watch():
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(2)
 	both(func(_feed,view): view.bottom.request_bag())
-	await settle("khan-gia-tui-do")
-	check(views[1].bag.visible,"khán giả mở được túi")
+	await settle_bag("khan-gia-tui-do")
 	await hide_all()
 	for row in [{"op":"profile"},{"op":"tree","action":"open","index":0},{"op":"settings"},{"op":"mount"},{"op":"chat","channel":1,"to":0,"content":"x"}]:
 		await each_event([row])
@@ -1562,6 +1581,10 @@ func start():
 		var catalog:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base+"/catalog.json"))
 		images = FirstScreen.read_pack(base+"/intro.zip",catalog.packs.intro)
 		assets.intro = catalog.packs.intro
+		var pack := ZIPReader.new()
+		if pack.open(base+"/intro.zip")==OK:
+			moving = pack.file_exists("role_intro_live_0.json")
+			pack.close()
 		var store := preload("res://src/infra/content/cache_store.gd").new()
 		if not store.verified(store.path(assets.intro),assets.intro):
 			DirAccess.copy_absolute(base+"/intro.zip",store.path(assets.intro))
