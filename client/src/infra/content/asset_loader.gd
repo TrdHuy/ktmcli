@@ -15,6 +15,52 @@ func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 		return null
 	return ImageTexture.create_from_image(image)
 
+# Gói nhân vật nén ASTC 4x4 (KiemTheMobile#361): clip.astc chuẩn với đầu 16 byte, đi cùng texture.json. Số version là của
+# định dạng, danh mục ghi số khác thì client dùng PNG.
+const ASTC := "astc4x4"
+const ASTC_VERSION := 1
+const ASTC_HEAD := [0x13,0xAB,0xA1,0x5C,4,4,1]
+const ASTC_SIDE := 2048
+
+# GPU có giữ hình ở dạng ASTC không. Renderer Compatibility luôn báo lại đúng định dạng lúc tạo, kể cả khi driver không nhận
+# ASTC và Godot đã giải nén ra RGBA. Số byte sau update() mới là của dữ liệu đã nạp: một ô 4x4 là 16 byte ASTC hoặc 64 byte RGBA.
+func keeps_astc() -> bool:
+	var block := PackedByteArray()
+	block.resize(16)
+	var image := Image.create_from_data(4,4,false,Image.FORMAT_ASTC_4x4,block)
+	var used := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
+	var probe := ImageTexture.create_from_image(image)
+	probe.update(image)
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)-used==block.size()
+
+# Byte ASTC đưa thẳng lên GPU, không giải nén. Trả null và ghi lý do khi gói sai.
+func astc_texture(zip:ZIPReader) -> ImageTexture:
+	var info = JSON.parse_string(Buffers.read(zip,"texture.json").get_string_from_utf8()) if zip.file_exists("texture.json") else null
+	var wrong := ""
+	if not info is Dictionary or not [info.get("version"),info.get("width"),info.get("height"),info.get("mipmaps")].all(integer):
+		wrong = "texture.json"
+	elif info.version!=ASTC_VERSION or not info.get("profile") is String or info.profile!=ASTC or info.mipmaps!=1:
+		wrong = "profile"
+	elif [info.width,info.height].any(func(side): return side<=0 or side>ASTC_SIDE or int(side)%4!=0):
+		wrong = "size"
+	var data := PackedByteArray() if wrong else Buffers.read(zip,"clip.astc")
+	if not wrong:
+		var width := int(info.width)
+		var height := int(info.height)
+		if data.size()<16 or data.slice(0,7)!=PackedByteArray(ASTC_HEAD):
+			wrong = "header"
+		elif [data.decode_u32(7)&0xFFFFFF,data.decode_u32(10)&0xFFFFFF,data.decode_u16(13)|data[15]<<16]!=[width,height,1]:
+			wrong = "header size"
+		else:
+			# Godot tự từ chối khi số byte không khớp kích thước.
+			var image := Image.create_from_data(width,height,false,Image.FORMAT_ASTC_4x4,data.slice(16))
+			var sheet := ImageTexture.create_from_image(image) if not image.is_empty() else null
+			if sheet:
+				return sheet
+			wrong = "texture"
+	print("ASTC_INVALID ",wrong)
+	return null
+
 func animations(path:String,full:bool) -> Dictionary:
 	var zip := ZIPReader.new()
 	if Buffers.open(zip,path)!=OK:
@@ -478,7 +524,7 @@ func component(path:String) -> Dictionary:
 	if Buffers.open(zip,path)!=OK:
 		return {}
 	var rows = JSON.parse_string(Buffers.read(zip,"parts.json").get_string_from_utf8())
-	var sheet = texture(zip,"clip")
+	var sheet = astc_texture(zip) if zip.file_exists("clip.astc") else texture(zip,"clip")
 	zip.close()
 	if not sheet or not rows is Array or not rows or rows.size()>2048:
 		return {}

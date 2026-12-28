@@ -151,7 +151,7 @@ def login(browser, server, args, audio, root, env):
             if name == "regions/ui.json" and not (args.enter_map and (assets.resolve().parent.parent / name).exists()):
                 return request.fulfill(json={}, headers={"Access-Control-Allow-Origin": origin})
             if name not in expected and args.enter_map and re.fullmatch(
-                    r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+)?)\.json|[a-f0-9]{64}\.zip)", name):
+                    r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+(?:\.[a-z0-9]+)?)?)\.json|[a-f0-9]{64}\.zip)", name):
                 server.paths[name] = assets.resolve().parent.parent / name
                 return request.continue_(url=origin + "/data/" + name)
             if name in expected:

@@ -172,7 +172,7 @@ def watch(browser, server, dashboard, assets, evidence):
         url = request.request.url
         name = urlsplit(url).path[6:]
         if url.startswith(page_origin + "/") and (name in server.paths or re.fullmatch(
-                r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+)?)\.json|[a-f0-9]{64}\.zip)", name)):
+                r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+(?:\.[a-z0-9]+)?)?)\.json|[a-f0-9]{64}\.zip)", name)):
             server.paths.setdefault(name, assets.parent.parent / name)
             server.content.append(name)
             return request.continue_()

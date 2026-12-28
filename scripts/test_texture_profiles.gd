@@ -1,0 +1,325 @@
+extends SceneTree
+# Gói nhân vật nén ASTC 4x4 (KiemTheMobile#361): chọn loại hình, đọc gói, và luôn còn hình PNG khi gói ASTC hỏng.
+# Máy chủ nằm trong bộ nhớ, còn kiểm SHA-256, cache trên máy và đọc gói là code thật.
+
+const Updater = preload("res://src/infra/content/updater.gd")
+const Loader = preload("res://src/infra/content/asset_loader.gd")
+const ASTC = Image.FORMAT_ASTC_4x4
+const PNG = Image.FORMAT_RGBA8
+
+# Máy không màn hình không có GPU, nên bài thử tự trả lời thay GPU ở những ca cần máy đọc được ASTC.
+class Capable extends "res://src/infra/content/asset_loader.gd":
+	func keeps_astc() -> bool:
+		return true
+
+class Source extends "res://src/infra/content/updater.gd":
+	var server := {}
+	var asked := []
+
+	func fetch(url:String,_limit:int,destination:="",progress:Dictionary={}) -> Array:
+		var name := url.trim_prefix("memory/regions/")
+		asked.append(name)
+		progress.response_code = 200 if server.has(name) else 404
+		if not server.has(name):
+			return []
+		if destination:
+			var file := FileAccess.open(destination,FileAccess.WRITE)
+			file.store_buffer(server[name])
+			return [PackedByteArray()]
+		return [server[name]]
+
+var written := {}
+var serial := 0
+
+func _initialize():
+	verify.call_deferred()
+
+func zip(entries:Dictionary) -> PackedByteArray:
+	var path := "user://texture-profile.zip"
+	var archive := ZIPPacker.new()
+	assert(archive.open(path)==OK)
+	for name in entries:
+		archive.start_file(name)
+		archive.write_file(entries[name])
+		archive.close_file()
+	archive.close()
+	return FileAccess.get_file_as_bytes(path)
+
+func parts(rect:=[0,0,4,4]) -> PackedByteArray:
+	return JSON.stringify([[0,5]+rect+[-2,-3]]).to_utf8_buffer()
+
+func info(changes:={}) -> PackedByteArray:
+	return JSON.stringify({"version":1,"profile":"astc4x4","width":8,"height":12,"mipmaps":1,"pixels":"0".repeat(64)}.merged(changes,true)).to_utf8_buffer()
+
+func clip(changes:={},size:=96) -> PackedByteArray:
+	var data := PackedByteArray([0x13,0xAB,0xA1,0x5C,4,4,1,8,0,0,12,0,0,1,0,0])
+	for at in changes:
+		data[at] = changes[at]
+	data.resize(16+size)
+	return data
+
+func picture(suffix:String) -> PackedByteArray:
+	var image := Image.create(8,12,false,Image.FORMAT_RGBA8)
+	return image.save_webp_to_buffer() if suffix=="webp" else image.save_png_to_buffer()
+
+func astc_pack(changes:={}) -> PackedByteArray:
+	var entries := {"clip.astc":clip(),"parts.json":parts(),"texture.json":info()}
+	for name in changes:
+		if changes[name]==null:
+			entries.erase(name)
+		else:
+			entries[name] = changes[name]
+	return zip(entries)
+
+func png_pack(suffix:="png",tight:=true) -> PackedByteArray:
+	var entries := {"clip."+suffix:picture(suffix),"parts.json":parts()}
+	if tight:
+		entries["texture.json"] = info({"profile":"png"})
+	return zip(entries)
+
+# Đặt gói lên máy chủ. Mỗi gói có một mã riêng để đếm được gói nào đã tải.
+func item(server:Dictionary,bytes:PackedByteArray) -> Dictionary:
+	serial += 1
+	bytes = bytes+("%08d"%serial).to_utf8_buffer()
+	var sum := HashingContext.new()
+	sum.start(HashingContext.HASH_SHA256)
+	sum.update(bytes)
+	var sha := sum.finish().hex_encode()
+	server[sha+".zip"] = bytes
+	written[sha] = true
+	return {"sha256":sha,"size":bytes.size(),"url":"regions/"+sha+".zip"}
+
+func publish(server:Dictionary,name:String,table:Dictionary):
+	server[name+".json"] = JSON.stringify(table).to_utf8_buffer()
+
+const FOLDERS := ["Male/Armor/a","Male/Armor/b","Male/Helm/h"]
+
+# Hai động tác, hai hướng, hai áo và một mũ, đủ cả hai loại hình.
+func world(textures={"astc4x4":1}) -> Dictionary:
+	var server := {}
+	var table := {"actions":{"":{"normal":{"Stand":"Stand","Run":"Run"}}},"order":{"Male":{"DEFAULT":{}}}}
+	if textures!=null:
+		table.textures = textures
+	publish(server,"layers",table)
+	for action in ["Stand","Run"]:
+		for kind in ["",".astc4x4"]:
+			var index := {}
+			for folder in FOLDERS:
+				index[folder] = {}
+				for direction in 2:
+					index[folder][str(direction)] = item(server,astc_pack() if kind else png_pack())
+			publish(server,"layers-"+action+kind,index)
+	return server
+
+func table(server:Dictionary,name:String) -> Dictionary:
+	return JSON.parse_string(server[name+".json"].get_string_from_utf8())
+
+func client(server:Dictionary,capable:=true) -> Source:
+	var source := Source.new()
+	source.server = server
+	source.settings = {"origin":"memory/"}
+	if capable:
+		source.loader = Capable.new()
+	root.add_child(source)
+	return source
+
+func wear(source:Source,action:="Stand",direction:=0,armor:="a",head:="h") -> Dictionary:
+	source.asked.clear()
+	return await source.layers({"action":action,"sex":"Male","direction":direction,
+		"skin":{"Armor":armor,"Head":head,"Weapon":"","Rider":"","Mantle":""}})
+
+func formats(look:Dictionary) -> Array:
+	return look.parts.values().map(func(part): return part.image.get_format()) if look else []
+
+func names(server:Dictionary,index:String,folders:Array,direction:="0") -> Array:
+	return folders.map(func(folder): return table(server,index)[folder][direction].sha256+".zip")
+
+func check_choice():
+	# Có ASTC thì chỉ tải ASTC: không chỉ mục PNG, không gói PNG.
+	var server := world()
+	var source := client(server)
+	var look := await wear(source)
+	assert(formats(look)==[ASTC,ASTC])
+	var body:Array = ["Male/Armor/a","Male/Helm/h"]
+	assert(source.asked==["layers.json","layers-Stand.astc4x4.json"]+names(server,"layers-Stand.astc4x4",body),str(source.asked))
+	assert(look.parts.Armor.frames=={0:{5:[0.0,0.0,4.0,4.0,-2.0,-3.0]}} and look.parts.Armor.image.get_size()==Vector2(8,12))
+	# Đang chơi mà danh mục đổi thì vẫn giữ loại đã chọn. Mở lại game mới theo công tắc mới.
+	publish(server,"layers",table(server,"layers").merged({"textures":{}},true))
+	source.retire_index()
+	assert(formats(await wear(source,"Run"))==[ASTC,ASTC])
+	source.free()
+	source = client(server)
+	assert(formats(await wear(source))==[PNG,PNG])
+	assert(source.asked==["layers.json","layers-Stand.json"]+names(server,"layers-Stand",body),str(source.asked))
+	source.free()
+	# Danh mục không có công tắc, hoặc ghi version lạ.
+	for textures in [null,{},[],{"astc4x4":2},{"astc4x4":"1"},{"astc4x4":1.5},{"etc2":1}]:
+		source = client(world(textures))
+		assert(formats(await wear(source))==[PNG,PNG],str(textures))
+		assert(not source.asked.any(func(name): return "astc4x4" in name))
+		source.free()
+	# GPU không giữ được ASTC. Máy không màn hình rơi đúng vào ca này nên dùng code dò thật.
+	source = client(world(),false)
+	assert(not source.loader.keeps_astc() and formats(await wear(source))==[PNG,PNG])
+	assert(not source.asked.any(func(name): return "astc4x4" in name))
+	source.free()
+
+func check_cache():
+	var server := world()
+	var source := client(server)
+	var first := await wear(source)
+	# Đổi hướng, động tác, áo: chỉ tải đúng gói mới cần.
+	var stand := "layers-Stand.astc4x4"
+	var body:Array = ["Male/Armor/a","Male/Helm/h"]
+	assert(formats(await wear(source,"Stand",1))==[ASTC,ASTC] and source.asked==names(server,stand,body,"1"))
+	assert(formats(await wear(source,"Stand",0,"b"))==[ASTC,ASTC] and source.asked==names(server,stand,["Male/Armor/b"]))
+	assert(formats(await wear(source,"Run"))==[ASTC,ASTC])
+	assert(source.asked==["layers-Run.astc4x4.json"]+names(server,"layers-Run.astc4x4",body))
+	# Quay lại dáng cũ: cùng một texture trong RAM. Vượt 48 gói thì bỏ gói cũ nhất.
+	var again := await wear(source)
+	assert(not source.asked and is_same(again.parts.Armor,first.parts.Armor))
+	var loaded:Dictionary = source.actors.components
+	while loaded.size()<48:
+		loaded["x%d"%loaded.size()] = {}
+	var oldest:String = loaded.keys()[0]
+	assert(formats(await wear(source,"Run",1))==[ASTC,ASTC] and loaded.size()==48 and not loaded.has(oldest))
+	# Sang màn khác: đọc lại chỉ mục, gói lấy từ máy.
+	source.retire_index()
+	assert(formats(await wear(source))==[ASTC,ASTC] and source.asked==["layers.json",stand+".json"])
+	source.free()
+	# Mở lại game: vẫn từ máy. File trên máy bị hỏng thì tải lại.
+	source = client(server)
+	assert(formats(await wear(source))==[ASTC,ASTC] and source.asked==["layers.json",stand+".json"])
+	var pack:Dictionary = table(server,stand)["Male/Armor/a"]["0"]
+	var file := FileAccess.open(source.store.path(pack),FileAccess.READ_WRITE)
+	file.seek(40)
+	file.store_8(file.get_8()^1)
+	file.close()
+	source.retire_index()
+	assert(formats(await wear(source))==[ASTC,ASTC] and source.asked.has(pack.sha256+".zip"))
+	source.free()
+
+func check_fallback():
+	var broken := {
+		"không có texture.json":{"texture.json":null},
+		"texture.json hỏng":{"texture.json":"{".to_utf8_buffer()},
+		"texture.json là mảng":{"texture.json":"[1]".to_utf8_buffer()},
+		"thiếu số version":{"texture.json":info({"version":null})},
+		"version lạ":{"texture.json":info({"version":2})},
+		"sai profile":{"texture.json":info({"profile":"etc2"})},
+		"có mip":{"texture.json":info({"mipmaps":2})},
+		"kích thước khác header":{"texture.json":info({"width":12,"height":8})},
+		"kích thước là chữ":{"texture.json":info({"width":"8"})},
+		"không chia hết cho 4":{"texture.json":info({"width":6}),"clip.astc":clip({7:6})},
+		"quá 2048":{"texture.json":info({"width":2052}),"clip.astc":clip({7:4,8:8},2052*12)},
+		"sai số nhận dạng":{"clip.astc":clip({0:0})},
+		"header 4 byte của #360":{"clip.astc":PackedByteArray([8,0,12,0])+clip().slice(16)},
+		"block 8x8":{"clip.astc":clip({4:8,5:8})},
+		"hai lớp":{"clip.astc":clip({13:2})},
+		"cắt cụt":{"clip.astc":clip({},80)},
+		"thừa byte":{"clip.astc":clip({},112)},
+		"file rỗng":{"clip.astc":PackedByteArray()},
+		"không có clip.astc":{"clip.astc":null},
+		"không có parts.json":{"parts.json":null},
+		"parts.json hỏng":{"parts.json":"[[0,5]]".to_utf8_buffer()},
+		"rect ngoài hình":{"parts.json":parts([6,0,4,4])}}
+	for reason in broken:
+		var server := world()
+		var index := table(server,"layers-Stand.astc4x4")
+		index["Male/Armor/a"]["0"] = item(server,astc_pack(broken[reason]))
+		publish(server,"layers-Stand.astc4x4",index)
+		await expect_png(server,index["Male/Armor/a"]["0"],reason)
+	# Gói tải về không đúng SHA-256, bị cắt, hoặc không có trên máy chủ.
+	for mode in ["sai hash","tải thiếu","404"]:
+		var server := world()
+		var bad:Dictionary = table(server,"layers-Stand.astc4x4")["Male/Armor/a"]["0"]
+		var bytes:PackedByteArray = server[bad.sha256+".zip"]
+		if mode=="404":
+			server.erase(bad.sha256+".zip")
+		else:
+			bytes[bytes.size()-1] ^= 1
+			server[bad.sha256+".zip"] = bytes if mode=="sai hash" else bytes.slice(0,50)
+		await expect_png(server,bad,mode)
+
+# Áo dùng PNG, mũ vẫn ASTC, và gói hỏng không bị thử lại trong cùng màn.
+func expect_png(server:Dictionary,bad:Dictionary,reason:String):
+	var source := client(server)
+	var look := await wear(source)
+	assert(formats(look)==[PNG,ASTC],reason+str(formats(look)))
+	assert(source.asked.has("layers-Stand.json") and source.asked.has(names(server,"layers-Stand",["Male/Armor/a"])[0]),reason)
+	assert(not source.asked.has(names(server,"layers-Stand",["Male/Helm/h"])[0]),reason)
+	source.actors.components.clear()
+	assert(formats(await wear(source))==[PNG,ASTC] and not source.asked.has(bad.sha256+".zip"),reason)
+	source.free()
+
+func check_index():
+	# Không có chỉ mục ASTC: dùng PNG, mỗi màn chỉ hỏi một lần.
+	var server := world()
+	server.erase("layers-Stand.astc4x4.json")
+	var source := client(server)
+	assert(formats(await wear(source))==[PNG,PNG] and source.asked.count("layers-Stand.astc4x4.json")==1)
+	assert(formats(await wear(source,"Stand",1))==[PNG,PNG] and not source.asked.has("layers-Stand.astc4x4.json"))
+	assert(formats(await wear(source,"Run"))==[ASTC,ASTC])
+	source.free()
+	# Chỉ mục thiếu một bộ, một hướng, hoặc ghi mục hỏng: chỉ gói đó dùng PNG.
+	for mode in ["bộ","hướng","mục"]:
+		server = world()
+		var index := table(server,"layers-Stand.astc4x4")
+		if mode=="bộ":
+			index.erase("Male/Armor/a")
+		elif mode=="hướng":
+			index["Male/Armor/a"]["0"] = null
+		else:
+			index["Male/Armor/a"]["0"].url = "http://other/x.zip"
+		publish(server,"layers-Stand.astc4x4",index)
+		source = client(server)
+		assert(formats(await wear(source))==[PNG,ASTC],mode)
+		# Mũ không có ở cả hai danh mục thì bỏ qua như trước. Không đọc được danh mục PNG thì chưa biết, nên phải báo lỗi để thử lại.
+		var look := await wear(source,"Stand",0,"b","none")
+		assert(look.parts.keys()==["Armor"])
+		source.retire_index()
+		server.erase("layers-Stand.json")
+		assert((await wear(source,"Stand",0,"b","none")).is_empty())
+		source.free()
+	# Cả hai loại đều hỏng: báo lỗi như gói PNG hỏng trước đây.
+	server = world()
+	for name in ["layers-Stand.astc4x4","layers-Stand"]:
+		server.erase(names(server,name,["Male/Armor/a"])[0])
+	source = client(server)
+	assert((await wear(source)).is_empty())
+	source.free()
+
+func check_browser():
+	# Bản web dừng lại hỏi người chơi khi gói lỗi. Gói ASTC lỗi thì lấy PNG luôn, không hỏi.
+	var server := world()
+	server.erase(names(server,"layers-Stand.astc4x4",["Male/Armor/a"])[0])
+	var source := client(server)
+	source.animations.deferred = true
+	assert(formats(await wear(source))==[PNG,ASTC] and not source.packages.prompt() and not source.packages.active)
+	source.free()
+
+func check_old():
+	# Gói cũ không có texture.json, kể cả WebP, và gói PNG xếp chặt.
+	var loader := Loader.new()
+	for bytes in [png_pack("png",false),png_pack("webp",false),png_pack()]:
+		var path := "user://texture-profile-old.zip"
+		var file := FileAccess.open(path,FileAccess.WRITE)
+		file.store_buffer(bytes)
+		file.close()
+		var data := loader.component(path)
+		assert(data and data.image.get_size()==Vector2(8,12) and data.frames[0].has(5))
+		DirAccess.remove_absolute(path)
+
+func verify():
+	await check_choice()
+	await check_cache()
+	await check_fallback()
+	await check_index()
+	await check_browser()
+	check_old()
+	for sha in written:
+		if FileAccess.file_exists("user://content/"+sha+".zip"):
+			DirAccess.remove_absolute("user://content/"+sha+".zip")
+	DirAccess.remove_absolute("user://texture-profile.zip")
+	print("PASS texture profiles")
+	quit()

@@ -534,6 +534,8 @@ func scene_pack(batch:Dictionary,item:Dictionary) -> bool:
 		if ready:
 			packages.finish(job,true)
 			return true
+		if item.has("profile"):
+			break
 		packages.pause(job)
 		if not await job.retry:
 			break
@@ -670,16 +672,60 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 static func layer_folder(sex:String,key:String,id:String) -> String:
 	return ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
 
-static func layer_items(index:Dictionary,request:Dictionary,sex:String,riding:bool) -> Array:
-	var items := []
-	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
-		if request.skin[key].is_empty() or (key=="Rider" and not riding):
-			continue
-		var group = index.get(layer_folder(sex,key,request.skin[key]))
-		var item = group.get(str(request.direction)) if group is Dictionary else null
-		if preload("region.gd").item(item):
-			items.append(item)
-	return items
+# Loại hình nhân vật của lần mở game này: "" là PNG, null là chưa chọn (KiemTheMobile#361).
+var texture_profile = null
+
+func choose_profile(textures) -> String:
+	if texture_profile==null:
+		var version = textures.get(Loader.ASTC) if textures is Dictionary else null
+		var reason := ""
+		if not Loader.integer(version) or version!=Loader.ASTC_VERSION:
+			reason = "catalog"
+		elif not loader.keeps_astc():
+			reason = "gpu"
+		texture_profile = "" if reason else Loader.ASTC
+		print("TEXTURES ",texture_profile if texture_profile else "png"," reason=",reason," gpu=",RenderingServer.get_video_adapter_name())
+	return texture_profile
+
+# Gói của một phần trang phục: null khi bộ đồ không có, {} khi không đọc được danh mục. Gói ASTC mang thêm khóa profile. Danh mục ASTC
+# thiếu gói, hoặc gói đó đã hỏng, thì trả gói PNG cùng khóa.
+func layer_item(batch:Dictionary,action:String,folder:String,direction:int,profile:String):
+	if profile:
+		var name := "layers-"+action+"."+profile
+		var packed := await layer_index(batch,name)
+		if batch.gate.retired:
+			return null
+		if not batch.index.has(name):
+			batch.index[name] = {}
+			print("TEXTURE_FALLBACK ",name," reason=index")
+		var row = packed.get(folder)
+		var item = row.get(str(direction)) if row is Dictionary else null
+		if preload("region.gd").item(item) and not batch.get("rejected",{}).has(item.sha256):
+			return item.merged({"profile":profile})
+	var index := await layer_index(batch,"layers-"+action)
+	if not index:
+		return {}
+	var group = index.get(folder)
+	return group.get(str(direction)) if group is Dictionary else null
+
+# Hình của một gói, {} khi không tải hoặc không đọc được. started giữ kết quả các gói đã tải song song.
+func layer_part(batch:Dictionary,item:Dictionary,started:Dictionary) -> Dictionary:
+	if not batch.has("components"):
+		batch.components = {}
+	var loaded:Dictionary = batch.components
+	if not loaded.has(item.sha256):
+		var ready:bool = started[item.sha256] if started.has(item.sha256) else await scene_pack(batch,item)
+		if not ready or not await animation_ready(batch):
+			return {}
+		if loaded.has(item.sha256):
+			return loaded[item.sha256]
+		var part := loader.component(store.path(item))
+		if not part:
+			return {}
+		if loaded.size()>=48:
+			loaded.erase(loaded.keys()[0])
+		loaded[item.sha256] = part
+	return loaded[item.sha256]
 
 func start_pack(batch:Dictionary,item:Dictionary,done:Dictionary):
 	done[item.sha256] = await scene_pack(batch,item)
@@ -693,49 +739,40 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	var action:String = animations.action(catalog.actions,request.skin.Weapon,request.action,riding)
 	if not action:
 		return {}
-	var index := await layer_index(batch,"layers-"+action)
 	var sex:String = request.sex
 	var order = catalog.order.get(sex)
 	if not order is Dictionary or not order.get("DEFAULT") is Dictionary:
 		return {}
-	var result := {"order":order,"action":action,"parts":{}}
-	var started := {}
-	if animations.deferred:
-		# Start every part at once. The loop below joins these jobs (#245).
-		for item in layer_items(index,request,sex,riding):
-			if not started.has(item.sha256) and not batch.get("components",{}).has(item.sha256) and not FileAccess.file_exists(store.path(item)):
-				start_pack(batch,item,started)
+	var profile := choose_profile(catalog.get("textures"))
+	var items := {}
 	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
 		var id:String = request.skin[key]
 		if id.is_empty() or (key=="Rider" and not riding):
 			continue
-		var group = index.get(layer_folder(sex,key,id))
-		if not group is Dictionary:
-			if key=="Armor":
-				return {}
-			continue
-		var item = group.get(str(request.direction))
+		var item = await layer_item(batch,action,layer_folder(sex,key,id),request.direction,profile)
 		if item==null and key!="Armor":
 			continue
 		if not Region.item(item) or batch.gate.retired:
 			return {}
-		if not batch.has("components"):
-			batch.components = {}
-		var loaded:Dictionary = batch.components
-		if not loaded.has(item.sha256):
-			var ready:bool = started[item.sha256] if started.has(item.sha256) else await scene_pack(batch,item)
-			if not ready or not await animation_ready(batch):
-				return {}
-			if loaded.has(item.sha256):
-				result.parts[key] = loaded[item.sha256]
-				continue
-			var part := loader.component(store.path(item))
-			if not part:
-				return {}
-			if loaded.size()>=48:
-				loaded.erase(loaded.keys()[0])
-			loaded[item.sha256] = part
-		result.parts[key] = loaded[item.sha256]
+		items[key] = item
+	var result := {"order":order,"action":action,"parts":{}}
+	var started := {}
+	if animations.deferred:
+		# Start every part at once. The loop below joins these jobs (#245).
+		for item in items.values():
+			if not started.has(item.sha256) and not batch.get("components",{}).has(item.sha256) and not FileAccess.file_exists(store.path(item)):
+				start_pack(batch,item,started)
+	for key in items:
+		var item:Dictionary = items[key]
+		var part := await layer_part(batch,item,started)
+		if not part and item.has("profile") and not batch.gate.retired:
+			batch.get_or_add("rejected",{})[item.sha256] = true
+			print("TEXTURE_FALLBACK ",item.url," reason=pack")
+			item = await layer_item(batch,action,layer_folder(sex,key,request.skin[key]),request.direction,"")
+			part = await layer_part(batch,item,{}) if Region.item(item) else {}
+		if not part:
+			return {}
+		result.parts[key] = part
 	return result
 
 var music_index := {}
