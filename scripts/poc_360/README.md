@@ -19,5 +19,20 @@ python3 scripts/poc_360/device.py jobs.json <thư mục kết quả>
 `data/` và `data46/` do exporter ở `tools/poc-360` của repo Sketch tạo; `convert.gd` thêm bản ASTC.
 `device.py` ghi `runs.jsonl` và bỏ qua case đã đo nên chạy tiếp được sau khi dừng.
 
+Gộp số đo thành CSV, JSON, bảng và biểu đồ (cần `pillow`; chạy được khi đang đo dở):
+
+```bash
+python3 scripts/poc_360/report.py <thư mục kết quả>/runs.jsonl <thư mục báo cáo>
+```
+
+`sequence.tscn` chạy đứng → ném → đứng và đổi hướng giữa clip bằng bộ đếm frame của game
+(`character_cycle.gd`), chụp mỗi lần đổi frame. Mở cảnh này trên bản desktop do `build.sh … linux` dựng:
+
+```bash
+"$G" --path "$(cat <thư mục ra>/stage.txt)" res://poc_360/sequence.tscn -- --out=<thư mục ảnh>
+```
+
+Chấm ảnh bằng `sequence.py` ở `tools/poc-360` của repo Sketch.
+
 Lưu ý khi đọc số: bộ đếm `texture` của Godot cộng dư 1/3 cho texture không có mipmap, nên dùng `bytes`
 (byte pixel thật) và PSS. Mali trên tablet thử không trả thời gian GPU, cột đó là N/A.
