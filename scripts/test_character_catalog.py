@@ -13,6 +13,7 @@ from visuals import sounds
 
 def check(regions, world):
     data = json.loads((regions / "layers.json").read_bytes())
+    data.pop("textures", None)  # công tắc loại hình nén, không có trong bảng của Unity (#361)
     assert data == json.loads(json.dumps(routes()))
     actions = {pose for weapon in data["actions"].values()
                for mode in weapon.values() for pose in mode.values() if pose}
@@ -20,7 +21,7 @@ def check(regions, world):
     # The placeholder Null weapon and the mounted combat idle have no bundles.
     assert actions - available == {
         "NormalRun", "NormalWalk", "FreeStand2", "FreeStand3", "RideFightStand"}
-    assert available == {path.stem[7:] for path in regions.glob("layers-*.json")}
+    assert available == {path.stem[7:].split(".")[0] for path in regions.glob("layers-*.json")}
     xml = ElementTree.fromstring(read("Client", "Assets/config/characteractionset.xml"))
     with ZipFile(world) as archive:
         appearance = json.loads(archive.read("visuals.json"))

@@ -26,7 +26,7 @@ class Handler(BaseHTTPRequestHandler):
         if re.fullmatch(r"/catalog\.json\?retry=[a-f0-9]{32}", self.path):
             self.path = "/catalog.json"
         if re.fullmatch(
-            r"/regions/(?:(?:offline|voices|music|atlas|spells|spell-audio|cast-audio|auras|ui)\.json|layers(?:-[A-Za-z0-9]+)?\.json|previews\.json|units(?:-(?:normalrun|fightstand|attack1|attack2|wound|die))?\.json|[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path
+            r"/regions/(?:(?:offline|voices|music|atlas|spells|spell-audio|cast-audio|auras|ui)\.json|layers(?:-[A-Za-z0-9]+(?:\.[a-z0-9]+)?)?\.json|previews\.json|units(?:-(?:normalrun|fightstand|attack1|attack2|wound|die))?\.json|[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path
         ):
             target = root.parent / self.path[1:]
             if packs and target.suffix == ".zip":

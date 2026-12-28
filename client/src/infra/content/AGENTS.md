@@ -34,6 +34,10 @@ Không.
   gói tới khi `ui` cần.
 - `opening.zip` là bốn hình của màn mở đầu, nằm sẵn trong app (khai trong `include_filter` của `export_presets.cfg`). Đọc trước khung hình
   đầu nên không thêm hình khi chưa đo thời gian mở app.
+- Hình nhân vật có hai loại gói (KiemTheMobile#361): PNG, và ASTC 4x4 ở chỉ mục `layers-<động tác>.astc4x4.json`. `choose_profile()` chọn
+  một lần cho cả lần mở game: `layers.json` có `"textures": {"astc4x4": 1}` và `keeps_astc()` thấy GPU giữ được ASTC. Thiếu chỉ mục, thiếu
+  gói hay gói hỏng thì đúng gói đó dùng PNG, log có `TEXTURE_FALLBACK`. Bỏ khóa `textures` là lùi về PNG ở lần mở sau.
+- Đừng dùng `texture_get_format()` để biết GPU có giữ ASTC không: renderer Compatibility trả định dạng lúc tạo, kể cả khi đã giải nén ra RGBA.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

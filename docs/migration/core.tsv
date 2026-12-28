@@ -1028,6 +1028,7 @@ scripts/test_system_menu.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_task_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_team_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_texture_formats.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_texture_profiles.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_tooltip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_top_functions.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_press_effect.gd	M10	ktmcli/tests	TODO	-	-

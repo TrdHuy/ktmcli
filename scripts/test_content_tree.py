@@ -39,6 +39,15 @@ with tempfile.TemporaryDirectory() as tmp:
     catalog = json.loads((cdn / "catalog.json").read_text())
     assert catalog["packs"]["world"]["sha256"] == entry(b"world")["sha256"] and catalog["packs"]["world"]["size"] == 5
     assert catalog["loading"]["md5"] == hashlib.md5(b"png").hexdigest()
+    # Gói ASTC đi cùng đường với gói PNG: chỉ mục riêng, công tắc giữ nguyên (KiemTheMobile#361).
+    (tree / "astc4x4").mkdir()
+    (tree / "astc4x4/Run_0.zip").write_bytes(b"packed")
+    (tree / "index/layers.json").write_text(json.dumps({"textures": {"astc4x4": 1}}))
+    (tree / "index/layers-Run.astc4x4.json").write_text(json.dumps({"Male/Armor/a": {"0": "astc4x4/Run_0.zip"}}))
+    publish(tree, root / "packed")
+    assert json.loads((root / "packed/regions/layers.json").read_text()) == {"textures": {"astc4x4": 1}}
+    assert json.loads((root / "packed/regions/layers-Run.astc4x4.json").read_text()) == {
+        "Male/Armor/a": {"0": entry(b"packed")}}
     (tree / "character/extra.zip").write_bytes(b"spare")
     try:
         publish(tree, root / "other")
