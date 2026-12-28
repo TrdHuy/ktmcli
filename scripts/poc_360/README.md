@@ -22,10 +22,20 @@ python3 scripts/poc_360/device.py jobs.json <thư mục kết quả>
 `device.py` tự nối lại adb khi Wi-Fi rớt và chạy lại case hỏng tối đa ba lần. Trong job, `pss_start` là số giây chờ
 trước mẫu PSS đầu tiên; đặt 35 để máy ổn định rồi mới lấy mẫu.
 
+`supplement.py` đo bù, dùng lại `device.py`. Mỗi lượt có mã riêng nên không nhận nhầm log của lượt trước:
+
+```bash
+python3 scripts/poc_360/supplement.py <jobs cần đo lại>.json <thư mục kết quả mới>
+```
+
+- Đo lại các case trong file jobs.
+- PSS trước khi nạp, đang giữ, sau khi bỏ gói, và đỉnh RSS (`VmHWM`).
+- Tải GPU của cả máy, đọc từ `/sys/kernel/gpu`.
+
 Gộp số đo thành CSV, bảng và biểu đồ (cần `pillow`; chạy được khi đang đo dở):
 
 ```bash
-python3 scripts/poc_360/report.py <thư mục báo cáo> <kết quả 1>/runs.jsonl <kết quả 2>/runs.jsonl --assets <assets.csv của Sketch>
+python3 scripts/poc_360/report.py <thư mục báo cáo> <kết quả 1>/runs.jsonl [<kết quả 2>/runs.jsonl …] --assets <assets.csv của Sketch>
 ```
 
 ## Số đo đã lưu
@@ -35,10 +45,12 @@ python3 scripts/poc_360/report.py <thư mục báo cáo> <kết quả 1>/runs.js
 
 | File | Nội dung |
 |---|---|
-| `so-do.jsonl` | Từng cửa sổ đo, từng mẫu bộ nhớ, nhiệt độ và pin của 156 case; 8 dòng cuối là lượt đã loại kèm lý do |
+| `so-do.jsonl` | Từng cửa sổ đo, từng mẫu bộ nhớ, nhiệt độ và pin của 159 case và 30 lượt đo thêm; 8 dòng cuối là lượt đã loại kèm lý do, cả 8 đã được đo lại |
 | `bench.csv` | FPS, frame time, CPU, lệnh vẽ theo số nhân vật |
 | `pss-on-dinh.csv` | PSS khi máy đã ổn định, 3 lần mở app mỗi bản |
 | `bo-hinh.csv` | PSS và thời gian nạp theo số action khác nhau |
+| `bo-goi.csv` | PSS trước khi nạp, đang giữ, sau khi bỏ gói, và đỉnh RSS |
+| `tai-gpu.csv` | Tải GPU của cả máy khi vẽ 200 nhân vật |
 | `nap.csv` | Nạp lần đầu, nạp lại, bộ đếm sau khi bỏ |
 | `assets.csv` | Byte asset, do `assets.py` của Sketch ghi ra |
 | `bang.md` | Mọi bảng, dạng đọc được |
@@ -61,12 +73,14 @@ Chấm ảnh bằng `sequence.py` ở `tools/poc-360` của repo Sketch.
 ## Lưu ý khi đọc số
 
 - **Log cũ lẫn vào case mới:** nếu adb đứt đúng lúc bắt đầu case, `logcat -c` không chạy và `device.py` đọc lại log của
-  case trước. Dòng đó không có cờ `failed`. `report.py` so `job` do app báo với `job` được yêu cầu để loại. Lượt này
-  có ba case như vậy: `S` 100 và 200 `mixed`, `Txm` 200 `idle`. `device.py` coi chúng là đã xong, nên muốn đo lại thì
-  dùng thư mục kết quả mới.
+  case trước. Dòng đó không có cờ `failed`. `report.py` so `job` do app báo với `job` được yêu cầu để loại. Lượt chính
+  có ba case như vậy: `S` 100 và 200 `mixed`, `Txm` 200 `idle`; cả ba đã đo lại bằng `supplement.py`.
 - **Màn hình chặn 90 Hz:** `build.sh` đặt `vsync_mode=0` nhưng máy vẫn báo `vsync: 1`. Hai bản cùng 90,7 fps không có nghĩa là
   ngang nhau.
 - **Ba cửa sổ đo nằm trong một lần mở app,** nên biến động giữa chúng không phải biến động giữa các lần mở app.
-- **PSS còn tụt sau khi nạp:** `report.py` lấy mẫu cuối của mỗi lần mở app. So PSS giữa các bản thì dùng `pss-on-dinh.csv`.
+- **PSS tụt dần qua các mẫu đầu:** chỉ so các mẫu cùng thứ tự và cùng thời điểm. `pss-on-dinh.csv`, `bo-goi.csv` và
+  `tai-gpu.csv` lấy mẫu theo ba cách khác nhau, không trộn số giữa các file.
+- **Đỉnh RSS** (`VmHWM`) thấp hơn RSS của dumpsys, nên chưa tính hết bộ nhớ đồ họa.
+- **Tải GPU là số của cả máy,** không phải thời gian GPU mỗi khung.
 - Bộ đếm `texture` của Godot cộng dư 1/3 cho texture không có mipmap, nên dùng `bytes` (byte pixel thật) và PSS.
 - Mali trên tablet thử không trả thời gian GPU, cột đó là N/A.

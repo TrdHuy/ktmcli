@@ -5,6 +5,10 @@ Gộp số đo của device.py thành so-do.jsonl (đã lọc), CSV, bảng Mark
 - Loại dòng `failed`, và dòng có `job` do app báo khác `job` được yêu cầu. Khi adb đứt, `logcat -c` không chạy và
   device.py đọc lại log của case trước; dòng đó trông như đo xong nhưng là số của case khác.
 - Case có `pss_start` là lô đo PSS khi máy đã ổn định, không gộp vào bảng FPS.
+- Dòng của supplement.py (`job` có `steps`) được nhận theo mã riêng của lượt. Nhóm "đo lại" bù vào case đã loại; hai nhóm
+  "46 action", "100 nhân vật" cho PSS trước / đang giữ / sau khi bỏ gói và đỉnh RSS; nhóm "tải GPU" cho mức bận của GPU.
+- PSS tụt dần qua các mẫu đầu (do thời gian hay do chính dumpsys thì chưa rõ), nên chỉ so các mẫu cùng thứ tự và cùng
+  thời điểm. "Đo lại" chỉ có một mẫu, vì vậy không đưa PSS của nhóm này vào bảng có ba mẫu.
 - Mỗi case lấy trung vị các cửa sổ đo; biến động = lớn nhất trừ nhỏ nhất.
 - PSS lấy mẫu cuối của mỗi lần mở app, vì các mẫu đầu còn tụt. "Cao nhất" là mẫu lớn nhất, không phải đỉnh RAM thật.
 - Tiết kiệm = (S − bản thử) / S. Thiếu S hoặc S = 0 thì N/A. Case thiếu ghi "không đo"."""
@@ -27,14 +31,25 @@ def event(r, kind):
 
 
 def load(paths):
-    """Trả về (dòng dùng được, dòng đã loại kèm lý do)."""
-    good, out = {}, []
+    """Trả về (case dùng được, dòng đã loại kèm lý do, dòng của supplement.py)."""
+    good, out, chain = {}, [], []
     for path in paths:
         for line in open(path):
             try:
                 r = json.loads(line)
             except ValueError:
                 continue  # dòng cuối đang ghi dở
+            if "steps" in r["job"]:
+                codes = [e["ma"] for e in r["events"] if e["kind"] == "ready"]
+                told = [{k: v for k, v in e["job"].items() if k != "ma"} for e in r["events"] if "job" in e]
+                if r.get("failed") or told != r["job"]["steps"] or len({c.rsplit("-", 1)[0] for c in codes}) != 1:
+                    out.append(dict(job=r["job"], when=r["when"], loai=r.get("failed") or "mã lượt hoặc cấu hình không khớp"))
+                    continue
+                chain.append(r)
+                if r["job"]["ten"] == "đo lại":
+                    j = r["job"]["steps"][0]
+                    good[json.dumps(j, sort_keys=True)] = dict(r, job=j, do_lai=True)
+                continue
             stale = next((e["job"] for e in r.get("events", []) if "job" in e and e["job"] != r["job"]), None)
             if r.get("loai"):
                 out.append(r)
@@ -46,7 +61,7 @@ def load(paths):
                 good[json.dumps(r["job"], sort_keys=True)] = r
     for r in out:
         r["da_do_lai"] = json.dumps(r["job"], sort_keys=True) in good
-    return list(good.values()), out
+    return list(good.values()), out, chain
 
 
 def stat(v):
@@ -59,6 +74,8 @@ def memory(r):
     if not m:
         return {}
     last = m[-1]
+    if r.get("do_lai"):  # một mẫu duy nhất, không so được với mẫu thứ ba của lượt chính
+        return dict(gl=last["GL mtrack"] / MIB, pss=None, pss_cao_nhat=None)
     return dict(pss=last["pss"] / MIB, rss=last["rss"] / MIB, gl=(last.get("GL mtrack") or 0) / MIB,
                 native=(last.get("Native Heap") or 0) / MIB, pss_cao_nhat=max(x["pss"] for x in m) / MIB)
 
@@ -239,14 +256,15 @@ def main():
     a = p.parse_args()
     out = a.out
     out.mkdir(parents=True, exist_ok=True)
-    runs, dropped = load(a.runs)
+    runs, dropped, chain = load(a.runs)
     pick = lambda kind, settled=False: [r for r in runs if event(r, kind) and bool(r["job"].get("pss_start")) == settled]
 
     # Số đo gọn: giữ nguyên từng cửa sổ và từng mẫu bộ nhớ, bỏ event lặp; dòng đã loại chỉ còn lý do
     with open(out / "so-do.jsonl", "w") as o:
-        for r in runs:
-            events = [{k: v for k, v in e.items() if k not in ("fps", "frame")} for e in r["events"] if e["kind"] in ("device", "bench", "assets", "reload")]
-            o.write(json.dumps({**{k: r[k] for k in ("job", "when", "before", "after", "mem")}, "events": events}, ensure_ascii=False, separators=(",", ":")) + "\n")
+        for r in [r for r in runs if not r.get("do_lai")] + chain:
+            events = [{k: v for k, v in e.items() if k not in ("fps", "frame")} for e in r["events"] if e["kind"] in ("device", "bench", "assets", "reload") or e["kind"] == "ready" and "ma" in e]
+            extra = {"gpu": r["gpu"]} if r.get("gpu") else {}
+            o.write(json.dumps({**{k: r[k] for k in ("job", "when", "before", "after", "mem")}, **extra, "events": events}, ensure_ascii=False, separators=(",", ":")) + "\n")
         for r in dropped:
             o.write(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n")
 
@@ -312,24 +330,66 @@ def main():
             R.append(row)
     write(out / "nap.csv", R)
 
+    # PSS trước khi nạp, đang giữ, sau khi bỏ gói; đỉnh RSS cộng dồn từ lúc mở app
+    U = []
+    for ten in ("100 nhân vật", "46 action"):
+        for v in ("S", "T", "Tx"):
+            m = [r["mem"] for r in chain if r["job"]["ten"] == ten and r["job"]["variant"] == v]
+            if m:
+                row = dict(nhom=ten, bien_the=v, so_lan_mo_app=len(m))
+                for i, step in enumerate(("truoc", "dang_giu", "sau_khi_bo")):
+                    for k, key in (("pss", "pss"), ("gl", "GL mtrack"), ("native", "Native Heap")):
+                        row[f"{k}_{step}"], row[f"{k}_{step}_dao_dong"] = stat([x[i][key] / MIB for x in m])
+                row["pss_con_lai"], row["pss_con_lai_dao_dong"] = stat([(x[2]["pss"] - x[0]["pss"]) / MIB for x in m])
+                row["dinh_rss"], row["dinh_rss_dao_dong"] = stat([x[1]["hwm"] / MIB for x in m])
+                row["dinh_rss_tang"] = stat([(x[1]["hwm"] - x[0]["hwm"]) / MIB for x in m])[0]
+                U.append(row)
+    for r in U:
+        s = next((x for x in U if x["bien_the"] == "S" and x["nhom"] == r["nhom"]), {})
+        r["giam_dinh_rss_pct"] = save_pct(s.get("dinh_rss"), r["dinh_rss"]) if r["bien_the"] != "S" else None
+    write(out / "bo-goi.csv", U)
+
+    # Tải GPU của cả máy khi vẽ 200 nhân vật; bỏ mẫu đọc ra xung 0
+    G = []
+    first = stat([r["mem"][0]["pss"] / MIB for r in chain if r["job"]["ten"] in ("100 nhân vật", "46 action")])[0]
+    for v in VAR:
+        L = [r for r in chain if r["job"]["ten"] == "tải GPU" and r["job"]["variant"] == v]
+        if L:
+            use = [[x for x in r["gpu"] if x[1]] for r in L]
+            w = [event(r, "bench")["windows"][0] for r in L]
+            row = dict(bien_the=v, so_lan_mo_app=len(L), so_mau=sum(map(len, use)), mau_xung_0=sum(len(r["gpu"]) for r in L) - sum(map(len, use)))
+            row["xung_mhz"] = "–".join(str(q) for q in sorted({x[1] // 1000 for u in use for x in u}))
+            for k, vals in (("ban_pct", [sum(x[0] for x in u) / len(u) for u in use]), ("ban_x_xung", [sum(x[0] * x[1] for x in u) / len(u) / 1e5 for u in use]),
+                            ("frame_p95", [x["frame"]["p95"] for x in w]), ("fps", [x["fps"] for x in w]), ("cpu", [x["render_cpu"]["mean"] + x["script"]["mean"] for x in w]),
+                            ("pss_mau_dau", [r["mem"][0]["pss"] / MIB for r in L]), ("dinh_rss", [r["mem"][0]["hwm"] / MIB for r in L])):
+                row[k], row[k + "_dao_dong"] = stat(vals)
+            row["pss_tang"] = row["pss_mau_dau"] - first if first else None
+            G.append(row)
+    s = next((x for x in G if x["bien_the"] == "S"), {})
+    for r in G:
+        for k in ("ban_x_xung", "frame_p95", "cpu", "pss_tang", "dinh_rss"):
+            r[f"giam_{k}_pct"] = save_pct(s.get(k), r[k]) if r["bien_the"] != "S" else None
+    write(out / "tai-gpu.csv", G)
+
     device = next((event(r, "device") for r in runs if event(r, "device")), {})
     still = [r for r in dropped if not r["da_do_lai"]]
-    M = [f"# Số đo tablet\n\n{device.get('model')} · {device.get('gpu')} · Godot {device.get('godot')} · {len(runs)} case dùng được, {len(dropped)} dòng đã loại.\n\n"
+    M = [f"# Số đo tablet\n\n{device.get('model')} · {device.get('gpu')} · Godot {device.get('godot')} · {len(runs)} case dùng được, {len(chain) - sum(bool(r.get('do_lai')) for r in runs)} lượt đo thêm, {len(dropped)} dòng đã loại.\n\n"
          "Phần trăm là thay đổi so với baseline, dấu trừ là giảm. ± là nửa khoảng cách giữa giá trị lớn nhất và nhỏ nhất.\n"]
     if still:
         M.append("## Case đã loại và chưa đo lại\n\n" + table(["Case", "Lý do"], [[f"{NAME[r['job']['variant']]} · {r['job'].get('count')} · {CLIP.get(r['job'].get('clip'))}", r["loai"]] for r in still]))
     shown = [v for v in VAR if any(r["bien_the"] == v for r in B)]
     for title, k, n, sign in (
-        ("FPS", "fps", 1, False), ("Frame time p50, ms", "frame_p50", 2, False), ("Frame time p95, ms", "frame_p95", 2, True), ("Frame time p99, ms", "frame_p99", 2, False),
+        ("FPS", "fps", 1, True), ("Frame time p50, ms", "frame_p50", 2, True), ("Frame time p95, ms", "frame_p95", 2, True), ("Frame time p99, ms", "frame_p99", 2, True),
         ("CPU đo được mỗi khung: script + gọi vẽ, ms", "cpu", 2, True), ("Lệnh vẽ mỗi khung", "draw", 0, True),
-        ("PSS lúc làm nóng, MiB (mẫu cuối, còn tụt)", "pss", 1, False), ("PSS cao nhất trong ba mẫu, MiB", "pss_cao_nhat", 1, False), ("GL mtrack, MiB", "gl", 1, False)):
+        ("PSS lúc làm nóng, MiB (mẫu thứ ba)", "pss", 1, True), ("PSS cao nhất trong ba mẫu, MiB", "pss_cao_nhat", 1, True), ("GL mtrack, MiB", "gl", 1, True)):
         rows = []
         for c in CLIP:
             for q in COUNT:
                 if any((v, c, q) in at for v in shown):
                     s = g("S", c, q, k)
                     rows.append([f"{CLIP[c]} · {q}"] + [pm(g(v, c, q, k), g(v, c, q, k + "_dao_dong"), n) + (f" ({pct(save_pct(s, g(v, c, q, k)))})" if sign and v != "S" and s and g(v, c, q, k) is not None else "") for v in shown])
-        M.append(f"## {title}\n\nCảnh trống: {f(empty.get(k), n)}.\n\n" + table(["Clip · số nhân vật"] + [NAME[v] for v in shown], rows))
+        note = " Ba case đo lại chỉ có một mẫu PSS, lấy kiểu khác, nên bảng này ghi \"không đo\"." if k in ("pss", "pss_cao_nhat") and any(r.get("do_lai") for r in runs) else ""
+        M.append(f"## {title}\n\nCảnh trống: {f(empty.get(k), n)}.{note}\n\n" + table(["Clip · số nhân vật"] + [NAME[v] for v in shown], rows))
     if P:
         M.append("## PSS khi máy đã ổn định, 100 nhân vật trộn clip\n\n" + table(["Bản", "Lần mở app", "PSS MiB", "Tăng so với cảnh trống", "Phần tăng so với baseline", "Mẫu cao nhất", "GL mtrack"],
             [[NAME[r["bien_the"]], str(r["so_lan_mo_app"]), pm(r["pss"], r["pss_dao_dong"]), f(r["pss_tang"]), pct(r["giam_pss_tang_pct"]) if r["bien_the"] not in ("S", "none") else "–", f(r["pss_cao_nhat"]), f(r["gl"])] for r in P]))
@@ -339,7 +399,17 @@ def main():
     if R:
         M.append("## Nạp và bỏ gói, đủ 8 hướng, hai clip\n\n" + table(["Bản", "Lần đầu ms", "Nạp lại ms", "Texture còn sau khi bỏ", "Buffer còn sau khi bỏ"],
             [[NAME[r["bien_the"]], pm(r["dau_ms"], r["dau_ms_dao_dong"]), pm(r["lai_ms"], r["lai_ms_dao_dong"]), f"{r['con_texture']:.0f} byte", f"{r['con_buffer']:.0f} byte"] for r in R]))
-    H = [heat(r) for r in runs]
+    if U:
+        M.append("## PSS trước khi nạp, đang giữ và sau khi bỏ gói\n\nMiB, mẫu ở giây 20 của mỗi bước, trung vị các lần mở app. Đỉnh RSS là VmHWM, cộng dồn từ lúc mở app.\n\n" + table(
+            ["Nhóm · bản", "Lần mở app", "Trước", "Đang giữ", "Sau khi bỏ", "Còn lại so với trước", "Đỉnh RSS", "Đỉnh RSS so với baseline"],
+            [[f"{r['nhom']} · {NAME[r['bien_the']]}", str(r["so_lan_mo_app"])] + [pm(r["pss_" + k], r[f"pss_{k}_dao_dong"]) for k in ("truoc", "dang_giu", "sau_khi_bo", "con_lai")]
+             + [pm(r["dinh_rss"], r["dinh_rss_dao_dong"]), pct(r["giam_dinh_rss_pct"]) if r["bien_the"] != "S" else "–"] for r in U]))
+    if G:
+        M.append("## Tải GPU, 200 nhân vật trộn clip\n\nSố của cả máy, đọc mỗi giây trong 16 giây, trung vị các lần mở app. PSS là mẫu đầu ở giây 20.\n\n" + table(
+            ["Bản", "Lần mở app", "GPU bận %", "Xung MHz", "Bận × xung so với baseline", "p95 ms", "CPU ms", "PSS tăng MiB", "Đỉnh RSS MiB"],
+            [[NAME[r["bien_the"]], str(r["so_lan_mo_app"]), pm(r["ban_pct"], r["ban_pct_dao_dong"]), r["xung_mhz"], pct(r["giam_ban_x_xung_pct"]) if r["bien_the"] != "S" else "–",
+              pm(r["frame_p95"], r["frame_p95_dao_dong"], 2), pm(r["cpu"], r["cpu_dao_dong"], 2), f(r["pss_tang"]), pm(r["dinh_rss"], r["dinh_rss_dao_dong"])] for r in G]))
+    H = [heat(r) for r in runs + [r for r in chain if r["job"]["ten"] != "đo lại"]]
     span = lambda k: (lambda v: f"{f(min(v))}–{f(max(v))}" if v else "không đo")([float(x[k]) for x in H if x[k] is not None])
     M.append("## Nhiệt độ và nguồn\n\n" + table(["Mục", "Giá trị"], [["Từ – đến", f"{min(x['luc'] for x in H)} – {max(x['luc'] for x in H)}"], ["Pin °C", span("pin_sau")], ["Mức pin %", span("muc_pin")],
         ["Cắm USB", ", ".join(sorted({str(x["usb"]) for x in H}))], ["Cảm biến AP °C, sau case", span("ap_sau")], ["Cảm biến SKIN °C, sau case", span("skin_sau")], ["Trạng thái thermal cao nhất", str(max(x["thermal"] for x in H))]]))
@@ -347,11 +417,10 @@ def main():
 
 | Mục | Lý do |
 |---|---|
-| Thời gian GPU | Mali-G615 trả 0 cho bộ đếm của Godot |
+| Thời gian GPU mỗi khung | Mali-G615 trả 0 cho bộ đếm của Godot. Tải GPU của cả máy thì đo được, xem bảng trên |
 | FPS khi bỏ chặn 90 Hz | `build.sh` đặt `vsync_mode=0` nhưng máy vẫn báo `vsync: 1` |
-| Đỉnh RAM thật | Chỉ có ba mẫu PSS mỗi lần mở app |
+| Đỉnh PSS | Chỉ có đỉnh RSS (VmHWM). Số này thấp hơn RSS của dumpsys nên chưa tính hết bộ nhớ đồ họa |
 | CPU cả khung | Chỉ đo phần script và phần gọi vẽ của viewport |
-| PSS sau khi bỏ gói | Case nạp/bỏ chỉ đọc bộ đếm của Godot |
 | Nạp lạnh từ bộ nhớ máy | Tiến trình mới nhưng Android có thể còn giữ file trong cache |
 """)
     (out / "bang.md").write_text("\n".join(M))
@@ -364,17 +433,21 @@ def main():
                 yield (CLIP[c], list(range(len(n))), n, {v: [value(v, c, q) for q in n] for v in HUE if any((v, c, q) in at for q in n)})
     order = ("mixed", "idle", "throw")
     if len(N) > 1:
+        gap = "Chỗ ngắt: chỉ có số lấy mẫu kiểu khác." if any(r.get("do_lai") for r in runs) else ""
         miss = "Chỗ ngắt: không có số." if still else ""
         lines(out / "p95-theo-so-nhan-vat.png", "Frame time p95 theo số nhân vật", ["Đơn vị ms, thấp hơn là tốt hơn. Trục ngang: số nhân vật.", "Làm nóng 30 giây, trung vị 3 cửa sổ 60 giây. " + miss],
               list(panels(lambda v, c, q: g(v, c, q, "frame_p95"), order)), 20, 5, "ms", (1000 / 90, "một khung ở 90 Hz"))
         if empty.get("pss"):
-            lines(out / "pss-theo-so-nhan-vat.png", "PSS tăng thêm theo số nhân vật", ["MiB so với cảnh trống. Mọi nhân vật dùng chung một bộ hình.", "Mẫu lấy lúc làm nóng, nhiễu khoảng ±6 MiB. " + miss],
+            lines(out / "pss-theo-so-nhan-vat.png", "PSS tăng thêm theo số nhân vật", ["MiB so với cảnh trống. Mọi nhân vật dùng chung một bộ hình.", "Mẫu lấy lúc làm nóng, nhiễu khoảng ±6 MiB.", gap or miss],
                   list(panels(tang, order)), 30, 10, "MiB", digits=0)
     n = sorted({r["so_action"] for r in A})
     if len(n) > 1:
         top = 100 * int(max(r["pss_tang"] for r in A) // 100 + 1)
         lines(out / "pss-theo-so-bo-hinh.png", "PSS tăng thêm theo số action đã nạp", ["MiB so với khi chưa nạp. Mỗi action nạp đủ 8 hướng, Armor00.", "Trung vị 3 lần mở app, mẫu cuối."],
               [("Số action khác nhau", n, n, {v: [0 if q == 0 else aa[(v, q)]["pss_tang"] for q in n] for v in HUE if (v, n[-1]) in aa})], top, 100, "MiB", digits=0)
+    if G:
+        bars(out / "tai-gpu.png", "GPU bận bao nhiêu khi vẽ 200 nhân vật", ["% thời gian bận của cả máy, thấp hơn là tốt hơn.", f"Trộn clip, xung {G[0]['xung_mhz']} MHz ở mọi bản, trung vị 3 lần mở app."],
+             [("", [(NAME[r["bien_the"]], r["ban_pct"]) for r in G])], "%")
     if a.assets:
         D = {r["bien_the"]: r for r in csv.DictReader(open(a.assets)) if r["pham_vi"] == "ca_hai"}
         show = [("S", NAME["S"]), ("T", NAME["T"]), ("Tx", NAME["Tx"]), ("Dx", "Dùng lại ảnh + ASTC"), ("Cx", "C · lai + ASTC *"), ("Bx", "B · mesh + ASTC *"), ("Ax", "A · rigid + ASTC *")]
