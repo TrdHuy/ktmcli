@@ -684,7 +684,7 @@ func choose_profile(textures) -> String:
 		elif not loader.keeps_astc():
 			reason = "gpu"
 		texture_profile = "" if reason else Loader.ASTC
-		print("TEXTURES ",texture_profile if texture_profile else "png"," reason=",reason," gpu=",RenderingServer.get_video_adapter_name())
+		print("TEXTURES ",texture_profile if texture_profile else "png"," reason=",reason if reason else "ok"," gpu=",RenderingServer.get_video_adapter_name())
 	return texture_profile
 
 # Gói của một phần trang phục: null khi bộ đồ không có, {} khi không đọc được danh mục. Gói ASTC mang thêm khóa profile. Danh mục ASTC

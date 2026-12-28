@@ -195,6 +195,14 @@ python3 scripts/content_tree.py outfit <thư mục cây>
 
 `publish` và `content_sync.py` từ chối cây có `base/actors.zip` cũ hơn các lớp trên.
 
+Khi nén lại hay xếp lại các lớp trên thì cũng chạy `outfit`, vì mã băm của gói đổi dù hình giống hệt.
+
+Gói ASTC 4x4 của nhân vật (KiemTheMobile#361) nằm ở `astc4x4/character/...` với chỉ mục `index/layers-<động tác>.astc4x4.json`. Khóa `"textures": {"astc4x4": 1}` trong `index/layers.json` bật loại gói này, bỏ khóa thì client dùng PNG từ lần mở sau. Log `TEXTURES` cho biết máy đang dùng loại nào. Máy chủ gói phải chạy bản `serve.py` cho phép tên chỉ mục này, bản cũ trả 404 và client dùng PNG.
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_texture_profiles.gd"
+```
+
 Trên server asset, `content_sync.py` chuyển sang đúng một commit của nhánh đó. Lệnh chỉ tải file server chưa có, kiểm tra xong mới chuyển, và hỏi lại nếu commit đổi tường hoặc cổng của map. Cần `gh` đã đăng nhập tài khoản đọc được repo.
 
 ```sh
