@@ -1140,3 +1140,4 @@ scripts/poc_360/bench.gd	M10	ktmcli/tests	TODO	-	-
 scripts/poc_360/convert.gd	M10	ktmcli/tests	TODO	-	-
 scripts/poc_360/mesh_stage.gd	M10	ktmcli/tests	TODO	-	-
 scripts/poc_360/pack.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/sequence.gd	M10	ktmcli/tests	TODO	-	-

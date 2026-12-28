@@ -10,7 +10,7 @@ stage=$(mktemp -d "$out/stage.XXXXXXXX")
 tar -C "$root/client" --exclude=.godot -cf - . | tar -C "$stage" -xf -
 cp "$lib"/libktmbridge.linux.x86_64.so "$lib"/libktmbridge.android.arm64.so "$stage/src/infra/platform/ktmcore/"
 mkdir "$stage/poc_360"
-cp "$root"/scripts/poc_360/{pack,mesh_stage,bench}.gd "$root/scripts/poc_360/bench.tscn" "$stage/poc_360/"
+cp "$root"/scripts/poc_360/{pack,mesh_stage,bench,sequence}.gd "$root"/scripts/poc_360/{bench,sequence}.tscn "$stage/poc_360/"
 cp -rL "$data/data" "$data/data46" "$stage/poc_360/"
 cd "$stage"
 sed -i 's|^run/main_scene=.*|run/main_scene="res://poc_360/bench.tscn"|; s|^\[display\]|[display]\nwindow/vsync/vsync_mode=0\nwindow/energy_saving/keep_screen_on=true|' project.godot
