@@ -24,14 +24,31 @@ const ASTC_SIDE := 2048
 
 # GPU có giữ hình ở dạng ASTC không. Renderer Compatibility luôn báo lại đúng định dạng lúc tạo, kể cả khi driver không nhận
 # ASTC và Godot đã giải nén ra RGBA. Số byte sau update() mới là của dữ liệu đã nạp: một ô 4x4 là 16 byte ASTC hoặc 64 byte RGBA.
+# Số byte đó là của cả game, nên hình khác tạo hay bỏ đúng lúc này làm lệch một lần đo. Chỉ kết luận khi hai cỡ hình cùng ra đúng
+# ASTC hoặc cùng ra đúng RGBA, còn lại thì đo lại. Hết lượt mà vẫn lệch thì dùng PNG.
+const ASTC_PROBES := [[20,28],[44,12]]
+const ASTC_TRIES := 8
+
 func keeps_astc() -> bool:
-	var block := PackedByteArray()
-	block.resize(16)
-	var image := Image.create_from_data(4,4,false,Image.FORMAT_ASTC_4x4,block)
+	for turn in ASTC_TRIES:
+		if turn:
+			OS.delay_msec(1)
+		var pixel := ASTC_PROBES.map(func(side): return float(astc_bytes(side[0],side[1]))/(side[0]*side[1]))
+		if pixel==[1.0,1.0] or pixel==[4.0,4.0]:
+			return pixel[0]==1.0
+	return false
+
+# Số byte GPU giữ thêm cho một hình ASTC cỡ này. ASTC 4x4 là một byte mỗi điểm ảnh.
+func astc_bytes(width:int,height:int) -> int:
+	var blocks := PackedByteArray()
+	blocks.resize(width*height)
+	var image := Image.create_from_data(width,height,false,Image.FORMAT_ASTC_4x4,blocks)
+	# Hình luồng khác đang chờ được nạp hết ở đây, nếu không thì chúng nạp ngay giữa hai lần đọc.
+	RenderingServer.force_sync()
 	var used := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
 	var probe := ImageTexture.create_from_image(image)
 	probe.update(image)
-	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)-used==block.size()
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)-used
 
 # Byte ASTC đưa thẳng lên GPU, không giải nén. Trả null và ghi lý do khi gói sai.
 func astc_texture(zip:ZIPReader) -> ImageTexture:

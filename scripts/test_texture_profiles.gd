@@ -12,6 +12,16 @@ class Capable extends "res://src/infra/content/asset_loader.gd":
 	func keeps_astc() -> bool:
 		return true
 
+# Bộ đếm của GPU do bài thử quyết định: noise là số byte hình khác chen vào từng lần đo, hết danh sách thì lặp lại số cuối.
+class Counted extends "res://src/infra/content/asset_loader.gd":
+	var pixel := 1
+	var noise := [0]
+	var reads := 0
+
+	func astc_bytes(width:int,height:int) -> int:
+		reads += 1
+		return width*height*pixel+noise[mini(reads,noise.size())-1]
+
 class Source extends "res://src/infra/content/updater.gd":
 	var server := {}
 	var asked := []
@@ -164,6 +174,30 @@ func check_choice():
 	assert(not source.asked.any(func(name): return "astc4x4" in name))
 	source.free()
 
+func check_probe():
+	var tries := Loader.ASTC_TRIES
+	var small:int = Loader.ASTC_PROBES[0][0]*Loader.ASTC_PROBES[0][1]
+	var large:int = Loader.ASTC_PROBES[1][0]*Loader.ASTC_PROBES[1][1]
+	assert(small!=large)
+	# [byte mỗi điểm ảnh, số byte chen vào, kết quả]. Luồng khác tạo hay bỏ hình chỉ làm phải đo lại.
+	for case in [[1,[0],true],[1,[4096,0],true],[1,[-4096,0],true],[1,[0,64,0],true],[1,range(1,tries)+[0],true],
+			# Lúc nào cũng nhiễu thì chịu, dùng PNG.
+			[1,[4096],false],
+			# GPU giải nén ra RGBA: bỏ đúng số byte thừa của một cỡ vẫn không khớp cỡ kia.
+			[4,[0],false],[4,[4096,0],false],[4,[-3*small],false],[4,[-3*large],false],[4,[-3*small,0],false],[4,[0,-3*large],false],
+			# Không có GPU thì không byte nào.
+			[0,[0],false]]:
+		var loader := Counted.new()
+		loader.pixel = case[0]
+		loader.noise = case[1]
+		assert(loader.keeps_astc()==case[2],str(case))
+		assert(loader.reads<=2*tries)
+	# Máy yên thì đo một lần là xong.
+	for pixel in [1,4]:
+		var quiet := Counted.new()
+		quiet.pixel = pixel
+		assert(quiet.keeps_astc()==(pixel==1) and quiet.reads==2)
+
 func check_cache():
 	var server := world()
 	var source := client(server)
@@ -311,6 +345,7 @@ func check_old():
 		DirAccess.remove_absolute(path)
 
 func verify():
+	check_probe()
 	await check_choice()
 	await check_cache()
 	await check_fallback()
