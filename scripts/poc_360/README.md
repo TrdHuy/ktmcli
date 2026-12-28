@@ -19,10 +19,34 @@ python3 scripts/poc_360/device.py jobs.json <thư mục kết quả>
 `data/` và `data46/` do exporter ở `tools/poc-360` của repo Sketch tạo; `convert.gd` thêm bản ASTC.
 `device.py` ghi `runs.jsonl` và bỏ qua case đã đo nên chạy tiếp được sau khi dừng.
 
-Gộp số đo thành CSV, JSON, bảng và biểu đồ (cần `pillow`; chạy được khi đang đo dở):
+`device.py` tự nối lại adb khi Wi-Fi rớt và chạy lại case hỏng tối đa ba lần. Trong job, `pss_start` là số giây chờ
+trước mẫu PSS đầu tiên; đặt 35 để máy ổn định rồi mới lấy mẫu.
+
+Gộp số đo thành CSV, bảng và biểu đồ (cần `pillow`; chạy được khi đang đo dở):
 
 ```bash
-python3 scripts/poc_360/report.py <thư mục kết quả>/runs.jsonl <thư mục báo cáo>
+python3 scripts/poc_360/report.py <thư mục báo cáo> <kết quả 1>/runs.jsonl <kết quả 2>/runs.jsonl --assets <assets.csv của Sketch>
+```
+
+## Số đo đã lưu
+
+`so-do/` là lượt đo ngày 28–29/12/2026 trên SM-X236B, APK SHA-256
+`2e2c73d6349db6bc1a4a9faf17eb00cbdca2b5f7853d03f55a6cc13a2843a19f`, dựng từ commit `56e2103c`.
+
+| File | Nội dung |
+|---|---|
+| `so-do.jsonl` | Từng cửa sổ đo, từng mẫu bộ nhớ, nhiệt độ và pin của 156 case; 8 dòng cuối là lượt đã loại kèm lý do |
+| `bench.csv` | FPS, frame time, CPU, lệnh vẽ theo số nhân vật |
+| `pss-on-dinh.csv` | PSS khi máy đã ổn định, 3 lần mở app mỗi bản |
+| `bo-hinh.csv` | PSS và thời gian nạp theo số action khác nhau |
+| `nap.csv` | Nạp lần đầu, nạp lại, bộ đếm sau khi bỏ |
+| `assets.csv` | Byte asset, do `assets.py` của Sketch ghi ra |
+| `bang.md` | Mọi bảng, dạng đọc được |
+
+Dựng lại bảng và biểu đồ từ số đã lưu:
+
+```bash
+python3 scripts/poc_360/report.py <thư mục báo cáo> scripts/poc_360/so-do/so-do.jsonl --assets scripts/poc_360/so-do/assets.csv
 ```
 
 `sequence.tscn` chạy đứng → ném → đứng và đổi hướng giữa clip bằng bộ đếm frame của game
@@ -34,5 +58,15 @@ python3 scripts/poc_360/report.py <thư mục kết quả>/runs.jsonl <thư mụ
 
 Chấm ảnh bằng `sequence.py` ở `tools/poc-360` của repo Sketch.
 
-Lưu ý khi đọc số: bộ đếm `texture` của Godot cộng dư 1/3 cho texture không có mipmap, nên dùng `bytes`
-(byte pixel thật) và PSS. Mali trên tablet thử không trả thời gian GPU, cột đó là N/A.
+## Lưu ý khi đọc số
+
+- **Log cũ lẫn vào case mới:** nếu adb đứt đúng lúc bắt đầu case, `logcat -c` không chạy và `device.py` đọc lại log của
+  case trước. Dòng đó không có cờ `failed`. `report.py` so `job` do app báo với `job` được yêu cầu để loại. Lượt này
+  có ba case như vậy: `S` 100 và 200 `mixed`, `Txm` 200 `idle`. `device.py` coi chúng là đã xong, nên muốn đo lại thì
+  dùng thư mục kết quả mới.
+- **Màn hình chặn 90 Hz:** `build.sh` đặt `vsync_mode=0` nhưng máy vẫn báo `vsync: 1`. Hai bản cùng 90,7 fps không có nghĩa là
+  ngang nhau.
+- **Ba cửa sổ đo nằm trong một lần mở app,** nên biến động giữa chúng không phải biến động giữa các lần mở app.
+- **PSS còn tụt sau khi nạp:** `report.py` lấy mẫu cuối của mỗi lần mở app. So PSS giữa các bản thì dùng `pss-on-dinh.csv`.
+- Bộ đếm `texture` của Godot cộng dư 1/3 cho texture không có mipmap, nên dùng `bytes` (byte pixel thật) và PSS.
+- Mali trên tablet thử không trả thời gian GPU, cột đó là N/A.

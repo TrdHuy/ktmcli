@@ -40,6 +40,24 @@ def state():
     )
 
 
+def online():
+    """Nối lại adb khi Wi-Fi hoặc tablet rớt; chờ tới khi máy trả lời."""
+    said = False
+    while True:
+        try:
+            if sh("echo", "ok", t=10).strip() == "ok":
+                return
+            if ":" in S:
+                subprocess.run(["adb", "disconnect", S], capture_output=True, timeout=15)
+                subprocess.run(["adb", "connect", S], capture_output=True, timeout=15)
+        except subprocess.TimeoutExpired:
+            pass
+        if not said:
+            print("mất kết nối, chờ tablet", time.strftime("%F %T"), flush=True)
+            said = True
+        time.sleep(15)
+
+
 def busy():
     """Có người hoặc phiên khác đang dùng máy: màn hình sáng với app khác ở trên cùng, hoặc game đang chạy."""
     if sh("pidof", "synclab.wayfarer").strip():
@@ -49,6 +67,9 @@ def busy():
     m = re.search(
         r"topResumedActivity=ActivityRecord\{\S+ \S+ (\S+?)/", sh("dumpsys", "activity", "activities")
     )
+    if m and m[1] == "com.wssyncmldm":  # lời nhắc cập nhật hệ điều hành: về màn hình chính, không cài
+        sh("input", "keyevent", "KEYCODE_HOME")
+        return False
     return bool(m) and m[1] != PK and "launcher" not in m[1]
 
 
@@ -82,6 +103,8 @@ def run(job):
                 l = q.get(timeout=0.3)
             except queue.Empty:
                 l = None
+            if l is None and log.poll() is not None:  # adb đứt giữa chừng, chạy lại case này
+                break
             if l:
                 if "KTMBENCH# " in l:  # app in kết quả dài thành nhiều đoạn
                     part += l.split("KTMBENCH# ", 1)[1].rstrip("\r\n")
@@ -90,7 +113,7 @@ def run(job):
                     part = ""
                     out.append(r)
                     if r["kind"] == "ready":
-                        nxt = time.time() + min(5, job.get("warm", 5) * 0.6 if "warm" in job else 3)
+                        nxt = time.time() + job.get("pss_start", min(5, job.get("warm", 5) * 0.6 if "warm" in job else 3))
                     if r["kind"] == "done":
                         break
                 elif "ERROR" in l:
@@ -114,10 +137,11 @@ if __name__ == "__main__":
     key = lambda j: json.dumps(j, sort_keys=True)
     rows = [json.loads(x) for x in open(f)] if f.exists() else []
     seen = {key(r["job"]) for r in rows if not r.get("failed")}
-    for attempt in range(2):  # case hỏng (bị app khác chen, rớt mạng) được chạy lại một lần
+    for attempt in range(4):  # case hỏng (bị app khác chen, rớt mạng) được chạy lại tối đa ba lần
         for i, j in enumerate(jobs):
             if key(j) in seen:
                 continue
+            online()
             while busy():
                 print("máy đang được dùng, chờ", flush=True)
                 time.sleep(60)
