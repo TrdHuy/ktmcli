@@ -28,7 +28,11 @@ func option(key:String) -> String:
 
 func say(kind:String,data:Dictionary):
 	data.kind = kind
-	print("KTMBENCH ",JSON.stringify(data))
+	var line := JSON.stringify(data)
+	while line.length()>700:                      # log Android cắt dòng dài
+		print("KTMBENCH# "+line.left(700))
+		line = line.substr(700)
+	print("KTMBENCH "+line)
 
 func run():
 	var text := option("case")

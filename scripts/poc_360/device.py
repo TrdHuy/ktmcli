@@ -40,6 +40,18 @@ def state():
     )
 
 
+def busy():
+    """Có người hoặc phiên khác đang dùng máy: màn hình sáng với app khác ở trên cùng, hoặc game đang chạy."""
+    if sh("pidof", "synclab.wayfarer").strip():
+        return True
+    if "mWakefulness=Awake" not in sh("dumpsys", "power"):
+        return False
+    m = re.search(
+        r"topResumedActivity=ActivityRecord\{\S+ \S+ (\S+?)/", sh("dumpsys", "activity", "activities")
+    )
+    return bool(m) and m[1] != PK and "launcher" not in m[1]
+
+
 def run(job):
     sh("am", "force-stop", PK)
     sh("logcat", "-c")
@@ -50,7 +62,7 @@ def run(job):
     )
     sh(f"mkdir -p {EX}; echo {text} > {EX}/case.txt")
     sh("am", "start", "-n", f"{PK}/com.godot.game.GodotAppLauncher")
-    out, ms, err = [], [], []
+    out, ms, err, part = [], [], [], ""
     limit = (
         time.time()
         + job.get("warm", 0)
@@ -71,8 +83,11 @@ def run(job):
             except queue.Empty:
                 l = None
             if l:
-                if "KTMBENCH " in l:
-                    r = json.loads(l.split("KTMBENCH ", 1)[1])
+                if "KTMBENCH# " in l:  # app in kết quả dài thành nhiều đoạn
+                    part += l.split("KTMBENCH# ", 1)[1].rstrip("\r\n")
+                elif "KTMBENCH " in l:
+                    r = json.loads(part + l.split("KTMBENCH ", 1)[1].rstrip("\r\n"))
+                    part = ""
                     out.append(r)
                     if r["kind"] == "ready":
                         nxt = time.time() + min(5, job.get("warm", 5) * 0.6 if "warm" in job else 3)
@@ -96,32 +111,45 @@ if __name__ == "__main__":
     O = Path(sys.argv[2])
     O.mkdir(parents=True, exist_ok=True)
     f = O / "runs.jsonl"
-    seen = {json.dumps(json.loads(l)["job"], sort_keys=True) for l in open(f)} if f.exists() else set()
-    sh("input", "keyevent", "KEYCODE_WAKEUP")
-    sh("wm", "dismiss-keyguard")
-    for i, j in enumerate(jobs):
-        if json.dumps(j, sort_keys=True) in seen:
-            continue
-        while (state()["thermal"] or 0) >= 2:
-            time.sleep(20)
-        r = run(j)
-        if not any(e["kind"] == "done" for e in r["events"]):
-            r["failed"] = True
-        open(f, "a").write(json.dumps(r) + "\n")
-        b = next((e for e in r["events"] if e["kind"] in ("bench", "assets", "reload")), {})
-        print(
-            f"{i + 1}/{len(jobs)}",
-            j,
-            "fps",
-            round(b.get("fps", 0), 1),
-            "p95",
-            b.get("frame", {}).get("p95"),
-            "pss",
-            [m.get("pss") for m in r["mem"]],
-            "cpu",
-            b.get("windows", [{}])[0].get("render_cpu", {}).get("p50"),
-            "tex",
-            b.get("after", b).get("texture"),
-            "HỎNG" if r.get("failed") else "",
-            flush=True,
-        )
+    key = lambda j: json.dumps(j, sort_keys=True)
+    rows = [json.loads(x) for x in open(f)] if f.exists() else []
+    seen = {key(r["job"]) for r in rows if not r.get("failed")}
+    for attempt in range(2):  # case hỏng (bị app khác chen, rớt mạng) được chạy lại một lần
+        for i, j in enumerate(jobs):
+            if key(j) in seen:
+                continue
+            while busy():
+                print("máy đang được dùng, chờ", flush=True)
+                time.sleep(60)
+            sh("input", "keyevent", "KEYCODE_WAKEUP")
+            sh("wm", "dismiss-keyguard")
+            while (state()["thermal"] or 0) >= 2:
+                time.sleep(20)
+            try:
+                r = run(j)
+            except (subprocess.TimeoutExpired, ValueError) as e:
+                print("lỗi", j, e, flush=True)
+                time.sleep(20)
+                continue
+            if not any(e["kind"] == "done" for e in r["events"]):
+                r["failed"] = True
+            else:
+                seen.add(key(j))
+            with open(f, "a") as o:
+                o.write(json.dumps(r) + "\n")
+            b = next((e for e in r["events"] if e["kind"] in ("bench", "assets", "reload")), {})
+            print(
+                f"{i + 1}/{len(jobs)}",
+                j["mode"],
+                j["variant"],
+                j.get("count"),
+                j.get("clip"),
+                "fps",
+                [round(w["fps"], 1) for w in b.get("windows", [])],
+                "pss",
+                [m.get("pss") for m in r["mem"]],
+                "HỎNG" if r.get("failed") else "",
+                flush=True,
+            )
+    sh("am", "force-stop", PK)
+    sh("input", "keyevent", "KEYCODE_SLEEP")
