@@ -49,6 +49,8 @@ jobs:
         with:
           ref: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
           submodules: recursive
+          # ktmcore is a private repository, the default token cannot read it.
+          token: ${{ secrets.KIEMTHE_PROJECT_TOKEN || github.token }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -83,3 +85,4 @@ jobs:
       signed: ${{ github.event_name == 'workflow_dispatch' }}
     secrets:
       SYNCLAB_SIGNING_API_KEY_PROD: ${{ github.event_name == 'workflow_dispatch' && secrets.SYNCLAB_SIGNING_API_KEY_PROD || '' }}
+      KIEMTHE_PROJECT_TOKEN: ${{ secrets.KIEMTHE_PROJECT_TOKEN }}
