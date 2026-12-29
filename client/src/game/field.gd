@@ -47,6 +47,7 @@ var terrain := World.make()
 const Stage = preload("stage/module.gd")
 var water := World.make_water()
 var stage := Stage.make()
+var air := Stage.make_air()
 # NPC, điểm hái và vùng: ẩn hiện theo vùng khuất.
 var resident_opacity := preload("resident_opacity.gd").new()
 var pad = preload("pad.gd").new()
@@ -100,6 +101,7 @@ func _ready():
 	add_child(terrain)
 	add_child(water)
 	add_child(stage)
+	add_child(air)
 
 func open(data:Dictionary):
 	spells = preload("spells.gd").new(data.spells)

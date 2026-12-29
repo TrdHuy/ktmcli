@@ -54,7 +54,8 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 ## Hiệu ứng map (KiemTheMobile#368)
 
-Đã cài: cây che và mờ (`scenery.gd`), cây lay (`stage/props.gd`), nước (`world/water.gd`). Chưa cài: khói, đèn, cánh hoa.
+Đã cài: cây che và mờ (`scenery.gd`), cây lay (`stage/props.gd`), nước (`world/water.gd`), khói,
+đèn, cánh hoa (`stage/air.gd`).
 
 Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map nào. Map không có gói lớp thì mọi thứ như cũ.
 
