@@ -365,6 +365,8 @@ func tick(what:String):
 	var water = field.water
 	assert(water.visible==(drawn>0) and water.data.is_empty()==client.game.world.scenery.props.is_empty(),what+": nước")
 	assert(drawn==0 or water.used==ground and water.position.is_equal_approx(field.state.origin-Vector2(0,HIGH)),what+": nước lệch nền")
+	var air = field.air
+	assert(air.visible==(drawn>0) and air.places.is_empty()==client.game.world.scenery.props.is_empty(),what+": khói, đèn, hoa")
 	# Mất kết nối thì bản đồ nhỏ đứng hình với ô nền và cây của khung cuối.
 	var radar = client.view.radar
 	for image in bare.values():

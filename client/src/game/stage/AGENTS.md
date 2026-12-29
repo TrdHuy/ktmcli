@@ -13,9 +13,9 @@ Vẽ cảnh: người, quái, NPC, cổng, đồ rơi, hiệu ứng, bóng, vũ 
 | `Stage` | Cảnh và đám đông |
 | `Trail` | Bóng mờ kéo theo khi lướt |
 | `Prop` | Dữ liệu một cây, tre, lau hoặc cờ; vào cảnh qua `frame.scenery` của `Stage.render()` |
-| `Air` | Khói, quầng đèn, cánh hoa, trên cảnh. Chưa cài |
+| `Air` | Khói, quầng đèn, cánh hoa, trên cảnh |
 
-Hàm tạo khi cài xong: `make() -> Stage`, `make_trail() -> Trail`. Còn chờ cài: `make_air() -> Air`.
+Hàm tạo khi cài xong: `make() -> Stage`, `make_trail() -> Trail`, `make_air() -> Air`.
 
 ## Contract dùng
 
@@ -39,6 +39,9 @@ Vật lay (`Prop`): vẽ trong cùng `_draw()` với nhân vật, mỗi vật m�
 `equipment_glow.gdshader`, tham số từng vật đi qua `INSTANCE_CUSTOM` như vũ khí phát sáng. Đo ở KiemTheMobile#368, 15 cây và 60 nhân vật:
 cách này thêm khoảng 0,1 ms script mỗi khung, uốn lưới bằng GDScript thêm khoảng 1,5 ms, tách mỗi cây một CanvasItem thêm khoảng 0,25 ms
 và phải cắt danh sách vẽ thành nhiều đoạn.
+
+`air.gd` tính mỗi hình khói, đèn, cánh hoa thẳng từ thời gian, không giữ hạt nào giữa hai khung. `air_sheet.gd` tô ba loại hình đó vào
+một ảnh ở luồng nền lúc mở map, nên cả lớp vẽ chung một ảnh.
 
 ## Điều cấm
 

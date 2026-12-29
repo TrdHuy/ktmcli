@@ -9,3 +9,6 @@ static func make() -> Stage:
 
 static func make_trail() -> Trail:
 	return preload("sprite_trail.gd").new()
+
+static func make_air() -> Air:
+	return preload("air.gd").new()
