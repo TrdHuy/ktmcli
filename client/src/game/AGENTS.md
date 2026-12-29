@@ -52,7 +52,9 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
 
-## Hiệu ứng map (KiemTheMobile#368, chưa cài)
+## Hiệu ứng map (KiemTheMobile#368)
+
+Đã cài: cây che và mờ (`scenery.gd`). Chưa cài: nước, khói, đèn, cánh hoa.
 
 Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map nào. Map không có gói lớp thì mọi thứ như cũ.
 

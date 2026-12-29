@@ -8,6 +8,11 @@ var bonus:Job
 var counted := {}
 # Đổi khi trả ảnh bản đồ thế giới, để lần tải dở không giữ lại ảnh.
 var world_turn := 0
+# Lớp tách rời của map: ô nền đã bỏ cây. layered là map của gói đang mở, baring là khung trước game còn xin ô đó.
+const MapLayers = preload("content/module.gd")
+var layers:MapLayers.MapLayers
+var layered := 0
+var baring := false
 
 func _init(source,shared:Data.Frame):
 	services = source
@@ -79,7 +84,42 @@ func plan_entrance(plan:Dictionary) -> void:
 	services.queue_tiles(plan)
 
 func tiles(want:Tiles) -> Dictionary:
-	return services.world_tiles(want.map_id,want.ids,frame.phase,want.slots,want.margin)
+	want.bare_shown = false
+	if layered and (baring and not want.bare or want.map_id!=layered or frame.phase!="playing"):
+		close_layers()
+	baring = want.bare
+	var bare := bare_tiles(want) if want.bare else {}
+	if bare.is_empty():
+		return services.world_tiles(want.map_id,want.ids,frame.phase,want.slots,want.margin)
+	var rest := want.ids.filter(func(id): return id not in bare.numbers)
+	var images:Dictionary = services.world_tiles(want.map_id,rest,frame.phase,want.slots,want.margin)
+	# Ô thường hỏng thì services đã đưa người chơi ra khỏi map.
+	if images.is_empty() and rest.any(func(id): return id not in want.margin):
+		return {}
+	images.merge(bare.images)
+	want.bare_shown = true
+	return images
+
+# Ô đã bỏ cây của khung này: numbers là các ô gói này lo, images là ảnh. Rỗng khi chưa đủ hoặc gói hỏng.
+func bare_tiles(want:Tiles) -> Dictionary:
+	if not layered or services.loading or services.loaded_map!=layered:
+		return {}
+	var numbers := layers.tile_ids()
+	var needed := want.ids.filter(func(id): return id in numbers)
+	var images := layers.tiles(needed,want.margin)
+	if layers.tile_ids().is_empty() or needed.any(func(id): return not images.has(id) and id not in want.margin):
+		return {}
+	return {"numbers":numbers,"images":images}
+
+func open_layers(id:int) -> Dictionary:
+	if not layers:
+		layers = MapLayers.make_layers(services.library)
+	layered = id
+	return await layers.open(id)
+
+func close_layers():
+	layered = 0
+	layers.close()
 
 func load_job(job:Job) -> Dictionary:
 	var request := job.request
@@ -107,6 +147,8 @@ func load_job(job:Job) -> Dictionary:
 			return await load_bonus(job)
 		Job.Kind.ROLLS:
 			return services.gateway.item_rolls(request.rows)
+		Job.Kind.SCENERY:
+			return await open_layers(request.id)
 	return {}
 
 func load_bonus(job:Job) -> Dictionary:

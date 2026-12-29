@@ -459,6 +459,9 @@ func prepare_region(id:int,progress:Dictionary):
 	region_stage(progress,"components")
 	await get_tree().process_frame
 
+# Mã map -> mục "layers" trong regions/<map>.json. Map không có gói lớp thì vắng.
+var region_layers := {}
+
 func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
 	const Region = preload("region.gd")
 	if busy or active.is_empty() or definition.is_empty():
@@ -473,6 +476,10 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 	if not result.is_empty():
 		var doc = JSON.parse_string(result[0].get_string_from_utf8())
 		if Region.valid(doc,id):
+			if doc.has("layers"):
+				region_layers[id] = doc.layers
+			else:
+				region_layers.erase(id)
 			progress.total = int(doc.grid.size)+int(doc.images.size)
 			var count := int(definition.HorizontalCount)*int(definition.VerticalCount)
 			for attempt in range(1,MAX_RETRIES+2):

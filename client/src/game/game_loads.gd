@@ -7,6 +7,7 @@ var travel
 var skills
 var bag
 var events
+var scenery
 
 func take() -> Array[Load]:
 	return desk.take_loads()
@@ -22,3 +23,4 @@ func complete(job:Load,data:Dictionary):
 		Load.Kind.ROLLS: bag.rolls_ready(job.request,data)
 		Load.Kind.BONUS_LIST: events.bonus_listed(job.request,data)
 		Load.Kind.BONUS_MAP: events.bonus_finished(job,data)
+		Load.Kind.SCENERY: scenery.receive(job,data)

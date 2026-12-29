@@ -20,6 +20,7 @@ func add_textures(textures:Dictionary) -> void:
 
 func enter(playing:bool,points:Array,maps:Variant) -> void:
 	crowd.reset(playing,{"portal":points},maps)
+	sprites.props.clear()
 
 func release() -> void:
 	sprites.release_frame()

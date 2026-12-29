@@ -12,7 +12,7 @@ Vẽ cảnh: người, quái, NPC, cổng, đồ rơi, hiệu ứng, bóng, vũ 
 |---|---|
 | `Stage` | Cảnh và đám đông |
 | `Trail` | Bóng mờ kéo theo khi lướt |
-| `Prop` | Dữ liệu một cây, tre, lau hoặc cờ; vào cảnh qua `frame.scenery` của `Stage.render()`. Chưa vẽ |
+| `Prop` | Dữ liệu một cây, tre, lau hoặc cờ; vào cảnh qua `frame.scenery` của `Stage.render()` |
 | `Air` | Khói, quầng đèn, cánh hoa, trên cảnh. Chưa cài |
 
 Hàm tạo khi cài xong: `make() -> Stage`, `make_trail() -> Trail`. Còn chờ cài: `make_air() -> Air`.
@@ -31,6 +31,9 @@ Không.
   `field.gd` và chúng cùng đọc ghi một bảng cho mỗi nhân vật ở mỗi khung hình, nên không có ranh giới để khai contract.
 
 `game/input/` và `game/math/` mỗi folder ba file, cũng gộp vào `game/`.
+
+`props.gd` giữ vật đang thấy, độ mờ của tán và cách vẽ. Có `frame.scenery` thì mọi mục trong cảnh xếp theo chỗ chân thật; không có thì
+xếp như Unity. Vật và người cùng chỗ chân thì vật nằm sau.
 
 Vật lay (`Prop`): vẽ trong cùng `_draw()` với nhân vật, mỗi vật một `draw_multimesh`, độ lay nằm trong shader chung với
 `equipment_glow.gdshader`, tham số từng vật đi qua `INSTANCE_CUSTOM` như vũ khí phát sáng. Đo ở KiemTheMobile#368, 15 cây và 60 nhân vật:

@@ -13,10 +13,10 @@ Gói nội dung trên máy (kiểm, tải, mở, đọc ảnh, map và âm thanh
 | `Library` | Kiểm và tải nội dung, ảnh theo màn, map và ô nền, hình và tiếng theo yêu cầu, quà tải bản đồ |
 | `Speakers` | Mọi tiếng phát ra loa, gồm nhạc |
 | `Recorder` | Micro, nghe lại, phát tin nhắn thoại |
-| `MapLayers` | Lớp tách rời của map (`layers.zip`): ô nền đã bỏ cây, vật lay, nước, chỗ đặt khói, đèn, hoa. Chưa cài |
+| `MapLayers` | Lớp tách rời của map (`layers.zip`): ô nền đã bỏ cây, vật lay, nước, chỗ đặt khói, đèn, hoa |
 
-Hàm tạo khi cài xong: `make() -> Library`, `make_speakers() -> Speakers`, `make_recorder() -> Recorder`. Ba phần không gọi nhau.
-Còn chờ cài: `make_layers(library: Library) -> MapLayers`. `MapLayers` tải và mở gói qua phần của `Library`, để vẫn chỉ một nơi ghi
+Hàm tạo khi cài xong: `make() -> Library`, `make_speakers() -> Speakers`, `make_recorder() -> Recorder`,
+`make_layers(library: Library) -> MapLayers`. Ba phần đầu không gọi nhau. `MapLayers` tải và mở gói qua phần của `Library`, để vẫn chỉ một nơi ghi
 `user://content`.
 
 ## Contract dùng
@@ -43,6 +43,8 @@ Không.
 - Đừng dùng `texture_get_format()` để biết GPU có giữ ASTC không: renderer Compatibility trả định dạng lúc tạo, kể cả khi đã giải nén ra RGBA.
 - `layers` là khóa tùy chọn của `regions/<map>.json`, cùng dạng với `images`. Không có khóa thì `MapLayers.open()` trả rỗng ngay, không tải gì.
   Màn vào map không chờ gói này. Gói đã có trong máy thì nên chuẩn bị ô bỏ cây ngay lúc vào map, để khỏi giải nén hai bộ ô.
+- `layer_pack.gd` cài `MapLayers`, `layer_reading.gd` là phần đọc gói ở luồng nền. Lỗi nào cũng trả rỗng và in
+  `SCENERY_FALLBACK map=<id> reason=<none|download|broken|format|limit|tile n>`; được thì in `SCENERY_READY`.
 - `effects.json` và hai ảnh nước dùng gốc trên bên trái. `MapLayers` đổi sang Y hướng lên ở đây, bên ngoài không ai phải đổi. Chiều cao map
   là chiều cao `mask.webp` nhân `ti_le`.
 - Vật lay là WebP có alpha, cỡ bất kỳ, nên không đi qua phép kiểm ô nền của `map_tiles.gd` (VP8 2048x2048 đục).
