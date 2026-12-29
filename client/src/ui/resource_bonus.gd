@@ -125,7 +125,7 @@ func layout(view:Vector2):
 	box.scale = Vector2.ONE*ratio
 	box.position = Vector2(view.x,0)+Vector2(-1317.5,216.5)*ratio
 	launch.scale = box.scale
-	launch.position = Vector2(view.x,0)+Vector2(-457.5,216.5)*ratio
+	launch.position = Vector2(view.x,0)+Vector2(-730,340)*ratio        # dưới cụm nút chức năng, bên trái nút thu gọn kể cả khi có mép an toàn
 	notice.position = Vector2(view.x/2-201,58)
 
 func style(node:Control,key:String,rect:Rect2,inset:=0.0):

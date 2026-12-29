@@ -843,7 +843,7 @@ func draw_state(data:Dictionary):
 		# The ping panel sits above the function icons and ends at the minimap frame.
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
-		network.position = Vector2(radar.axis-radar.REACH-8,22*factor)-network.size*Vector2(1,0.5)*factor
+		network.position = Vector2(radar.axis-(radar.SIZE.x/2+34)*factor,20*factor)-network.size*Vector2(1,0.5)*factor
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available

@@ -31,7 +31,7 @@ func update_state(data:Dictionary):
 # Hình cũ kéo giãn -> món có lề của bộ Thủy Mặc.
 const PLATES := {"Background_name":"hud/bien_ten","Background_TheLuc":"hud/thanh_khung","ExpBar":"hud/thanh_khung","town":"hud/bien_ban_do"}
 const FILLS := {"Background_HP":"hud/ruot_mau","Background_MP":"hud/ruot_noi","Background_Physical":"hud/ruot_the","ExpBar_Thumb":"hud/ruot_exp"}
-const ART := ["chung/nen","chung/dau_muc","chung/nhan_nho","hud/bien_ten","hud/thanh_khung","hud/bien_ban_do","hud/ruot_mau","hud/ruot_noi","hud/ruot_the","hud/ruot_exp"]
+const ART := ["chung/nen","chung/dau_muc","chung/nhan_nho","hud/bang_muc_chat","hud/bien_ten","hud/thanh_khung","hud/bien_ban_do","hud/ruot_mau","hud/ruot_noi","hud/ruot_the","hud/ruot_exp"]
 var kit = null
 var skins := {}
 var zoom := 1.0                                              # cỡ chữ so với font cũ
@@ -45,7 +45,12 @@ func dress(next):
 	add_child(pad)
 	move_child(pad,0)
 	paper = sheet(kit,"hud/nen_vai",Rect2(0.42,0.0,0.58,0.27))
-	skins.stroke = kit.box("chung/dau_muc")
+	add_child(paper)
+	move_child(paper,0)
+	town_paper = sheet(kit,"hud/nen_ten_ban_do",Rect2(0.03,0.7,0.94,0.3))
+	add_child(town_paper)
+	skins.brush = kit.image("hud/bang_muc_chat")
+	skins.stroke = kit.image("chung/dau_muc")
 	skins.level = kit.box("chung/nhan_nho")
 	for key in ICONS:
 		icons.append(kit.image(key))
@@ -55,17 +60,16 @@ func dress(next):
 		skins[key] = kit.filling(FILLS[key],136)
 
 const Fit = preload("fit_text.gd")
-const Radar = preload("radar.gd")
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
 const TOWN_ROOM := Vector2(136,37)
-# Lòng biển mới, đo trên hình: bề ngang của tên một dòng, của dòng trên và dòng dưới khi tên có hai dòng.
-const PLAQUE := [88.0,60.0,88.0]
-const BASELINES := {1:[30.0],2:[23.0,37.0]}                  # chân chữ, tính từ mép trên của biển
+# Tờ giấy tên bản đồ của radar.gd, khung 2230x1080: bề ngang của tên một dòng, của dòng trên và dòng dưới khi tên có hai dòng.
+const PLAQUE := [236.0,220.0,220.0]
+const BASELINES := {1:[42.0],2:[29.0,54.0]}                  # chân chữ, tính từ mép trên của giấy
 func fit_town(town:String) -> Dictionary:
 	if kit:
-		return Fit.plaque(font,town,PLAQUE[0],PLAQUE[1],PLAQUE[2],16)
+		return Fit.plaque(font,town,PLAQUE[0],PLAQUE[1],PLAQUE[2],31)
 	return Fit.block(font,town,TOWN_ROOM,16)
 
 func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
@@ -75,15 +79,24 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
 var town_fit := {}                                           # đo một lần cho mỗi tên
-func draw_town(middle:Vector2,town:String):
+func draw_town(plaque:Rect2,town:String,cell:String):
 	if town_fit.get("text")!=town:
 		town_fit = fit_town(town)
 		town_fit.text = town
 	var fitted := town_fit
+	var middle := Vector2(plaque.get_center().x,plaque.position.y)
 	if kit:
+		town_paper.position = plaque.position
+		town_paper.size = plaque.size
+		draw_set_transform(middle,0,Vector2.ONE*plaque.size.y/104)
+		draw_texture_rect(skins.brush,Rect2(-152,6,304,50 if fitted.lines.size()==1 else 60),false)
 		for i in fitted.lines.size():
-			draw_string(font,middle+Vector2(-60,BASELINES[fitted.lines.size()][i]),fitted.lines[i],HORIZONTAL_ALIGNMENT_CENTER,120,fitted.points,GOLD)
+			kit.inscribe(self,fitted.lines[i],Vector2(-150,BASELINES[fitted.lines.size()][i]),300,fitted.points)
+		draw_string(font,Vector2(-150,88),"(%s)"%cell,HORIZONTAL_ALIGNMENT_CENTER,300,29,kit.INK)
+		draw_set_transform(Vector2.ZERO)
 		return
+	draw_rect(plaque,INK)
+	label(cell,middle+Vector2(0,plaque.size.y-6),17)
 	var room := TOWN_ROOM
 	var corner := middle+Vector2(-room.x/2,2)
 	draw_multiline_string(font,corner+Vector2(0,(room.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
@@ -122,15 +135,17 @@ func gauge(frame:String,fill:String,box:Rect2,inset:float,value:float,color:Colo
 		plate(fill,box,color)
 
 # Cụm nhân vật, đo theo khung 2230x1080 từ góc trên trái: chân dung, tên, ba thanh, biển cấp.
-const PAPER := Rect2(196,34,610,232)
+const PAPER := Rect2(186,16,634,254)
 const NAME := Rect2(272,22,380,60)
 const LEVEL := Rect2(70,231,184,56)
-const GAUGE := Rect2(338,113,398,18)                         # thanh thứ nhất, hai thanh sau cách nhau STEP
-const STEP := 49.0
+const GAUGE := Rect2(338,111,398,18)                         # thanh thứ nhất, hai thanh sau cách nhau STEP
+const STEP := 48.0
+const ZOOMED := ["Background_TheLuc","Background_HP","Background_MP","Background_Physical","level"]     # khung 9 mảnh vẽ trong cụm này
 const WORDS := ["Sinh lực","Nội lực","Thể lực"]
 const ICONS := ["hud/bt_mau","hud/bt_noi","hud/bt_the"]      # có trong gói thì hiện, không thì chỉ có chữ
 var icons := []
 var paper:TextureRect
+var town_paper:TextureRect
 var portrait := Control.new()                                # một node riêng để co lại khi chạm, xem profile.gd
 var face := TextureRect.new()
 var ring := TextureRect.new()
@@ -159,9 +174,6 @@ func seat(view:Vector2,margin:float):
 		var box:Rect2 = kit.around("hud/khung_chan_dung",center,meters.FACE.size.x)
 		ring.position = box.position
 		ring.size = box.size
-		if not paper.is_inside_tree():
-			add_child(paper)
-			move_child(paper,0)
 		paper.position = PAPER.position*factor+Vector2(margin,0)
 		paper.size = PAPER.size*factor
 
@@ -175,14 +187,17 @@ func write(text:String,left:Vector2,width:float,points:int,align:=HORIZONTAL_ALI
 
 func draw_role(title:String,view:Vector2,pad_margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
-	draw_set_transform(Vector2(pad_margin,0),0,Vector2.ONE*factor)
+	var zoom := Transform2D(0,Vector2.ONE*factor,0,Vector2(pad_margin,0))
+	draw_set_transform_matrix(zoom)
+	for key in ZOOMED if kit else []:
+		skins[key].base = zoom
 	if name_fit.get("title")!=title:
 		var text := Spans.plain(title)
 		name_fit = {"title":title,"text":text,"points":Fit.points(font,text,NAME.size-Vector2(20,0),40,18,false)}
 		name_fit.width = font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points).x
 	var line := NAME.position+Vector2(0,NAME.size.y/2+name_fit.points*0.36)
 	if kit:
-		draw_style_box(skins.stroke,Rect2(NAME.position-Vector2(52,0),Vector2(maxf(240,name_fit.width)+150,NAME.size.y)))
+		draw_texture_rect(skins.stroke,Rect2(NAME.position-Vector2(52,0),Vector2(maxf(240,name_fit.width)+150,NAME.size.y)),false)
 	draw_string_outline(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points,6,Color("16120f"))
 	draw_string(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points)
 	for j in (3 if meters.connected else 2):
@@ -203,6 +218,8 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 	if element and textures.has(element):
 		sprite(element,Vector2(82,66),52)
 	draw_set_transform(Vector2.ZERO)
+	for key in ZOOMED if kit else []:
+		skins[key].base = Transform2D.IDENTITY
 	if meters.connected:
 		gauge("ExpBar","ExpBar_Thumb",Rect2(0,view.y-10,view.x,6.67),0,meters.bars[3],GOLD)
 
@@ -220,14 +237,18 @@ func _draw():
 	draw_role(title,view,pad_margin)
 	var middle := Vector2(view.x/2,0)
 	var compact:bool = meters.connected and not trial.actors
-	var plaque := Radar.plaque(Radar.middle(view,pad_margin),state.get("radar_shift",0.0)) if compact else Rect2(middle+Vector2(-119,16),Vector2(238,68))
+	var plaque:Rect2 = state.get("plaque",Rect2()) if compact else Rect2(middle+Vector2(-119,16),Vector2(238,68))
 	var top := Vector2(plaque.get_center().x,plaque.position.y)
-	draw_header(plaque)
+	var cell := "%d,%d"%[int(hero.x/20),int(hero.y/20)]
+	if kit:
+		town_paper.visible = compact and plaque.has_area()
 	if compact:
-		draw_town(top,town_name)
+		if plaque.has_area():
+			draw_town(plaque,town_name,cell)
 	else:
+		draw_header(plaque)
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
-	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],top+Vector2(0,55),17)
+		label(cell,top+Vector2(0,55),17)
 	if state.get("radar_debug",""):
 		label(state.radar_debug,top+Vector2(0,plaque.size.y+52),17)
 	if not pad:

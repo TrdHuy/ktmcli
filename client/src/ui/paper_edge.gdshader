@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Tờ giấy có mép loang (KiemTheMobile#409): lấy một mảnh của chung/nen rồi làm mờ bốn mép, lởm chởm nhẹ như giấy thấm nước.
 uniform vec4 part = vec4(0.0,0.0,1.0,1.0);    // mảnh của hình: góc trên trái, rồi cỡ
-uniform vec2 soft = vec2(0.12,0.25);          // bề rộng của mép loang so với bề ngang và bề cao
+uniform vec2 soft = vec2(0.07,0.14);          // bề rộng của mép loang so với bề ngang và bề cao
 uniform float strength = 0.94;
 
 float grain(vec2 at) {
