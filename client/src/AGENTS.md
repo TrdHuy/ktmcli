@@ -19,7 +19,8 @@ Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ c�
 3. Mỗi `Intent` của `ui`: `flow.decide()`. Được phép thì đưa cho `game` nếu op có trong `Controls.HANDLES`, còn lại cho
    `infra`. Xong mới đọc `ui.actions().surface()`, để bảng game thấy đúng là bảng đang mở.
 4. Đổi phase vào `playing` hoặc `lost`: `game.simulation().change_region(infra.content().take_region())`.
-5. `game.simulation().step()` ra ô nền cần, `infra.content().tiles()` ra ảnh, `game.simulation().draw()` ra `Scene`.
+5. `game.simulation().step()` ra ô nền cần, `infra.content().tiles()` ra ảnh, chép `Tiles.bare_shown` về
+   `Wanted.bare_shown`, `game.simulation().draw()` ra `Scene`.
 6. Lấy hết hàng đợi: lệnh của game sang `infra`, bảng của game sang `ui`, phiếu tải sang `infra`, hộp thoại của flow
    sang `ui`.
 7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`.

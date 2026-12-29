@@ -45,7 +45,9 @@ const MapPoints = preload("map_points.gd")
 var markers := {}
 var terrain := World.make()
 const Stage = preload("stage/module.gd")
+var water := World.make_water()
 var stage := Stage.make()
+var air := Stage.make_air()
 # NPC, điểm hái và vùng: ẩn hiện theo vùng khuất.
 var resident_opacity := preload("resident_opacity.gd").new()
 var pad = preload("pad.gd").new()
@@ -97,7 +99,9 @@ const SPECTATOR_DRIFT := 160.0
 
 func _ready():
 	add_child(terrain)
+	add_child(water)
 	add_child(stage)
+	add_child(air)
 
 func open(data:Dictionary):
 	spells = preload("spells.gd").new(data.spells)
@@ -2487,7 +2491,7 @@ func effect_opacity(dead:Dictionary={}) -> Dictionary:
 	for key in magic.auras:
 		var id:int = key.x
 		if id==local_actor:
-			owners[id] = conditions.opacity.alpha
+			owners[id] = conditions.opacity.shown()
 			if not alive:
 				dead[id] = hero
 		elif fallen.has(id) and (not players.has(id) or sprite_index.is_bot(id,players[id],bot_headers)):

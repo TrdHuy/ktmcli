@@ -5,6 +5,7 @@ extends Node2D
 # attached effects share the same model anchor. Keep the shared poses intact.
 const MODEL_OFFSET := Vector2(0,120-140)
 
+const Prop = preload("contract/prop.gd")
 const Overlays = preload("overlays.gd")
 # Scene-facing NPC IDs are offset, as in game/sprite_index.gd.
 const NPC_BASE := 0x7F000000
@@ -17,6 +18,7 @@ var state := {}
 var shine := preload("equipment_glow.gd").new()
 var crowd = preload("crowd.gd").new()
 var onscreen := []
+var props = preload("props.gd").new()
 var trail_slots = preload("sprite_trail.gd").Slots.new()
 
 # A scene owns its submitted frame. Invalidate the references on teardown,
@@ -25,6 +27,7 @@ func release_frame():
 	state = {}
 	onscreen = []
 	shine.clear()
+	props.clear()
 	material = null
 	queue_redraw()
 
@@ -33,6 +36,10 @@ func collect_units(area:Rect2,origin:Vector2):
 
 func render(data:Dictionary):
 	var next_material := shine.begin(data)
+	props.sample(data)
+	if props.visible:
+		next_material = shine.material
+		props.blow(next_material)
 	if material!=next_material:
 		material = next_material
 	state = data
@@ -114,14 +121,19 @@ func resident_shadow(at:Vector2,span:Vector2,tint:Color):
 
 # Sort on the sampled transform without changing any screen point. Keep
 # an outfit together on equal depth and use live Y for a consistent tie.
-static func order(units:Array,origin:Vector2,owners:Dictionary):
+# by_foot: map có vật đứng chung với người thì mọi mục xếp theo chỗ chân thật, owners cũng là chỗ chân.
+static func order(units:Array,origin:Vector2,owners:Dictionary,by_foot:=false):
 	var front := []
 	for i in units.size():
 		var row:Array = units[i]
 		var layer:float = row[0].y
 		if row.size()==3:
-			layer = origin.y-row.pop_back()
-		elif row[1] is Dictionary and row[1].has("depth"):
+			var depth:float = row.pop_back()
+			if not by_foot:
+				layer = origin.y-depth
+		elif by_foot and row[1] is Dictionary and row[1].has("foot"):
+			layer = row[1].foot.y
+		elif not by_foot and row[1] is Dictionary and row[1].has("depth"):
 			layer = origin.y-row[1].depth
 		elif row[1] is Dictionary and row[1].has("effect") and row[1].has("owner") and owners.has(row[1].owner):
 			layer = origin.y-owners[row[1].owner]+(-0.09 if row[1].ground else 0.09)
@@ -176,6 +188,7 @@ func _draw():
 	var units := []
 	var owners := {}
 	var attached:bool = not state.get("auras",[]).is_empty()
+	var by_foot:bool = not state.get("scenery",[]).is_empty()
 	Overlays.effects(units,state.get("auras",[]),origin)
 	Overlays.effects(units,state.get("magic",[]),origin)
 	if not trial.actors:
@@ -201,7 +214,7 @@ func _draw():
 		if state.has("depth") and not trial.actors:
 			units.back().append(state.depth)
 			if attached and state.has("local_actor"):
-				owners[state.local_actor] = state.depth
+				owners[state.local_actor] = origin.y-focus.y if by_foot else state.depth
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
@@ -216,7 +229,7 @@ func _draw():
 					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
 				if attached and entry.has("depth"):
-					owners[entry.id] = entry.depth
+					owners[entry.id] = origin.y-entry.pos.y if by_foot else entry.depth
 		for entry in onscreen:
 			if not prefs or entry.get("prefs",prefs)[7]==0 or entry.portal:
 				if entry.get("trail"):
@@ -224,15 +237,19 @@ func _draw():
 				units.append([entry.pos,entry])
 				if attached and not entry.portal and entry.has("depth") and entry.actor.size()==3:
 					var owner:int = entry.actor[0] if entry.hostile else NPC_BASE+entry.actor[0]
-					owners[owner] = entry.depth
+					owners[owner] = origin.y-entry.pos.y if by_foot else entry.depth
 	if state.has("scene_marks"):
 		Overlays.marks(units,state.scene_marks,origin)
 	for drop in state.get("loot",[]):
 		units.append([drop.get("sort_at",drop.world),drop])
-	order(units,origin,owners)
+	order(units,origin,owners,by_foot)
+	if by_foot:
+		props.arrange(units)
 	for entry in units:
 		var u = entry[1]
-		if u is Dictionary and u.has("effect"):
+		if u is Prop:
+			props.draw(self,u)
+		elif u is Dictionary and u.has("effect"):
 			draw_effect(u,origin)
 		elif u is Dictionary and u.has("scene_mark"):
 			draw_rect(Overlays.bounds(entry[0],u),Overlays.MARK_TINT)

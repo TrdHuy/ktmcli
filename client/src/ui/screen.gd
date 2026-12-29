@@ -129,7 +129,7 @@ func draw(scene:Scene) -> void:
 	view.stall_labels.update_rows(view.role_headers.admitted,scene.vendors,scene.own_stall,scene.state.get("zoom",1.0),
 		scene.generation,now,textures.get("top_functions"))
 	if not lost:
-		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now)
+		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now,scene.map_props)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.

@@ -9,6 +9,16 @@ func check(ok:bool,text:String):
 	if not ok:
 		problems.append(text)
 
+# Phần có contract nhưng chưa cài. KTM_CRITERIA=1 thì báo lỗi, bình thường chỉ ghi ra.
+func built(maker:String) -> bool:
+	if door.get_script_method_list().any(func(m): return m.name==maker):
+		return true
+	if OS.get_environment("KTM_CRITERIA")=="1":
+		problems.append("module.gd chưa có %s()"%maker)
+	else:
+		print("CHỜ CÀI ĐẶT ",maker,"()")
+	return false
+
 func run(root:Node):
 	var stage:Stage.Stage = door.call("make")
 	root.add_child(stage)
@@ -44,4 +54,13 @@ func run(root:Node):
 	var trail:Stage.Trail = door.call("make_trail")
 	trail.advance(0.1)
 	trail.clear()
+	if built("make_air"):
+		var air:Stage.Air = door.call("make_air")
+		root.add_child(air)
+		air.render(Vector2.ZERO,area,0.0)
+		air.open({"smoke":PackedVector2Array([Vector2.ZERO]),"lamps":PackedVector2Array([Vector2.ZERO]),"petals":PackedVector3Array([Vector3(0,0,50)])})
+		air.render(Vector2.ZERO,area,0.1)
+		air.close()
+		air.render(Vector2.ZERO,area,0.2)
+		air.queue_free()
 	return problems

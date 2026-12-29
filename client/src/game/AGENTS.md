@@ -52,6 +52,24 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
 
+## Hiệu ứng map (KiemTheMobile#368)
+
+Đã cài: cây che và mờ (`scenery.gd`), cây lay (`stage/props.gd`), nước (`world/water.gd`), khói,
+đèn, cánh hoa (`stage/air.gd`).
+
+Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map nào. Map không có gói lớp thì mọi thứ như cũ.
+
+- Mức lấy từ ô "Chất lượng hiệu ứng" trong Thiết Lập (`display[14]`): 0 là tắt, 1 trở lên là bật đủ. Không thêm ô lưu mới, vì server và client
+  cũ đều đọc đúng 15 số.
+- Vào map mà đang bật thì ra phiếu `Load.Kind.SCENERY`. Có kết quả thì đặt `Wanted.bare`. Chỉ vẽ vật lay, nước, khói, đèn, cánh hoa ở khung có
+  `Wanted.bare_shown`: ô nền còn cây mà vẽ thêm vật lay thì thành hai lớp cây, ngược lại thì mất cây.
+- Tắt giữa chừng: đặt `bare` về false, vẫn vẽ tới khi `bare_shown` là false, rồi `close()` và bỏ `Prop`. Đổi map hay rời game thì bỏ ngay.
+- `game` quyết định tán nào mờ (`Prop.faded`), chỉ theo nhân vật của người chơi, và không mờ khi nhân vật đang ẩn. Vật thuộc `Prop.COVERS`,
+  nhân vật đứng sau chân cây, trong bề ngang của hình trừ 15 px mỗi bên, thấp hơn mép trên của hình ít nhất 20 px, và đầu (99 px trên chân)
+  cao hơn mức một phần tư chiều cao hình tính từ chân cây.
+- Đang được một tán mờ che thì nhân vật mình vẽ rõ, bỏ phần làm mờ của vùng khuất; tàng hình vẫn giữ. Người, quái, NPC khác không đổi.
+- `Scene.map_props` cho bản đồ nhỏ: ô nền đã bỏ cây nên bản đồ nhỏ phải vẽ thêm vật, đứng yên.
+
 ## Điều cấm
 
 - Không gọi mạng, không đọc file, không biết `ui` hay `infra`.
