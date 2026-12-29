@@ -878,6 +878,35 @@ func check_goods():
 	check(Kit.item({},[1,1,1,10,10])==null and Kit.item({},[])==null,"vật phẩm không có hình")
 	check_shelf()
 
+# Biểu cảm: đúng số cũ, thiếu món thì hình cũ, chưa ai xem thì chưa giải nén.
+func check_stickers():
+	check(Kit.STICKERS in Pack.EXTRAS,"gói biểu cảm phải được tải")
+	for whole in [true,false]:
+		var kit := Kit.new(fresh("bieu-cam",range(148).filter(func(i): return i!=7).map(func(i): return "bc_%d"%i)) if whole else {})
+		var ui = preload("res://src/ui/chat.gd").new()
+		root.add_child(ui)
+		ui.set_stickers(ImageTexture.create_from_image(solid(Color.BLUE,Vector2i(512,320))),kit)
+		ui.open()
+		check(ui.stickers.item_count==148 and kit.made.is_empty(),"biểu cảm chưa ai xem mà đã giải nén")
+		var inline:Array = ui.lines.spans("a<sprite=3>b<sprite=7><sprite=148>")
+		check(inline.size()==4 and inline[1][0]==(kit.made["bieu-cam/bc_3"] if whole else ui.lines.icons[3]) and inline[3][0]==ui.lines.icons[7],"biểu cảm trong dòng chat")
+		check(kit.made.size()==int(whole),"dòng chat giải nén nhiều hơn số biểu cảm có trong tin")
+		for kind in [5,9]:
+			ui.append({1:"Lam",2:"",3:"đi thôi<sprite=3>",4:kind})
+		await process_frame
+		var written:Array = [ui.special]+ui.preview.rows.filter(func(output): return output.icons)
+		check(written.size()>1 and written.all(func(output): return output.faces==kit),"dòng chat nhỏ và dòng đặc biệt dùng hình khác khung chat")
+		ui.stickers.show()
+		for i in 148:
+			var picture:Texture2D = ui.stickers.get_item_icon(i)
+			check((picture is ImageTexture)==(whole and i!=7),"bảng chọn biểu cảm số %d"%i)
+			if whole and i!=7:
+				check(picture==kit.made["bieu-cam/bc_%d"%i],"bảng chọn sai biểu cảm số %d"%i)
+		ui.stickers.item_clicked.emit(30,Vector2.ZERO,MOUSE_BUTTON_LEFT)
+		check(ui.draft.text=="#30","mã biểu cảm gửi lên server bị đổi")
+		kit.settle(kit.waiting.map(func(job): return job.key))
+		ui.free()
+
 # Hình to được thu về vừa đủ nét, chỉ giữ một số icon, và món hỏng ruột thì về hình cũ.
 func check_shelf():
 	var names := range(Kit.SHELF+5).map(func(i): return "mon%d"%i)
@@ -1573,6 +1602,7 @@ func run():
 	check_missing()
 	check_replacements()
 	check_goods()
+	await check_stickers()
 	await check_windows()
 	await check_market()
 	await check_events()
@@ -1604,5 +1634,5 @@ func run():
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng và vật phẩm, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, vật phẩm và biểu cảm, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

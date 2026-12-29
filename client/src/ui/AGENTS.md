@@ -48,6 +48,8 @@ Không cần port nào.
 - Icon trang bị và vật phẩm chỉ lấy qua `Kit.item(textures, ô)`, không tự cắt `items1`, `items2`. Icon mới giữ cạnh dài của icon cũ nên chỗ
   vẽ không phải đổi. Hình được thu nhỏ trước khi giữ, và bộ hình chỉ giữ `SHELF` icon hỏi gần nhất. Món ruột hỏng thì về hình cũ. Đồ rơi
   dưới đất do `game` vẽ bằng ảnh `MapSprite` riêng, không thuộc phần này.
+- Biểu cảm chat lấy qua `kit.sticker(số, hình cũ)`: dòng chat hỏi khi vẽ tin có thẻ `<sprite=N>`, bảng chọn hỏi khi mở lần đầu. Số gửi lên
+  server là vị trí trong bảng cũ, không đổi theo gói hình.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
 - Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm

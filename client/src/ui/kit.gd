@@ -9,6 +9,7 @@ const BoundCoin = preload("bound_coin.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
 const GOODS := ["trang-bi","vat-pham"]
+const STICKERS := "bieu-cam"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 const TEXT := "font/ChiTangBong-Text"                        # nội dung, số
 const INK := Color("23282d")                                 # chữ trên giấy
@@ -38,6 +39,7 @@ const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan
 
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
 const LANES := 8                                             # số hình giải nén cùng lúc ở luồng nền
+const STICKER := 72                                          # cạnh của biểu cảm giữ trong bộ nhớ, bằng ô to nhất trong bảng chọn trên màn 2K
 const SHELF := 240                                           # số icon vật phẩm giữ lại, hơn một lần rưỡi túi và kho đang mở
 const SHARP := 1.5                                           # icon vật phẩm nét hơn cỡ hiện bấy nhiêu, đủ cho màn 2K
 const BUDGET := 3000                                         # micro giây mỗi khung hình để đưa hình lên GPU
@@ -120,6 +122,17 @@ static func skill(textures:Dictionary,box:Array) -> Texture2D:
 		var picture:Texture2D = kit.image(kit.skills[key]) if kit and kit.skills.has(key) else null
 		cache[key] = picture if picture else Region.region(textures.skill_icons,key)
 	return cache[key]
+
+# Biểu cảm chat số index. old là hình cũ, dùng khi gói thiếu món đó. Mã gửi lên server vẫn là #index.
+func sticker(index:int,old:Texture2D) -> Texture2D:
+	var key := "%s/bc_%d"%[STICKERS,index]
+	if not made.has(key):
+		var row := piece(key)
+		if not row.has("rong"):
+			return old
+		made[key] = blank(key,Vector2i(row.rong,row.cao),false,STICKER)
+		waiting[-1].old = old
+	return made[key]
 
 static func spot(box:Array) -> Vector3i:
 	return Vector3i(box[0],box[1],box[2])

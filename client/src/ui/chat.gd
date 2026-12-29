@@ -118,6 +118,9 @@ func _ready():
 
 # Bảng cũ dùng chung chỗ cho tin nhắn và biểu tượng, khung mới có chỗ riêng.
 func show_stickers():
+	if stickers.visible and lines.faces:
+		for i in stickers.item_count:
+			stickers.set_item_icon(i,lines.faces.sticker(i,stickers.get_item_icon(i)))
 	if window:
 		window.at(window.STICKERS).visible = stickers.visible
 	else:
@@ -288,7 +291,9 @@ func layout(view:Vector2):
 func ask_clear():
 	popup.confirm("Thông báo","Xác nhận xóa toàn bộ tin nhắn?",{"action":"clear"})
 
-func set_stickers(sheet):
+# next là kit.gd. Hình mới chỉ giải nén khi có tin dùng nó hoặc khi mở bảng chọn lần đầu.
+func set_stickers(sheet,next=null):
+	lines.faces = next
 	stickers.clear()
 	lines.icons = []
 	sticker_button.disabled = sheet==null
@@ -417,6 +422,7 @@ func append(row:Dictionary,received:int=Time.get_ticks_msec()):
 		special.pop()
 		special.add_text(": ")
 		special.icons = lines.icons
+		special.faces = lines.faces
 		special.paint(row[3] if row[3] else "")
 		special.pop()
 		remaining = 10.0
@@ -470,6 +476,7 @@ func draw_rows():
 
 func write_row(output,row:Dictionary,text:String,mini:bool):
 	output.icons = lines.icons
+	output.faces = lines.faces
 	var kind:int = row[4]
 	if kind>=0 and kind<CHAT_COLORS.size():
 		var prefix := "[%s]"%NAMES[kind]
