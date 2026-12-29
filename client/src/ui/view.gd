@@ -185,6 +185,7 @@ func _ready():
 	layers.add_ui(friends)
 	layers.add_ui(book)
 	layers.add_ui(profile)
+	profile.portrait_hit.set_meta("picture",hud.portrait)       # nút trong suốt, chân dung mới là thứ nhúc nhích
 	layers.add_ui(crafting)
 	layers.add_ui(rounds)
 	layers.add_ui(draw_panel)

@@ -15,7 +15,7 @@ static func parts(view) -> Array:
 		view.monster_face,view.nearby.target,view.profile.modes,view.quick_items,view.board,view.board.streak,view.stall_labels,view.npc_talk]
 
 static func art(view) -> Array:
-	var result := SWAPS.values()+["chung/nut_nho","chung/nut_khoa"]
+	var result := SWAPS.values()+["chung/nhan_nho","chung/nut_khoa"]
 	for piece in parts(view):
 		result.append_array(piece.ART)
 	return result
@@ -27,4 +27,6 @@ static func apply(view,kit,textures:Dictionary):
 		textures[key] = kit.image(SWAPS[key])
 	for piece in parts(view)+[view.bottom,view.hud.strip]:         # hai mảnh này không có món riêng
 		piece.dress(kit)
-	kit.button(view.team.launcher,"chung/nut_nho",20)
+	kit.button(view.team.launcher,"chung/nhan_nho",30)
+	for state in kit.STATES:
+		view.team.launcher.get_theme_stylebox(state).spread = [0,-12,0,-12]

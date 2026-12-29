@@ -22,6 +22,7 @@ func update_state(data:Dictionary):
 		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
 	meters.refresh(data.get("vitals",{}))
+	seat(get_viewport_rect().size,data.get("margin",0.0))
 	if pad:
 		pad.refresh(data.stick,textures)
 	skill_bar.refresh(data,textures,get_viewport_rect().size,Time.get_ticks_msec())
@@ -30,7 +31,7 @@ func update_state(data:Dictionary):
 # Hình cũ kéo giãn -> món có lề của bộ Thủy Mặc.
 const PLATES := {"Background_name":"hud/bien_ten","Background_TheLuc":"hud/thanh_khung","ExpBar":"hud/thanh_khung","town":"hud/bien_ban_do"}
 const FILLS := {"Background_HP":"hud/ruot_mau","Background_MP":"hud/ruot_noi","Background_Physical":"hud/ruot_the","ExpBar_Thumb":"hud/ruot_exp"}
-const ART := ["hud/bien_ten","hud/thanh_khung","hud/bien_ban_do","hud/ruot_mau","hud/ruot_noi","hud/ruot_the","hud/ruot_exp"]
+const ART := ["chung/nen","chung/dau_muc","chung/nhan_nho","hud/bien_ten","hud/thanh_khung","hud/bien_ban_do","hud/ruot_mau","hud/ruot_noi","hud/ruot_the","hud/ruot_exp"]
 var kit = null
 var skins := {}
 var zoom := 1.0                                              # cỡ chữ so với font cũ
@@ -43,6 +44,11 @@ func dress(next):
 	pad = preload("stick.gd").new()
 	add_child(pad)
 	move_child(pad,0)
+	paper = sheet(kit,"hud/nen_vai",Rect2(0.42,0.0,0.58,0.27))
+	skins.stroke = kit.box("chung/dau_muc")
+	skins.level = kit.box("chung/nhan_nho")
+	for key in ICONS:
+		icons.append(kit.image(key))
 	for key in PLATES:
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
@@ -115,28 +121,87 @@ func gauge(frame:String,fill:String,box:Rect2,inset:float,value:float,color:Colo
 	if box.has_area():
 		plate(fill,box,color)
 
-func draw_role(title:String,view:Vector2,pad_margin:float):
-	draw_set_transform(Vector2(pad_margin,0))
-	var face:Vector2 = meters.FACE.get_center()
-	if not kit:
-		sprite("Avarta_Class",face,123.33)
-	var avatar:String = state.get("portrait","Male_1")
-	if textures.has(avatar):
-		sprite(avatar,face,92.0 if kit else meters.FACE.size.x)
+# Cụm nhân vật, đo theo khung 2230x1080 từ góc trên trái: chân dung, tên, ba thanh, biển cấp.
+const PAPER := Rect2(196,34,610,232)
+const NAME := Rect2(272,22,380,60)
+const LEVEL := Rect2(70,231,184,56)
+const GAUGE := Rect2(338,113,398,18)                         # thanh thứ nhất, hai thanh sau cách nhau STEP
+const STEP := 49.0
+const WORDS := ["Sinh lực","Nội lực","Thể lực"]
+const ICONS := ["hud/bt_mau","hud/bt_noi","hud/bt_the"]      # có trong gói thì hiện, không thì chỉ có chữ
+var icons := []
+var paper:TextureRect
+var portrait := Control.new()                                # một node riêng để co lại khi chạm, xem profile.gd
+var face := TextureRect.new()
+var ring := TextureRect.new()
+var name_fit := {}
+
+# Tờ giấy mép loang sau một cụm chữ. Gói có hình vẽ riêng thì dùng hình đó, chưa có thì cắt một mảnh của tờ giấy chung.
+static func sheet(kit,key:String,part:Rect2) -> TextureRect:
+	var ready:bool = kit.ready([key])
+	var node:TextureRect = kit.picture(key if ready else "chung/nen",Rect2(),TextureRect.STRETCH_SCALE)
+	if not ready:
+		var look := ShaderMaterial.new()
+		look.shader = preload("paper_edge.gdshader")
+		look.set_shader_parameter("part",Vector4(part.position.x,part.position.y,part.size.x,part.size.y))
+		node.material = look
+	node.show_behind_parent = true
+	return node
+
+func seat(view:Vector2,margin:float):
+	var factor := minf(view.x/2230,view.y/1080)
+	var center:Vector2 = meters.FACE.size/2
+	portrait.position = meters.FACE.position*factor+Vector2(margin,0)
+	portrait.scale = Vector2.ONE*factor
+	face.texture = textures.get(state.get("portrait","Male_1"))
+	ring.texture = textures.get("Avarta_Class")
 	if kit:
-		draw_texture_rect(textures.Avarta_Class,kit.around("hud/khung_chan_dung",face,92),false)
-	plate("Background_name",Rect2(3,131.33,138,29.33),INK)
-	label(Spans.plain(title),Vector2(72,152),16,GOLD)
-	sprite("Background_Level",Vector2(164,128.67),45.33)
-	label(str(meters.level),Vector2(164,135),17)
+		var box:Rect2 = kit.around("hud/khung_chan_dung",center,meters.FACE.size.x)
+		ring.position = box.position
+		ring.size = box.size
+		if not paper.is_inside_tree():
+			add_child(paper)
+			move_child(paper,0)
+		paper.position = PAPER.position*factor+Vector2(margin,0)
+		paper.size = PAPER.size*factor
+
+# Chữ trên giấy màu mực. Màn chưa mặc bộ mới thì không có giấy, chữ trắng viền tối.
+func write(text:String,left:Vector2,width:float,points:int,align:=HORIZONTAL_ALIGNMENT_LEFT):
+	if kit:
+		draw_string(font,left,text,align,width,points,kit.INK)
+	else:
+		draw_string_outline(font,left,text,align,width,points,6,Color("16120f"))
+		draw_string(font,left,text,align,width,points)
+
+func draw_role(title:String,view:Vector2,pad_margin:float):
+	var factor := minf(view.x/2230,view.y/1080)
+	draw_set_transform(Vector2(pad_margin,0),0,Vector2.ONE*factor)
+	if name_fit.get("title")!=title:
+		var text := Spans.plain(title)
+		name_fit = {"title":title,"text":text,"points":Fit.points(font,text,NAME.size-Vector2(20,0),40,18,false)}
+		name_fit.width = font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points).x
+	var line := NAME.position+Vector2(0,NAME.size.y/2+name_fit.points*0.36)
+	if kit:
+		draw_style_box(skins.stroke,Rect2(NAME.position-Vector2(52,0),Vector2(maxf(240,name_fit.width)+150,NAME.size.y)))
+	draw_string_outline(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points,6,Color("16120f"))
+	draw_string(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points)
+	for j in (3 if meters.connected else 2):
+		var box := Rect2(GAUGE.position+Vector2(0,STEP*j),GAUGE.size)
+		var picture = icons[j] if icons else null
+		if picture:
+			draw_texture_rect(picture,Rect2(box.position+Vector2(-50,-26),Vector2(46,46)),false)
+		gauge("Background_TheLuc",meters.FILLS[j],box,2,meters.bars[j],meters.COLORS[j])
+		write(WORDS[j],box.position+Vector2(4,-6),180,26)
+		if meters.connected:
+			write(meters.numbers[j],box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
+	if kit:
+		draw_style_box(skins.level,LEVEL)
+	else:
+		draw_rect(LEVEL,INK)
+	label("Cấp %d"%meters.level,LEVEL.get_center()+Vector2(0,11),28,GOLD)
 	var element:String = state.get("element_icon","")
 	if element and textures.has(element):
-		sprite(element,Vector2(150.67,28.67),33.33)
-	for j in (3 if meters.connected else 2):
-		var y := 42+27*j
-		gauge("Background_TheLuc",meters.FILLS[j],Rect2(202,y,136,20),3,meters.bars[j],meters.COLORS[j])
-		if meters.connected:
-			label(meters.labels[j],Vector2(270,y+15),14)
+		sprite(element,Vector2(82,66),52)
 	draw_set_transform(Vector2.ZERO)
 	if meters.connected:
 		gauge("ExpBar","ExpBar_Thumb",Rect2(0,view.y-10,view.x,6.67),0,meters.bars[3],GOLD)
@@ -205,6 +270,15 @@ func draw_progress(view:Vector2,progress:Dictionary):
 	label("%d%%"%progress.percent,frame.get_center()+Vector2(0,9)*factor,font_size)
 
 func _ready():
+	portrait.size = meters.FACE.size
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.show_behind_parent = true
+	add_child(portrait)
+	for part in [face,ring]:
+		part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part.size = portrait.size
+		portrait.add_child(part)
 	add_child(drops)
 	add_child(skill_bar)
 	add_child(strip)
@@ -212,7 +286,7 @@ func _ready():
 	visibility_changed.connect(popup.hide)
 
 func refresh_effects(entries:Array,margin:float):
-	for slot in strip.refresh(entries,textures,margin,get_viewport_rect().size.x):
+	for slot in strip.refresh(entries,textures,margin,get_viewport_rect().size):
 		slot.button.pressed.connect(open_effect.bind(slot))
 
 func open_effect(slot:Dictionary):
