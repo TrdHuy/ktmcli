@@ -505,7 +505,7 @@ func unit_clip(path:String) -> Dictionary:
 	if Buffers.open(zip,path)!=OK:
 		return {}
 	var frames = JSON.parse_string(Buffers.read(zip,"poses.json").get_string_from_utf8())
-	var atlas = texture(zip,"clip")
+	var atlas = astc_texture(zip) if zip.file_exists("clip.astc") else texture(zip,"clip")
 	zip.close()
 	if not atlas or not frames is Array or frames.is_empty():
 		return {}

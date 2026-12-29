@@ -332,6 +332,101 @@ func check_browser():
 	assert(formats(await wear(source))==[PNG,ASTC] and not source.packages.prompt() and not source.packages.active)
 	source.free()
 
+func motion_pack(kind:String,changes:={}) -> PackedByteArray:
+	var entries := {"clip.astc":clip(),"texture.json":info()} if kind else {"clip.png":picture("png")}
+	entries["poses.json"] = "[[0,0,4,4,-2,-3],[4,0,4,4,-2,-3],[0,0,4,4,1,1]]".to_utf8_buffer()
+	return zip(entries.merged(changes,true))
+
+# Một quái đủ 8 hướng, một kỹ năng có Fly và FadeOut, một hiệu ứng.
+func field(kinds:=["",".astc4x4"]) -> Dictionary:
+	var server := {}
+	publish(server,"layers",{"actions":{},"order":{},"textures":{"astc4x4":1}})
+	for kind in kinds:
+		for name in ["units","units-wound"]:
+			publish(server,name+kind,{"keys":{"9":"wolf"},"clips":{"wolf":range(8).map(func(_i): return item(server,motion_pack(kind)))}})
+		publish(server,"spells"+kind,{"7":{"LifeTime":2,"Fly":range(16).map(func(_i): return item(server,motion_pack(kind))),"FadeOut":[item(server,motion_pack(kind))]}})
+		publish(server,"auras"+kind,{"5":{"Loop":true,"PosType":"ground","Layer":1,"item":item(server,motion_pack(kind))}})
+	return server
+
+# Hình của quái đứng, quái bị thương, kỹ năng, phần đi kèm của kỹ năng và hiệu ứng.
+func show_all(source:Source) -> Array:
+	source.asked.clear()
+	var spell := await source.spell_clip(7,"Fly",3)
+	var clips := [await source.unit_clip("9",2,"NormalStand"),await source.unit_clip("9",2,"Wound"),spell,
+		spell.companion.clip if spell.has("companion") else {},await source.spell_clip(5,"Aura",0)]
+	if spell:
+		assert(spell.action.LifeTime==2 and spell.companion.phase=="FadeOut")
+	assert(clips[4].is_empty() or (clips[4].loop and clips[4].ground))
+	return clips
+
+func looks(clips:Array) -> Array:
+	return clips.map(func(data): return data.image.get_format() if data else -1)
+
+func check_motion():
+	var server := field()
+	var source := client(server)
+	var clips := await show_all(source)
+	assert(looks(clips)==[ASTC,ASTC,ASTC,ASTC,ASTC],str(looks(clips)))
+	assert(clips[0].frames.size()==3 and clips[0].frames[2]==[0.0,0.0,4.0,4.0,1.0,1.0])
+	# Chỉ tải chỉ mục và gói ASTC.
+	for name in ["units","units-wound","spells","auras"]:
+		assert(source.asked.count(name+".astc4x4.json")==1 and not source.asked.has(name+".json"),name)
+	assert(source.asked.count("layers.json")==1)
+	source.free()
+	# GPU không giữ được ASTC, tắt công tắc, hoặc chưa tải được layers.json.
+	for mode in ["gpu","tắt","layers"]:
+		server = field()
+		if mode=="tắt":
+			publish(server,"layers",{"actions":{},"order":{}})
+		elif mode=="layers":
+			server.erase("layers.json")
+		source = client(server,mode!="gpu")
+		assert(looks(await show_all(source))==[PNG,PNG,PNG,PNG,PNG],mode)
+		assert(not source.asked.any(func(name): return "astc4x4" in name),mode)
+		if mode=="layers":
+			assert(source.texture_profile==null)
+		source.free()
+	# Máy chủ chưa có chỉ mục ASTC của quái, kỹ năng, hiệu ứng: dùng PNG, mỗi màn chỉ hỏi một lần.
+	server = field([""])
+	source = client(server)
+	assert(looks(await show_all(source))==[PNG,PNG,PNG,PNG,PNG] and source.asked.count("units.astc4x4.json")==1)
+	assert(looks(await show_all(source))==[PNG,PNG,PNG,PNG,PNG] and not source.asked.any(func(name): return "astc4x4" in name))
+	source.free()
+	# Gói ASTC hỏng, mất, hoặc chỉ mục thiếu mục: đúng gói đó dùng PNG và không thử lại trong màn.
+	for mode in ["hỏng","mất","thiếu"]:
+		server = field()
+		var units := table(server,"units.astc4x4")
+		var spells := table(server,"spells.astc4x4")
+		var auras := table(server,"auras.astc4x4")
+		if mode=="hỏng":
+			units.clips.wolf[2] = item(server,motion_pack(".astc4x4",{"clip.astc":clip({4:8})}))
+			spells["7"].FadeOut[0] = item(server,motion_pack(".astc4x4",{"poses.json":"[[6,0,4,4,0,0]]".to_utf8_buffer()}))
+			auras["5"].item = item(server,motion_pack(".astc4x4",{"texture.json":info({"version":2})}))
+		elif mode=="mất":
+			for bad in [units.clips.wolf[2],spells["7"].FadeOut[0],auras["5"].item]:
+				server.erase(bad.sha256+".zip")
+		else:
+			units.clips.wolf[2] = null
+			spells["7"].erase("FadeOut")
+			auras.erase("5")
+		publish(server,"units.astc4x4",units)
+		publish(server,"spells.astc4x4",spells)
+		publish(server,"auras.astc4x4",auras)
+		source = client(server)
+		assert(looks(await show_all(source))==[PNG,ASTC,ASTC,PNG,PNG],mode)
+		if mode!="thiếu":
+			assert(looks(await show_all(source))==[PNG,ASTC,ASTC,PNG,PNG],mode)
+			assert(not source.asked.has(units.clips.wolf[2].sha256+".zip"),mode)
+		source.free()
+	# Cả hai loại đều không có thì trả rỗng như trước.
+	server = field()
+	for name in ["units","units.astc4x4"]:
+		server.erase(table(server,name).clips.wolf[2].sha256+".zip")
+	source = client(server)
+	assert((await source.unit_clip("9",2,"NormalStand")).is_empty())
+	assert((await source.unit_clip("khác",2,"NormalStand")).is_empty() and (await source.spell_clip(99,"Fly",0)).is_empty())
+	source.free()
+
 func check_old():
 	# Gói cũ không có texture.json, kể cả WebP, và gói PNG xếp chặt.
 	var loader := Loader.new()
@@ -351,6 +446,7 @@ func verify():
 	await check_fallback()
 	await check_index()
 	await check_browser()
+	await check_motion()
 	check_old()
 	for sha in written:
 		if FileAccess.file_exists("user://content/"+sha+".zip"):

@@ -583,10 +583,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 	motion = UnitAnimation.motion(motion)
 	if resource.is_empty() or motion.is_empty():
 		return {}
-	var index := await layer_index(batch,motion,true)
-	if not index:
-		return {}
-	return await animation_sheet(batch,UnitAnimation.body(index,resource,direction))
+	return await profiled_sheet(batch,motion,true,func(index): return UnitAnimation.body(index,resource,direction) if index else {})
 
 var previews := {}
 
@@ -664,7 +661,7 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 	batch.loading[name] = request
 	var path := name
 	if unit:
-		path = "units" if name=="normalstand1" else "units-"+name
+		path = ("units-"+name).replace("units-normalstand1","units")
 	var limit := 524288 if name=="voices" else (1048576 if unit else 2097152)
 	var response := await fetch(settings.origin+"regions/"+path+".json",limit)
 	if response and not batch.gate.retired:
@@ -683,7 +680,7 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 static func layer_folder(sex:String,key:String,id:String) -> String:
 	return ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
 
-# Loại hình nhân vật của lần mở game này: "" là PNG, null là chưa chọn (KiemTheMobile#361).
+# Loại hình của lần mở game này, chung cho nhân vật, quái, kỹ năng và hiệu ứng: "" là PNG, null là chưa chọn (KiemTheMobile#361).
 var texture_profile = null
 
 func choose_profile(textures) -> String:
@@ -887,6 +884,42 @@ func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 		return ready
 	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
 
+# Chỉ mục quái, kỹ năng, hiệu ứng theo loại hình của lần mở game này: bản ASTC khi có, không thì bản PNG.
+func sheet_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
+	if texture_profile==null:
+		# Chưa tải được layers.json thì chưa chọn loại hình, để lần sau còn chọn lại.
+		var catalog := await layer_index(batch,"layers")
+		if catalog:
+			choose_profile(catalog.get("textures"))
+	var profile:String = texture_profile if texture_profile else ""
+	if profile and not batch.gate.retired:
+		var other := name+"."+profile
+		var packed := await layer_index(batch,other,unit)
+		if packed or batch.gate.retired:
+			return packed
+		if not batch.index.has(other):
+			batch.index[other] = {}
+			print("TEXTURE_FALLBACK ",other," reason=index")
+	return await layer_index(batch,name,unit)
+
+# pick nhận một chỉ mục và trả gói cần dùng. Gói ASTC hỏng hoặc thiếu thì đúng gói đó dùng PNG.
+func profiled_sheet(batch:Dictionary,name:String,unit:bool,pick:Callable) -> Dictionary:
+	var index := await sheet_index(batch,name,unit)
+	var item:Dictionary = pick.call(index)
+	if item and not batch.get("rejected",{}).has(item.sha256):
+		var sheet := await animation_sheet(batch,item)
+		if sheet or batch.gate.retired:
+			return sheet
+	if not texture_profile:
+		return {}
+	var plain := await layer_index(batch,name,unit)
+	if batch.gate.retired or is_same(plain,index):
+		return {}
+	if item and not batch.get("rejected",{}).has(item.sha256):
+		batch.get_or_add("rejected",{})[item.sha256] = true
+		print("TEXTURE_FALLBACK ",item.url," reason=pack")
+	return await animation_sheet(batch,pick.call(plain))
+
 func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
 	var name := EffectAnimation.cue(index,id,phase)
 	if not name or batch.gate.retired:
@@ -902,17 +935,19 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
 	var result := {}
-	var index := await layer_index(batch,"spells")
+	var index := await sheet_index(batch,"spells")
 	var row = index.get(str(id))
+	var pick := func(table:Dictionary,part:String) -> Dictionary:
+		return spell_item(table[str(id)],part,direction) if table.get(str(id)) is Dictionary else {}
 	if row is Dictionary:
-		result = await animation_sheet(batch,spell_item(row,phase,direction))
+		result = await profiled_sheet(batch,"spells",false,pick.bind(phase))
 		if result:
 			result.action = row
 			var sounds := await layer_index(batch,"spell-audio")
 			await spell_voice(batch,sounds,id,phase,result)
 			var other := EffectAnimation.companion(phase)
 			if other and not batch.gate.retired:
-				var extra := await animation_sheet(batch,spell_item(row,other,direction))
+				var extra := await profiled_sheet(batch,"spells",false,pick.bind(other))
 				await spell_voice(batch,sounds,id,other,extra)
 				if extra:
 					extra.action = row
@@ -926,10 +961,11 @@ func aura_clip(id:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
 	var result := {}
-	var index := await layer_index(batch,"auras")
+	var index := await sheet_index(batch,"auras")
 	var row = index.get(str(id))
 	if EffectAnimation.aura(row):
-		result = await animation_sheet(batch,row.item)
+		result = await profiled_sheet(batch,"auras",false,func(table):
+			return table[str(id)].item if EffectAnimation.aura(table.get(str(id))) else {})
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
