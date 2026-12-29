@@ -2,6 +2,7 @@ extends Control
 
 const Markup = preload("markup.gd")
 const Fit = preload("fit_text.gd")
+const BuildName = preload("build_name.gd")
 const TITLES := ["Nhạc nền:","Âm hiệu:","Tầm nhìn","Ẩn tên đối tượng khác","Ẩn thanh máu đối tượng khác",
 	"Ẩn nhân vật","Ẩn người chơi khác","Ẩn quái và NPC","Ẩn hiệu ứng xuất chiêu","Ẩn hiệu ứng nổ","Ẩn hiệu ứng đạn",
 	"Ẩn hiệu ứng Buff","Ẩn hiệu ứng đổ bóng","Ẩn hiệu ứng cường hóa vũ khí","Chất lượng hiệu ứng:"]
@@ -28,6 +29,7 @@ var readouts := {}
 var decorations := []
 var sheet:Texture2D
 var tip := RichTextLabel.new()
+var build:Label                                              # số bản, ở ô trống cuối lưới tùy chọn
 # Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
 const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
 	"chung/nut_khoa","chung/dau_muc","chung/duong_ke","chung/nhac","chung/loa","chung/truot_nen","chung/truot_ruot","chung/truot_num",
@@ -58,6 +60,8 @@ func _ready():
 	for i in [0,1,2,14]:
 		add_slider(i)
 	add_options()
+	build = label(panel,BuildName.text(),Rect2(1040,800,440,44),24)
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tip.bbcode_enabled = true
 	tip.scroll_active = false
 	tip.mouse_filter = MOUSE_FILTER_IGNORE
@@ -244,7 +248,7 @@ func dress(next):
 				kit.write(line,kit.TITLE,36,kit.CREAM)
 				line.position.y -= 6
 			else:
-				kit.write(line,kit.TEXT,34)
+				kit.write(line,kit.TEXT,26 if line==build else 34)
 	for index in readouts:
 		var slider:HSlider = controls[index]
 		slider.add_theme_stylebox_override("slider",bar("chung/truot_nen",38))

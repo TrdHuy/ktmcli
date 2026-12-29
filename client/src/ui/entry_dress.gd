@@ -21,5 +21,6 @@ static func apply(view,kit,textures:Dictionary):
 	view.form.theme = theme
 	view.access.theme = theme
 	view.servers.theme = theme
+	kit.caption(view.build,18)
 	view.form.set_logo(kit.image("vao-game/logo"))
 	textures.login_scene = kit.image("vao-game/nen_dang_nhap")

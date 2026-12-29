@@ -1,11 +1,15 @@
 """Check the release contract without network access."""
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import player
 import release
 
 SHA = "a" * 40
@@ -135,6 +139,64 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, message):
                 release.publish("o/r", SHA, self.artifacts(**changes), "7")
         self.assertFalse(self.hub.tags or self.hub.releases)
+
+
+class StampTests(unittest.TestCase):
+    """The game reads its build name from the project. Only the export may see that line."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in (release.SETTINGS, "client/project.godot", "scripts/package.sh", "scripts/release/release.py"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(release.ROOT / name, self.root / name)
+        self.project = self.root / "client/project.godot"
+        self.plain = self.project.read_bytes()
+
+    def package(self, name, origin="", code=0):
+        """Run package.sh with stand-in tools. The stand-in editor keeps the project it was given."""
+        settings = self.root / release.SETTINGS
+        settings.write_text(release.NAME.sub(rf"\g<1>{name}\3", SETTINGS))
+        tools = {"editor": f'cp client/project.godot seen; : > out/field.apk; exit {code}',
+                 "sdk/build-tools/36.1.0/apksigner": "exit 0", "bin/git": f"echo {SHA}", "bin/shasum": "exit 0"}
+        for abi in ("arm64", "x86_64"):
+            tools[f"client/src/infra/platform/ktmcore/libktmbridge.android.{abi}.so"] = ""
+        for path, body in tools.items():
+            tool = self.root / path
+            tool.parent.mkdir(parents=True, exist_ok=True)
+            tool.write_text("#!/bin/sh\n" + body + "\n")
+            tool.chmod(0o755)
+        env = {"PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "G": str(self.root / "editor"),
+               "ANDROID_HOME": str(self.root / "sdk"), "KTM_ORIGIN": origin}
+        env |= {f"GODOT_ANDROID_KEYSTORE_RELEASE_{key}": "stand-in" for key in ("PATH", "USER", "PASSWORD")}
+        done = subprocess.run(["bash", "scripts/package.sh"], cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(self.project.read_bytes(), self.plain, "package.sh must put the project back")
+        return done
+
+    def test_name_never_repeats_the_commit(self):
+        for name, label in (("1.2.3.4", "1.2.3.4 (aaaaaaaa)"), ("1.2.3.4-dev33-aaaaaaaa", "1.2.3.4-dev33-aaaaaaaa")):
+            line = f'\n[application]\n\nconfig/version="{label}"\n'
+            self.assertEqual(release.stamp(f'version/name="{name}"\n', SHA), line)
+            for origin in ("", "http://server/"):
+                done = self.package(name, origin)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                seen = (self.root / "seen").read_text()
+                self.assertTrue(seen.startswith(self.plain.decode() + line))
+                self.assertEqual("[ktm_endpoint]" in seen, bool(origin))
+
+    def test_project_returns_after_a_failed_build(self):
+        self.assertEqual(self.package("1.2.3.4", code=3).returncode, 3)
+        self.assertEqual(self.package("1.2.3.4", "not a url").returncode, 2)
+
+    def test_release_build_carries_the_name(self):
+        with patch.object(player, "ROOT", self.root), self.assertRaisesRegex(RuntimeError, "export failed"):
+            with player.baked("http://server/", SHA):
+                seen = self.project.read_text()
+                raise RuntimeError("export failed")
+        self.assertIn(release.stamp(SETTINGS, SHA), seen)
+        self.assertIn('origin="http://server/"', seen)
+        self.assertEqual(self.project.read_bytes(), self.plain)
 
 
 if __name__ == "__main__":
