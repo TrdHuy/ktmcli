@@ -279,9 +279,9 @@ func take_voice() -> Array:
 			action.to = whom() if target.text else "Chưa có"
 	return pending
 
-func layout(view:Vector2):
+func layout(view:Vector2,margin:=0.0):
 	size = view
-	preview.layout(view)
+	preview.layout(view,margin)
 	special.position = Vector2(view.x/2-320,108)
 	if window:
 		panel.size = view

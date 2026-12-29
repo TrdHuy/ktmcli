@@ -355,7 +355,7 @@ func layout(view:Vector2,margin:=0.0):
 	item_details.layout(view)
 	inspection.position = (view-inspection.size)/2
 	team.layout(view)
-	chat.layout(view)
+	chat.layout(view,margin)
 	message_box.layout(view)
 	pin_box.layout(view)
 	revival.layout(view)
