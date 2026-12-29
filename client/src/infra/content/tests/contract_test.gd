@@ -121,6 +121,26 @@ class FakeRecorder extends Content.Recorder:
 		live = false
 		bytes = PackedByteArray()
 
+class FakeLayers extends Content.MapLayers:
+	var opened := 0
+	var ready := false
+	func open(id: int) -> Dictionary:
+		opened = id
+		ready = false
+		return {"map":id,"props":[{"kind":"cay","image":null,"box":Rect2(10,20,30,40),"foot":Vector2(25,22),"hinge":-1.0}],
+			"water":{},"smoke":PackedVector2Array(),"lamps":PackedVector2Array(),"petals":PackedVector3Array()} if id==5 else {}
+	func tile_ids() -> Array: return [1,2] if opened==5 else []
+	func tiles(ids: Array, _margin: Array) -> Dictionary:
+		var out := {}
+		if ready:
+			for id in ids:
+				out[id] = null
+		ready = opened==5
+		return out
+	func close() -> void:
+		opened = 0
+		ready = false
+
 func run():
 	var library := FakeLibrary.new()
 	library.start({"origin":"http://127.0.0.1/","app_version":1},null)
@@ -153,4 +173,12 @@ func run():
 	recorder.release()
 	check(recorder.result().is_empty(),"thả ra thì xóa bản ghi")
 	recorder.free()
+
+	var layers := FakeLayers.new()
+	check(layers.open(1).is_empty() and layers.tile_ids().is_empty() and layers.tiles([1],[]).is_empty(),"map không có gói lớp thì mọi thứ rỗng")
+	var scenery := layers.open(5)
+	check(scenery.keys()==Content.MapLayers.KEYS.keys() and scenery.props[0].keys()==Content.MapLayers.KEYS.props,"bảng lớp có đủ khóa")
+	check(layers.tiles([1,2],[]).is_empty() and layers.tiles([1,2],[]).size()==2,"ô bỏ cây chưa đủ thì rỗng, đủ thì trả hết")
+	layers.close()
+	check(layers.tiles([1],[]).is_empty(),"đóng rồi thì không còn ô")
 	return problems

@@ -36,6 +36,10 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
   `login_ui_ready` (kết thúc chặng khởi động), `reveal` và `move` (detail là vị trí nhân vật, Vector2), `blocked` (detail là
   lý do chưa mở màn map, String). `move` gọi mỗi khung khi đang chơi, infra tự bỏ qua khi không chờ bước đi đầu tiên.
 
+- `Job.Kind.SCENERY` gọi `MapLayers.open()`. Khi `Tiles.bare` là true, `tiles()` hỏi `MapLayers.tiles()` cho các ô có trong `tile_ids()`: đủ thì
+  trả bộ đó, `Library` chỉ còn lo ô không có trong gói, và đặt `bare_shown`. Chưa đủ thì `Library` trả mọi ô như thường. Ô bỏ cây hỏng không phải là map hỏng, không được đưa người chơi ra khỏi map.
+- `Tiles.bare` về false hoặc đổi map thì gọi `MapLayers.close()`.
+
 ## Điều cấm
 
 - Không quyết định thao tác có được phép hay không (việc của flow); chỉ bỏ lệnh sai phase.

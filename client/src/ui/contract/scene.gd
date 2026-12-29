@@ -16,6 +16,7 @@ var own_stall := ""
 var radar := {}
 var map_tiles := {}
 var map_positions := {}
+var map_props := []             # [Texture2D, Rect2] cùng hệ với map_positions: bản đồ nhỏ vẽ đè lên ô nền, theo thứ tự này
 var path := []
 var map_point = null
 var target_role := 0

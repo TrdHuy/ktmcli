@@ -67,6 +67,7 @@ func run():
 	for key in Ui.Scene.STATE_KEYS+Infra.Sound.STATE_KEYS:
 		check(key in Game.Scene.STATE_KEYS,"Scene.state của game thiếu khóa %s"%key)
 	check(Game.Load.Kind==Infra.Job.Kind,"loại phiếu tải của game và infra lệch nhau")
+	check(Game.Load.SCENERY==Infra.Job.SCENERY,"kết quả phiếu SCENERY của game và infra ghi khác nhau")
 	check(Ui.Screen.Art==Infra.Content.Art,"loại ảnh màn hình của ui và infra lệch nhau")
 	check(Game.Touch.Where==Ui.Hit.Where,"nơi chạm của ui và game lệch nhau")
 	return problems

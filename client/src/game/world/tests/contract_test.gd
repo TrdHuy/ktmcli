@@ -68,6 +68,18 @@ class FakeTrip extends World.Trip:
 	func first_steps(_ground: World.Ground, _here: int, _hero: Vector2) -> Array: return []
 	func trace() -> void: pass
 
+class FakeWater extends World.Water:
+	var data := {}
+	var drawn := 0
+	func open(water: Dictionary) -> void: data = water
+	func close() -> void: data = {}
+	func render(tiles: Dictionary, positions: Dictionary, origin: Vector2, area: Rect2, _seconds: float) -> void:
+		drawn = 0
+		for cell:Rect2 in data.get("cells",[]):
+			var box := Rect2(origin+Vector2(cell.position.x,-cell.end.y),cell.size)
+			if box.intersects(area) and tiles.keys().any(func(id): return positions[id].intersects(box)):
+				drawn += 1
+
 func run():
 	var ground := FakeGround.new()
 	ground.configure({"side":10},{})
@@ -82,4 +94,19 @@ func run():
 	check(trip.tick([],35,Vector2.ZERO,false,0.0).goal==6 and trip.transferring(),"qua cổng thì chờ server")
 	trip.entered(6,1,1.0)
 	check(trip.tick([],6,Vector2.ZERO,false,1.0).npc==7 and not trip.active(),"tới nơi thì gặp NPC và hết chuyến")
+	var water := FakeWater.new()
+	var tiles := {1:null}
+	var positions := {1:Rect2(0,-100,100,100)}
+	var area := Rect2(0,-100,200,100)
+	water.render(tiles,positions,Vector2.ZERO,area,0.0)
+	check(water.drawn==0,"chưa có dữ liệu nước thì không vẽ")
+	water.open({"area":Rect2(0,0,200,100),"mask":null,"flow":null,"flow_area":Rect2(0,0,200,100),
+		"cells":[Rect2(0,0,50,50),Rect2(150,0,50,50),Rect2(0,900,50,50)]})
+	check(water.data.keys()==World.Water.KEYS,"bảng nước có đủ khóa")
+	water.render(tiles,positions,Vector2.ZERO,area,0.0)
+	check(water.drawn==1,"chỉ vẽ ô nước trong màn hình và trên ô nền đã có ảnh")
+	water.close()
+	water.render(tiles,positions,Vector2.ZERO,area,0.0)
+	check(water.drawn==0,"rời map thì hết nước")
+	water.free()
 	return problems

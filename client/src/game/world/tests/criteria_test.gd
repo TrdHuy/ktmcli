@@ -10,6 +10,16 @@ func check(ok:bool,text:String):
 	if not ok:
 		problems.append(text)
 
+# Phần có contract nhưng chưa cài. KTM_CRITERIA=1 thì báo lỗi, bình thường chỉ ghi ra.
+func built(maker:String) -> bool:
+	if door.get_script_method_list().any(func(m): return m.name==maker):
+		return true
+	if OS.get_environment("KTM_CRITERIA")=="1":
+		problems.append("module.gd chưa có %s()"%maker)
+	else:
+		print("CHỜ CÀI ĐẶT ",maker,"()")
+	return false
+
 func run(root:Node):
 	var ground:World.Ground = door.call("make")
 	root.add_child(ground)
@@ -43,4 +53,20 @@ func run(root:Node):
 	check(not trip.ready() and trip.group("-1").is_empty(),"chưa có bảng nối map thì chưa đi được")
 	check(not trip.active() and not trip.transferring() and trip.tick([],1,from,false,0.0).is_empty(),"chưa có chuyến thì không trả bước nào")
 	trip.stop()
+
+	if built("make_water"):
+		var water:World.Water = door.call("make_water")
+		root.add_child(water)
+		var area := Rect2(-100,-100,200,200)
+		water.render({},{},Vector2.ZERO,area,0.0)
+		water.open({})
+		water.render({},{},Vector2.ZERO,area,0.1)
+		var image := ImageTexture.create_from_image(Image.create_empty(8,8,false,Image.FORMAT_RGBA8))
+		var whole := Rect2(0,0,100,100)
+		water.open({"area":whole,"mask":image,"flow":image,"flow_area":whole,"cells":[whole]})
+		water.render({1:image},{1:Rect2(0,-100,100,100)},Vector2.ZERO,area,0.2)
+		water.render({},{},Vector2.ZERO,area,0.3)
+		water.close()
+		water.render({},{},Vector2.ZERO,area,0.4)
+		water.queue_free()
 	return problems

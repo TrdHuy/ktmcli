@@ -25,6 +25,7 @@ var own_stall := ""
 var radar := {}
 var map_tiles := {}
 var map_positions := {}
+var map_props := []             # [Texture2D, Rect2] cùng hệ với map_positions, xa trước gần sau; rỗng khi ô nền còn cây
 var path := []                  # đường đang đi, vẽ trên bản đồ
 var map_point = null            # vị trí nhân vật trên bản đồ, null khi chưa có
 # Mục tiêu

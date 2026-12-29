@@ -71,6 +71,16 @@ class FakeStage extends Stage.Stage:
 	func forget_glow(_id: int) -> void: pass
 	func glow_preview(_poses: Array, _style: Dictionary) -> Dictionary: return {}
 
+class FakeAir extends Stage.Air:
+	var places := {}
+	var drawn := 0
+	func open(value: Dictionary) -> void: places = value
+	func close() -> void: places = {}
+	func render(origin: Vector2, area: Rect2, _seconds: float) -> void:
+		drawn = 0
+		for point in places.get("lamps",[]):
+			drawn += int(area.has_point(origin+point*Vector2(1,-1)))
+
 func run():
 	var stage := FakeStage.new()
 	var rows := [[7,100,"Sói",10,10,0,true]]
@@ -94,4 +104,16 @@ func run():
 	trail.advance(0.1)
 	trail.clear()
 	check(trail.points==0,"xóa bóng ngay")
+	var prop := Stage.Prop.new()
+	check(prop.hinge<0 and not prop.faded,"vật mới: không phải cờ, tán rõ")
+	check(Stage.Prop.COVERS.all(func(kind): return kind in Stage.Prop.KINDS),"loại che người phải là loại Stage biết")
+	var air := FakeAir.new()
+	air.open({"smoke":PackedVector2Array(),"lamps":PackedVector2Array([Vector2(10,10),Vector2(900,10)]),"petals":PackedVector3Array()})
+	check(air.places.keys()==Stage.Air.KEYS,"bảng khói, đèn, hoa có đủ khóa")
+	air.render(Vector2.ZERO,Rect2(0,-50,50,50),0.0)
+	check(air.drawn==1,"chỉ vẽ đèn trong màn hình")
+	air.close()
+	air.render(Vector2.ZERO,Rect2(0,-50,50,50),0.0)
+	check(air.drawn==0,"rời map thì hết đèn")
+	air.free()
 	return problems

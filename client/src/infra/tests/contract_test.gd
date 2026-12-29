@@ -2,6 +2,7 @@ extends RefCounted
 
 const Infra = preload("../module.gd")
 const Data = preload("../../../libs/gamedata/src/module.gd")
+const Content = preload("../content/module.gd")
 var problems := []
 
 func check(ok:bool,text:String):
@@ -121,4 +122,6 @@ func run():
 	check(infra.device().launch().watch_route.is_empty(),"không có route thì chơi bình thường")
 	infra.free()
 	spectator.free()
+	check(not want.bare and not want.bare_shown,"mặc định là ô nền thường, còn cây")
+	check(Infra.Job.SCENERY==Content.MapLayers.KEYS,"kết quả SCENERY của infra và content ghi khác nhau")
 	return problems

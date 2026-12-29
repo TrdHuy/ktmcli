@@ -1,6 +1,7 @@
 # Cửa của world.
 const Ground = preload("contract/ground.gd")
 const Trip = preload("contract/trip.gd")
+const Water = preload("contract/water.gd")
 
 static func make() -> Ground:
 	return preload("ground.gd").new()

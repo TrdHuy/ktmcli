@@ -12,8 +12,9 @@ Map đang đứng và đường đi: ô đi được, vùng khuất, ô nền, t
 |---|---|
 | `Ground` | Nền của một map: đi lại, vùng khuất, chọn và vẽ ô nền |
 | `Trip` | Một chuyến đi qua nhiều map |
+| `Water` | Nước chảy trên nền, giữa `Ground` và cảnh. Chưa cài |
 
-Hàm tạo khi cài xong: `make() -> Ground`, `make_trip() -> Trip`.
+Hàm tạo khi cài xong: `make() -> Ground`, `make_trip() -> Trip`. Còn chờ cài: `make_water() -> Water`.
 
 ## Contract dùng
 
@@ -25,6 +26,9 @@ Không. Luật tìm đường gọi thẳng `KtmNavigation`, `KtmSpatial`, `KtmT
 - `route.gd`, `graph.gd`, `priority.gd`, `obstacle_marks.gd` là bản GDScript cũ của phần đã chuyển sang ktmcore, chỉ còn test gọi:
   bỏ khỏi `client/`.
 - `Trip.tick()` nhận danh sách đồ chứ không nhận túi đồ: chỉ cần biết còn vật phẩm truyền tống hay không.
+
+- `Water` và `Ground` không gọi nhau, `game` đưa `tiles()` và `positions()` của `Ground` sang. Hình nước lấy từ ô nền, có chỗ phải đọc
+  sang ô bên cạnh. Shader nằm trong client.
 
 ## Điều cấm
 

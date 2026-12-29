@@ -49,6 +49,11 @@ const Trail = preload("trail.gd")
 @abstract func complete(request: Dictionary, clip: Dictionary) -> void
 @abstract func animate(elapsed: float, display: Array) -> void
 # frame là Scene.state của game. Giữ tới lần render() sau.
+# frame.scenery là Array các Prop của map, không có khóa này hoặc rỗng thì cảnh vẽ như map thường. Có vật thì:
+# - Stage tự bỏ vật ngoài frame.area, và vẽ vật trong cùng danh sách xếp lớp với người, quái, NPC, đồ rơi, hiệu ứng.
+# - Mọi mục xếp theo chỗ chân thật (Y của map), không theo depth: depth về 0 khi nhân vật đang đi, sẽ nổi lên trên cây.
+#   Hiệu ứng gắn với ai thì theo chân người đó. Bằng nhau thì vật của map nằm sau.
+# - Vật lay theo elapsed. Vật có faded thì mờ dần tới Prop.FADED, hết faded thì rõ dần lại.
 @abstract func render(frame: Dictionary) -> void
 @abstract func frame() -> Dictionary
 # Tiếng của mục đang thấy: mã mục -> action, first, phase, clip, volume.
