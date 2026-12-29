@@ -529,7 +529,7 @@ func check_hotkeys():
 	var skills := {}
 	var learned := []
 	for i in range(20,28):
-		learned.append({2:i,3:0 if i==25 else 1})
+		learned.append({2:i,3:0 if i==25 else 1,6:0})
 		skills[str(i)] = {"ID":i,"Name":str(i),"Type":3 if i==26 else (4 if i==23 else 1),
 			"FactionID":2 if i==27 else 1,"SubID":2,"IsArua":i==24,"TargetType":"enemy" if i==22 else "self"}
 	var groups := Quick.choices(learned,skills,bar,20,{},1,2)
@@ -539,7 +539,7 @@ func check_hotkeys():
 	panel.open({"slots":[{},{},{},{},{},{}],"groups":groups})
 	assert(not panel.chooser.visible)
 	panel.buttons[1].pressed.emit()
-	panel.row.get_child(0).pressed.emit()
+	panel.row.get_child(0).find_children("*","Button",true,false)[0].pressed.emit()
 	assert(not panel.chooser.visible and panel.visible)
 	var event:Dictionary = panel.events.pop_front()
 	assert(event.id==22 and event.index==1)

@@ -74,10 +74,19 @@ static func resources(skill:Dictionary,properties:Dictionary,bars:Array) -> Stri
 			return ["Sinh lực không đủ!","Nội lực không đủ!","Thể lực không đủ!"][kind]
 	return ""
 
-static func slot(skill:Dictionary,id:int,icons:Dictionary) -> Dictionary:
+static func slot(skill:Dictionary,id:int,icons:Dictionary,learned) -> Dictionary:
 	if not skill:
 		return {}
-	return {"id":id,"name":skill.Name,"icon":icons.get(skill.get("Icon",""),[])}
+	var row := known(learned,id)
+	return {"id":id,"name":skill.Name,"icon":icons.get(skill.get("Icon",""),[]),"level":level(row) if row else 0}
+
+# Dòng của một kỹ năng trong danh sách đã học, rỗng khi chưa học.
+static func known(learned,id:int) -> Dictionary:
+	if learned is Array:
+		for row in learned:
+			if row[2]==id:
+				return row
+	return {}
 
 # The editor reads the saved keys directly. Only the combat bar substitutes
 # a default attack when the primary key is missing or the weapon changes.
@@ -87,8 +96,8 @@ static func editor(keys:String,aura:String,learned,skills:Dictionary,bar:Array,w
 	var aura_id := parsed_key(aura_parts[0]) if aura_parts.size()==2 else -1
 	var slots := []
 	for id in parts.slice(0,5):
-		slots.append(slot(skills.get(str(id),{}),id,icons))
-	slots.append(slot(skills.get(str(aura_id),{}),aura_id,icons))
+		slots.append(slot(skills.get(str(id),{}),id,icons,learned))
+	slots.append(slot(skills.get(str(aura_id),{}),aura_id,icons,learned))
 	return {"slots":slots,"groups":choices(learned,skills,bar,aura_id,weapon,faction,route,icons)}
 
 static func parsed_key(value:String) -> int:
@@ -108,7 +117,7 @@ static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictiona
 		var skill:Dictionary = skills.get(str(id),{})
 		if not usable(skill,weapon,faction,route):
 			continue
-		var entry := slot(skill,id,icons)
+		var entry := slot(skill,id,icons,learned)
 		if skill.Type in [4,5] or skill.TargetType=="enemy":
 			groups[0].append(entry)
 		groups[2 if skill.IsArua else 1].append(entry)

@@ -524,7 +524,8 @@ static func options_box(node:Node) -> bool:
 
 func compare(a:Node,b:Node,where:String):
 	# Thông báo đã gộp vào một bảng (KiemTheMobile#405), test_broadcast.gd và test_interface_kit.gd đo.
-	if options_box(a) or a.get_script() and a.get_script().resource_path.get_file()=="notifications.gd":
+	# Thiết Lập Kỹ Năng đã xếp lại để có tên (KiemTheMobile#404), test_hand_skill.gd đo.
+	if options_box(a) or b.get_script() and b.get_script().resource_path.get_file() in ["notifications.gd","hotkeys.gd"]:
 		return
 	var shell := b
 	b = unwrap(b)
