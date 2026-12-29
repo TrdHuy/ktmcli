@@ -17,17 +17,22 @@ uniform vec2 seam;
 uniform float seconds;
 varying vec2 place;
 
-float dice(vec2 v) {
-	v = fract(v * vec2(123.34, 456.21));
-	v += dot(v, v + 45.32);
-	return fract(v.x * v.y);
+// Số 0..1 cố định theo ô. Chỉ tính bằng số nguyên: hai ô cạnh nhau tính cùng một góc theo hai đường, phải ra đúng một số. Băm bằng
+// fract() của số thực thì GPU Mali làm tròn khác nhau, nước có đường ghép và mảng vuông.
+float dice(ivec2 v) {
+	uint h = (uint(v.x) * 1597334677u) ^ (uint(v.y) * 3812015801u);
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	h = (h ^ (h >> 13u)) * 3266489917u;
+	h = h ^ (h >> 16u);
+	return float(h >> 8u) / 16777216.0;
 }
 
 float noise(vec2 v) {
-	vec2 i = floor(v);
-	vec2 f = fract(v);
+	vec2 low = floor(v);
+	ivec2 i = ivec2(low);
+	vec2 f = v - low;
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(dice(i), dice(i + vec2(1.0, 0.0)), f.x), mix(dice(i + vec2(0.0, 1.0)), dice(i + 1.0), f.x), f.y);
+	return mix(mix(dice(i), dice(i + ivec2(1, 0)), f.x), mix(dice(i + ivec2(0, 1)), dice(i + ivec2(1, 1)), f.x), f.y);
 }
 
 // Ô nền không có mipmap nên đọc thẳng mức 0, khỏi lệch ở chỗ giáp hai ô.
@@ -39,9 +44,14 @@ vec3 ground(vec2 v) {
 	return v.x < seam.x ? textureLod(tile_2, (v - at[2]) / part, 0.0).rgb : textureLod(tile_3, (v - at[3]) / part, 0.0).rgb;
 }
 
+// Chỗ v thoáng nước tới đâu. Mép mặt nạ mờ dần quanh bờ, đá và cọc, viền của vật còn thấy tới mức 0,5; dưới mức đó thì không động tới.
+float clear(vec2 v) {
+	return smoothstep(0.5, 0.9, textureLod(mask, v / map_size, 0.0).r);
+}
+
 // Hình ở v; chạm bờ hay đá thì giữ hình gốc.
 vec3 pull(vec3 still, vec2 v) {
-	return mix(still, ground(v), smoothstep(0.12, 0.45, textureLod(mask, v / map_size, 0.0).r));
+	return mix(still, ground(v), clear(v));
 }
 
 // Hai pha lệch nửa chu kỳ, mỗi pha trôi length_ px rồi mờ dần sang pha kia. Chu kỳ phải như nhau trong cả vùng, nếu không hình bị xé dần.
@@ -88,5 +98,5 @@ void fragment() {
 			c = mix(c, stream(still, p, direction, 0.75, 80.0, vec2(0.10, 0.02), shore, 0.34), fast);
 		}
 	}
-	COLOR = vec4(c, smoothstep(0.02, 0.12, wet.r));
+	COLOR = vec4(mix(still, c, clear(p)), smoothstep(0.02, 0.12, wet.r));
 }

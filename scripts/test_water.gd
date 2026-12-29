@@ -102,8 +102,54 @@ func run():
 	look(water,{},Vector2(2048,1000))
 	assert(water.pools.is_empty())
 	water.free()
-	print("PASS nước: chọn ô, ghép bốn ô nền, mép map, ô chưa có ảnh, đồng hồ, trả bộ nhớ")
+	pattern(preload("res://src/game/world/water.gdshader").code)
+	print("PASS nước: chọn ô, ghép bốn ô nền, mép map, ô chưa có ảnh, đồng hồ, trả bộ nhớ, hàm băm")
 	quit()
+
+func body(code:String,head:String) -> String:
+	var start := code.find(head)
+	assert(start>=0,"thiếu "+head)
+	return code.substr(start,code.find("\n}",start)-start).trim_prefix(head)
+
+# Hàm băm của shader (KiemTheMobile#368). Máy test không có GPU, nên đọc công thức từ shader rồi tính lại bằng số nguyên 32 bit.
+func pattern(code:String):
+	var recipe := body(code,"float dice(ivec2 v) {")
+	# Góc ô chỉ được tính bằng số nguyên. Số thực thì mỗi GPU làm tròn một kiểu, hai ô cạnh nhau ra hai số.
+	for word in ["fract","sin","vec2","dot"]:
+		assert(not word+"(" in recipe,"hàm băm còn dùng "+word)
+	var corners := body(code,"float noise(vec2 v) {")
+	assert(corners.count("dice(i")==4 and corners.count("dice(")==4 and "ivec2 i = ivec2(low)" in corners)
+	var steps := []
+	for line in recipe.replace("uint(","(").replace("float(","(").split(";",false):
+		var text := line.strip_edges()
+		if text:
+			var sum := Expression.new()
+			var right := text.trim_prefix("uint ").trim_prefix("h = ").trim_prefix("return ")
+			assert(sum.parse(RegEx.create_from_string("(\\d)u\\b").sub(right,"$1",true),["v","h"])==OK,text)
+			steps.append(sum)
+	assert(steps.size()==5)
+	var rows := {}
+	for y in range(-40,40):
+		for x in range(-40,40):
+			var h := 0
+			for i in 4:
+				# Mọi thừa số đều dưới 2^32, nên 32 bit thấp của tích 64 bit vẫn đúng như uint của GPU.
+				h = low_bits(steps[i],x,y,h)
+			rows[Vector2i(x,y)] = steps[4].execute([Vector2i.ZERO,h])
+	# Rải đều và ô cạnh nhau không dính nhau, để hoa văn nước giống bản đã duyệt.
+	var count := float(rows.size())
+	var high:float = rows.values().filter(func(value): return value>0.75).size()/count
+	var mean:float = rows.values().reduce(func(sum,value): return sum+value,0.0)/count
+	assert(rows.values().min()>=0.0 and rows.values().max()<1.0 and absf(mean-0.5)<0.02 and absf(high-0.25)<0.03,"băm lệch %f %f"%[mean,high])
+	for side in [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)]:
+		var shared := 0.0
+		for spot:Vector2i in rows:
+			shared += (rows[spot]-0.5)*(rows.get(spot+side,0.5)-0.5)
+		assert(absf(shared/count*12.0)<0.06,"hai ô cạnh nhau dính nhau: %f"%(shared*12.0/count))
+
+# GPU nhân số nguyên 32 bit và bỏ phần tràn; Expression tính 64 bit nên cắt lại từng bước.
+func low_bits(step:Expression,x:int,y:int,h:int) -> int:
+	return int(step.execute([Vector2i(x,y),h]))&0xffffffff
 
 # Nhìn vào điểm focus của map (Y hướng lên) trên màn 1280x800. Trả vùng thấy được, Y hướng xuống.
 func look(water,sheets:Dictionary,focus:Vector2,seconds:=1.0) -> Rect2:
