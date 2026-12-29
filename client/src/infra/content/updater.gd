@@ -93,7 +93,10 @@ func pack_cache():
 
 func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
-	if store.verified(file,item):
+	const Check = preload("pack_check.gd")
+	# Gói không bắt buộc tải trong lúc đang chơi, nên băm ở luồng nền.
+	var quiet:bool = progress.get("optional",false)
+	if await Check.passes(file,item) if quiet else store.verified(file,item):
 		if progress.has("measure"):
 			progress.measure.hits = progress.measure.get("hits",0)+1
 		print("CACHE ",item.url)
@@ -108,7 +111,8 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
 		progress.erase("pack_deadline")
 		received = not result.is_empty()
-	var verified:bool = received and preload("bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
+	var checked:bool = received and quiet and await Check.passes(part,item)
+	var verified:bool = received and (checked or not quiet) and preload("bundle_index.gd").install(part,file,item.sha256,int(item.size),progress,checked)
 	if not verified and FileAccess.file_exists(part):
 		DirAccess.remove_absolute(part)
 	if lease and progress.has("scope"):

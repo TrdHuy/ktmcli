@@ -29,6 +29,13 @@ class Packs extends "res://src/infra/content/updater.gd":
 		file.close()
 		return [PackedByteArray()]
 
+# Đếm lần băm SHA trên luồng chính.
+class Store extends "res://src/infra/content/cache_store.gd":
+	var hashed := 0
+	func verified(file:String,entry:Dictionary) -> bool:
+		hashed += 1
+		return super(file,entry)
+
 var sheet := PackedByteArray()
 var leaf := PackedByteArray()
 
@@ -105,6 +112,7 @@ func verify():
 	sheet = ground.save_webp_to_buffer(true)
 	leaf = picture(Vector2i(200,200),Color(0.1,0.6,0.1,1))
 	await reading()
+	await checking()
 	covering()
 	ordering()
 	fading()
@@ -193,6 +201,24 @@ func reading():
 	layers.close()
 	store.free()
 	print("PASS gói lớp: đọc, tọa độ, tải lại, hỏng, vượt mức, hủy")
+
+# Gói không bắt buộc: SHA kiểm ở luồng nền, gói tải về sai nội dung thì không nhận.
+func checking():
+	var library := library()
+	root.add_child(library)
+	var packs = library.packs
+	packs.store = Store.new()
+	var entry := offer(library,HERE,pack(document({"den":[[1,1]]})))
+	var path:String = packs.store.path(entry)
+	DirAccess.remove_absolute(path)
+	packs.source[entry.url.get_file()] = "khác".to_utf8_buffer()
+	assert(not await packs.ensure(entry,{"optional":true}) and not FileAccess.file_exists(path),"gói sai nội dung")
+	packs.source[entry.url.get_file()] = pack(document({"den":[[1,1]]}))
+	assert(await packs.ensure(entry,{"optional":true}) and FileAccess.file_exists(path))
+	packs.online = false
+	assert(await packs.ensure(entry,{"optional":true}) and packs.store.hashed==0,"không băm trên luồng chính")
+	assert(await packs.ensure(entry,{}) and packs.store.hashed==1)
+	library.free()
 
 func collect(layers,id:int,out:Array):
 	out.append(await layers.open(id))
@@ -498,6 +524,27 @@ func journey():
 	assert(not counts.has("mất kết nối có"))
 	enter(HERE)
 	await until_shown("nối lại")
+
+	# Rời map, rồi đổi map liên tiếp, lúc gói còn đang mở.
+	var content = client.infra.content()
+	for wait in [1,2,4,7]:
+		client.link.phase = "loading_region"
+		await pass_frames("chờ map",3)
+		enter(HERE)
+		await pass_frames("đang mở",wait)
+		assert(content.layered==HERE,"gói phải đang mở")
+		client.link.phase = "loading_region"
+		await pass_frames("rời lúc đang mở",40)
+		assert(not counts.has("rời lúc đang mở có") and content.layered==0 and content.layers.tile_ids().is_empty()
+			and client.game.world.scenery.props.is_empty(),"rời map lúc đang mở mà còn giữ gói")
+	for i in 12:
+		enter([HERE,OTHER][i%2])
+		await pass_frames("đổi map liên tiếp",i%4+1)
+	enter(HERE)
+	await until_shown("sau khi đổi liên tiếp")
+	enter(OTHER)
+	await pass_frames("dừng ở map thường",40)
+	assert(not counts.has("dừng ở map thường có") and content.layers.tile_ids().is_empty())
 
 	# Vào ra nhiều lần không giữ lại gì.
 	var first := await round_trip()
