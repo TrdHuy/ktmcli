@@ -361,6 +361,10 @@ func tick(what:String):
 		assert((stripped>0)==(drawn>0),"%s: %d ô bỏ cây, %d vật"%[what,stripped,drawn])
 	else:
 		assert(drawn==0,what+": không có nền mà vẫn vẽ cây")
+	# Nước đi cùng cây: chỉ hiện khi có cây, và chỉ giữ ảnh khi còn giữ cây.
+	var water = field.water
+	assert(water.visible==(drawn>0) and water.data.is_empty()==client.game.world.scenery.props.is_empty(),what+": nước")
+	assert(drawn==0 or water.used==ground and water.position.is_equal_approx(field.state.origin-Vector2(0,HIGH)),what+": nước lệch nền")
 	# Mất kết nối thì bản đồ nhỏ đứng hình với ô nền và cây của khung cuối.
 	var radar = client.view.radar
 	for image in bare.values():

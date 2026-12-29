@@ -12,9 +12,9 @@ Map đang đứng và đường đi: ô đi được, vùng khuất, ô nền, t
 |---|---|
 | `Ground` | Nền của một map: đi lại, vùng khuất, chọn và vẽ ô nền |
 | `Trip` | Một chuyến đi qua nhiều map |
-| `Water` | Nước chảy trên nền, giữa `Ground` và cảnh. Chưa cài |
+| `Water` | Nước chảy trên nền, giữa `Ground` và cảnh |
 
-Hàm tạo khi cài xong: `make() -> Ground`, `make_trip() -> Trip`. Còn chờ cài: `make_water() -> Water`.
+Hàm tạo khi cài xong: `make() -> Ground`, `make_trip() -> Trip`, `make_water() -> Water`.
 
 ## Contract dùng
 
@@ -28,7 +28,8 @@ Không. Luật tìm đường gọi thẳng `KtmNavigation`, `KtmSpatial`, `KtmT
 - `Trip.tick()` nhận danh sách đồ chứ không nhận túi đồ: chỉ cần biết còn vật phẩm truyền tống hay không.
 
 - `Water` và `Ground` không gọi nhau, `game` đưa `tiles()` và `positions()` của `Ground` sang. Hình nước lấy từ ô nền, có chỗ phải đọc
-  sang ô bên cạnh. Shader nằm trong client.
+  sang ô bên cạnh. Shader nằm trong client. `water.gd` chia ô nước thành nhóm quanh 2x2 ô nền, mỗi nhóm một lớp con; `water.gdshader` tính
+  dòng chảy trong hệ của ảnh map (Y hướng xuống), giống bản web đã duyệt.
 
 ## Điều cấm
 

@@ -8,3 +8,6 @@ static func make() -> Ground:
 
 static func make_trip() -> Trip:
 	return preload("trip.gd").new()
+
+static func make_water() -> Water:
+	return preload("water.gd").new()
