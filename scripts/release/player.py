@@ -13,7 +13,7 @@ import sys
 import tempfile
 import zipfile
 
-from release import BUNDLE, FILES, ROOT, SETTINGS, read_version, sha256
+from release import BUNDLE, FILES, ROOT, SETTINGS, read_version, sha256, stamp
 import signing
 
 CONFIG = json.loads((ROOT / "scripts/release/config.json").read_text())
@@ -35,12 +35,13 @@ def changed(path, data):
 
 
 @contextmanager
-def baked(origin):
-    """Write the server origin into the project for this export only."""
+def baked(origin, sha):
+    """Write the server origin and the build name into the project for this export only."""
     if not ORIGIN.fullmatch(origin):
         raise ValueError("The origin is not a plain http(s) URL")
     project = ROOT / "client/project.godot"
-    with changed(project, project.read_bytes() + f'\n[ktm_endpoint]\n\norigin="{origin}"\n'.encode()):
+    lines = f'\n[ktm_endpoint]\n\norigin="{origin}"\n' + stamp((ROOT / SETTINGS).read_text(), sha)
+    with changed(project, project.read_bytes() + lines.encode()):
         yield
 
 
@@ -185,7 +186,7 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True)
     package = output / FILES[args.platform]
-    with tempfile.TemporaryDirectory() as temp, baked(CONFIG["origin"]):
+    with tempfile.TemporaryDirectory() as temp, baked(CONFIG["origin"], args.source_sha):
         extra = {"android": android, "ios": ios, "web": web}[args.platform](
             package, Path(temp), version, code, args.source_sha, args.signed)
     record = {"client_sha": args.source_sha, "version": version, "version_code": code, "tag": "product_v" + version,

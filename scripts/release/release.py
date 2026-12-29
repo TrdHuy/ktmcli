@@ -28,6 +28,8 @@ NAME = re.compile(r'(?m)^(version/name=")(\d+\.\d+\.\d+\.\d+)(")$')
 CODE = re.compile(r"(?m)^(version/code=)(\d+)()$")
 IOS_NAME = re.compile(r'(?m)^(application/short_version=")([\d.]+)(")$')
 IOS_CODE = re.compile(r'(?m)^(application/version=")(\d+)(")$')
+# A test build names itself freely, for example 1.0.0.3-dev33-35b61929.
+ANY_NAME = re.compile(r'(?m)^(version/name=")([^"]+)(")$')
 PARTS = ("major", "minor", "build", "patch")
 ASSET_LIMIT = 2 << 30
 
@@ -84,6 +86,13 @@ def read_version(settings):
     if not 0 < code <= 2_100_000_000:
         raise ValueError("Android versionCode is out of range")
     return name, code
+
+
+def stamp(settings, sha):
+    """Return the project lines that tell the game which build it is. A name that carries the commit is kept as is."""
+    name, commit = single(ANY_NAME, settings), sha[:8]
+    label = name if commit in name else f"{name} ({commit})"
+    return f'\n[application]\n\nconfig/version="{label}"\n'
 
 
 def bump(settings, part):
@@ -242,6 +251,7 @@ def main():
     command = commands.add_parser("bump")
     command.add_argument("--part", choices=PARTS, default="patch")
     commands.add_parser("version")
+    commands.add_parser("stamp").add_argument("--source-sha", required=True)
     for name in ("pin", "publish"):
         command = commands.add_parser(name)
         command.add_argument("--repo", required=True)
@@ -252,6 +262,9 @@ def main():
     args = parser.parse_args()
     if args.command == "publish":
         publish(args.repo, args.source_sha, args.artifacts, args.run_id)
+        return
+    if args.command == "stamp":
+        print(stamp((ROOT / SETTINGS).read_text(), args.source_sha), end="")
         return
     if args.command == "pin":
         values = pin(args.repo, args.source_sha)

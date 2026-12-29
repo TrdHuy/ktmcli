@@ -20,14 +20,18 @@ if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
     -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
 fi
 : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?Set signing alias}" "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?Set signing password}"
+# Everything appended to project.godot below lives in this export only.
+commit=$(git rev-parse HEAD)
+cp client/project.godot out/project.godot.package
+cleanup+=('mv -f out/project.godot.package client/project.godot')
+# The login screen and the settings panel show this build name. See client/src/ui/build_name.gd.
+python3 scripts/release/release.py stamp --source-sha "$commit" >> client/project.godot
 # KTM_ORIGIN bakes the single entry URL into this export only, for example
 # http://192.168.1.175:42980/ for LAN QA or an HTTPS origin for production.
 # Without it the APK keeps the local test origin used through adb reverse.
 if [[ -n "${KTM_ORIGIN:-}" ]]; then
   plain='^https?://[][A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?$'
   [[ "$KTM_ORIGIN" =~ $plain ]] || { echo "KTM_ORIGIN is not a plain http(s) URL" >&2; exit 2; }
-  cp client/project.godot out/project.godot.package
-  cleanup+=('mv -f out/project.godot.package client/project.godot')
   printf '\n[ktm_endpoint]\n\norigin="%s"\n' "$KTM_ORIGIN" >> client/project.godot
 fi
 "$G" --headless --path client --export-release Android "$PWD/out/field.apk"
