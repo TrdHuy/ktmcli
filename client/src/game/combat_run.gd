@@ -18,6 +18,9 @@ var priority := {}
 var slots := {}
 var fallback := -1
 var chosen := -1
+# Vòng nút lúc dựng danh sách, và danh sách nào (false luyện công, true PK) đang lấy chiêu từ vòng nút.
+var ring := []
+var borrowed := {}
 
 # ktmcore/gameplay: every step runs in ktmcore gameplay/combat_run on the
 # state kept here, then the new state is written back. The scene and tests
@@ -65,18 +68,29 @@ func reset():
 func start(fight:int,map_id:int,point:Vector2,now:int):
 	applied(combat_run_core.start(state(),fight,map_id,point,now),Slots.CLEAR)
 
-func configure(train:Array,duel:Array,session:Dictionary,book,weapon:Dictionary):
+func configure(train:Array,duel:Array,session:Dictionary,book,weapon:Dictionary,bar:=[]):
 	var spells = book_of(book)
 	if not spells:
 		return
-	applied(combat_run_core.configure(state(),train,duel,spells,Aid.school(session,weapon),session.get("learned")),Slots.SET)
+	var school := Aid.school(session,weapon)
+	applied(combat_run_core.configure(state(),train,duel,spells,school,session.get("learned")),Slots.SET)
+	ring = bar.duplicate()
+	borrowed = {false:slots[false].is_empty(),true:slots[true].is_empty()}
+	# Unity chỉ đánh bằng nút chính khi Thiết Lập Tự Đánh không có chiêu nào dùng được. Ở đây dùng cả vòng nút (#402).
+	if borrowed[false] or borrowed[true]:
+		var spare := Quick.attacks(book.data.skills,bar)
+		applied(combat_run_core.configure(state(),spare if borrowed[false] else slots[false],spare if borrowed[true] else slots[true],
+			spells,school,session.get("learned")),Slots.SET)
 
 func select(pk:bool,main:int,session:Dictionary,book) -> int:
 	var spells = book_of(book)
 	if not spells:
 		return -1
 	var config:Dictionary = session.get("auto_config",{})
-	var combo:bool = config.get(1,{}).get(19,false) if pk else config.get(3,{}).get(10,false)
+	# Chiêu lấy từ vòng nút thì luân phiên: chiêu chính thường không có hồi chiêu, xét theo thứ tự thì chỉ có nó được dùng.
+	var combo:bool = borrowed.get(pk,false) or (config.get(1,{}).get(19,false) if pk else config.get(3,{}).get(10,false))
+	# Unity giữ nút chính tới hết lượt sau một lần mọi chiêu cùng hồi. Bỏ, để chiêu hồi xong lại được dùng (#402).
+	fallback = -1
 	# Selection reads cooldowns and costs only; the school is not checked here.
 	var chosen_skill = applied(combat_run_core.select(state(),pk,main,spells,
 		Aid.school(session,{}),session.get("learned"),session.get("vitals",{}).get("values",[]),session.get("now",0),combo))

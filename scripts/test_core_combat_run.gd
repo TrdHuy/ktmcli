@@ -75,6 +75,8 @@ func _initialize():
 					if plain.slots:
 						var pk := rng.randi_range(0,1)==1
 						var main := rng.randi_range(0,12)
+						# Khác bản gốc: nút chính không bị giữ tới hết lượt (KiemTheMobile#402).
+						plain.fallback = -1
 						expect(tested.select(pk,main,session,spells),plain.script_select(pk,main,session,spells),"select")
 				5:
 					tested.used()

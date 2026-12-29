@@ -41,9 +41,13 @@ static func run(root,Field,Spells,config:Dictionary):
 	game.tick_auto_button(state,1000)
 	assert(game.casting.pending==1)
 	game.casting.reset()
-	# Unity leaves the main skill override set until the combat coroutine restarts.
+	# Unity giữ nút chính tới hết lượt; ở đây chiêu hồi xong thì dùng lại ngay (#402).
 	state.now = 500
 	game.tick_auto_button(state,1200)
+	assert(game.casting.pending==3)
+	game.casting.reset()
+	state.now = 100
+	game.tick_auto_button(state,1400)
 	assert(game.casting.pending==1)
 	# Auto fight stays quiet about a skill it cannot cast yet; the player's own tap is still answered (#260).
 	const COOLING := "Kỹ năng đang trong trạng thái phục hồi!"
@@ -58,9 +62,10 @@ static func run(root,Field,Spells,config:Dictionary):
 		game.casting.pending = 1
 		assert(game.attack_step(state).get("warning")==COOLING)
 	state.learned[0][5] = 0
+	state.now = 500
 	game.interrupt_activity()
 	game.skill_buttons.mode = game.skill_buttons.PK
-	game.tick_auto_button(state,1400)
+	game.tick_auto_button(state,1600)
 	assert(game.combat.chosen==3 and game.combat.fallback==-1)
 	state.vitals.values[1] = 50
 	game.interrupt_activity()
@@ -146,3 +151,73 @@ static func run(root,Field,Spells,config:Dictionary):
 	assert(not game.combat.return_at and not game.combat_indicator() and not game.motion.path)
 	game.free()
 	print("PASS combat run, combo priority, resources, fallback, dismount, quest, radius and cancellations")
+
+# Thiết Lập Tự Đánh trống thì đánh bằng các chiêu trên vòng nút (#402).
+static func ring(root,Field,Spells,config:Dictionary):
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.hero = Vector2(100,100)
+	var skills := {}
+	var state := {"role":20,"auto_config":config,"camp":1,"faction":0,"route":0,"goods":[],
+		"monsters":{7:{6:110,7:100,9:100,11:99,12:2,17:0}},"now":100,"learned":[],
+		"vitals":{"values":[25,50,50]},"hits":[],"casts":[],"riding":false}
+	# Đánh thường, ba chiêu đánh, buff bản thân, khinh công, vòng sáng hại địch, chiêu đánh không cần ghi mục tiêu.
+	for row in [[1,5,"enemy",11],[21,5,"enemy",0],[24,5,"enemy",0],[27,5,"enemy",0],[26,2,"self",0],[10,1,"",0],[78,4,"enemy",0],[31,5,"",0]]:
+		skills[str(row[0])] = {"ID":row[0],"Type":row[1],"WeaponLimit":row[3],"FactionID":0,"TargetType":row[2],"IsArua":row[0]==78,
+			"RawPropertiesConfig":"","SkillCostType":1,"IsSkillNoTarget":row[0] in [26,10,78],"AttackRadius":100}
+		state.learned.append({2:row[0],3:1,4:0,5:0,6:0})
+	game.spells = Spells.new({"skills":skills,"curves":{}})
+	assert(game.combat.Quick.attacks(skills,[1,26,10,78,31,21])==[31] and game.combat.Quick.attacks(skills,[-1,99,21,24,27,31])==[21,24,27])
+	game.bar = [27,24,10,26,78,21,-1,-1,-1,-1]
+	assert(config[3][4]==[-1,-1,-1,-1,-1] and not config[3][10] and not config[1][19])
+	var clock := [0]
+	var play := func(count:int) -> Array:
+		var used := []
+		for i in count:
+			clock[0] += 200
+			game.tick_auto_button(state,clock[0])
+			used.append(game.attack_step(state).get("skill",-1))
+			game.casting.resolve(0)
+		return used
+	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK]:
+		game.interrupt_activity()
+		game.skill_buttons.mode = mode
+		if mode==game.skill_buttons.PK:
+			# Kẻ địch là người chơi thì cần cả bảng quan hệ, ở đây chỉ xét chiêu được chọn.
+			game.combat.start(mode,game.map_id,game.hero,clock[0])
+			var picked := []
+			for i in 3:
+				picked.append(game.attack_choice(state,clock[0],false).id)
+				game.combat.used()
+			assert(picked==[27,24,27])
+			continue
+		assert(play.call(4)==[27,24,27,24])
+		# Chiêu phụ đang hồi thì đánh tiếp bằng chiêu chính, hồi xong thì dùng ngay.
+		state.learned[2][5] = 5000
+		assert(play.call(3)==[27,27,27])
+		state.now = 5000
+		assert(play.call(2)==[24,24])
+		# Đổi chiêu trên vòng nút giữa lượt thì dùng chiêu mới, không phải tắt bật lại.
+		game.bar[2] = 21
+		assert(play.call(3)==[27,24,21])
+		# Chiêu không hợp phái thì bỏ qua như danh sách tự chọn.
+		skills["21"].FactionID = 9
+		game.spells = Spells.new({"skills":skills,"curves":{}})
+		game.interrupt_activity()
+		game.skill_buttons.mode = mode
+		assert(play.call(3)==[27,24,27])
+	# Người chơi đã chọn chiêu trong Thiết Lập Tự Đánh thì chỉ dùng đúng các chiêu đó, theo thứ tự đã đặt.
+	game.interrupt_activity()
+	game.train_skills = [24,-1,-1,-1,-1]
+	game.skill_buttons.mode = game.skill_buttons.FARM
+	assert(play.call(3)==[24,24,24])
+	# Vòng nút chỉ có đánh thường: vẫn đánh bằng nút chính.
+	game.interrupt_activity()
+	game.train_skills = [-1,-1,-1,-1,-1]
+	game.bar = [1,26,10,-1,-1,-1,-1,-1,-1,-1]
+	game.skill_buttons.mode = game.skill_buttons.FARM
+	assert(play.call(2)==[1,1])
+	game.free()
+	print("PASS auto fight uses the skill ring when its own list is empty")

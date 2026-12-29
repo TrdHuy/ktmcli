@@ -634,10 +634,10 @@ func queue_cast(index:int,directional:=false) -> String:
 func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 	if not spells or not combat.mode or combat.return_at or now<combat.pause_until:
 		return {"wait":true}
-	if not combat.slots:
+	if not combat.slots or combat.ring!=bar:
 		var equipped:Dictionary = inventory.first(3)
 		var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
-		combat.configure(train_skills,duel_skills,session,spells,weapon)
+		combat.configure(train_skills,duel_skills,session,spells,weapon,bar)
 	var pk:bool = combat.mode==skill_buttons.PK or (not quest and auto_target.attacker!=-1)
 	var id:int = combat.select(pk,bar[0] if bar else -1,session,spells)
 	if id<=0:
@@ -1911,6 +1911,7 @@ func toggle_combat(button:int):
 	skill_buttons.mode = next_mode
 	if next_mode:
 		combat.training = next_mode==skill_buttons.FARM
+		camp.dry = false
 
 func fighting_task() -> bool:
 	if objective.get("farm_stopped",false):
