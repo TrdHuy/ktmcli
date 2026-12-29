@@ -21,7 +21,7 @@ var launch := Button.new()
 var panel := Panel.new()
 var leave := Button.new()
 var outfit := Button.new()
-var plates := Button.new()                                   # nhãn trên đầu kiểu mới, tốn GPU hơn nhãn cũ nên mặc định tắt (KiemTheMobile#335)
+var plates := Button.new()                                   # nhãn trên đầu kiểu mới, bật sẵn; người thử tắt để so với nhãn cũ (KiemTheMobile#335)
 var save := Button.new()
 var close := Button.new()
 var quit_game := Button.new()
@@ -82,7 +82,9 @@ func _ready():
 	make_button(outfit,Rect2(-278,790,242,76),"Trang phục")
 	make_button(plates,Rect2(-278,610,242,76),"")
 	plates.toggle_mode = true
-	note_plates("tắt")
+	plates.button_pressed = true
+	plates.clip_text = true                                 # chữ đổi theo trạng thái, nút giữ nguyên cỡ
+	note_plates("chờ")
 	leave.pressed.connect(request.bind("leave"))
 	outfit.pressed.connect(request.bind("outfit"))
 

@@ -1,6 +1,6 @@
 extends SceneTree
-# Nhãn trên đầu kiểu mới (KiemTheMobile#335): mặc định tắt và không động tới nhãn cũ, gói thiếu hay hỏng thì nhãn cũ còn nguyên,
-# bật thì đủ dữ liệu của nhãn cũ. Không cần hình game. --packs=<folder> thêm phần chạy với nhan-ten.zip và font.zip thật.
+# Nhãn trên đầu kiểu mới (KiemTheMobile#335): bật sẵn, nạp trong màn chờ vào map đầu tiên, gói thiếu, hỏng hay nạp quá lâu
+# thì nhãn cũ còn nguyên, và nhãn mới đủ dữ liệu của nhãn cũ. Không cần hình game. --packs=<folder> thêm phần chạy với nhan-ten.zip và font.zip thật.
 const View = preload("res://src/ui/view.gd")
 const Plates = preload("res://src/ui/name_plates.gd")
 const Pack = preload("res://src/infra/content/interface_kit.gd")
@@ -80,8 +80,65 @@ func role(id:int,extra:={}) -> Dictionary:
 	return {"id":id,"leader":false,"mounted":false,"point":Vector2(400,330),"bubble":Vector2(400,280),"name":"Lam","color":Color.WHITE,"hp":75,
 		"hp_color":Color.GREEN,"mp":-1,"team":"","pk":"","title":"","guild":"","personal":"","mantle":{},"office":{}}.merged(extra,true)
 
-func loading(view):
-	view.show_session({"phase":"loading_region","riding":false,"role":1,"name":"Lam","enabled":true,"failure":"","choices":[],"servers":[],"recent":-1,"options":[]})
+func loading(view,phase:="loading_region"):
+	view.show_session({"phase":phase,"riding":false,"role":1,"name":"Lam","enabled":true,"failure":"","choices":[],"servers":[],"recent":-1,"options":[]})
+
+# Vào map lần đầu thì nạp một lần, rồi giữ qua đổi map, đăng xuất, đổi nhân vật và mất kết nối.
+func check_session():
+	var view = View.new()
+	root.add_child(view)
+	await process_frame
+	view.pictures = Kit.new(groups())
+	loading(view)
+	check(view.plates!=null and view.plates.loading and view.headers.visible,"màn chờ đầu tiên phải nạp mà không ai bấm nút")
+	check(view.awaiting_plates(1000),"màn chờ phải đợi nhãn đang nạp")
+	view.plates.stopped = true                               # bản headless không vẽ, nên không cho nạp nốt
+	while view.plates.loading:
+		await process_frame
+	await process_frame
+	view.plates = Painted.new()
+	view.layers.underlay.add_child(view.plates)
+	view.plates.settled.connect(view.judge_plates)
+	view.plates.prepare(view.pictures)
+	while view.plates.loading:
+		await process_frame
+	var kept = view.plates
+	check(kept.layer!=null and not view.awaiting_plates(2000) and not view.headers.visible,"nạp xong thì vào game bằng nhãn mới")
+	for phase in ["playing","loading_region","playing","reconnecting","playing","lost","guest","servers","roster","entering","loading_region","playing"]:
+		loading(view,phase)
+		check(view.plates==kept and not kept.loading and not view.headers.visible and not view.role_headers.visible,"qua %s phải giữ nguyên nhãn mới"%phase)
+	kept.refresh(true,{"rows":[role(5,{"leader":true})],"bubbles":{}},{"rows":[]},func(_id): return -1,0,0)
+	check(kept.layer.song.has("v5"),"nhân vật đầu phải có nhãn")
+	kept.refresh(true,{"rows":[role(9,{"leader":true})],"bubbles":{}},{"rows":[]},func(_id): return -1,0,0)
+	check(kept.layer.song.keys()==["v9"],"đổi nhân vật mà còn nhãn của nhân vật trước")
+	view.free()
+
+# Nạp mãi không xong: đợi tới hạn rồi vào game bằng nhãn cũ, và không thử lại ở map sau.
+func check_patience():
+	var view = View.new()
+	root.add_child(view)
+	await process_frame
+	view.pictures = Kit.new(groups())
+	loading(view)
+	var stuck = view.plates
+	var now := 1000
+	var frames := 0
+	while view.awaiting_plates(now) and frames<1000:
+		now += 100
+		frames += 1
+	check(absi(frames*100-Plates.PATIENCE)<=200,"màn chờ đợi %d ms"%(frames*100))
+	check(view.plates==null and view.headers.visible and view.role_headers.visible and "lỗi" in view.settings.plates.text,"quá hạn phải về nhãn cũ")
+	loading(view)
+	check(view.plates==null and not view.awaiting_plates(now),"map sau không được đợi lại")
+	while is_instance_valid(stuck) and frames<1200:
+		frames += 1
+		await process_frame
+	check(not is_instance_valid(stuck),"bản nạp quá hạn phải tự xóa")
+	var paused := Painted.new()
+	paused.loading = true
+	check(not paused.expired(1000) and not paused.expired(3600000),"app vừa ở nền ra thì chưa hết hạn")
+	paused.free()
+	view.free()
 
 # Tắt: đúng cây node cũ, nhãn cũ hiện, không giải nén gì. Bật mà gói hỏng: nút tự tắt, nhãn cũ còn nguyên.
 func check_switch():
@@ -90,7 +147,8 @@ func check_switch():
 	var view = View.new()
 	root.add_child(view)
 	await process_frame
-	check(not view.settings.plates.button_pressed and view.plates==null,"nhãn mới phải tắt sẵn")
+	check(view.settings.plates.button_pressed and view.plates==null,"nhãn mới phải bật sẵn và chưa nạp ở màn đăng nhập")
+	view.settings.plates.button_pressed = false
 	view.pictures = Kit.new(groups())
 	check(view.pictures.made.is_empty() and view.headers.visible and view.role_headers.visible,"tắt thì nhãn cũ vẽ như trước")
 	loading(view)
@@ -99,6 +157,8 @@ func check_switch():
 	check(not view.settings.plates.visible,"người chơi thường không thấy nút thử")
 	view.settings.show_shortcuts(true,true,true)
 	check(view.settings.plates.visible,"người thử phải thấy nút")
+	view.settings.note_plates("một trạng thái dài hơn hẳn nút")
+	check(view.settings.plates.get_minimum_size().x<242,"chữ dài làm nút nở ra")
 	var children:int = view.layers.underlay.get_child_count()
 	view.pictures = Kit.new(groups({"nhan.json":null}))
 	view.settings.plates.button_pressed = true
@@ -119,8 +179,10 @@ func check_switch():
 	view.settings.plates.button_pressed = true
 	loading(view)
 	check(view.plates and view.plates.loading and view.headers.visible,"đang nạp thì nhãn cũ vẫn hiện")
+	var fading = view.plates
 	view.settings.plates.button_pressed = false
-	for i in 60:
+	var limit := Time.get_ticks_msec()+20000
+	while is_instance_valid(fading) and Time.get_ticks_msec()<limit:
 		await process_frame
 	check(view.plates==null and view.headers.visible and view.layers.underlay.get_child_count()==children,"tắt khi đang nạp dở phải về như cũ")
 	view.free()
@@ -184,13 +246,25 @@ func check_real():
 			check(layer.bac_cua("tai_phu",value).get("chu","")!="","tài phú %d"%value)
 		for rank in range(1,9):
 			check(layer.bac_cua("quan_ham",rank).get("chu","")!="","quan hàm %d"%rank)
+		# Gói có mức gọn: đông người có quan hàm thì bản thân và 8 người gần nhất giữ hiệu ứng đủ. Gói cũ thì ai cũng đủ.
+		var crowd := range(20).map(func(i): return role(i+1,{"leader":i==0,"point":Vector2(100+i*400,400),"office":{"ID":8}}))
+		got[0].refresh(true,{"rows":crowd,"bubbles":{}},{"rows":[]},func(_id): return -1,0,0)
+		var small:Array = crowd.filter(func(row): return layer.song["v%d"%row.id].get("gon",false)).map(func(row): return row.id)
+		var light:bool = layer.hieu.co(layer.bac_cua("quan_ham",8).muc,"gon")
+		print("gói thật có mức gọn: ",light)
+		check(small==(range(10,21) if light else []),"người dùng mức gọn: %s"%[small])
 	got[0].free()
 
 func run():
+	# Bản headless không vẽ. Luồng nền đọc xong thật sớm thì lớp thật đã sang bước vẽ thử, nên phải báo "đã vẽ" thay.
+	process_frame.connect(func(): RenderingServer.frame_post_draw.emit())
+	Engine.max_fps = 200                                     # chờ luồng nền theo thời gian, đừng đốt hết số khung của --quit-after
 	DirAccess.make_dir_recursive_absolute(base)
 	await check_faults()
 	await check_rows()
 	await check_switch()
+	await check_session()
+	await check_patience()
 	if packs:
 		await check_real()
 	else:
@@ -198,5 +272,5 @@ func run():
 	if failures:
 		print("%d lỗi"%failures)
 	else:
-		print("PASS name plates: tắt sẵn, gói thiếu hoặc hỏng, dữ liệu từng nhãn, tắt giữa chừng")
+		print("PASS name plates: bật sẵn, hạn chờ, đăng nhập lại, gói thiếu hoặc hỏng, dữ liệu từng nhãn, tắt giữa chừng")
 	quit(int(failures>0))

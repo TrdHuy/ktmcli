@@ -688,10 +688,10 @@ const EntryDress = preload("entry_dress.gd")
 
 var pictures:Kit
 
-# Dịch shader lần đầu mất gần một giây trên tablet, nên bật nút thì đợi màn chờ vào map kế tiếp mới nạp. Nhãn cũ chỉ ẩn khi nhãn
+# Dịch shader lần đầu mất gần một giây trên tablet, nên nhãn mới nạp trong màn chờ vào map đầu tiên, rồi giữ tới khi thoát game. Nhãn cũ chỉ ẩn khi nhãn
 # mới đã nạp xong và vẽ được trên máy này. Tắt thì nhãn mới bị xóa ngay.
 func switch_plates(on:bool):
-	settings.note_plates("đợi map" if on else "tắt")
+	settings.note_plates("chờ" if on else "tắt")
 	if plates:
 		plates.stop()
 		plates = null
@@ -706,6 +706,12 @@ func load_plates():
 	layers.underlay.move_child(plates,role_headers.get_index()+1)
 	settings.note_plates("nạp…")
 	plates.prepare(pictures)
+
+# Màn chờ đợi nhãn mới nhiều nhất PATIENCE. Quá thì vào game bằng nhãn cũ.
+func awaiting_plates(now:int) -> bool:
+	if plates and plates.expired(now):
+		judge_plates("quá lâu")
+	return plates!=null and plates.loading
 
 func judge_plates(fault:String):
 	if fault:

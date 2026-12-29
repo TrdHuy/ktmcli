@@ -1,6 +1,6 @@
 extends Control
 # Nhãn trên đầu theo bộ Thủy Mặc (KiemTheMobile#335): tên, bang hội, danh hiệu, tài phú, quan hàm, thanh máu và bong bóng chat.
-# Node này chỉ có khi người thử bật nút Nhãn mới trong bảng Thiết Lập. monster_headers.gd và role_headers.gd vẫn tính hàng, thời
+# Node này được tạo ở màn chờ vào map đầu tiên và bật sẵn, bản QA có nút Nhãn mới trong Thiết Lập để tắt. monster_headers.gd và role_headers.gd vẫn tính hàng, thời
 # gian chờ và số chỗ như cũ; ở đây chỉ đổi hàng của chúng sang hàng của nhan_lop.gd. nhan_lop.gd và hieu_ung.gd chép từ
 # UI/cong-cu/nhan-ten của repo Sketch, sửa ở đó trước.
 signal settled(fault:String)
@@ -33,6 +33,10 @@ class Reader:
 var layer:Control                                            # null khi chưa nạp xong hoặc gói không dùng được
 var loading := false
 var stopped := false
+const PATIENCE := 3000                                       # mili giây màn chờ đợi thêm sau khi map đã sẵn sàng
+const PAUSE := 250                                           # một khung dài hơn thế thì chỉ tính bấy nhiêu, vì app có thể vừa ở nền ra
+var waited := 0
+var seen := 0
 var last := []
 var rows := []                                               # [người, quái và NPC] theo khuôn của nhan_lop.gd
 
@@ -51,6 +55,15 @@ func prepare(kit):
 		layer.queue_free()
 		layer = null
 	settled.emit(fault)
+
+# Gọi mỗi khung khi map đã sẵn sàng mà nhãn còn nạp.
+func expired(now:int) -> bool:
+	if not loading:
+		return false
+	if seen:
+		waited += mini(now-seen,PAUSE)
+	seen = now
+	return waited>PATIENCE
 
 # Đang nạp dở thì đợi nạp xong mới xóa, vì build() còn chạy tiếp trên node này.
 func stop():
