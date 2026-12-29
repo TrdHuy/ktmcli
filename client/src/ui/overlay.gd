@@ -163,6 +163,13 @@ static func sheet(kit,key:String,part:Rect2) -> TextureRect:
 	node.show_behind_parent = true
 	return node
 
+# Chân dung, tên và ba thanh, theo điểm của màn.
+func cluster() -> Rect2:
+	var view := get_viewport_rect().size
+	var factor := minf(view.x/2230,view.y/1080)
+	var box := PAPER.merge(meters.FACE)
+	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
+
 func seat(view:Vector2,margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
 	var center:Vector2 = meters.FACE.size/2

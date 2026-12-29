@@ -380,7 +380,11 @@ func layout(view:Vector2,margin:=0.0):
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	if notifications.is_processing():
-		notifications.avoid = uncovered(view)
+		var own := own_figure()
+		notifications.avoid = uncovered(view)+([own] if own.has_area() else [])
+		notifications.spare = hud_pieces()
+		notifications.faint = caption.shown()
+		notifications.bed = chat_frame()
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -402,6 +406,38 @@ func uncovered(area:Vector2) -> Array:
 		if is_instance_valid(window) and window.is_visible_in_tree():
 			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
 	return result.filter(func(place): return place.has_area())
+
+# Nhân vật của mình: người, ngựa và nhãn trên đầu. Mép map giữ khung nhìn lại nên người không luôn ở giữa màn.
+const FIGURE := Vector2(45,105)                              # nửa bề ngang và chiều cao từ chân tới chỗ đặt nhãn, ở mức thu phóng 1
+const MOUNTED := 75.0                                         # nửa bề ngang khi cưỡi ngựa
+
+func own_figure() -> Rect2:
+	if not hud.is_visible_in_tree() or not hud.state.has("focus"):
+		return Rect2()
+	var own:Array = role_headers.rows.filter(func(row): return row.leader)
+	var feet:Vector2 = hud.state.focus
+	var zoom:float = hud.state.get("zoom",1.0)
+	var half:float = MOUNTED if own and own[0].mounted else FIGURE.x
+	var result := Rect2(feet-Vector2(half,FIGURE.y)*zoom,Vector2(half*2,FIGURE.y+20)*zoom)
+	if own:
+		var label:Rect2 = plates.layer.vung("v%s"%own[0].id) if plates and plates.layer else role_headers.area(own[0])
+		if label.has_area():
+			result = result.merge(label)
+	return result
+
+# Các mảnh của màn chính mà bảng thông báo nên chừa.
+func hud_pieces() -> Array:
+	if not hud.is_visible_in_tree():
+		return []
+	var result := [hud.cluster()]
+	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
+			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
+		if piece.is_visible_in_tree():
+			result.append(piece.get_global_rect())
+	return result+[radar.plaque(),bottom.nearby,bottom.mount_area,bottom.config_area,chat_frame()].filter(func(place): return place.has_area())
+
+func chat_frame() -> Rect2:
+	return chat.preview.background.get_global_rect() if chat.preview.is_visible_in_tree() else Rect2()
 
 # Phần nhìn thấy của một cửa sổ. Lớp phủ cả màn và nút chỉ để chứa thì xét các con, khung có hình thì tính cả biển và nút nhô ra ngoài.
 static func drawn(node:Control,area:Vector2) -> Rect2:

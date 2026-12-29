@@ -79,7 +79,11 @@ Không cần port nào.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
-  trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu trên một dòng.
+  trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.
+- Chỗ đặt bảng, theo thứ tự (KiemTheMobile#409): đỉnh màn giữa cụm nhân vật và 7 nút (hẹp thì thu bề rộng, xuống dòng), ngay trên khung chat,
+  rồi mới tới chỗ trống giữa các cửa sổ. `own_figure()` là chỗ của nhân vật mình, không bao giờ che. `hud_pieces()` là các mảnh của màn chính:
+  thêm mảnh mới gần giữa màn thì thêm vào hàm này. Câu đếm ngược ("hãy chờ N giây") chỉ đổi số trên dòng cũ, câu khác nhau ở số lượng
+  thì vẫn là hai câu.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

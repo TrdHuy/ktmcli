@@ -166,6 +166,27 @@ func draw_run(part:Array,at:Vector2,align:HorizontalAlignment,width:float,size_p
 	draw_string_outline(font,at,part[0],align,width,size_px,4,Color(OUTLINE,part[1].a))
 	draw_string(font,at,part[0],align,width,size_px,part[1])
 
+# Chỗ các nhãn của một hàng chiếm trên màn, tính như _draw().
+func area(row:Dictionary) -> Rect2:
+	var view := get_viewport_rect().size
+	var factor := minf(view.x/REFERENCE.x,view.y/REFERENCE.y)
+	var px := maxi(1,roundi(24*factor))
+	var half := 50.0*factor
+	var tall := 63.0*factor
+	for key in ["name","guild","title","personal"]:
+		if row[key]:
+			var plain := "".join(Spans.read(row[key],Color.WHITE).map(func(part): return part[0]))
+			half = maxf(half,font.get_string_size(plain,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x/2)
+			tall += 34*factor
+	if row.office_image:
+		var span:Vector2 = row.office_image.get_size()*row.office.Scale*factor
+		half = maxf(half,span.x/2)
+		tall += span.y
+	var left := half
+	if row.mantle_image:
+		left = maxf(left,143*factor+row.mantle_image.get_size().x*row.mantle.Scale*factor/2)
+	return Rect2(row.point-Vector2(left,tall),Vector2(left+half,tall))
+
 func bars(row:Dictionary,anchor:Vector2,factor:float) -> float:
 	var height := (10 if row.hp>=0 else 0)+(5 if row.mp>=0 else 0)+(2 if row.hp>=0 and row.mp>=0 else 0)
 	if height:

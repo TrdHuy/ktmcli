@@ -501,6 +501,73 @@ func check_notice_room(ui):
 			print("NOTICE_ROOM %s %s %s gọn=%s"%[name,extent,box.board.get_rect(),box.slim])
 			window.hide()
 
+# Không mở cửa sổ thì bảng báo ở đỉnh màn hoặc ngay trên khung chat, không đè nhân vật, mục tiêu, nút hay mảnh nào của màn chính
+# (KiemTheMobile#409).
+func check_notice_spot():
+	var before := root.size
+	var ride := "Không thể thay đổi trạng thái cưỡi ngựa lúc này, hãy chờ 5 giây rồi thử lại!"
+	var texts := {"ngắn":["Vị trí đích không thể đến được!"],"dài":[ride,"Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm!","Không tìm thấy rượu!"]}
+	for extent in [Vector2i(1280,800),Vector2i(1560,720),Vector2i(1600,720),Vector2i(1280,720)]:
+		root.size = extent
+		var ui = main_screen(main_art("",preload("res://src/ui/notifications.gd").ART))
+		var box = ui.notifications
+		check(box.kit!=null,"thiếu hình dải báo")
+		for margin in [0.0,42.0]:
+			for fold in [false,true]:
+				if ui.top_functions.expanded==fold:
+					ui.top_functions.slide(not fold)
+					ui.top_functions._process(9)
+				for scene in ["không","quái","người","chạy ngang","tự đánh","sát mép map"]:
+					var view := Vector2(extent)
+					var focus := view/2+Vector2(0,44 if scene!="sát mép map" else -200)
+					var row := {"id":9,"leader":true,"mounted":true,"point":focus-Vector2(0,105),"hp":50,"mp":50,"hp_color":Color.RED,"color":Color.WHITE,"team":"","pk":"","name":"Độc Cô Cầu Bại","guild":"","title":"",
+						"personal":"Thiên Hạ Đệ Nhất Cao Thủ","office_image":null,"mantle_image":null}
+					ui.role_headers.rows = [row]
+					ui.monster_face.visible = scene=="quái"
+					ui.nearby.target.visible = scene=="người"
+					ui.caption.display(view,null,false,scene=="tự đánh")
+					box.marquee.visible = scene=="chạy ngang"
+					var data:Dictionary = SCREEN.duplicate(true)
+					data.merge({"margin":margin,"focus":focus,"zoom":1.5,"effects":range(12).map(func(i): return {"icon":TILES.buff,"timer":"1:00","id":i})},true)
+					ui.layout(view,margin)
+					ui.hud.refresh_effects(data.effects,margin)
+					ui.draw_state(data)
+					await process_frame
+					var taboo := around_edges(ui,margin)
+					taboo.merge({"người":Rect2(focus-Vector2(100,105),Vector2(200,120)),"nhãn":Rect2(row.point-Vector2(120,75)*ui.team.launcher.scale.x*1.2,Vector2(240,75)*ui.team.launcher.scale.x*1.2),
+						"hiệu ứng":ui.hud.strip.get_global_rect(),"thu gọn nút":ui.top_functions.unfold.get_global_rect() if fold else ui.top_functions.fold.get_global_rect(),
+						"bản đồ":ui.radar.get_global_rect()})
+					if not fold:
+						for i in ui.top_functions.buttons.size():
+							taboo["chức năng %d"%i] = ui.top_functions.buttons[i].get_global_rect()
+					if scene=="quái":
+						taboo["mục tiêu"] = ui.monster_face.get_global_transform()*ui.monster_face.border.get_rect().merge(ui.monster_face.bar.get_rect())
+					if scene=="người":
+						taboo["mục tiêu"] = ui.nearby.target.get_global_transform()*ui.nearby.target.border.get_rect().merge(ui.nearby.target.bar.get_rect())
+					if scene=="chạy ngang":
+						taboo["dải"] = box.marquee.get_global_rect()
+					for key in ["người","nhãn"]:
+						check(ui.own_figure().encloses(taboo[key]),"chỗ của nhân vật thiếu %s ở %s: %s"%[key,extent,ui.own_figure()])
+					for kind in texts:
+						box.reset()
+						box.marquee.visible = scene=="chạy ngang"
+						for text in texts[kind]:
+							box.push(text)
+						ui.layout(view,margin)
+						box.arrange()
+						var place:Rect2 = box.board.get_rect()
+						var told := "%s lề %d thu gọn=%s %s %s %s"%[extent,margin,fold,scene,kind,place]
+						if scene=="tự đánh" and kind=="ngắn":
+							check(not place.intersects(ui.caption.duel.get_global_rect()) and box.faint.size()==1,"bảng báo đè dòng tự đánh: "+told)
+						for key in taboo:
+							check(not place.intersects(taboo[key]),"bảng báo đè %s %s: %s"%[key,taboo[key],told])
+						check(Rect2(Vector2.ZERO,view).encloses(place),"bảng báo ra ngoài màn: "+told)
+						check(place.position.y==box.GAP or is_equal_approx(place.end.y,box.bed.position.y-box.GAP),"bảng báo không ở đỉnh màn hay trên khung chat: "+told)
+						if not fold and margin==0:
+							print("NOTICE_SPOT ",told," gọn=",box.slim)
+		ui.free()
+	root.size = before
+
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
 
@@ -1725,6 +1792,7 @@ func run():
 	await check_screen_areas(Vector2i(1280,800))
 	await check_screen_areas(Vector2i(1600,720))
 	await check_notices()
+	await check_notice_spot()
 	await check_details()
 	check_missing()
 	check_replacements()

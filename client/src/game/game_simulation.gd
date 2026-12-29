@@ -260,8 +260,7 @@ func walk(ready:bool):
 		travel.advance(route)
 	if desk.playing():
 		if field.riding!=session.riding:
-			field.riding = session.riding
-			field.update_suit()
+			field.ride(session.riding,Time.get_ticks_msec())
 		field.loot.selling = session.has_stall
 		desk.notice(field.joystick_notice())
 
