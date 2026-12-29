@@ -42,6 +42,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          # ktmcore is a private repository, the default token cannot read it.
+          token: ${{ secrets.KIEMTHE_PROJECT_TOKEN || github.token }}
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
