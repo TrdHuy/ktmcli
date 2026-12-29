@@ -583,7 +583,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 	motion = UnitAnimation.motion(motion)
 	if resource.is_empty() or motion.is_empty():
 		return {}
-	return await profiled_sheet(batch,motion,true,func(index): return UnitAnimation.body(index,resource,direction) if index else {})
+	return await profiled_sheet(batch,motion,resource,"Body",direction)
 
 var previews := {}
 
@@ -902,10 +902,20 @@ func sheet_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 			print("TEXTURE_FALLBACK ",other," reason=index")
 	return await layer_index(batch,name,unit)
 
-# pick nhận một chỉ mục và trả gói cần dùng. Gói ASTC hỏng hoặc thiếu thì đúng gói đó dùng PNG.
-func profiled_sheet(batch:Dictionary,name:String,unit:bool,pick:Callable) -> Dictionary:
+# Gói của một quái ("Body"), một hiệu ứng ("Aura") hay một phần của kỹ năng trong chỉ mục, {} khi không có.
+static func sheet_item(index:Dictionary,key:String,phase:String,direction:int) -> Dictionary:
+	if phase=="Body":
+		return UnitAnimation.body(index,key,direction) if index else {}
+	var row = index.get(key)
+	if phase=="Aura":
+		return row.item if EffectAnimation.aura(row) else {}
+	return spell_item(row,phase,direction) if row is Dictionary else {}
+
+# Gói ASTC hỏng hoặc thiếu thì đúng gói đó dùng PNG.
+func profiled_sheet(batch:Dictionary,name:String,key:String,phase:String,direction:int) -> Dictionary:
+	var unit := phase=="Body"
 	var index := await sheet_index(batch,name,unit)
-	var item:Dictionary = pick.call(index)
+	var item := sheet_item(index,key,phase,direction)
 	if item and not batch.get("rejected",{}).has(item.sha256):
 		var sheet := await animation_sheet(batch,item)
 		if sheet or batch.gate.retired:
@@ -918,7 +928,7 @@ func profiled_sheet(batch:Dictionary,name:String,unit:bool,pick:Callable) -> Dic
 	if item and not batch.get("rejected",{}).has(item.sha256):
 		batch.get_or_add("rejected",{})[item.sha256] = true
 		print("TEXTURE_FALLBACK ",item.url," reason=pack")
-	return await animation_sheet(batch,pick.call(plain))
+	return await animation_sheet(batch,sheet_item(plain,key,phase,direction))
 
 func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
 	var name := EffectAnimation.cue(index,id,phase)
@@ -937,17 +947,15 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	var result := {}
 	var index := await sheet_index(batch,"spells")
 	var row = index.get(str(id))
-	var pick := func(table:Dictionary,part:String) -> Dictionary:
-		return spell_item(table[str(id)],part,direction) if table.get(str(id)) is Dictionary else {}
 	if row is Dictionary:
-		result = await profiled_sheet(batch,"spells",false,pick.bind(phase))
+		result = await profiled_sheet(batch,"spells",str(id),phase,direction)
 		if result:
 			result.action = row
 			var sounds := await layer_index(batch,"spell-audio")
 			await spell_voice(batch,sounds,id,phase,result)
 			var other := EffectAnimation.companion(phase)
 			if other and not batch.gate.retired:
-				var extra := await profiled_sheet(batch,"spells",false,pick.bind(other))
+				var extra := await profiled_sheet(batch,"spells",str(id),other,direction)
 				await spell_voice(batch,sounds,id,other,extra)
 				if extra:
 					extra.action = row
@@ -964,8 +972,7 @@ func aura_clip(id:int) -> Dictionary:
 	var index := await sheet_index(batch,"auras")
 	var row = index.get(str(id))
 	if EffectAnimation.aura(row):
-		result = await profiled_sheet(batch,"auras",false,func(table):
-			return table[str(id)].item if EffectAnimation.aura(table.get(str(id))) else {})
+		result = await profiled_sheet(batch,"auras",str(id),"Aura",0)
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
