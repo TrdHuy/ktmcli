@@ -287,6 +287,26 @@ func update_tasks(data:Array):
 			task_nodes[item.db] = {"item":item,"card":make_task(item)}
 		entries.move_child(task_nodes[item.db].card,i)
 
+const TITLE := 326                                            # bề ngang chữ của tên, chừa phần xơ của nét mực trong bảng
+const CORE := Rect2(50,18,640,78)                             # lòng đặc của nét mực chung/dau_muc, theo điểm của hình
+const TAIL := 60.0                                            # phần xơ bên phải dài nhất bấy nhiêu
+
+# Mỗi dòng của tên nằm trên một nét. Trả về chỗ mà lòng nét phải phủ, theo hệ của thẻ.
+static func lines(title:RichTextLabel) -> Array:
+	return range(title.get_line_count()).map(func(i): return Rect2(title.position+Vector2(-4,title.get_line_offset(i)+7),
+		Vector2(title.get_line_width(i)+8,title.get_line_height(i))))
+
+# Cả hình co theo chiều cao dòng. Theo chiều ngang thì đầu bút, lòng và phần xơ co riêng, để lòng dài đúng bằng chữ.
+func ink(stroke:Control,title:RichTextLabel,brush:Texture2D):
+	var tall:float = brush.get_height()
+	for line in lines(title):
+		var fit:float = line.size.y/CORE.size.y
+		var top:float = line.position.y-CORE.position.y*fit
+		var tail := minf(TAIL,tasks.size.x-line.end.x)
+		for part in [[line.position.x-10,10,0,CORE.position.x],[line.position.x,line.size.x,CORE.position.x,CORE.size.x],
+				[line.end.x,tail,CORE.end.x,brush.get_width()-CORE.end.x]]:
+			stroke.draw_texture_rect_region(brush,Rect2(part[0],top,part[1],tall*fit),Rect2(part[2],0,part[3],tall))
+
 func make_task(item:Dictionary) -> Button:
 	var card := Button.new()
 	card.flat = true
@@ -298,13 +318,14 @@ func make_task(item:Dictionary) -> Button:
 		name_text = name_text.replace("Tiếp theo:","<color=#ed61ff>Tiếp theo:</color>")
 	var stroke:Control
 	if kit:                                                  # tên nhiệm vụ nằm trên một nét mực
-		stroke = kit.picture("chung/dau_muc",Rect2(),TextureRect.STRETCH_SCALE)
+		stroke = Control.new()
+		stroke.mouse_filter = MOUSE_FILTER_IGNORE
 		card.add_child(stroke)
-	var title := rich(card,Rect2(14,0,340,40),name_text,Color("fff100"),false)
+	var title := rich(card,Rect2(14,2,TITLE,40) if stroke else Rect2(14,0,340,40),name_text,Color("fff100"),false)
 	var y := maxf(40,title.get_content_height())
 	if stroke:
-		stroke.position = Vector2(-6,1)
-		stroke.size = Vector2(380,y+4)
+		stroke.draw.connect(ink.bind(stroke,title,kit.image("chung/dau_muc")))
+		y += 7
 	y += 3
 	var body := rich(card,Rect2(20,y,347,31.37),item.detail,Color.WHITE)
 	y += maxf(31.37,body.get_content_height())

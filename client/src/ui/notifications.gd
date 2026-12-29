@@ -1,5 +1,7 @@
 extends Control
 
+signal placing                                                # view khai lại avoid, spare, faint, bed nếu có gì đổi
+
 const CAPACITY := 3                                           # số câu cùng nằm trong bảng
 const LINGER := 1.5                                           # bảng đầy mà còn câu chờ thì câu cũ nhất cũng ở lại bấy nhiêu giây
 const WIDTH := 700.0                                          # câu dài hơn thì xuống dòng, để bảng lọt giữa thanh máu và hàng nút chức năng
@@ -173,12 +175,14 @@ func arrange():
 		slim = false
 		drawn = []
 		return
+	placing.emit()
 	var said := messages.map(func(entry): return [entry.text,entry.count])
 	var areas := blocked()+spare+faint
 	var same:bool = drawn.size()==3 and drawn[0]==said and drawn[1]==size
-	if not (same and (drawn[2]==areas or standing and is_free(areas))):
-		seat(standing)
-	drawn = [said,size,areas]
+	if not same or drawn[2]!=areas:
+		if not (same and standing and is_free(areas)):
+			seat(standing)
+		drawn = [said,size,areas]
 	fade()
 
 # Thử lần lượt: đỉnh màn, ngay trên khung chat, rồi mới tới chỗ trống giữa các cửa sổ (được che các mảnh ở spare).

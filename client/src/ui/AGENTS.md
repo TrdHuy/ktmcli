@@ -84,6 +84,8 @@ Không cần port nào.
   rồi mới tới chỗ trống giữa các cửa sổ. `own_figure()` là chỗ của nhân vật mình, không bao giờ che. `hud_pieces()` là các mảnh của màn chính:
   thêm mảnh mới gần giữa màn thì thêm vào hàm này. Câu đếm ngược ("hãy chờ N giây") chỉ đổi số trên dòng cũ, câu khác nhau ở số lượng
   thì vẫn là hai câu.
+- Tìm chỗ cho bảng phải đi hết các cửa sổ, nên `view.survey()` chỉ chạy khi có câu đang hiện và `signs()` đổi, hoặc mỗi 0,25 giây.
+  Cửa sổ hay khung mới không khai qua `add_window()` thì thêm cờ ẩn hiện của nó vào `signs()`.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

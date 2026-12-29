@@ -568,6 +568,49 @@ func check_notice_spot():
 		ui.free()
 	root.size = before
 
+# Bảng báo đứng yên thì không đi hết các cửa sổ và không đo lại chữ ở mỗi khung. Mở cửa sổ hay có mục tiêu thì tính lại ngay.
+func check_notice_cost():
+	var ui = window(full())
+	var box = ui.notifications
+	ui.layout(Vector2(root.size))
+	box._process(0)
+	check(ui.surveyed.is_empty() and not box.is_processing(),"không có câu nào mà vẫn tìm chỗ")
+	box.push("Một câu")
+	box._process(0)
+	var spots:Array = box.avoid
+	var row:Array = box.drawn
+	ui.survey_at = Time.get_ticks_msec()+60000
+	for i in 5:
+		ui.layout(Vector2(root.size))
+		box._process(0.01)
+	check(is_same(box.avoid,spots) and is_same(box.drawn,row),"đứng yên mà vẫn tính lại chỗ hay đo lại chữ")
+	ui.monster_face.show()
+	box._process(0.01)
+	check(not is_same(box.avoid,spots) and box.avoid.size()==spots.size()+1,"có mục tiêu mà chưa tính lại chỗ")
+	spots = box.avoid
+	ui.hotkeys.show()
+	box._process(0.01)
+	check(not is_same(box.avoid,spots),"mở cửa sổ mà chưa tính lại chỗ")
+	spots = box.avoid
+	ui.survey_at = 0
+	box._process(0.01)
+	check(not is_same(box.avoid,spots),"quá hạn mà chưa tính lại chỗ")
+	ui.free()
+
+# Lòng nét mực phủ hết mọi dòng của tên nhiệm vụ (KiemTheMobile#409).
+func check_quest_stroke():
+	var ui = window(main_art())
+	var mini = ui.team.mini
+	for text in ["Ngắn","[Chính] Mang Ngân Phiếu Về Cho Bất Động","[Phụ] Truy Tìm Tung Tích Của Những Tên Truy Binh Thát Đát Ở Ngoài Thành Phượng Tường Phủ","i ".repeat(120)]:
+		var card:Button = mini.make_task({"db":1,"title":text,"detail":"Việc","progress":"","done":false,"goal":null})
+		var title:RichTextLabel = card.get_child(1)
+		var cores:Array = mini.lines(title)
+		check(cores.size()==title.get_line_count() and range(cores.size()).all(func(i): return cores[i].size.x>=title.get_line_width(i) and cores[i].position.x<=title.position.x),
+			"nét mực không phủ hết tên \"%s\": %s"%[text,cores])
+		check(cores.all(func(core): return core.end.x+33<=mini.tasks.size.x),"tên nhiệm vụ không chừa phần xơ của nét mực: %s"%[cores])
+		check(card.get_child(0).draw.get_connections().size()==1,"tên nhiệm vụ không có nét mực")
+	ui.free()
+
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
 
@@ -1793,6 +1836,8 @@ func run():
 	await check_screen_areas(Vector2i(1600,720))
 	await check_notices()
 	await check_notice_spot()
+	await check_notice_cost()
+	check_quest_stroke()
 	await check_details()
 	check_missing()
 	check_replacements()

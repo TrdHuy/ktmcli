@@ -228,6 +228,7 @@ func _ready():
 	layers.add_ui(rewards,true)
 	layers.add_ui(gains,true)
 	layers.add_static(notifications)
+	notifications.placing.connect(survey)
 	layers.add_static(query_progress)
 	layers.add_static(cover)
 	layers.add_static(first_screen)
@@ -379,12 +380,6 @@ func layout(view:Vector2,margin:=0.0):
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
-	if notifications.is_processing():
-		var own := own_figure()
-		notifications.avoid = uncovered(view)+([own] if own.has_area() else [])
-		notifications.spare = hud_pieces()
-		notifications.faint = caption.shown()
-		notifications.bed = chat_frame()
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -392,6 +387,33 @@ func layout(view:Vector2,margin:=0.0):
 	spectator_note.position = Vector2(view.x*0.2,198)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
+
+# Khai lại chỗ phải chừa cho bảng thông báo. Chỉ được gọi khi có câu đang hiện. Đi hết các cửa sổ và mảnh HUD mỗi khung thì phí,
+# nên chỉ làm khi signs() đổi, hoặc sau SURVEY mili giây cho những thay đổi không có trong signs() (nút trượt, khung đổi cỡ).
+const SURVEY := 250
+var surveyed := []
+var survey_at := 0
+
+func survey():
+	var now := Time.get_ticks_msec()
+	var next := signs()
+	if next==surveyed and now<survey_at:
+		return
+	surveyed = next
+	survey_at = now+SURVEY
+	var own := own_figure()
+	notifications.avoid = uncovered(notifications.size)+([own] if own.has_area() else [])
+	notifications.spare = hud_pieces()
+	notifications.faint = caption.shown()
+	notifications.bed = chat_frame()
+
+func signs() -> Array:
+	var result := [notifications.size,hud.visible,monster_face.visible,nearby.target.visible,top_functions.expanded,message_box.stack.size(),
+		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size()]
+	for window in layers.opened:
+		if is_instance_valid(window):
+			result.append_array([window.get_instance_id(),window.visible,window.position,window.size])
+	return result
 
 # Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, mọi cửa sổ và hộp đang mở.
 func uncovered(area:Vector2) -> Array:
