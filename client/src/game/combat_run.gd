@@ -75,14 +75,17 @@ func configure(train:Array,duel:Array,session:Dictionary,book,weapon:Dictionary,
 	var school := Aid.school(session,weapon)
 	applied(combat_run_core.configure(state(),train,duel,spells,school,session.get("learned")),Slots.SET)
 	ring = bar.duplicate()
-	borrowed = {false:slots[false].is_empty(),true:slots[true].is_empty()}
-	# Unity chỉ đánh bằng nút chính khi Thiết Lập Tự Đánh không có chiêu nào dùng được. Ở đây dùng cả vòng nút (#402).
+	# Unity chỉ đánh bằng nút chính khi Thiết Lập Tự Đánh không có chiêu nào dùng được. Ở đây không có chiêu đánh nào thì
+	# dùng cả vòng nút, buff trong danh sách vẫn giữ (#402).
+	var lists := {}
+	for pk in [false,true]:
+		borrowed[pk] = not slots[pk].any(func(id): return Quick.strikes(book.skill(id)))
+		lists[pk] = slots[pk]+(Quick.attacks(book.data.skills,bar) if borrowed[pk] else [])
 	if borrowed[false] or borrowed[true]:
-		var spare := Quick.attacks(book.data.skills,bar)
-		applied(combat_run_core.configure(state(),spare if borrowed[false] else slots[false],spare if borrowed[true] else slots[true],
-			spells,school,session.get("learned")),Slots.SET)
+		applied(combat_run_core.configure(state(),lists[false],lists[true],spells,school,session.get("learned")),Slots.SET)
 
-func select(pk:bool,main:int,session:Dictionary,book) -> int:
+# active: các buff đang có trên người.
+func select(pk:bool,main:int,session:Dictionary,book,active:=[]) -> int:
 	var spells = book_of(book)
 	if not spells:
 		return -1
@@ -91,8 +94,11 @@ func select(pk:bool,main:int,session:Dictionary,book) -> int:
 	var combo:bool = borrowed.get(pk,false) or (config.get(1,{}).get(19,false) if pk else config.get(3,{}).get(10,false))
 	# Unity giữ nút chính tới hết lượt sau một lần mọi chiêu cùng hồi. Bỏ, để chiêu hồi xong lại được dùng (#402).
 	fallback = -1
+	# Phần lớn buff không có hồi chiêu nên Unity dùng nó mãi, không tới lượt chiêu đánh. Ở đây còn buff thì bỏ qua (#402).
+	var run := state()
+	run.slots[pk] = run.slots[pk].filter(func(id): return id not in active or Quick.strikes(book.skill(id)))
 	# Selection reads cooldowns and costs only; the school is not checked here.
-	var chosen_skill = applied(combat_run_core.select(state(),pk,main,spells,
+	var chosen_skill = applied(combat_run_core.select(run,pk,main,spells,
 		Aid.school(session,{}),session.get("learned"),session.get("vitals",{}).get("values",[]),session.get("now",0),combo))
 	return chosen_skill.skill
 

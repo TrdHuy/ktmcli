@@ -5,7 +5,8 @@ const Kit = preload("kit.gd")
 # Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
 const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
 	"chung/nut_khoa","chung/tab_ngang","chung/tab_ngang_chon","chung/cong_tac_bat","chung/cong_tac_tat","chung/o_nhap","chung/nut_nho",
-	"chung/mui_phai","chung/dong_ds","chung/cuon_nen","chung/cuon_num"]
+	"chung/mui_phai","chung/dong_ds","chung/cuon_nen","chung/cuon_num","hud/nen_ky_nang_trong"]
+const RING_HINT := "Để trống cả 5 ô Chiêu thì dùng các chiêu đánh trên vòng nút."
 const GROUPS := [
 	["Hỗ trợ và PK",1,[
 		[1,"Tự dùng thuốc"],[4,"Tự ăn thức ăn"],[2,"Sinh lực (%)",0,100],[3,"Nội lực (%)",0,100],
@@ -233,6 +234,10 @@ var grid := GridContainer.new()
 
 func build_slots():
 	for tab in [0,2]:
+		var hint := Label.new()
+		pages[tab].add_child(hint)
+		hint.text = RING_HINT
+		hint.position = Vector2(32,513 if tab==0 else 402)
 		for i in (7 if tab==0 else 5):
 			var button := Button.new()
 			button.position = Vector2(32+i*125,451 if tab==0 else 330)
@@ -315,7 +320,9 @@ func show_choices(slot:Array):
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
-	for data in choices.get(slot[3],[]):
+	# Unity không có cách bỏ một chiêu đã đặt (KiemTheMobile#402).
+	var clear := [{"id":-1,"title":"Bỏ trống","icon":[]}] if slot[2]<5 else []
+	for data in clear+choices.get(slot[3],[]):
 		var option := Button.new()
 		option.custom_minimum_size = Vector2(276,72)
 		option.clip_text = true
@@ -324,6 +331,8 @@ func show_choices(slot:Array):
 			kit.button(option,"chung/dong_ds",22,Kit.INK)
 			indent(option,12)
 		fill(option,data)
+		if kit and data.id==-1:
+			option.icon = kit.image("hud/nen_ky_nang_trong")
 		if kit:
 			spread(option,option.custom_minimum_size-Vector2(78 if option.icon else 26,6),22)
 		option.pressed.connect(assign.bind(slot,data.id))

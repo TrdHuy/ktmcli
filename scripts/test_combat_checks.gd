@@ -321,7 +321,7 @@ func check_pickers():
 	menu.open(source,result)
 	for button in [0,5,6,8]:
 		menu.show_choices(menu.slots[button])
-		menu.grid.get_child(0).pressed.emit()
+		menu.grid.get_child(0 if button in [5,6] else 1).pressed.emit()
 	menu.finish(true)
 	var data:Dictionary = menu.events[0].values
 	assert(data[1][11][0]==1 and data[1][12]==1 and data[1][13]==2 and data[3][4][1]==1)
