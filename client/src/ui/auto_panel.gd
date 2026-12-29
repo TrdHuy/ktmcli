@@ -278,15 +278,7 @@ func fill(button:Button,data:Dictionary):
 	button.tooltip_text = data.title
 	if not box:
 		return
-	if box.size()==4:
-		button.icon = Kit.skill(textures,box)
-		return
-	var key := "items%d"%int(box[0])
-	if textures.has(key):
-		var atlas := AtlasTexture.new()
-		atlas.atlas = textures[key]
-		atlas.region = Rect2(box[-4],box[-3],box[-2],box[-1])
-		button.icon = atlas
+	button.icon = Kit.skill(textures,box) if box.size()==4 else Kit.item(textures,box)
 
 func refresh():
 	for arrow in arrows:

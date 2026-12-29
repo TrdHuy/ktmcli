@@ -7,7 +7,7 @@ const Layouts = preload("panel_layouts.gd")
 # Nhóm hình của các màn đã chuyển.
 const GROUPS := ["chung"]
 # Nhóm thay hình cũ theo từng món, và nhóm của từng cụm màn. Thiếu hay hỏng một nhóm thì chỉ cụm đó giữ hình cũ.
-const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game"]
+const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game","trang-bi","vat-pham","bieu-cam","nhan-ten"]
 # Hình của màn mở đầu, màn tải và màn đọc dữ liệu, nằm sẵn trong app vì các màn này hiện trước khi tải được gì.
 # Dựng bằng scripts/opening_pack.py.
 const OPENING := "opening.zip"
@@ -55,7 +55,7 @@ func opening() -> Dictionary:
 	return result
 
 # files: tên nhóm -> đường dẫn gói. Trả tên nhóm -> tên món -> rong, cao, lat, quang và pack để đọc byte bằng bytes("tên món.webp").
-# Font thì có sẵn byte trong data. Hình sai cỡ hoặc cụt thì coi như thiếu món.
+# Font thì có sẵn byte trong data. Tệp khác hình và font ghi theo tên đầy đủ, có file và pack. Hình sai cỡ hoặc cụt thì coi như thiếu món.
 static func read(files:Dictionary) -> Dictionary:
 	var result := {}
 	for group in files:
@@ -77,6 +77,8 @@ static func read(files:Dictionary) -> Dictionary:
 				result[group][key] = {"data":Buffers.read(zip,name)}
 			elif sizes.has(key) and valid(sizes[key]) and extent(Buffers.read(zip,name))==Vector2i(sizes[key].rong,sizes[key].cao):
 				result[group][key] = {"pack":pack}.merged(sizes[key])
+			elif name.get_extension() not in ["webp",""] and name!="ui.json":
+				result[group][name] = {"pack":pack,"file":true}      # tệp đi kèm, giữ cả đuôi; nơi dùng tự đọc và tự kiểm
 	return result
 
 # Cỡ ghi ở đầu file WebP, không phải giải nén. ZERO khi không phải WebP hoặc file cụt.

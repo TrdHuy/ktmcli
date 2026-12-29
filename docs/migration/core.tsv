@@ -65,6 +65,9 @@ client/src/infra/content/kit_check.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/live_role.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/ink_box.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/kit.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/name_plates.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/nhan_lop.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/hieu_ung.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/live_role.gd	M10	ktmcli/ui	TODO	-	-
 client/tests/sprite_transform.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockRotation.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTransition.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteZoom.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SwingSprite.cs
 client/src/game/stage/sprites.gd	M10	ktmcli/game	TODO	-	-
@@ -760,6 +763,7 @@ scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/settings_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_interface_kit.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_name_plates.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_live_role.gd	M10	ktmcli/tests	TODO	-	-
 scripts/window_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-

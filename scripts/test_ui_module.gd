@@ -546,7 +546,8 @@ func compare(a:Node,b:Node,where:String):
 			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
-	for extra in [view.build,view.settings.build]:           # số bản, bản cũ không có (KiemTheMobile#313); test_build_name.gd đo phần này
+	# Bản cũ không có: số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [view.build,view.settings.build,view.settings.plates]:
 		right.erase(extra)
 	if left.size()!=right.size():
 		fail("%s: main %d nút con, module %d"%[where,left.size(),right.size()])

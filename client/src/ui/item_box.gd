@@ -1,5 +1,7 @@
 extends Button
 
+const Kit = preload("kit.gd")
+
 var entry := {}
 var frames:Texture2D
 var tier := 0
@@ -79,14 +81,8 @@ func display(item:Dictionary,textures:Dictionary,animate:bool):
 		tier = clampi(item.get("tier",0),0,4) if gear else 0
 		refresh_quantity(1 if gear else item.get("count",1))
 		var box = item.get("icon")
-		if box is Array and box.size()==5 and textures.has("items%d"%int(box[0])):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = textures["items%d"%int(box[0])]
-			atlas.region = Rect2(box[1],box[2],box[3],box[4])
-			icon = atlas
-		elif box is Texture2D:
-			icon = box
-		elif item.get("id",1)>0:
+		icon = Kit.item(textures,box) if box is Array else box
+		if not icon and item.get("id",1)>0:
 			icon = textures.get("item_fallback")
 			if not icon:
 				text = item.get("name","")

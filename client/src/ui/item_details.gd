@@ -154,15 +154,9 @@ func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> Texture2
 		var picture := Kit.skill(textures,icons.get(data.icon,[]))
 		if picture:
 			return picture
-		var fallback:Array = data.get("fallback_icon",[])
-		if fallback.size()==5 and textures.has("items%d"%int(fallback[0])):
-			return Region.region(textures["items%d"%int(fallback[0])],Rect2(fallback[1],fallback[2],fallback[3],fallback[4]))
-		return null
-	for key in [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]:
-		var tile:Array = icons.get(key,[])
-		if tile.size()==5 and textures.has("items%d"%int(tile[0])):
-			return Region.region(textures["items%d"%int(tile[0])],Rect2(tile[1],tile[2],tile[3],tile[4]))
-	return null
+		return Kit.item(textures,data.get("fallback_icon",[]))
+	var found := Kit.item(textures,icons.get(data.icon,[]))
+	return found if found else Kit.item(textures,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 
 # The four fitters in UISuperToolTip follow content height only.
 # Their width belongs to the local frame, even if a max width is specified.

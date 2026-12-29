@@ -21,6 +21,7 @@ var launch := Button.new()
 var panel := Panel.new()
 var leave := Button.new()
 var outfit := Button.new()
+var plates := Button.new()                                   # nhãn trên đầu kiểu mới, tốn GPU hơn nhãn cũ nên mặc định tắt (KiemTheMobile#335)
 var save := Button.new()
 var close := Button.new()
 var quit_game := Button.new()
@@ -79,6 +80,9 @@ func _ready():
 	# QA shortcuts sit outside the game frame. See qa_shortcuts().
 	make_button(leave,Rect2(-278,700,242,76),"Thoát QA")
 	make_button(outfit,Rect2(-278,790,242,76),"Trang phục")
+	make_button(plates,Rect2(-278,610,242,76),"")
+	plates.toggle_mode = true
+	note_plates("tắt")
 	leave.pressed.connect(request.bind("leave"))
 	outfit.pressed.connect(request.bind("outfit"))
 
@@ -90,6 +94,12 @@ static func qa_shortcuts(debug:=OS.is_debug_build(),tagged:=OS.has_feature("qa_s
 func show_shortcuts(signed_in:bool,ready_to_play:bool,allowed:=qa_shortcuts()):
 	leave.visible = allowed and signed_in
 	outfit.visible = allowed and ready_to_play
+	plates.visible = outfit.visible
+
+# Chỉ nhớ trong lần chạy này, không nằm trong 15 số thiết lập gửi server.
+func note_plates(text:String):
+	plates.text = "Nhãn mới: "+text
+	plates.tooltip_text = plates.text
 
 func make_button(button:Button,area:Rect2,caption:String):
 	panel.add_child(button)
@@ -273,7 +283,7 @@ func dress(next):
 	var words := label(quit_game,"Thoát Game",Rect2(0,136,198,50))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kit.caption(words,34,kit.CREAM,kit.TITLE)
-	for button in [leave,outfit]:
+	for button in [leave,outfit,plates]:
 		kit.button(button,"chung/nut_phu",32,kit.INK)
 	kit.backdrop(panel,"Thiết Lập Hệ Thống",Rect2(0,0,1588,1026),560.0)
 

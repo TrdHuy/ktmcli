@@ -45,6 +45,14 @@ Không cần port nào.
 - Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
   `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
   `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ.
+- Icon trang bị và vật phẩm chỉ lấy qua `Kit.item(textures, ô)`, không tự cắt `items1`, `items2`. Icon mới giữ cạnh dài của icon cũ nên chỗ
+  vẽ không phải đổi. Hình được thu nhỏ trước khi giữ, và bộ hình chỉ giữ `SHELF` icon hỏi gần nhất. Món ruột hỏng thì về hình cũ. Đồ rơi
+  dưới đất do `game` vẽ bằng ảnh `MapSprite` riêng, không thuộc phần này.
+- Biểu cảm chat lấy qua `kit.sticker(số, hình cũ)`: dòng chat hỏi khi vẽ tin có thẻ `<sprite=N>`, bảng chọn hỏi khi mở lần đầu. Số gửi lên
+  server là vị trí trong bảng cũ, không đổi theo gói hình.
+- Nhãn trên đầu kiểu mới (KiemTheMobile#335) nằm ở `name_plates.gd`, chỉ được tạo ở màn chờ vào map khi nút Nhãn mới trong Thiết Lập đang bật. `monster_headers.gd`
+  và `role_headers.gd` vẫn quyết định ai có nhãn và khi nào; bật thì hai node này ẩn đi chứ không ngừng tính. `nhan_lop.gd` và `hieu_ung.gd`
+  chép từ `UI/cong-cu/nhan-ten` của repo Sketch, sửa ở đó trước rồi chép lại. Gói lỗi phần nào cũng bỏ cả bộ.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
 - Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm

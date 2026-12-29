@@ -8,6 +8,7 @@ var tint := RegEx.create_from_string('^<color=#([0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})
 
 # Biểu tượng chat (KiemTheMobile#307): thẻ <sprite=N> vẽ hình thứ N. Để trống thì thẻ bị xóa như mọi thẻ khác.
 var icons := []
+var faces = null                                             # kit.gd: thay từng hình trong icons bằng biểu cảm của bộ Thủy Mặc, thiếu thì giữ
 var kit = null                                               # kit.gd khi chữ nằm trên giấy: màu đậm lại cho đọc được, vẫn giữ sắc
 var icon_tag := RegEx.create_from_string("^<sprite=([0-9]{1,3})>$")
 
@@ -41,8 +42,9 @@ func spans(raw:String) -> Array:
 			stack.append(Color(code) if code.begins_with("#") else NAMED.get(code,stack.back()))
 		else:
 			var icon := icon_tag.search(word)
-			if icon and icon.get_string(1).to_int()<icons.size():
-				rows.append([icons[icon.get_string(1).to_int()],null])
+			var index := icon.get_string(1).to_int() if icon else icons.size()
+			if index<icons.size():
+				rows.append([faces.sticker(index,icons[index]) if faces else icons[index],null])
 	if start<raw.length():
 		rows.append([raw.substr(start),stack.back()])
 	return rows

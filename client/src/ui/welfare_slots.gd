@@ -3,6 +3,7 @@ extends Control
 const COLORS := [Color("b2bac9"),Color("ffd869"),Color("88e8b2")]
 const ListPanel = preload("slot_list.gd")
 const Card = preload("recharge_card.gd")
+const Kit = preload("kit.gd")
 var cells := []
 var sheet:Texture2D
 var opened := false
@@ -41,14 +42,9 @@ static func entries(goods:String,items:Dictionary,icons:Dictionary,textures:Dict
 			continue
 		var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
 		var box:Array = icons.get(key,[])
-		var texture:AtlasTexture
-		if box.size()==5 and textures.has("items%d"%int(box[0])):
-			texture = AtlasTexture.new()
-			texture.atlas = textures["items%d"%int(box[0])]
-			texture.region = Rect2(box[1],box[2],box[3],box[4])
 		var reward := preload("item_box.gd").reward(id,count,item)
 		reward.label = "%s ×%d"%[item.Name,count]
-		reward.icon = texture
+		reward.icon = Kit.item(textures,box)
 		result.append(reward)
 	return result
 

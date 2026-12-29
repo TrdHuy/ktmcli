@@ -24,12 +24,7 @@ func get_item_text(index:int) -> String:
 	return get_child(index).tooltip_text
 
 static func atlas(box:Array,textures:Dictionary) -> Texture2D:
-	if not box or not textures.has("items%d"%int(box[0])):
-		return null
-	var image := AtlasTexture.new()
-	image.atlas = textures["items%d"%int(box[0])]
-	image.region = Rect2(box[1],box[2],box[3],box[4])
-	return image
+	return Kit.item(textures,box)
 
 static func payment_icon(row:Dictionary,textures:Dictionary) -> Texture2D:
 	if row.guild_cost>0:
