@@ -199,7 +199,7 @@ python3 scripts/content_tree.py outfit <thư mục cây>
 
 Khi nén lại hay xếp lại các lớp trên thì cũng chạy `outfit`, vì mã băm của gói đổi dù hình giống hệt.
 
-Gói ASTC 4x4 của nhân vật (KiemTheMobile#361) nằm ở `astc4x4/character/...` với chỉ mục `index/layers-<động tác>.astc4x4.json`. Quái, kỹ năng và hiệu ứng nằm ở `astc4x4/{monster,skill,effect}/...` với chỉ mục `units*.astc4x4.json`, `spells.astc4x4.json`, `auras.astc4x4.json`. Khóa `"textures": {"astc4x4": 1}` trong `index/layers.json` bật loại gói này, bỏ khóa thì client dùng PNG từ lần mở sau. Log `TEXTURES` cho biết máy đang dùng loại nào. Máy chủ gói phải chạy bản `serve.py` cho phép tên chỉ mục này, bản cũ trả 404 và client dùng PNG.
+Gói ASTC 4x4 của nhân vật (KiemTheMobile#361) nằm ở `astc4x4/character/...` với chỉ mục `index/layers-<động tác>.astc4x4.json`. Quái, kỹ năng và hiệu ứng nằm ở `astc4x4/{monster,skill,effect}/...` với chỉ mục `units*.astc4x4.json`, `spells.astc4x4.json`, `auras.astc4x4.json`. `actors.zip` và `outfit.zip` nằm ở `astc4x4/base/` với chỉ mục `base.astc4x4.json`, không theo khóa `textures`. Khóa `"textures": {"astc4x4": 1}` trong `index/layers.json` bật loại gói này, bỏ khóa thì client dùng PNG từ lần mở sau. Log `TEXTURES` cho biết máy đang dùng loại nào. Máy chủ gói phải chạy bản `serve.py` cho phép tên chỉ mục này, bản cũ trả 404 và client dùng PNG.
 
 ```sh
 "$G" --headless --path client --script "$PWD/scripts/test_texture_profiles.gd"

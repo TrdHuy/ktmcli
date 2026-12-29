@@ -65,6 +65,11 @@ static func update_result(previous,doc,app:int) -> int:
 static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
 	return update_result(previous,doc,app) in [Release.Decision.SCREEN,Release.Decision.RESOURCES,Release.Decision.BOTH]
 
+# Gói cần tải cho một nhóm: bản ASTC khi updater đã gắn vào danh mục (KiemTheMobile#361), không thì gói trong danh mục.
+static func pack(doc:Dictionary,id:String) -> Dictionary:
+	var other = doc.packs[id].get("astc4x4")
+	return other if preload("region.gd").item(other) else doc.packs[id]
+
 static func required(packs:Dictionary) -> Array:
 	return ["world","actors","intro"] if packs.has("intro") else ["world","actors"]
 

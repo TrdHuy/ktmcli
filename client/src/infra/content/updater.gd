@@ -160,6 +160,43 @@ func required_pack(item:Dictionary,check_zip:=false) -> bool:
 
 signal update_answer(accepted:bool)
 
+# Hai bộ nhân vật dựng sẵn trong base/ có thêm bản ASTC (KiemTheMobile#361). Chỉ mục ghi mã của gói PNG gốc: khác gói trong danh mục
+# thì bản ASTC là hình cũ, dùng PNG. Mục được gắn vào danh mục để lần mở không có mạng còn biết gói nào đang ở trong máy.
+func pack_base(doc:Dictionary):
+	for id in doc.packs:
+		doc.packs[id].erase(Loader.ASTC)
+	if not loader.keeps_astc():
+		return
+	var response := await fetch(settings.origin+"regions/base."+Loader.ASTC+".json",65536,"",{"optional":true,"patience_ms":kit_patience_ms})
+	var index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
+	for id in ["actors","outfit"]:
+		var row = index.get(id) if index is Dictionary else null
+		if doc.packs.has(id) and row is Dictionary and row.get("source") is String and row.source==doc.packs[id].sha256 and preload("region.gd").item(row.get("item")):
+			doc.packs[id][Loader.ASTC] = row.item
+
+# Bỏ bản ASTC của một nhóm để dùng PNG. Trả false khi nhóm đó đang dùng PNG sẵn.
+func plain_pack(doc:Dictionary,id:String,reason:String) -> bool:
+	if not doc.packs[id].has(Loader.ASTC):
+		return false
+	print("TEXTURE_FALLBACK ",id," reason=",reason)
+	return doc.packs[id].erase(Loader.ASTC)
+
+# Tải bản ASTC một lần. Hỏng thì chuyển nhóm đó sang gói PNG, đã có sẵn trong máy thì xong luôn.
+func packed_ready(doc:Dictionary,id:String) -> bool:
+	var item := Catalog.pack(doc,id)
+	if is_same(item,doc.packs[id]):
+		return false
+	meter.begin(item,Time.get_ticks_msec())
+	meter.transfer.required_zip = true
+	var ready := await ensure(item,meter.transfer)
+	meter.transfer.erase("required_zip")
+	if ready:
+		return true
+	plain_pack(doc,id,"download")
+	meter.total += int(doc.packs[id].size)-int(item.size)
+	meter.transfer.total = meter.total
+	return store.verified(store.path(doc.packs[id]),doc.packs[id])
+
 func answer_update(accepted:bool) -> bool:
 	if not busy or status.phase!="confirm":
 		return false
@@ -231,9 +268,12 @@ func start(config:Dictionary,measure=null,interactive:=false):
 				status.phase = "cancelled"
 				busy = false
 				return
+		await pack_base(doc)
 		var missing := []
+		var names := {}
 		for id in Catalog.required(doc.packs):
-			var item:Dictionary = doc.packs[id]
+			var item := Catalog.pack(doc,id)
+			names[item.url] = id
 			if not store.verified(store.path(item),item):
 				missing.append(item)
 			else:
@@ -256,9 +296,9 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		if missing:
 			boot_stage(measure,"update_begin")
 		for item in missing:
-			var id:String = item.url.get_basename()
+			var id:String = names[item.url]
 			status.phase = "loading "+id
-			if not await required_pack(item,true):
+			if not await packed_ready(doc,id) and not await required_pack(doc.packs[id],true):
 				if meter.transfer.get("response_code")==404:
 					status = {"phase":"error","version":"","reason":"missing_pack"}
 					background = null
@@ -397,7 +437,7 @@ func take_kit(job:Dictionary,patience:int) -> Dictionary:
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:
 		for id in Catalog.required(doc.packs):
-			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
+			if not store.verified(store.path(Catalog.pack(doc,id)),Catalog.pack(doc,id)):
 				return false
 	var candidate = Loader.new()
 	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
@@ -415,7 +455,10 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		fetch_kit(kit)
 	else:
 		kit = {"packs":{}}
-	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
+	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(Catalog.pack(doc,"actors")),status)
+	if data.is_empty() and plain_pack(doc,"actors","pack") and await ensure(doc.packs.actors):
+		candidate = Loader.new()
+		data = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
 	if measure!=null:
 		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
 		measure.decode = 0
@@ -437,7 +480,9 @@ func outfit() -> Dictionary:
 		return {}
 	busy = true
 	var result := {}
-	if await ensure(active.packs.outfit):
+	if await ensure(Catalog.pack(active,"outfit")):
+		result = loader.animations(store.path(Catalog.pack(active,"outfit")),false)
+	if not result and plain_pack(active,"outfit","pack") and await ensure(active.packs.outfit):
 		result = loader.animations(store.path(active.packs.outfit),false)
 	busy = false
 	return result

@@ -427,6 +427,64 @@ func check_motion():
 	assert((await source.unit_clip("khác",2,"NormalStand")).is_empty() and (await source.spell_clip(99,"Fly",0)).is_empty())
 	source.free()
 
+# Bộ nhân vật dựng sẵn: mỗi động tác một tấm, texture.json có một mục cho mỗi tấm.
+func outfit_pack(kind:String,changes:={}) -> PackedByteArray:
+	var entries := {}
+	var index := {}
+	var infos := {}
+	for sex in ["","Female-"]:
+		for action in Loader.ACTIONS.slice(0,4):
+			index[sex+action] = {"period":100,"count":1,"poses":range(8).map(func(_i): return [[0,0,4,4,-2,-3]])}
+			infos[sex+action] = JSON.parse_string(info().get_string_from_utf8())
+			entries[sex+action+("."+("astc" if kind else "png"))] = clip() if kind else picture("png")
+	entries["index.json"] = JSON.stringify(index).to_utf8_buffer()
+	if kind:
+		entries["texture.json"] = JSON.stringify(infos).to_utf8_buffer()
+	return zip(entries.merged(changes,true))
+
+func base_pack(server:Dictionary,id:String,bytes:PackedByteArray,group:String) -> Dictionary:
+	var row := item(server,bytes)
+	server["memory/"+id+".zip"] = server[row.sha256+".zip"]
+	return row.merged({"url":id+".zip","group":group},true)
+
+func check_base():
+	for mode in ["đủ","gpu","không chỉ mục","chỉ mục cũ","mục hỏng","mất","hỏng"]:
+		var server := {}
+		var doc := {"packs":{"actors":base_pack(server,"actors",outfit_pack(""),"required"),
+			"outfit":base_pack(server,"outfit",outfit_pack(""),"optional")}}
+		var packs := {}
+		for id in doc.packs:
+			var broken := {"FreeRun.astc":clip({4:8})} if mode=="hỏng" else {}
+			packs[id] = {"source":doc.packs[id].sha256 if mode!="chỉ mục cũ" else "0".repeat(64),"item":item(server,outfit_pack(".astc4x4",broken))}
+			if mode=="mục hỏng":
+				packs[id].item.url = "http://other/x.zip"
+		if mode!="không chỉ mục":
+			publish(server,"base.astc4x4",packs)
+		var source := client(server,mode!="gpu")
+		# Mục ASTC có sẵn trong danh mục tải về thì không dùng, chỉ tin chỉ mục.
+		doc.packs.actors.astc4x4 = {"sha256":"1".repeat(64),"size":1,"url":"regions/"+"1".repeat(64)+".zip"}
+		await source.pack_base(doc)
+		var packed:bool = mode in ["đủ","mất","hỏng"]
+		assert(source.asked==([] if mode=="gpu" else ["base.astc4x4.json"]),mode)
+		for id in doc.packs:
+			assert(doc.packs[id].has("astc4x4")==packed and is_same(Source.Catalog.pack(doc,id),doc.packs[id])==not packed,mode)
+		if mode=="mất":
+			for id in packs:
+				server.erase(packs[id].item.sha256+".zip")
+		# Gói bắt buộc: thiếu thì về PNG và còn phải tải PNG.
+		source.meter.plan([Source.Catalog.pack(doc,"actors")])
+		assert(await source.packed_ready(doc,"actors")==(mode in ["đủ","hỏng"]),mode)
+		if mode=="mất":
+			assert(not doc.packs.actors.has("astc4x4") and source.meter.total==int(doc.packs.actors.size))
+		# Gói tải thêm: luôn có hình, ASTC khi được, PNG khi không.
+		source.active = doc
+		source.asked.clear()
+		var look:Dictionary = await source.outfit()
+		assert(look.textures.size()==8 and look.clips.size()==8,mode)
+		assert(look.textures.values().all(func(sheet): return sheet.get_format()==(ASTC if mode=="đủ" else PNG)),mode)
+		assert(source.asked.has("memory/outfit.zip")==(mode!="đủ"),mode+str(source.asked))
+		source.free()
+
 func check_old():
 	# Gói cũ không có texture.json, kể cả WebP, và gói PNG xếp chặt.
 	var loader := Loader.new()
@@ -447,6 +505,7 @@ func verify():
 	await check_index()
 	await check_browser()
 	await check_motion()
+	await check_base()
 	check_old()
 	for sha in written:
 		if FileAccess.file_exists("user://content/"+sha+".zip"):
