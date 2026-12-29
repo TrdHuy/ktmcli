@@ -23,6 +23,7 @@ func verify():
 	var source := Offline.new()
 	root.add_child(source)
 	source.settings = {"origin":"fixture/"}
+	source.texture_profile = ""
 	for mode in ["error","retire","success"]:
 		source.retire_index()
 		source.requests.clear()

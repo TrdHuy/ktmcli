@@ -160,6 +160,43 @@ func required_pack(item:Dictionary,check_zip:=false) -> bool:
 
 signal update_answer(accepted:bool)
 
+# Hai bộ nhân vật dựng sẵn trong base/ có thêm bản ASTC (KiemTheMobile#361). Chỉ mục ghi mã của gói PNG gốc: khác gói trong danh mục
+# thì bản ASTC là hình cũ, dùng PNG. Mục được gắn vào danh mục để lần mở không có mạng còn biết gói nào đang ở trong máy.
+func pack_base(doc:Dictionary):
+	for id in doc.packs:
+		doc.packs[id].erase(Loader.ASTC)
+	if not loader.keeps_astc():
+		return
+	var response := await fetch(settings.origin+"regions/base."+Loader.ASTC+".json",65536,"",{"optional":true,"patience_ms":kit_patience_ms})
+	var index = JSON.parse_string(response[0].get_string_from_utf8()) if response else null
+	for id in ["actors","outfit"]:
+		var row = index.get(id) if index is Dictionary else null
+		if doc.packs.has(id) and row is Dictionary and row.get("source") is String and row.source==doc.packs[id].sha256 and preload("region.gd").item(row.get("item")):
+			doc.packs[id][Loader.ASTC] = row.item
+
+# Bỏ bản ASTC của một nhóm để dùng PNG. Trả false khi nhóm đó đang dùng PNG sẵn.
+func plain_pack(doc:Dictionary,id:String,reason:String) -> bool:
+	if not doc.packs[id].has(Loader.ASTC):
+		return false
+	print("TEXTURE_FALLBACK ",id," reason=",reason)
+	return doc.packs[id].erase(Loader.ASTC)
+
+# Tải bản ASTC một lần. Hỏng thì chuyển nhóm đó sang gói PNG, đã có sẵn trong máy thì xong luôn.
+func packed_ready(doc:Dictionary,id:String) -> bool:
+	var item := Catalog.pack(doc,id)
+	if is_same(item,doc.packs[id]):
+		return false
+	meter.begin(item,Time.get_ticks_msec())
+	meter.transfer.required_zip = true
+	var ready := await ensure(item,meter.transfer)
+	meter.transfer.erase("required_zip")
+	if ready:
+		return true
+	plain_pack(doc,id,"download")
+	meter.total += int(doc.packs[id].size)-int(item.size)
+	meter.transfer.total = meter.total
+	return store.verified(store.path(doc.packs[id]),doc.packs[id])
+
 func answer_update(accepted:bool) -> bool:
 	if not busy or status.phase!="confirm":
 		return false
@@ -231,9 +268,12 @@ func start(config:Dictionary,measure=null,interactive:=false):
 				status.phase = "cancelled"
 				busy = false
 				return
+		await pack_base(doc)
 		var missing := []
+		var names := {}
 		for id in Catalog.required(doc.packs):
-			var item:Dictionary = doc.packs[id]
+			var item := Catalog.pack(doc,id)
+			names[item.url] = id
 			if not store.verified(store.path(item),item):
 				missing.append(item)
 			else:
@@ -256,9 +296,9 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		if missing:
 			boot_stage(measure,"update_begin")
 		for item in missing:
-			var id:String = item.url.get_basename()
+			var id:String = names[item.url]
 			status.phase = "loading "+id
-			if not await required_pack(item,true):
+			if not await packed_ready(doc,id) and not await required_pack(doc.packs[id],true):
 				if meter.transfer.get("response_code")==404:
 					status = {"phase":"error","version":"","reason":"missing_pack"}
 					background = null
@@ -397,7 +437,7 @@ func take_kit(job:Dictionary,patience:int) -> Dictionary:
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:
 		for id in Catalog.required(doc.packs):
-			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
+			if not store.verified(store.path(Catalog.pack(doc,id)),Catalog.pack(doc,id)):
 				return false
 	var candidate = Loader.new()
 	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
@@ -415,7 +455,10 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		fetch_kit(kit)
 	else:
 		kit = {"packs":{}}
-	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
+	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(Catalog.pack(doc,"actors")),status)
+	if data.is_empty() and plain_pack(doc,"actors","pack") and await ensure(doc.packs.actors):
+		candidate = Loader.new()
+		data = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
 	if measure!=null:
 		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
 		measure.decode = 0
@@ -437,7 +480,9 @@ func outfit() -> Dictionary:
 		return {}
 	busy = true
 	var result := {}
-	if await ensure(active.packs.outfit):
+	if await ensure(Catalog.pack(active,"outfit")):
+		result = loader.animations(store.path(Catalog.pack(active,"outfit")),false)
+	if not result and plain_pack(active,"outfit","pack") and await ensure(active.packs.outfit):
 		result = loader.animations(store.path(active.packs.outfit),false)
 	busy = false
 	return result
@@ -583,10 +628,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 	motion = UnitAnimation.motion(motion)
 	if resource.is_empty() or motion.is_empty():
 		return {}
-	var index := await layer_index(batch,motion,true)
-	if not index:
-		return {}
-	return await animation_sheet(batch,UnitAnimation.body(index,resource,direction))
+	return await profiled_sheet(batch,motion,resource,"Body",direction)
 
 var previews := {}
 
@@ -664,7 +706,7 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 	batch.loading[name] = request
 	var path := name
 	if unit:
-		path = "units" if name=="normalstand1" else "units-"+name
+		path = ("units-"+name).replace("units-normalstand1","units")
 	var limit := 524288 if name=="voices" else (1048576 if unit else 2097152)
 	var response := await fetch(settings.origin+"regions/"+path+".json",limit)
 	if response and not batch.gate.retired:
@@ -683,7 +725,7 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 static func layer_folder(sex:String,key:String,id:String) -> String:
 	return ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
 
-# Loại hình nhân vật của lần mở game này: "" là PNG, null là chưa chọn (KiemTheMobile#361).
+# Loại hình của lần mở game này, chung cho nhân vật, quái, kỹ năng và hiệu ứng: "" là PNG, null là chưa chọn (KiemTheMobile#361).
 var texture_profile = null
 
 func choose_profile(textures) -> String:
@@ -887,6 +929,52 @@ func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 		return ready
 	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
 
+# Chỉ mục quái, kỹ năng, hiệu ứng theo loại hình của lần mở game này: bản ASTC khi có, không thì bản PNG.
+func sheet_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
+	if texture_profile==null:
+		# Chưa tải được layers.json thì chưa chọn loại hình, để lần sau còn chọn lại.
+		var catalog := await layer_index(batch,"layers")
+		if catalog:
+			choose_profile(catalog.get("textures"))
+	var profile:String = texture_profile if texture_profile else ""
+	if profile and not batch.gate.retired:
+		var other := name+"."+profile
+		var packed := await layer_index(batch,other,unit)
+		if packed or batch.gate.retired:
+			return packed
+		if not batch.index.has(other):
+			batch.index[other] = {}
+			print("TEXTURE_FALLBACK ",other," reason=index")
+	return await layer_index(batch,name,unit)
+
+# Gói của một quái ("Body"), một hiệu ứng ("Aura") hay một phần của kỹ năng trong chỉ mục, {} khi không có.
+static func sheet_item(index:Dictionary,key:String,phase:String,direction:int) -> Dictionary:
+	if phase=="Body":
+		return UnitAnimation.body(index,key,direction) if index else {}
+	var row = index.get(key)
+	if phase=="Aura":
+		return row.item if EffectAnimation.aura(row) else {}
+	return spell_item(row,phase,direction) if row is Dictionary else {}
+
+# Gói ASTC hỏng hoặc thiếu thì đúng gói đó dùng PNG.
+func profiled_sheet(batch:Dictionary,name:String,key:String,phase:String,direction:int) -> Dictionary:
+	var unit := phase=="Body"
+	var index := await sheet_index(batch,name,unit)
+	var item := sheet_item(index,key,phase,direction)
+	if item and not batch.get("rejected",{}).has(item.sha256):
+		var sheet := await animation_sheet(batch,item)
+		if sheet or batch.gate.retired:
+			return sheet
+	if not texture_profile:
+		return {}
+	var plain := await layer_index(batch,name,unit)
+	if batch.gate.retired or is_same(plain,index):
+		return {}
+	if item and not batch.get("rejected",{}).has(item.sha256):
+		batch.get_or_add("rejected",{})[item.sha256] = true
+		print("TEXTURE_FALLBACK ",item.url," reason=pack")
+	return await animation_sheet(batch,sheet_item(plain,key,phase,direction))
+
 func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
 	var name := EffectAnimation.cue(index,id,phase)
 	if not name or batch.gate.retired:
@@ -902,17 +990,17 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
 	var result := {}
-	var index := await layer_index(batch,"spells")
+	var index := await sheet_index(batch,"spells")
 	var row = index.get(str(id))
 	if row is Dictionary:
-		result = await animation_sheet(batch,spell_item(row,phase,direction))
+		result = await profiled_sheet(batch,"spells",str(id),phase,direction)
 		if result:
 			result.action = row
 			var sounds := await layer_index(batch,"spell-audio")
 			await spell_voice(batch,sounds,id,phase,result)
 			var other := EffectAnimation.companion(phase)
 			if other and not batch.gate.retired:
-				var extra := await animation_sheet(batch,spell_item(row,other,direction))
+				var extra := await profiled_sheet(batch,"spells",str(id),other,direction)
 				await spell_voice(batch,sounds,id,other,extra)
 				if extra:
 					extra.action = row
@@ -926,10 +1014,10 @@ func aura_clip(id:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
 	var result := {}
-	var index := await layer_index(batch,"auras")
+	var index := await sheet_index(batch,"auras")
 	var row = index.get(str(id))
 	if EffectAnimation.aura(row):
-		result = await animation_sheet(batch,row.item)
+		result = await profiled_sheet(batch,"auras",str(id),"Aura",0)
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"

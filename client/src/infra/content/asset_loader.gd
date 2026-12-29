@@ -51,8 +51,10 @@ func astc_bytes(width:int,height:int) -> int:
 	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)-used
 
 # Byte ASTC đưa thẳng lên GPU, không giải nén. Trả null và ghi lý do khi gói sai.
-func astc_texture(zip:ZIPReader) -> ImageTexture:
-	var info = JSON.parse_string(Buffers.read(zip,"texture.json").get_string_from_utf8()) if zip.file_exists("texture.json") else null
+# Gói nhiều tấm thì truyền tên tấm và phần texture.json của tấm đó.
+func astc_texture(zip:ZIPReader,name:="clip",info=null) -> ImageTexture:
+	if name=="clip" and zip.file_exists("texture.json"):
+		info = JSON.parse_string(Buffers.read(zip,"texture.json").get_string_from_utf8())
 	var wrong := ""
 	if not info is Dictionary or not [info.get("version"),info.get("width"),info.get("height"),info.get("mipmaps")].all(integer):
 		wrong = "texture.json"
@@ -60,7 +62,7 @@ func astc_texture(zip:ZIPReader) -> ImageTexture:
 		wrong = "profile"
 	elif [info.width,info.height].any(func(side): return side<=0 or side>ASTC_SIDE or int(side)%4!=0):
 		wrong = "size"
-	var data := PackedByteArray() if wrong else Buffers.read(zip,"clip.astc")
+	var data := PackedByteArray() if wrong else Buffers.read(zip,name+".astc")
 	if not wrong:
 		var width := int(info.width)
 		var height := int(info.height)
@@ -91,6 +93,8 @@ func animations(path:String,full:bool) -> Dictionary:
 			return {}
 	if metadata.size()!=2*required.size():
 		return {}
+	# Gói ASTC (KiemTheMobile#361): texture.json có một mục cho mỗi tấm.
+	var packed = JSON.parse_string(Buffers.read(zip,"texture.json").get_string_from_utf8()) if zip.file_exists("texture.json") else null
 	var sheets := {}
 	for key in metadata:
 		var clip = metadata[key]
@@ -100,7 +104,7 @@ func animations(path:String,full:bool) -> Dictionary:
 			return {}
 		if clip.poses.size()!=8*int(clip.count):
 			return {}
-		var sheet = texture(zip,key)
+		var sheet = astc_texture(zip,key,packed.get(key)) if packed is Dictionary else texture(zip,key)
 		if not sheet:
 			return {}
 		if clip.has("layers"):
@@ -505,7 +509,7 @@ func unit_clip(path:String) -> Dictionary:
 	if Buffers.open(zip,path)!=OK:
 		return {}
 	var frames = JSON.parse_string(Buffers.read(zip,"poses.json").get_string_from_utf8())
-	var atlas = texture(zip,"clip")
+	var atlas = astc_texture(zip) if zip.file_exists("clip.astc") else texture(zip,"clip")
 	zip.close()
 	if not atlas or not frames is Array or frames.is_empty():
 		return {}

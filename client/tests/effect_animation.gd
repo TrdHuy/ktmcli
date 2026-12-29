@@ -2,6 +2,7 @@ extends RefCounted
 
 static func run(Effects,Updater,Magic):
 	var updater = Updater.new()
+	updater.texture_profile = ""
 	var magic = Magic.new()
 	var archive = Effects.new()
 	updater.actors.sheets = archive
@@ -63,6 +64,7 @@ static func check_loading(root,Updater,Library,Fixture):
 	var item:Dictionary = Fixture.pack(path,{"clip.png":image.save_png_to_buffer(),
 		"poses.json":"[[0,0,2,2,0,0]]".to_utf8_buffer()})
 	var updater = Updater.new()
+	updater.texture_profile = ""
 	root.add_child(updater)
 	updater.store = Fixture.Cache.new()
 	updater.store.paths[item.sha256] = path

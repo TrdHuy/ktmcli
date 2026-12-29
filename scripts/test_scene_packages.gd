@@ -168,6 +168,7 @@ func check():
 	assert(replies==[["same",false],["same",true]])
 	# No index entry for the optional standing pose: do not request a ZIP.
 	source.actors.index.normalstand1 = {"keys":{},"clips":{}}
+	source.texture_profile = ""
 	var before := source.calls.size()
 	assert((await source.unit_clip("passerby129",0,"NormalStand")).is_empty())
 	assert(not source.packages.prompt() and source.calls.size()==before)

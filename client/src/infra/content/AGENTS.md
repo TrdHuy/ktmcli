@@ -41,6 +41,10 @@ Không.
 - Hình nhân vật có hai loại gói (KiemTheMobile#361): PNG, và ASTC 4x4 ở chỉ mục `layers-<động tác>.astc4x4.json`. `choose_profile()` chọn
   một lần cho cả lần mở game: `layers.json` có `"textures": {"astc4x4": 1}` và `keeps_astc()` thấy GPU giữ được ASTC. Thiếu chỉ mục, thiếu
   gói hay gói hỏng thì đúng gói đó dùng PNG, log có `TEXTURE_FALLBACK`. Bỏ khóa `textures` là lùi về PNG ở lần mở sau.
+- Quái, kỹ năng và hiệu ứng dùng chung lựa chọn đó (`sheet_index()`, `profiled_sheet()`): chỉ mục `units*.astc4x4.json`, `spells.astc4x4.json`,
+  `auras.astc4x4.json`, gói có `clip.astc`, `poses.json`, `texture.json`. Thiếu chỉ mục hay gói thì lùi về PNG như nhân vật.
+- `actors.zip` và `outfit.zip` có bản ASTC ở chỉ mục `base.astc4x4.json`. `pack_base()` gắn gói đó vào danh mục khi `source` trùng SHA-256 của
+  gói PNG, nên đổi gói PNG mà quên tạo bản ASTC thì client dùng PNG. Lấy gói cần tải bằng `Catalog.pack()`, đừng đọc thẳng `doc.packs`.
 - Đừng dùng `texture_get_format()` để biết GPU có giữ ASTC không: renderer Compatibility trả định dạng lúc tạo, kể cả khi đã giải nén ra RGBA.
 - `layers` là khóa tùy chọn của `regions/<map>.json`, cùng dạng với `images`. Không có khóa thì `MapLayers.open()` trả rỗng ngay, không tải gì.
   Màn vào map không chờ gói này.
