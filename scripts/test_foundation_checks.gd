@@ -16,8 +16,8 @@ func check_grid():
 	assert(not map_probe.walkable(Vector2(40,39.99)))
 	assert(not map_probe.walkable(Vector2(-0.5,40)))
 	map_probe.mask[2*1024+2] = 1
-	assert(map_probe.route(Vector2i(1,2),Vector2i(2,2))==[Vector2i(1,2),Vector2i(2,2)])
-	assert(map_probe.route(Vector2i(1,2),Vector2i(2,1)).is_empty())
+	assert(map_probe.route(Vector2(25,45),Vector2(50,59))==[Vector2(25,45),Vector2(50,59)])
+	assert(map_probe.route(Vector2(25,45),Vector2(50,25)).is_empty())
 	map_probe.free()
 	print("PASS movement grid boundary and axis order")
 

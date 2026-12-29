@@ -4,7 +4,6 @@ var mask := PackedByteArray()
 var zones := PackedByteArray()
 var side := 1024
 var extent := Vector2i(744,334)
-var search_area := Vector2i(745,745)
 var layers = preload("map_layers.gd").new()
 var positions := {}
 var tiles := {}
@@ -12,9 +11,10 @@ var tiles := {}
 var navigation := KtmNavigation.new()
 var route_reported := false
 
-func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
-	var path:Array[Vector2i] = []
-	path.assign(navigation.route(mask,side,start,goal))
+# Whole-pixel points from origin to target. Every leg stays on free cells.
+func route(origin:Vector2,target:Vector2) -> Array[Vector2]:
+	var path:Array[Vector2] = []
+	path.assign(navigation.route(mask,side,Vector2i(origin),Vector2i(target)))
 	if not route_reported and path.size()>1:
 		print("KTM_ROUTE native cells")
 		route_reported = true
@@ -62,18 +62,24 @@ func can_move(cell:Vector2i) -> bool:
 	return cell.x>=0 and cell.y>=0 and cell.x<mini(extent.x,side-1) and cell.y<mini(extent.y,side-1) \
 		and mask.size()==side*side and mask[cell.x*side+cell.y]!=0
 
-func nearby(cell:Vector2i) -> Vector2i:
-	if cell.x<0 or cell.y<0 or cell.x>=side-1 or cell.y>=side-1 or mask.size()!=side*side or mask[cell.x*side+cell.y]==1:
-		return cell
-	const ORDER := [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1),
-		Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
-	var bounds := Rect2i(Vector2i.ZERO,search_area.min(Vector2i.ONE*side))
-	for radius in range(1,maxi(bounds.size.x,bounds.size.y)+1):
-		for direction:Vector2i in ORDER:
-			var other := cell+direction*radius
-			if bounds.has_point(other) and mask[other.x*side+other.y]==1:
-				return other
-	return cell
+# The closest spot on a free cell for someone inside a wall. The server takes a
+# move that starts at most 200 px from where it last had the player.
+func foothold(point:Vector2) -> Vector2:
+	const REACH := 8
+	point = Vector2(Vector2i(point))
+	var cell := Vector2i(point/20.0)
+	var best := point
+	var nearest := REACH*20.0
+	for x in range(cell.x-REACH,cell.x+REACH+1):
+		for y in range(cell.y-REACH,cell.y+REACH+1):
+			if can_move(Vector2i(x,y)):
+				var corner := Vector2(x,y)*20
+				var spot := point.clamp(corner,corner+Vector2.ONE*19)
+				var gap := point.distance_to(spot)
+				if gap<nearest:
+					nearest = gap
+					best = spot
+	return best
 
 # The low bit belongs to opacity, all other bits identify connected regions.
 func has_path(origin:Vector2,target:Vector2) -> bool:
@@ -145,15 +151,18 @@ func journey(origin:Vector2,target:Vector2,actor:Vector2) -> Dictionary:
 	for p in [origin,target,actor]:
 		if not p.is_finite() or p.x<0 or p.y<0 or p.x>=side*20 or p.y>=side*20:
 			return result
+	# Someone inside a wall steps out first, then follows the route.
+	var way_out := []
+	if not can_move(Vector2i(origin/20.0)):
+		origin = foothold(origin)
+		if not can_move(Vector2i(origin/20.0)):
+			return result
+		result.origin = origin
+		way_out = [origin]
 	var a := Vector2i(origin/20.0)
 	var b := Vector2i(target/20.0)
 	if not has_path(origin,target):
 		return result
-	if not can_move(a):
-		a = nearby(a)
-		result.origin = Vector2(a*20)
-		if not can_move(a):
-			return result
 	if not can_move(b):
 		var limit = last_free(Vector2i(actor/20.0),b)
 		if limit==null:
@@ -161,23 +170,17 @@ func journey(origin:Vector2,target:Vector2,actor:Vector2) -> Dictionary:
 		b = limit
 		result.target = Vector2(b*20)
 	if a==b:
-		result.path = [result.origin,result.target]
+		result.path = way_out+[result.origin,result.target]
 		return result
 	if not can_move(b):
 		return result
-	var nodes := route(a,b)
-	result.path = []
-	if nodes.size()>=2:
-		result.path.append(result.origin)
-		for i in range(1,nodes.size()-1):
-			result.path.append(Vector2(nodes[i]*20))
-		result.path.append(result.target)
+	var nodes := route(result.origin,result.target)
+	result.path = way_out+nodes if nodes else []
 	return result
 
 func configure(data:Dictionary,definition:Dictionary):
 	side = data.side
 	extent = Vector2i(data.bounds[2],data.bounds[3])
-	search_area = Vector2i(ceili(data.bounds[0]/20.0),ceili(data.bounds[1]/20.0))
 	layers.configure(definition)
 	mask = data.mask
 	zones = data.zones
@@ -190,8 +193,14 @@ func joystick_route(origin:Vector2,target:Vector2) -> Dictionary:
 	var grid := Rect2i(0,0,side,side)
 	if not grid.has_point(a) or zones.size()!=side*side or mask.size()!=zones.size():
 		return {"path":null}
+	var trapped := not can_move(a)
+	if trapped:
+		origin = foothold(origin)
+		if not can_move(Vector2i(origin/20.0)):
+			return {"path":null}
 	if not has_path(origin,target):
 		target = linear_point(origin,Vector2(b.clamp(Vector2i.ZERO,Vector2i.ONE*(side-1))*20))
-		if target==origin:
+		if target==origin and not trapped:
 			return {"path":null}
-	return journey(origin,target,origin)
+	var result := journey(origin,target,origin)
+	return journey(origin,origin,origin) if trapped and not result.path else result

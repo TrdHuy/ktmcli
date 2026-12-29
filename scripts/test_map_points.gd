@@ -74,7 +74,7 @@ func verify_regions(folder:String) -> int:
 		terrain.configure(data,{"HorizontalCount":1,"VerticalCount":1})
 		var bounds:Array = doc.bounds
 		var size := Vector2i((int(bounds[0])-1)/20+1,(int(bounds[1])-1)/20+1)
-		assert(terrain.search_area==size and terrain.extent==Vector2i(bounds[2],bounds[3]))
+		assert(terrain.extent==Vector2i(bounds[2],bounds[3]))
 		assert(terrain.side==nearest_po2(size.x) and terrain.side==nearest_po2(size.y))
 		assert(not terrain.can_move(terrain.extent))
 		assert(terrain.mask.size()==terrain.side*terrain.side and terrain.zones.size()==terrain.mask.size())
