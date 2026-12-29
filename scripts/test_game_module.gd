@@ -402,8 +402,15 @@ class Pair:
 	var cost := [0,0]
 	var scene
 
+	# main.gd không giữ khung nhìn trong map (KiemTheMobile#368). Tắt ở đây để so phần còn lại của cảnh;
+	# phần giữ khung nhìn do test_camera_edges.gd kiểm.
+	class OpenCamera extends "res://src/game/follow.gd":
+		static func inside(focus:Vector2,_hero:Vector2,_view:Vector2,_zoom:float,_extent:Vector2) -> Vector2:
+			return focus
+
 	func _init(owner:SceneTree,assets:Dictionary,watching:=false):
 		tree = owner
+		game.field.camera = OpenCamera.new()
 		old.assets = assets
 		if watching:
 			old.flow.spectating = true

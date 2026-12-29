@@ -1077,6 +1077,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
 	var follow:Vector2 = camera.advance(hero,dt,online and not trial.actors and not frozen)
 	var focus := anchor+((hero-follow)*Vector2(1,-1)*zoom).round()
+	var place := region()
+	focus = camera.inside(focus,hero.round(),view,zoom,Vector2(place.get("Width",0),place.get("Height",0)))
 	var origin := focus-hero.round()*Vector2(1,-1)
 	scale = Vector2.ONE*zoom
 	position = focus*(1-zoom)

@@ -19,6 +19,7 @@ const Account = preload("account/module.gd")
 var servers = Account.make_servers()
 var login_scene := TextureRect.new()
 var form = Account.make()
+var build := Label.new()                                     # số bản ở góc màn đăng nhập
 var notifications = preload("notifications.gd").new()
 var hint := Label.new()
 # Chế độ khán giả: tên bot đang xem, luôn hiện trên cảnh.
@@ -125,7 +126,13 @@ func _ready():
 	login_scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	login_scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	login_scene.hide()
-	for child in [login_scene,form,hint,button,network]:
+	build.text = preload("build_name.gd").text()
+	build.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	build.add_theme_font_size_override("font_size",16)
+	build.add_theme_color_override("font_outline_color",Color.BLACK)
+	build.add_theme_constant_override("outline_size",5)
+	build.hide()
+	for child in [login_scene,build,form,hint,button,network]:
 		layers.add_ui(child)
 	spectator.hide()
 	spectator.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,6 +370,8 @@ func layout(view:Vector2,margin:=0.0):
 	form.modulate.a = 0.0 if covered else 1.0
 	hint.modulate.a = 0.0 if covered and hint.text else 1.0
 	login_scene.size = view
+	build.size = build.get_minimum_size()
+	build.position = Vector2(margin+24,view.y-build.size.y-12)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	notifications.action_top = INF
@@ -619,6 +628,7 @@ func show_session(data:Dictionary):
 	button.hide()
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	login_scene.visible = form.visible or data.phase=="servers"
+	build.visible = data.enabled and data.phase in ["guest","lost","authenticating"]
 	if data.phase=="servers":
 		form.clear_credentials()
 		servers.open(data)

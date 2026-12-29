@@ -564,6 +564,7 @@ client/src/ui/bottom_bar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Lo
 client/src/ui/bound_coin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bottom_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/browse_row.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs
+client/src/ui/build_name.gd	M10	ktmcli/ui	INTEGRATED	scripts/test_build_name.gd	-
 client/src/ui/button_audio.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonAudioInputModule.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs|Assets/Tests/PlayMode/UIButtonAudioTests.cs
 client/src/ui/canvas.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/CanvasManager.cs
 client/src/ui/challenge.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Captcha/UICaptcha_ToggleAnswer.cs
@@ -779,7 +780,9 @@ scripts/test_browser_index.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_link.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_observation.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_storage.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_build_name.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_buy_count.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_camera_edges.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_catalog_retry.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_challenge_ui.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_character_background.gd	M10	ktmcli/tests	TODO	-	-

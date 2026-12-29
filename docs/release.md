@@ -19,6 +19,12 @@ Mỗi bản phát hành có thêm `release-manifest.json`, ghi commit, version, 
 
 Merge PR khác không tạo bản phát hành. Chỉ cần một nền tảng lỗi là không có tag hay release nào được tạo. Bấm **Re-run failed jobs** để chạy lại.
 
+## Số bản trong game
+
+Góc dưới bên trái màn đăng nhập và bảng Thiết Lập ghi số bản kèm mã commit ngắn, ví dụ `Bản 1.0.0.3 (35b61929)`. Tester chép dòng này vào ticket.
+
+`package.sh` và `player.py` lấy `version/name` trong `client/export_presets.cfg`, ghi tạm vào `application/config/version` của `project.godot` lúc đóng gói rồi trả file về như cũ. Tên bản thử đã có mã commit thì giữ nguyên. Chạy không qua hai script này, kể cả gọi thẳng `export_web.py`, thì game hiện `Bản chạy từ mã nguồn`.
+
 ## Khi repo tổng gọi
 
 | Workflow | Đầu vào | Kết quả |

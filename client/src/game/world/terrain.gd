@@ -47,7 +47,15 @@ func render(sheets:Dictionary):
 func _draw():
 	for id in tiles:
 		if positions.has(id):
-			draw_texture_rect(tiles[id],positions[id],false)
+			var box:Rect2 = positions[id]
+			var share:Vector2 = layers.share(id)
+			if share==Vector2.ONE:
+				draw_texture_rect(tiles[id],box,false)
+			elif share.x>0.0 and share.y>0.0:
+				# Phần đệm nằm ở bên phải và phía trên của ô.
+				var sheet:Vector2 = tiles[id].get_size()
+				var skip := Vector2(0,1.0-share.y)
+				draw_texture_rect_region(tiles[id],Rect2(box.position+box.size*skip,box.size*share),Rect2(sheet*skip,sheet*share))
 
 # Padded matrix, search area and original walkable extent are distinct.
 func can_move(cell:Vector2i) -> bool:
