@@ -7,6 +7,10 @@ const DURATION := 0.2
 const PANEL := Vector2(833.8078,487.9756)
 const INSIDE := Vector2(-19,-9)
 const OUTSIDE := Vector2(0,650)
+const SkillBar = preload("skill_bar.gd")
+const OUTER := 374.0
+const OUTER_FROM := 0.05
+const OUTER_STEP := 0.35
 const SLOTS := {
 	"profile":Vector2(660,-108),"bag":Vector2(660,7),"skills":Vector2(782,7),
 	"crafting":Vector2(660,116),"guild":Vector2(782,116),
@@ -218,24 +222,25 @@ func layout(view:Vector2,margin:float,delta:float):
 	admin.visible = available and authorized
 	admin.position = Vector2(margin,view.y)+Vector2(10,-325)*factor
 	admin.size = side
-	mount_area = Rect2(right+Vector2(-791,-266)*factor,Vector2.ONE*108*factor)
-	config_area = Rect2(right+Vector2(-739,-126)*factor,Vector2.ONE*80*factor)
+	# Ba nút thoi nằm trên một cung ngoài cung kỹ năng: tự đánh, lên ngựa, khinh công.
+	var hub := SkillBar.hub(view,margin)
+	var spots := range(3).map(func(i): return hub+Vector2.LEFT.rotated(OUTER_FROM+OUTER_STEP*i)*OUTER*factor)
+	var extent := Vector2.ONE*112*factor
+	config_area = Rect2(spots[0]-extent/2,extent)
+	mount_area = Rect2(spots[1]-extent/2,extent)
 	toggle.position = right+Vector2(-124,-650)*factor
 	toggle.size = side
 	skill_shift = Vector2(0,580*ratio*factor)
 	# Sit is anchored to the bottom bar, independent of the sliding skill group.
 	lock_move.visible = available
 	lock_move.size = Vector2(104,109)*factor
-	lock_move.position = Vector2(margin,view.y)+Vector2(779,-210)*factor-lock_move.size/2
+	lock_move.position = Vector2(margin,view.y)+Vector2(690,-212)*factor-lock_move.size/2
 	sit.visible = available
 	sit.size = Vector2(99,103)*factor
 	sit.position = Vector2(margin,view.y)+Vector2(69,-60)*factor-sit.size/2
 	jump.visible = showing_skills()
-	jump.size = Vector2.ONE*110*factor
-	# The bar adds 30 to the prefab's 373. Keep clear of the current
-	# fixed-size four-skill arc on smaller viewports.
-	var offset := Vector2(359,403)*maxf(factor,0.87)
-	jump.position = right-offset+skill_shift-jump.size/2
+	jump.size = extent
+	jump.position = spots[2]+skill_shift-extent/2
 
 func showing_menu() -> bool:
 	return available and (controls or elapsed<DURATION)
@@ -245,4 +250,4 @@ func showing_skills() -> bool:
 
 func blocks_attack(point:Vector2,view:Vector2,margin:float) -> bool:
 	# The field input layer keeps its primary attack hit circle at rest.
-	return visible and (controls or elapsed<DURATION) and point.distance_to(view-Vector2(160+margin,147))<=76
+	return visible and (controls or elapsed<DURATION) and point.distance_to(SkillBar.hub(view,margin))<=SkillBar.HUB_REACH*minf(view.x/CANVAS.x,view.y/CANVAS.y)

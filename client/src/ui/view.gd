@@ -860,7 +860,7 @@ func draw_state(data:Dictionary):
 			link.size = area.size
 			link.position = area.position
 		quick_items.bar.visible = bottom.showing_skills()
-		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
+		quick_items.seat(view,data.get("margin",0),bottom.skill_shift)
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))

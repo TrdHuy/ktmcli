@@ -27,7 +27,8 @@ const TAIL := 0.22                                          # nét cuối của 
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
-	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512)}
+	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512),
+	"hud/vong_phu":Vector3(0.87,0.5,0.5)}
 const KIND := "ThuyMac"                                      # kiểu của các món trong theme()
 const STATES := ["normal","hover","pressed","hover_pressed"]
 

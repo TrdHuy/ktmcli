@@ -239,12 +239,12 @@ func _draw():
 		disc(gear,48)
 		sprite("Bottom_Icon_NhanVat",gear,76)
 		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
-	var attack:Vector2 = view-Vector2(160+pad_margin,147)+state.get("skill_shift",Vector2.ZERO)
+	var attack:Vector2 = skill_bar.hub(view,pad_margin)+state.get("skill_shift",Vector2.ZERO)
 	if state.get("bar",[]).is_empty():
 		disc(attack,68)
 		sprite("Bottom_Icon_KyNang",attack,106)
 	if striking:
-		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
+		draw_arc(attack,107*minf(view.x/2230,view.y/1080),-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var progress:Dictionary = state.get("progress",{})
 	if not progress.is_empty():
 		draw_progress(view,progress)

@@ -1,6 +1,6 @@
 extends Control
 
-var bar := VBoxContainer.new()
+var bar := HBoxContainer.new()
 var picker = preload("select_item.gd").new()
 var events := []
 const Hover = preload("hover.gd")
@@ -12,7 +12,7 @@ func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
-	bar.add_theme_constant_override("separation",9)
+	bar.add_theme_constant_override("separation",8)
 	bar.hidden.connect(stop)
 	for i in 2:
 		var b := ItemBox.new()
@@ -45,8 +45,13 @@ func dress(next):
 
 func layout(view:Vector2):
 	size = view
-	bar.position = view-Vector2(78,196)
+	seat(view,0.0,Vector2.ZERO)
 	picker.layout(view)
+
+# Hai ô nằm ngang, dưới nút kỹ năng ngoài cùng và bên trái nút đánh.
+func seat(view:Vector2,margin:float,shift:Vector2):
+	bar.scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)*1.45
+	bar.position = view-Vector2(margin,0)-Vector2(698,126)*bar.scale/1.45+shift
 
 func start(index:int):
 	presses[index].press()

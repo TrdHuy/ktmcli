@@ -3,6 +3,7 @@ extends Node2D
 # Hình chỉ vẽ lại khi nội dung đổi. Lún, sáng, quét hồi chiêu đổi scale và tham số shader nên không vẽ lại gì, đứng yên thì lớp sáng ẩn hẳn.
 const SINK := 0.88                                           # cỡ nút lúc đang giữ
 const LONG := 2.0                                            # hồi chiêu ngắn hơn mức này (giây) thì không hiện số, kẻo nháy liên tục
+const LIGHT := Color(1.4,1.35,1.2)                           # nút chữ nhật lúc đang giữ
 const SCARCE := Color(0.42,0.46,0.56)                        # hình lúc thiếu nội lực
 var kit = null
 var look := {}
@@ -34,7 +35,8 @@ func _init():
 	count.draw.connect(write)
 	body.add_child(count)
 
-# next: {picture, extent, ring, words, dim, chosen}, từ khóa thứ ba trở đi có thể thiếu. Giống lần trước thì không vẽ lại.
+# next: {picture, extent, ring, words, dim, chosen, plate, badge}, từ khóa thứ ba trở đi có thể thiếu. Giống lần trước thì không vẽ lại.
+# Có plate là nút chữ nhật: nền, hình rộng badge ở đầu trái, chữ ở phần còn lại.
 func show_look(next:Dictionary):
 	show()
 	if next==look:
@@ -52,12 +54,26 @@ func show_look(next:Dictionary):
 func paint():
 	if not look:
 		return
+	if look.has("plate"):
+		return paint_plate()
 	var disc := Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent)
 	if look.get("picture"):
 		body.draw_texture_rect(look.picture,disc,false,SCARCE if look.get("dim",false) else Color.WHITE)
-	var words:PackedStringArray = look.get("words",PackedStringArray())
-	for j in words.size():                                   # dòng cuối ngang nhau và nằm trên thanh kinh nghiệm
-		kit.inscribe(body,words[j],Vector2(-extent*0.56,extent*(0.353-0.298*(words.size()-1-j))),extent*1.12,roundi(extent*0.335))
+
+const WIDE := 146.0
+func paint_plate():
+	var badge:float = look.badge
+	var whole := Rect2(-WIDE/2,-extent/2,WIDE,extent)
+	var seat := Vector2(whole.position.x+8+badge/2,0)
+	if badge>extent:                                         # hình to hơn nền thì ngồi đè lên đầu trái
+		seat.x = whole.position.x+badge/2-8
+		whole = whole.grow_individual(-badge*0.4,-9,0,-9)
+	body.draw_style_box(look.plate,whole)
+	body.draw_texture_rect(look.picture,Rect2(seat-Vector2.ONE*badge/2,Vector2.ONE*badge),false)
+	var words:PackedStringArray = look.words
+	var left := seat.x+badge/2-4
+	for j in words.size():
+		kit.inscribe(body,words[j],Vector2(left,9+(j-(words.size()-1)/2.0)*28),whole.end.x-left-4,26)
 
 func paint_rim():
 	if look.get("ring",""):
@@ -97,6 +113,8 @@ func rest():
 func press(usable:bool):
 	held = true
 	sink(SINK,Tween.TRANS_CUBIC,0.05)
+	if look.has("plate"):
+		return
 	if usable:
 		glide("glow",maxf(0.55,value("glow")),1.0,0.05)
 	else:
@@ -106,6 +124,8 @@ func release():
 	if held:
 		held = false
 		sink(1.0,Tween.TRANS_ELASTIC,0.36)
+		if look.has("plate"):
+			return
 		glide("glow",value("glow"),0.0,0.25)
 
 func sink(to:float,curve:Tween.TransitionType,span:float):
@@ -113,6 +133,8 @@ func sink(to:float,curve:Tween.TransitionType,span:float):
 		moves.scale.kill()
 	var tween := create_tween().set_trans(curve).set_ease(Tween.EASE_OUT)
 	tween.tween_property(body,"scale",Vector2.ONE*to,span)
+	if look.has("plate"):                                    # lớp sáng hình đĩa không hợp nút chữ nhật
+		tween.parallel().tween_property(body,"modulate",LIGHT if held else Color.WHITE,span)
 	moves.scale = tween
 
 func cast():
@@ -172,6 +194,7 @@ func reset():
 	moves.clear()
 	breathe(false)
 	body.scale = Vector2.ONE
+	body.modulate = Color.WHITE
 	body.position = Vector2.ZERO
 	for key in ["left","glow","flash","refuse"]:
 		light.material.set_shader_parameter(key,0.0)
