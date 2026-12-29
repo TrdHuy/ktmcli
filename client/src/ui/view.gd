@@ -739,7 +739,7 @@ func furnish(kit:Kit,textures:Dictionary):
 	if not notifications.kit:
 		notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
-	chat.set_stickers(textures.get("stickers"))
+	chat.set_stickers(textures.get("stickers"),kit)
 	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
