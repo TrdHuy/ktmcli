@@ -26,15 +26,15 @@ func check_overlays():
 	notices.layout(Vector2(1280,720))
 	for i in 5:
 		notices.push("Thông báo %d"%i)
-	assert(notices.messages.size()==4 and notices.messages[0].node.text=="Thông báo 1")
-	notices.action_top = 590
+	assert(notices.messages.size()==3 and notices.messages[0].node.text=="Thông báo 0" and notices.pending.size()==2)
+	notices._process(2)
+	assert(notices.messages.size()==3 and notices.messages[0].node.text=="Thông báo 2" and notices.pending.is_empty())
+	notices.reset()
+	notices.push("Thông báo")
 	notices._process(5.0)
-	for row in notices.messages:
-		assert(row.node.get_rect().end.y<=notices.action_top-8)
-	notices.action_top = INF
-	assert(notices.messages[0].node.modulate.a==1)
+	assert(notices.board.modulate.a==1)
 	notices._process(1)
-	assert(is_equal_approx(notices.messages[0].node.modulate.a,0.5))
+	assert(is_equal_approx(notices.board.modulate.a,0.5))
 	notices.broadcast("<color=red>One</color>")
 	notices.broadcast("Two")
 	notices._process(1)

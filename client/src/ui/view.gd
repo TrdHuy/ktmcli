@@ -376,9 +376,8 @@ func layout(view:Vector2,margin:=0.0):
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
-	notifications.action_top = INF
-	if friends.pending.is_visible_in_tree():
-		notifications.action_top = friends.pending.accept.global_position.y
+	if notifications.is_processing():
+		notifications.avoid = uncovered(view)
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -386,6 +385,32 @@ func layout(view:Vector2,margin:=0.0):
 	spectator_note.position = Vector2(view.x*0.2,198)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
+
+# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, mọi cửa sổ và hộp đang mở.
+func uncovered(area:Vector2) -> Array:
+	var result := []
+	for face in [monster_face,nearby.target]:
+		if face.is_visible_in_tree():
+			result.append(face.get_global_transform()*face.border.get_rect().merge(face.strip.get_rect()).merge(face.bar.get_rect()))
+	for icon in top_functions.buttons:
+		if icon.is_visible_in_tree():
+			result.append(icon.get_global_rect())
+	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
+		if is_instance_valid(window) and window.is_visible_in_tree():
+			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
+	return result.filter(func(place): return place.has_area())
+
+# Phần nhìn thấy của một cửa sổ. Lớp phủ cả màn và nút chỉ để chứa thì xét các con, khung có hình thì tính cả biển và nút nhô ra ngoài.
+static func drawn(node:Control,area:Vector2) -> Rect2:
+	var rect := node.get_global_rect()
+	var holder:bool = rect.size.x>=area.x-1 and rect.size.y>=area.y-1 or node is Container or node.get_class()=="Control"
+	var result := Rect2() if holder else rect
+	for child in node.get_children():
+		if child is Control and child.visible:
+			var part:Rect2 = drawn(child,area) if holder else child.get_global_rect()
+			if part.has_area():
+				result = result.merge(part) if result.has_area() else part
+	return result
 
 func queue_choice():
 	events.append({"op":"retry"})

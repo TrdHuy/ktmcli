@@ -397,22 +397,109 @@ func check_notices():
 	var ui = window(full())
 	ui.layout(Vector2(root.size))
 	var box = ui.notifications
-	var limit:float = 800*box.tip_scale
+	var limit:float = 700*box.tip_scale
 	for text in ["Ngắn","<color=#ffff00>Dài</color> hai dòng ".repeat(12)]:
 		box.push(text)
 	box.broadcast("Chạy ngang")
 	await process_frame
 	box._process(0)
+	var ends:float = box.TOAST_ENDS*box.board.get_theme_stylebox("panel").ratio
 	for entry in box.messages:
 		var node:RichTextLabel = entry.node
-		var ground := node.get_theme_stylebox("normal")
-		check(node.get_content_width()<=limit and node.size.x>=node.get_content_width()+ground.content_margin_left*2,"chữ đè lên đầu dải: %s"%node.size)
-		check(node.size.y>=node.get_content_height() and absf(node.get_rect().get_center().x-box.size.x/2)<1,"dòng báo lệch chỗ")
+		check(node.get_content_width()<=limit and box.board.size.x>=node.get_content_width()+ends*2,"chữ đè lên đầu dải: %s"%node.size)
+		check(node.size.y>=node.get_content_height() and absf(node.get_global_rect().get_center().x-box.size.x/2)<1,"dòng báo lệch chỗ")
+	# Bảng không che tiêu đề cửa sổ, hộp hỏi, khung mục tiêu và nút chức năng.
+	ui.settings.show()
+	for extent in [Vector2(1280,800),Vector2(1560,720),Vector2(1280,1024)]:
+		for target in [null,ui.monster_face,ui.nearby.target,ui.hotkeys,ui.skill_tree.panel,ui.book.panel,ui.tokens.order]:
+			if target:
+				target.show()
+			ui.layers.arrange()
+			ui.layout(extent)
+			box.reset()
+			for text in ["Một","Hai","Ba"]:
+				box.push(text+" câu dài nên phải xuống dòng".repeat(3 if target in [ui.monster_face,ui.nearby.target] else 0))
+			box.arrange()
+			for word in words_of(target if target else ui.settings):
+				check(not box.board.get_rect().intersects(word[1]),"bảng thông báo che \"%s\" ở %s"%[word[0],extent])
+			if target in [ui.monster_face,ui.nearby.target]:
+				check(not box.board.get_rect().intersects(target.title.get_global_rect()) and not box.board.get_rect().intersects(target.bar.get_global_rect()),"che mục tiêu ở %s"%extent)
+			if target==ui.hotkeys:
+				for row in target.HEADERS:
+					check(not box.board.get_rect().intersects(target.frame.get_global_transform()*row[1]),"che %s ở %s"%[row[0],extent])
+			if target:
+				target.hide()
+	ui.settings.hide()
+	await check_notice_room(ui)
+	ui.layout(Vector2(root.size))
+	box.reset()
+	box.broadcast("Chạy ngang")
+	box._process(0)
 	check(box.marquee.texture==null and box.window.size.is_equal_approx(Vector2(1100.1202,100)),"dải chạy ngang: %s %s"%[box.marquee.texture,box.window.size])
 	ui.rewards.push({"id":7,"name":"Đá","count":2,"color":Color.GOLD,"icon":[]})
 	ui.rewards._process(0.5)
 	check(ui.rewards.get_child(0).kit!=null and ui.rewards.get_child(0).get_child(3).text=="SL: 2","dòng vật phẩm vừa nhận")
 	ui.free()
+
+# Chữ đang thấy trong một cửa sổ và chỗ của từng chữ, bỏ phần bị cuộn khuất.
+func words_of(node:Control,clip:=Rect2(-1e4,-1e4,3e4,3e4)) -> Array:
+	var result := []
+	if not node.is_visible_in_tree():
+		return result
+	var rect := node.get_global_rect()
+	var said:String = node.get_parsed_text() if node is RichTextLabel else str(node.get("text")) if "text" in node else ""
+	if said and rect.intersection(clip).has_area():
+		if node is Label or node is RichTextLabel:                      # khung chữ thường cao hơn chữ
+			rect.size.y = minf(rect.size.y,(node.get_content_height() if node is RichTextLabel else node.get_minimum_size().y)*node.get_global_transform().get_scale().y)
+		result.append([said,rect.intersection(clip)])
+	if node.clip_contents or node is ScrollContainer:
+		clip = clip.intersection(node.get_global_rect())
+	for child in node.get_children():
+		if child is Control:
+			result.append_array(words_of(child,clip))
+	return result
+
+# Hộp Trọng Thương, khung chi tiết và Thiết Lập Kỹ Năng ở 1920x1200, 2340x1080: mọi câu báo đều hiện mà không đè chữ nào của cửa sổ.
+func check_notice_room(ui):
+	var box = ui.notifications
+	var text := "Địa điểm trọng thương: <color=green>Thạch Cổ Trấn</color>.\nTự động về thành sau 30 giây."
+	var row := {"name":"Long Vân Kiếm","icon":"món","color":Color.WHITE,"quality":"orange","units":15,"author":"","unmet":false,"price":"Giá bán: 1 Bạc",
+		"lines":range(40).map(func(i): return ["Dòng %d"%i,"ffffff"])}
+	var opening := {"Trọng Thương":[ui.revival,func(): ui.revival.update_prompt({"message":text,"allowed":true})],
+		"chi tiết vật phẩm":[ui.item_details,func(): ui.item_details.display({"main":row,"other":{},"actions":[]},{},ui.hud.textures)],
+		"Thiết Lập Kỹ Năng":[ui.hotkeys,func(): ui.hotkeys.open({"slots":[{},{},{},{},{},{}],"groups":[[],[],[]]})]}
+	for name in opening:
+		var window:Control = opening[name][0]
+		for extent in [Vector2(1280,800),Vector2(1560,720)]:
+			ui.layout(extent)
+			opening[name][1].call()
+			for i in 5:                                             # khung chi tiết đo chữ xong mới hiện
+				await process_frame
+			ui.layers.arrange()
+			ui.layout(extent)
+			if window==ui.revival:                                  # biển tiêu đề nhô lên khỏi khung cũng phải chừa
+				var plate:Rect2 = window.panel.get_global_transform()*window.PLATE
+				check(ui.uncovered(extent).any(func(area): return area.grow(1).encloses(plate)),"chưa chừa biển Trọng Thương ở %s"%extent)
+			box.reset()
+			var lines := ["Vị trí đích không thể đến được!","Không tìm thấy rượu!","Nhận thưởng thành công!"]
+			for line in lines+[lines[2]]:
+				box.push(line)
+			var seen := {}
+			var words := words_of(window)
+			check(words.size()>2,"%s không có chữ"%name)
+			for i in 80:
+				ui.layout(extent)
+				box._process(0.1)
+				check(not box.slim or box.messages.filter(func(entry): return entry.node.visible).size()<=1,"dạng gọn chỉ hiện một câu")
+				for entry in box.messages:
+					if entry.node.visible and box.board.visible:
+						seen[entry.text] = seen.get(entry.text,0)+1
+				for word in words:
+					check(not box.board.visible or not box.board.get_rect().intersects(word[1]),"%s %s: bảng %s che \"%s\" %s"%[name,extent,box.board.get_rect(),word[0].left(30),word[1]])
+				check(not box.board.visible or Rect2(Vector2.ZERO,extent).encloses(box.board.get_rect()),"bảng ra ngoài màn hình")
+			check(lines.all(func(line): return seen.get(line,0)>=14),"%s %s: có câu không kịp đọc %s"%[name,extent,seen])
+			print("NOTICE_ROOM %s %s %s gọn=%s"%[name,extent,box.board.get_rect(),box.slim])
+			window.hide()
 
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
@@ -459,9 +546,10 @@ func check_tails():
 	ui.layout(Vector2(root.size))
 	var toast = ui.notifications
 	toast.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm! ".repeat(2))
+	toast.arrange()
 	var node:RichTextLabel = toast.messages[0].node
-	var bottom := node.get_theme_stylebox("normal").content_margin_bottom
-	check(node.get_line_count()>1 and bottom>=node.size.y*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
+	var bottom:float = toast.board.size.y-node.get_rect().end.y
+	check(node.get_line_count()>1 and bottom>=node.size.y/node.get_line_count()*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
 	ui.free()
 	ui = window(whole())
 	var auto = ui.auto_panel
