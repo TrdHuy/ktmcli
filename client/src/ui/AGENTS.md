@@ -50,7 +50,8 @@ Không cần port nào.
   dưới đất do `game` vẽ bằng ảnh `MapSprite` riêng, không thuộc phần này.
 - Biểu cảm chat lấy qua `kit.sticker(số, hình cũ)`: dòng chat hỏi khi vẽ tin có thẻ `<sprite=N>`, bảng chọn hỏi khi mở lần đầu. Số gửi lên
   server là vị trí trong bảng cũ, không đổi theo gói hình.
-- Nhãn trên đầu kiểu mới (KiemTheMobile#335) nằm ở `name_plates.gd`, chỉ được tạo ở màn chờ vào map khi nút Nhãn mới trong Thiết Lập đang bật. `monster_headers.gd`
+- Nhãn trên đầu kiểu mới (KiemTheMobile#335) nằm ở `name_plates.gd`, tạo ở màn chờ vào map đầu tiên, giữ qua mọi lần đổi map và
+  đăng nhập lại; bản QA có nút trong Thiết Lập để tắt. Màn chờ đợi nhiều nhất `PATIENCE`, quá thì dùng nhãn cũ tới hết lần chạy. `monster_headers.gd`
   và `role_headers.gd` vẫn quyết định ai có nhãn và khi nào; bật thì hai node này ẩn đi chứ không ngừng tính. `nhan_lop.gd` và `hieu_ung.gd`
   chép từ `UI/cong-cu/nhan-ten` của repo Sketch, sửa ở đó trước rồi chép lại. Gói lỗi phần nào cũng bỏ cả bộ.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn

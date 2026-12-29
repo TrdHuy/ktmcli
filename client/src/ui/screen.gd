@@ -144,7 +144,7 @@ func draw(scene:Scene) -> void:
 	else:
 		last = {}
 	view.draw_state(picture)
-	if playing and not scene.entering and not (view.plates and view.plates.loading):
+	if playing and not scene.entering and not view.awaiting_plates(now):
 		view.cover.hide()
 
 # Game không nhận món vừa bấm "Đặt lên" thì mở lại chi tiết món như cũ.
