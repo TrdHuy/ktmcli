@@ -12,7 +12,8 @@ func tiny() -> Dictionary:
 	var skills := {}
 	for id in [1,2,3,4,21,69,70,71,59,60,61]:
 		skills[str(id)] = {"ID":id,"Name":"Kỹ năng %d"%id,"RequireLevel":10,"MaxSkillLevel":20,"Icon":"atlas","ShortDesc":"Chi tiết",
-			"FullDesc":"Mô tả","RawPropertiesConfig":"none","TargetType":"enemy","AttackRadius":96,"Type":1,"WeaponLimit":0}
+			"FullDesc":"Mô tả","RawPropertiesConfig":"none","TargetType":"enemy","AttackRadius":96,"Type":1,"WeaponLimit":0,
+			"FactionID":0,"SubID":0,"SkillCostType":1}
 	var item := {"Name":"Vật phẩm","Category":0,"Genre":17,"DetailType":1,"ParticularType":1,"Level":1,"SuiteID":0,"BindType":0,"Series":0,
 		"Price":1,"ItemValue":0,"MakeCost":-1,"ResMale":0,"ResFemale":0,"IsArtifact":false,"IsEquip":false,"IsMedicine":true,
 		"IsScriptItem":false,"Icon":"mau","View":"mau","IconBundleDir":"Icon/a.unity3d","IconAtlasName":"a","Intro":""}

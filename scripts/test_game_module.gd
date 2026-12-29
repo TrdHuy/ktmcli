@@ -737,7 +737,7 @@ class Pair:
 			# Bộ đếm nhịp tiếng chạy theo đồng hồ máy.
 			if key=="voice_cycle" and absi(int(state.get(key,0))-int(scene.state.get(key,0)))<=1:
 				continue
-			match_scene("cảnh "+key,state.get(key),scene.state.get(key))
+			match_scene("cảnh "+key,state.get(key),plain_bar(scene.state.get(key)) if key=="bar" else scene.state.get(key))
 		match_scene("vẽ radar",visits(drawn.get("vẽ radar"),0),visits(scene.radar,1))
 		for pair in [["vẽ nhãn",scene.role_rows],["vẽ quái",scene.target_monster],
 				["vẽ nói chuyện",scene.talk_target]]:
@@ -746,6 +746,14 @@ class Pair:
 		match_scene("được thao tác",old.game.alive and old.game.conditions.action_allowed(),scene.can_act)
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
+
+	# short, blocked chỉ bản mới có (KiemTheMobile#409), test_hud_effects.gd kiểm hai trường này.
+	func plain_bar(bar):
+		var result = bar.duplicate(true) if bar is Array else bar
+		for slot in (result if result is Array else []):
+			slot.erase("short")
+			slot.erase("blocked")
+		return result
 
 	# Radar chỉ hỏi một chấm có còn là con quái cũ không, nên so số lần con quái ở mỗi chấm đổi sang con khác.
 	func visits(radar,side:int):

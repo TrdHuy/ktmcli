@@ -188,11 +188,15 @@ func observe(event:InputEvent):
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
 		dragging = false
 		lifting = not event.pressed
+	if event is InputEventScreenTouch and not event.pressed:
+		view.hud.skill_bar.release(event.index)
 
 # Phần chạm của ui nằm dưới các bảng: radar và biểu tượng trạng thái.
 func press(event:InputEvent):
 	if not event is InputEventScreenTouch or not event.pressed or not state.click_ready():
 		return
+	if state.playing() and not state.watching and view.quick_at(event.position)>=0 and not on_attack(event.position):
+		view.hud.skill_bar.press(event.index,event.position)
 	if view.radar.hits_map(event.position,state.size):
 		emit("open_map" if state.playing() else "toggle_trial")
 	elif state.playing() and not on_attack(event.position):
