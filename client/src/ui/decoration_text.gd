@@ -98,6 +98,9 @@ func banner(kit,key:String,words:String) -> Control:
 	add_child(strip)
 	return strip
 
+func shown() -> Array:
+	return get_children().filter(func(child): return child is Control and child.is_visible_in_tree()).map(func(child): return child.get_global_rect())
+
 func display(view:Vector2,sheet:Texture2D,finding:bool,fighting:bool):
 	if view!=size:
 		size = view

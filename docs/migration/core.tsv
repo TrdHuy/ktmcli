@@ -917,6 +917,7 @@ scripts/test_hand_skill.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_headless_journey.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/RoleSnapshot.cs
 scripts/test_hit_labels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_effects.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_hud_layout.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_spacing.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_index_requests.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_input_windows.gd	M10	ktmcli/tests	TODO	-	-

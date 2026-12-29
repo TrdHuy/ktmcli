@@ -5,6 +5,8 @@ const CANVAS := Vector2(2230,1080)
 const AREA := Vector2(600,500)
 const ORIGIN := Vector2(300,-300)
 const RADIUS := 175.0
+const ATTACK := Vector2(368,221)                             # tâm nút đánh, từ góc dưới phải. Trùng HUB của ui/skill_bar.gd
+const ATTACK_REACH := 114.0
 var owner_finger := -1
 var center := Vector2.ZERO
 enum Axis { BOTH, HORIZONTAL, VERTICAL }
@@ -23,6 +25,10 @@ var octant := 0
 func canvas_scale(bounds:Vector2) -> float:
 	return minf(bounds.x/CANVAS.x,bounds.y/CANVAS.y)
 
+func on_attack(point:Vector2,bounds:Vector2,margin:float) -> bool:
+	var scale := canvas_scale(bounds)
+	return point.distance_to(bounds-Vector2(margin,0)-ATTACK*scale)<=ATTACK_REACH*scale
+
 func presentation(bounds:Vector2,margin:=0.0) -> Dictionary:
 	var scale := canvas_scale(bounds)
 	var rest := Vector2(margin,bounds.y)+ORIGIN*scale
@@ -32,7 +38,7 @@ func presentation(bounds:Vector2,margin:=0.0) -> Dictionary:
 func over_controls(point:Vector2,bounds:Vector2,margin:float) -> bool:
 	var area := AREA*canvas_scale(bounds)
 	return (Rect2(Vector2(margin,bounds.y-area.y),area).has_point(point)
-		or point.distance_to(bounds-Vector2(160+margin,147))<=76
+		or on_attack(point,bounds,margin)
 		or point.distance_to(Vector2(bounds.x-118-margin,75))<=55)
 
 func accept(sample: InputEvent, bounds: Vector2, margin:=0.0) -> String:
@@ -41,7 +47,7 @@ func accept(sample: InputEvent, bounds: Vector2, margin:=0.0) -> String:
 			if owner_finger == sample.index:
 				clear_motion()
 			return ""
-		if sample.position.distance_to(bounds-Vector2(160+margin,147)) <= 76:
+		if on_attack(sample.position,bounds,margin):
 			return "pulse"
 		if sample.position.distance_to(Vector2(bounds.x-118-margin,75)) <= 55:
 			return "density"

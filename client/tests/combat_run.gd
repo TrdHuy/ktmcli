@@ -78,6 +78,17 @@ static func run(root,Field,Spells,config:Dictionary):
 	assert(game.casting.pending==-1)
 	game.tick_auto_button(state,2000)
 	assert(game.casting.pending==2)
+	game.casting.reset()
+	# Vừa đổi trạng thái cưỡi thì server từ chối trong 15 giây: chờ, không xin lại mỗi nửa giây (#409).
+	state.riding = true
+	game.ride(true,3000)
+	for moment in [3000,3600,8000,17400]:
+		assert(game.tick_auto_button(state,moment)=={"wait":true})
+	assert(game.tick_auto_button(state,18000)=={"dismount":true})
+	for moment in [18500,22800]:
+		assert(not game.tick_auto_button(state,moment).has("dismount"))
+	assert(game.tick_auto_button(state,23000)=={"dismount":true} and game.casting.pending==-1)
+	state.riding = false
 	game.interrupt_activity()
 	game.reached = 97
 	game.objective = {"type":"monster","id":99}

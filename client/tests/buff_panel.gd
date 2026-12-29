@@ -42,7 +42,7 @@ static func check(root,status,hud):
 	var popup = hud.popup
 	assert(popup.visible and popup.title.text=="B" and popup.level.text=="Cấp 1")
 	assert(popup.details.get_parsed_text()=="New" and popup.icon.texture==slot.picture.texture)
-	var anchor:Vector2 = slot.button.global_position+Vector2(21,0)
+	var anchor:Vector2 = slot.button.global_position+Vector2(slot.button.get_global_rect().size.x/2,0)
 	assert(popup.position.is_equal_approx(anchor+Vector2(-250,100)*popup.scale))
 	var long_name := "Tên trạng thái có hai dòng chữ"
 	popup.title.text = long_name

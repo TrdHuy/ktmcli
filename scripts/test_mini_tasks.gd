@@ -12,11 +12,11 @@ func definition(id:int,kind:int,category:int) -> Dictionary:
 		"MinLevel":5,"MaxLevel":10,"TargetType":kind,"TargetNum":7,"TargetNPC":33,
 		"DestNPC":40,"TargetMapCode":7,"DestMapCode":-1,"SourceNPC":40,"SourceMapCode":7}
 
-func tap(x:int,y:int):
+func tap(control:Control):
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = Vector2(x,y)/1.5
+		event.position = control.get_global_rect().get_center()
 		event.pressed = down
 		root.push_input(event,true)
 
@@ -79,22 +79,22 @@ func verify():
 	assert(first==mini.entries.get_child(0))
 	mini.entries.get_child(1).pressed.emit()
 	assert(not mini.events)
-	tap(185,390)
+	tap(mini.entries.get_child(0))
 	assert(mini.events.size()==1)
 	var intent:Dictionary = mini.events.pop_front()
 	assert(intent=={"op":"quest_detail","mini":true,"id":101,"db":3})
 	assert(game.follow_mini(intent.id,intent.db).has("path"))
-	tap(397,492)
+	tap(mini.tab)
 	assert(team.mini_active(0,false) and mini.allies.visible)
-	tap(397,312)
+	tap(mini.collapse)
 	assert(mini.folded)
 	mini._process(0.2)
 	team.mini_active(0,false)
-	tap(110,312)
+	tap(mini.expand)
 	assert(not mini.folded)
 	mini._process(0.2)
 	team.mini_active(0,false)
-	tap(397,390)
+	tap(mini.quests)
 	assert(not team.mini_active(0,false) and mini.tasks.visible)
 	game.quest_updates([{"command":139,"data":[3,101,-1,0,0]}])
 	assert(game.tracked[0].db==-1 and not game.follow_mini(101,3))

@@ -7,6 +7,11 @@ const DURATION := 0.2
 const PANEL := Vector2(833.8078,487.9756)
 const INSIDE := Vector2(-19,-9)
 const OUTSIDE := Vector2(0,650)
+const SkillBar = preload("skill_bar.gd")
+const Face = preload("bottom_skin.gd")
+const OUTER := 380.0
+const OUTER_FROM := 0.05
+const OUTER_STEP := 0.42
 const SLOTS := {
 	"profile":Vector2(660,-108),"bag":Vector2(660,7),"skills":Vector2(782,7),
 	"crafting":Vector2(660,116),"guild":Vector2(782,116),
@@ -38,6 +43,13 @@ var jump := Button.new()
 var sit := Button.new()
 var lock_move := Button.new()
 var lock_icons := []
+# Hàng nút dưới cần điều khiển: Tu Luyện (sit), Hảo Hữu, Bang Hội, Lân cận (nearby). Hai nút giữa là lối tắt của hai mục cùng tên trong menu.
+const ROW := {"sit":90.0,"friends":230.0,"guild":370.0,"nearby":510.0}
+const ROW_Y := 68.0
+const ROW_SIDE := 112.0
+const ROW_ART := {"friends":["hud/nut_hao_huu","hud/menu_hao_huu"],"guild":["hud/nut_bang_hoi","hud/menu_bang_hoi"]}
+var quick := {"friends":Button.new(),"guild":Button.new()}
+var skins := {}
 var pending := []
 var fingers := {}
 var toggle := Button.new()
@@ -64,6 +76,13 @@ func _ready():
 	attach_action(jump,"jump","Khinh công")
 	attach_action(sit,"sit","Ngồi")
 	attach_action(lock_move,"lock_move","Khóa di chuyển")
+	for key in quick:
+		add_child(quick[key])
+		quick[key].focus_mode = FOCUS_NONE
+		quick[key].text = CAPTIONS[key]
+		quick[key].tooltip_text = CAPTIONS[key]
+		quick[key].clip_text = true
+		quick[key].add_theme_font_size_override("font_size",13)
 	add_child(toggle)
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.pressed.connect(switch)
@@ -172,6 +191,18 @@ var kit = null
 func dress(next):
 	kit = next
 	emblem.hide()
+	for key in quick:
+		var pair:Array = ROW_ART[key]
+		skins[key] = Face.new()
+		quick[key].add_child(skins[key])
+		quick[key].text = ""
+		quick[key].flat = true
+		kit.hush(quick[key])
+		skins[key].setup(null,kit.image(pair[0] if kit.ready([pair[0]]) else pair[1]),kit.image("chung/cham_do"))
+		skins[key].write(kit,{"friends":"Hảo Hữu","guild":"Bang Hội"}[key])
+	skins.sit = Face.new()
+	sit.add_child(skins.sit)
+	skins.sit.write(kit,"Tu Luyện")
 
 func artwork(textures:Dictionary):
 	admin.icon = textures.get("Btn_GM")
@@ -214,28 +245,39 @@ func layout(view:Vector2,margin:float,delta:float):
 	var corner := right+(OUTSIDE.lerp(INSIDE,ratio)-PANEL)*factor
 	for key in SLOTS:
 		cells[key] = Rect2(corner+SLOTS[key]*factor-side*0.5,side)
-	nearby = Rect2(Vector2(margin,view.y)+Vector2(450,-105)*factor,side)
+	var places := {}
+	for key in ROW:
+		places[key] = Rect2(Vector2(margin,view.y)+(Vector2(ROW[key],-ROW_Y)-Vector2.ONE*ROW_SIDE/2)*factor,Vector2.ONE*ROW_SIDE*factor)
+	nearby = places.nearby
+	for key in quick:
+		quick[key].position = places[key].position
+		quick[key].size = places[key].size
+		quick[key].visible = available and states.get(key)!=Action.HIDE
+		quick[key].disabled = disabled_key(key)
+		if skins:
+			skins[key].update(quick[key].disabled,marked(key))
 	admin.visible = available and authorized
 	admin.position = Vector2(margin,view.y)+Vector2(10,-325)*factor
 	admin.size = side
-	mount_area = Rect2(right+Vector2(-791,-266)*factor,Vector2.ONE*108*factor)
-	config_area = Rect2(right+Vector2(-739,-126)*factor,Vector2.ONE*80*factor)
+	# Ba nút thoi nằm trên một cung ngoài cung kỹ năng: tự đánh, lên ngựa, khinh công.
+	var hub := SkillBar.hub(view,margin)
+	var spots := range(3).map(func(i): return hub+Vector2.LEFT.rotated(OUTER_FROM+OUTER_STEP*i)*OUTER*factor)
+	var extent := Vector2.ONE*112*factor
+	config_area = Rect2(spots[0]-extent/2,extent)
+	mount_area = Rect2(spots[1]-extent/2,extent)
 	toggle.position = right+Vector2(-124,-650)*factor
 	toggle.size = side
 	skill_shift = Vector2(0,580*ratio*factor)
 	# Sit is anchored to the bottom bar, independent of the sliding skill group.
 	lock_move.visible = available
-	lock_move.size = Vector2(104,109)*factor
-	lock_move.position = Vector2(margin,view.y)+Vector2(779,-210)*factor-lock_move.size/2
+	lock_move.size = Vector2.ONE*ROW_SIDE*factor
+	lock_move.position = Vector2(margin,view.y)+Vector2(690,-212)*factor-lock_move.size/2
 	sit.visible = available
-	sit.size = Vector2(99,103)*factor
-	sit.position = Vector2(margin,view.y)+Vector2(69,-60)*factor-sit.size/2
+	sit.size = places.sit.size
+	sit.position = places.sit.position
 	jump.visible = showing_skills()
-	jump.size = Vector2.ONE*110*factor
-	# The bar adds 30 to the prefab's 373. Keep clear of the current
-	# fixed-size four-skill arc on smaller viewports.
-	var offset := Vector2(359,403)*maxf(factor,0.87)
-	jump.position = right-offset+skill_shift-jump.size/2
+	jump.size = extent
+	jump.position = spots[2]+skill_shift-extent/2
 
 func showing_menu() -> bool:
 	return available and (controls or elapsed<DURATION)
@@ -245,4 +287,4 @@ func showing_skills() -> bool:
 
 func blocks_attack(point:Vector2,view:Vector2,margin:float) -> bool:
 	# The field input layer keeps its primary attack hit circle at rest.
-	return visible and (controls or elapsed<DURATION) and point.distance_to(view-Vector2(160+margin,147))<=76
+	return visible and (controls or elapsed<DURATION) and point.distance_to(SkillBar.hub(view,margin))<=SkillBar.HUB_REACH*minf(view.x/CANVAS.x,view.y/CANVAS.y)

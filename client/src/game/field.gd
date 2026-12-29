@@ -64,6 +64,9 @@ var render_rate := 0.0
 var posture := CharacterTravel.new()
 var conditions = Conditions.new()
 var riding := false
+const RIDE_WAIT := 15000                                     # server chỉ cho lên hoặc xuống ngựa sau lần đổi trước 15 giây (KiemThe/KTGlobal.cs TickHorseStateChange)
+const RIDE_RETRY := 5000                                     # xin xuống mà vẫn còn trên ngựa (đang bị khống chế) thì xin lại sau chừng này
+var ride_ready := 0                                          # từ lúc này tự đánh được xin xuống ngựa
 var suit := {}
 var last_outfit := ""
 var outfit_pose := ""
@@ -631,6 +634,11 @@ func queue_cast(index:int,directional:=false) -> String:
 	casting.directional = directional
 	return ""
 
+func ride(on:bool,now:int):
+	riding = on
+	ride_ready = now+RIDE_WAIT
+	update_suit()
+
 func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 	if not spells or not combat.mode or combat.return_at or now<combat.pause_until:
 		return {"wait":true}
@@ -646,8 +654,12 @@ func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 	var row:Dictionary = session.monsters.get(previous,{})
 	var live:bool = row.get(9,0)>0 and (not quest or row.get(11)==objective.id)
 	var skill:Dictionary = spells.skill(id)
-	var action:Dictionary = combat.before_attack(now,skill.get("HorseLimit",false) and session.get("riding",riding),
-		live,hero,session.get("auto_config",{}))
+	var mounted:bool = skill.get("HorseLimit",false) and session.get("riding",riding)
+	if mounted and now<ride_ready:
+		return {"wait":true}
+	var action:Dictionary = combat.before_attack(now,mounted,live,hero,session.get("auto_config",{}))
+	if action.has("dismount"):
+		ride_ready = now+RIDE_RETRY
 	return action if action else {"id":id,"radius":skill.get("AttackRadius",-1)}
 
 # Distance is measured to the sprite. The packet may already contain

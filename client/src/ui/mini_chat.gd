@@ -27,7 +27,7 @@ func _init():
 	add_child(launcher)
 	launcher.tooltip_text = text
 	launcher.focus_mode = FOCUS_NONE
-	launcher.size = Vector2(90,90)
+	launcher.size = Vector2(112,112)
 	launcher.expand_icon = true
 	launcher.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	launcher.clip_text = true
@@ -41,9 +41,12 @@ func artwork(images:Dictionary):
 	launcher.text = "" if launcher.icon else "Chat"
 	queue_redraw()
 
-const ART := ["hud/bang_muc_chat"]
+const ART := ["chung/o_nhap_toi"]
 var face:Font                                                # font của bộ Thủy Mặc
-var paper:TextureRect
+var paper:Panel
+var spare := [0,0,0,0]                                       # hình rộng hơn bảng về bốn phía
+var head := 34.0                                             # chừa bên trái
+var tail := 34.0                                             # chừa bên phải. Hình riêng có lầu các ở đó, chữ không đè lên
 
 func dress(kit):
 	face = kit.font(kit.TEXT)
@@ -52,8 +55,14 @@ func dress(kit):
 	contents.add_theme_constant_override("separation",gap)
 	for line in rows:
 		letters(line)
-	paper = kit.picture("hud/bang_muc_chat",Rect2(),TextureRect.STRETCH_SCALE)
-	paper.self_modulate.a = 0.82
+	var drawn:bool = kit.ready(["hud/bang_chat"])
+	paper = kit.panel("hud/bang_chat" if drawn else "chung/o_nhap_toi",Rect2())
+	if drawn:
+		head = 48.0
+		tail = 190.0
+		spare = [16,2,8,10]                                  # mây ở hai góc dưới nằm ngoài vùng chữ
+	else:
+		paper.self_modulate.a = 0.9
 	add_child(paper)
 	move_child(paper,0)
 
@@ -70,17 +79,27 @@ func _draw():
 	if not paper and not background.texture:
 		draw_rect(background.get_rect(),Color("101923a8"))
 
-func layout(view:Vector2):
+# Giữa nút trò chuyện và hai ô vật phẩm nhanh, trên thanh kinh nghiệm.
+const HEIGHT := 134.0
+const WIDEST := 830.0
+const LEFT := 750.0
+const RIGHT := 726.0
+func layout(view:Vector2,margin:=0.0):
 	var factor := minf(view.x/CANVAS.x,view.y/CANVAS.y)
 	scale = Vector2.ONE*factor
 	size = view/factor
-	var frame := Vector2(size.x/2-301,size.y-142.82103)
+	var from := LEFT+margin/factor
+	var width := minf(WIDEST,size.x-RIGHT-margin/factor-from)
+	var frame := Vector2(maxf(from,(size.x-width)/2),size.y-HEIGHT-20)
 	background.position = frame
+	background.size = Vector2(width,HEIGHT)
 	if paper:
-		paper.position = frame-Vector2(24,16)                # mép cọ lởm chởm nằm ngoài vùng chữ
-		paper.size = background.size+Vector2(90,20)
-	scroll.position = frame+Vector2(300.92136,66.472)-scroll.size/2
-	launcher.position = Vector2(739,size.y-104.75)-launcher.size/2
+		var sheet := Rect2(frame,background.size).grow_individual(spare[0],spare[1],spare[2],spare[3])
+		paper.position = sheet.position
+		paper.size = sheet.size
+	scroll.position = frame+Vector2(head,(HEIGHT-scroll.size.y)/2)
+	scroll.size.x = width-head-tail
+	launcher.position = Vector2(690+margin/factor,size.y-87)-launcher.size/2
 
 func add_line(label:String):
 	if rows.size()>=CAPACITY:

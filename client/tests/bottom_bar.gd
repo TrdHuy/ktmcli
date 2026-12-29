@@ -5,7 +5,7 @@ static func run(root,bar):
 	var view := Vector2(2230,1080)
 	bar.layout(view,0.0,0.0)
 	assert(bar.showing_skills() and not bar.showing_menu() and bar.skill_shift==Vector2.ZERO)
-	assert(bar.nearby.get_center()==Vector2(500,1025))
+	assert(bar.nearby.get_center()==Vector2(510,1012))
 	assert(bar.toggle.position==Vector2(2106,430) and bar.toggle.size==Vector2(100,100))
 	assert(bar.cells.bag.position.y>=view.y)
 	bar.toggle.pressed.emit()
@@ -15,7 +15,7 @@ static func run(root,bar):
 	assert(bar.showing_menu() and not bar.showing_skills() and bar.skill_shift.y==580)
 	assert(bar.cells.bag.get_center().is_equal_approx(Vector2(2037.1922,590.0244)))
 	assert(bar.cells.size()==11)
-	assert(bar.blocks_attack(view-Vector2(160,147),view,0.0))
+	assert(bar.blocks_attack(bar.SkillBar.hub(view,0),view,0.0))
 	for key in bar.cells:
 		assert(Rect2(Vector2.ZERO,view).encloses(bar.cells[key]))
 		assert(not bar.toggle.get_rect().intersects(bar.cells[key]))
@@ -29,14 +29,14 @@ static func run(root,bar):
 	assert(bar.skill_shift==Vector2.ZERO)
 	bar.select(true,true)
 	bar.layout(view*0.5,20.0,0.0)
-	assert(bar.skill_shift.y==290 and bar.nearby.get_center()==Vector2(270,512.5))
+	assert(bar.skill_shift.y==290 and bar.nearby.get_center()==Vector2(275,506))
 	bar.available = false
 	assert(not bar.showing_skills() and not bar.showing_menu())
 	bar.select(false,true)
 	bar.available = true
 	bar.layout(view,0.0,0.0)
 	assert(bar.showing_skills() and not bar.showing_menu())
-	assert(not bar.blocks_attack(view-Vector2(160,147),view,0.0))
+	assert(not bar.blocks_attack(bar.SkillBar.hub(view,0),view,0.0))
 	actions(bar)
 	bar.free()
 	print("PASS bottom bar anchors, switching, interruption, modal visibility and scale")
@@ -50,9 +50,8 @@ static func touch(button:Button,index:int,down:bool,cancel:=false,inside:=true):
 	button.gui_input.emit(event)
 
 static func actions(bar):
-	assert(bar.jump.get_rect().get_center()==Vector2(1871,677))
-	assert(bar.sit.get_rect().get_center()==Vector2(69,1020))
-	assert(bar.lock_move.get_rect().get_center()==Vector2(779,870))
+	assert(bar.sit.get_rect().get_center()==Vector2(90,1012))
+	assert(bar.lock_move.get_rect().get_center()==Vector2(690,868))
 	touch(bar.lock_move,1,true)
 	touch(bar.lock_move,1,false)
 	assert(bar.drain()==[{"op":"lock_move"}])
@@ -60,7 +59,7 @@ static func actions(bar):
 	assert(bar.lock_move.tooltip_text=="Mở khóa di chuyển")
 	assert(bar.set_locked(false)=="Tắt chức năng dùng JoyStick chỉ đổi hướng nhân vật.")
 	assert(bar.lock_move.tooltip_text=="Khóa di chuyển")
-	assert(bar.jump.size==Vector2(110,110) and bar.sit.size==Vector2(99,103))
+	assert(bar.jump.size==Vector2(112,112) and bar.sit.size==Vector2(112,112))
 	bar.artwork({})
 	assert(bar.sit.text=="Ngồi" and not bar.jump.text.is_empty())
 	for view in [Vector2(1280,720),Vector2(1544,720),Vector2(1600,900),Vector2(2230,1080)]:
@@ -68,20 +67,34 @@ static func actions(bar):
 			bar.layout(view,margin,0.0)
 			var jump:Rect2 = bar.jump.get_rect()
 			var sit:Rect2 = bar.sit.get_rect()
-			var attack:Vector2 = view-Vector2(160+margin,147)
-			assert(jump.get_center().distance_to(attack)>76+jump.size.length()/2)
-			for index in 4:
-				var center := attack+Vector2.LEFT.rotated(index*0.53)*154
-				assert(center.distance_to(center.clamp(jump.position,jump.end))>36)
 			var factor := minf(view.x/2230,view.y/1080)
+			var skills = bar.SkillBar.new()
+			skills.refresh({"bar":[{"id":1,"timer":{"duration":0.0,"left":0.0}},{},{},{},{}],"margin":margin},{},view,0)
 			var stick := Vector2(margin,view.y)+Vector2(300,-300)*factor
-			assert(stick.distance_to(stick.clamp(sit.position,sit.end))>175*factor)
-			for area in [jump,sit]:
-				assert(Rect2(Vector2.ZERO,view).encloses(area))
-				assert(not area.intersects(bar.nearby) and not area.intersects(bar.toggle.get_rect()))
-				assert(not area.intersects(Rect2(view-Vector2(78,196),Vector2(64,137))))
-				assert(not area.intersects(Rect2(view-Vector2(97+margin,291),Vector2(72,72))))
-				assert(not area.intersects(Rect2(Vector2(view.x/2-174,view.y-198),Vector2(348,54))))
+			var quick := Rect2(view-Vector2(margin,0)-Vector2(698,126)*factor,Vector2(197,93)*factor)
+			var pieces := [jump,bar.mount_area,bar.config_area,sit,bar.quick.friends.get_rect(),bar.quick.guild.get_rect(),bar.nearby,
+				bar.lock_move.get_rect(),bar.toggle.get_rect(),quick]
+			for i in pieces.size():
+				var piece:Rect2 = pieces[i]
+				assert(Rect2(Vector2.ZERO,view).encloses(piece),"%d ra ngoài %s"%[i,view])
+				assert(stick.distance_to(stick.clamp(piece.position,piece.end))>175*factor,"%d đè cần điều khiển"%i)
+				for other in pieces.slice(i+1):
+					assert(not piece.grow(-0.5).intersects(other),"%d %s %s"%[i,piece,other])
+				for cell in skills.cells:
+					if cell.size()>2:
+						assert(not piece.intersects(cell[2]),"%d đè cột nút"%i)
+					elif i>2:
+						assert(cell[0].distance_to(cell[0].clamp(piece.position,piece.end))>cell[1],"%d đè nút kỹ năng"%i)
+					else:                                    # ba nút thoi: chỉ góc trống của vùng chạm được sát nút tròn
+						assert(cell[0].distance_to(piece.get_center())>cell[1]+piece.size.x*0.42,"%d đè nút kỹ năng"%i)
+			for i in skills.cells.size():
+				for other in skills.cells.slice(i+1):
+					var one:Array = skills.cells[i]
+					if other.size()>2:
+						assert(one.size()>2 and not one[2].grow(-0.5).intersects(other[2]) or one.size()==2 and one[0].distance_to(one[0].clamp(other[2].position,other[2].end))>=one[1])
+					else:
+						assert(one[0].distance_to(other[0])>=one[1]+other[1])
+			skills.free()
 			bar.select(true,true)
 			bar.layout(view,margin,0)
 			assert(not bar.jump.visible and bar.sit.visible and not sit.intersects(bar.cells.bag))

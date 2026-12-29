@@ -6,8 +6,9 @@ static func run(root,Profile,Meters,Nearby):
 	panel.show()
 	panel.update_mode(0,0,{},18.0)
 	var hit:Rect2 = panel.portrait_hit.get_rect()
-	assert(hit==Rect2(40,30,100,100) and not hit.intersects(panel.mode.get_rect()))
-	assert(panel.mode.get_rect().has_point(Vector2(18+262.0/1.5,80)))
+	var view:Vector2 = panel.get_viewport_rect().size
+	var factor := minf(view.x/2230,view.y/1080)
+	assert(hit.is_equal_approx(Rect2(Meters.FACE.position*factor+Vector2(18,0),Meters.FACE.size*factor)) and not hit.intersects(panel.mode.get_rect()))
 	for on in [true,false]:
 		panel.portrait_hit.button_pressed = on
 		assert(panel.events==[{"op":"profile"}] and not panel.panel.visible)
@@ -40,6 +41,7 @@ static func run(root,Profile,Meters,Nearby):
 	var meters = Meters.new()
 	meters.refresh({"level":9,"limits":[8,8,8,1<<40],"values":[4,9,-2,1<<38]})
 	assert(meters.bars==[0.5,1.0,0.0,0.25] and meters.labels==["4/8","9/8","-2/8"])
+	assert(meters.numbers==["4 / 8","9 / 8","-2 / 8"] and Meters.grouped(23609)=="23.609" and Meters.grouped(-1234567)=="-1.234.567" and Meters.grouped(999)=="999")
 	meters.refresh({"level":10,"limits":[0,0,0,0],"values":[0,0,0,0]})
 	assert(meters.level==10 and meters.bars==[0.5,1.0,0.0,0.25] and meters.labels==["4/8","9/8","-2/8"])
 	meters.refresh({})

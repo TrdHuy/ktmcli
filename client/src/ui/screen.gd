@@ -135,7 +135,7 @@ func draw(scene:Scene) -> void:
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.
 	var picture:Dictionary = scene.state.duplicate()
-	picture.radar_shift = view.radar.shift
+	picture.plaque = view.radar.plaque() if view.radar.visible else Rect2()
 	if playing:
 		last = picture
 	elif lost:

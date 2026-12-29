@@ -1,11 +1,14 @@
 extends ScrollContainer
 
 const Kit = preload("kit.gd")
-const WIDTH := 52
-const EDGE := 42
-const HEIGHT := 61
+# Khung 2230x1080: dải nằm cùng hàng với biển cấp và nút Đội ngũ.
+const WIDTH := 66
+const EDGE := 52
+const HEIGHT := 78
 const SPARE := 8                                             # chữ dưới ô đầu rộng hơn ô, chừa chỗ bên trái để không bị cắt
-const ICONS := 779.0/2230                                     # top_functions.gd: từ mép phải tới mép trái cột nút thứ tư
+const LEFT := 520.0
+const TOP := 227.0
+const ICONS := 933.0                                         # từ mép phải tới mép trái cột nút thứ tư của top_functions.gd
 var row := GridContainer.new()
 var slots := []
 
@@ -23,8 +26,11 @@ func _ready():
 
 var kit = null
 
+var rim:StyleBox
+
 func dress(next):
 	kit = next
+	rim = kit.box("chung/o_thuong",0.22)
 
 func make_slot() -> Dictionary:
 	var box := Control.new()
@@ -42,30 +48,32 @@ func make_slot() -> Dictionary:
 	picture.size = button.size
 	button.add_child(picture)
 	var label := Label.new()
-	label.position = Vector2(-5,41)
-	label.size = Vector2(WIDTH,20)
+	label.position = Vector2((EDGE-WIDTH)/2.0,EDGE)
+	label.size = Vector2(WIDTH,26)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size",15)
+	label.add_theme_font_size_override("font_size",21)
 	label.add_theme_constant_override("outline_size",5)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
 	if kit:
-		kit.caption(label,17)
-		label.position.y = 34
+		kit.caption(label,23)
+		label.position.y = EDGE-7
 		for state in kit.STATES:
-			button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+			button.add_theme_stylebox_override(state,rim)
+		picture.position = Vector2(4,4)
+		picture.size = button.size-Vector2(8,8)
 	return {"button":button,"picture":picture,"label":label,"effect":{},"sheet":null,"box":box}
 
-func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) -> Array:
+func refresh(entries:Array,textures:Dictionary,margin:float,view:Vector2) -> Array:
 	var added := []
 	visible = not entries.is_empty()
 	# Dải dừng trước cụm nút hoạt động. Không đủ chỗ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
-	var room := maxf(WIDTH,view_width*(1-ICONS)-margin*2-342-12)
+	scale = Vector2.ONE*minf(view.x/2230,view.y/1080)
+	var room := maxf(WIDTH,(view.x-margin*2)/scale.x-ICONS-LEFT)
 	var fit := floori(room/WIDTH)
-	var lines := 2 if entries.size()>fit else 1
 	row.columns = maxi(fit,ceili(entries.size()/2.0))
-	position = Vector2(margin+342-SPARE,48 if lines==1 else 0)
-	size = Vector2(room+SPARE,HEIGHT*lines)
+	position = Vector2(LEFT-SPARE,TOP)*scale+Vector2(margin,0)
+	size = Vector2(room+SPARE,HEIGHT*(2 if entries.size()>fit else 1))
 	while slots.size()>entries.size():
 		var slot:Dictionary = slots.pop_back()
 		row.remove_child(slot.box)
@@ -85,7 +93,7 @@ func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) ->
 		if target.label.text!=effect.timer:
 			target.label.text = effect.timer
 			if kit:
-				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TEXT),effect.timer,target.label.size,17,11,false))
+				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TEXT),effect.timer,target.label.size,23,14,false))
 	return added
 
 func hits() -> Array:

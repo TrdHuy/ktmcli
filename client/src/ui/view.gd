@@ -167,6 +167,8 @@ func _ready():
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
+	bottom.quick.friends.pressed.connect(friends.launch.pressed.emit)
+	bottom.quick.guild.pressed.connect(guild.launch.pressed.emit)
 	layers.add_ui(quick_items)
 	layers.add_main(top_functions)
 	top_functions.hide()
@@ -185,6 +187,7 @@ func _ready():
 	layers.add_ui(friends)
 	layers.add_ui(book)
 	layers.add_ui(profile)
+	profile.portrait_hit.set_meta("picture",hud.portrait)       # nút trong suốt, chân dung mới là thứ nhúc nhích
 	layers.add_ui(crafting)
 	layers.add_ui(rounds)
 	layers.add_ui(draw_panel)
@@ -225,6 +228,7 @@ func _ready():
 	layers.add_ui(rewards,true)
 	layers.add_ui(gains,true)
 	layers.add_static(notifications)
+	notifications.placing.connect(survey)
 	layers.add_static(query_progress)
 	layers.add_static(cover)
 	layers.add_static(first_screen)
@@ -354,7 +358,7 @@ func layout(view:Vector2,margin:=0.0):
 	item_details.layout(view)
 	inspection.position = (view-inspection.size)/2
 	team.layout(view)
-	chat.layout(view)
+	chat.layout(view,margin)
 	message_box.layout(view)
 	pin_box.layout(view)
 	revival.layout(view)
@@ -376,8 +380,6 @@ func layout(view:Vector2,margin:=0.0):
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
-	if notifications.is_processing():
-		notifications.avoid = uncovered(view)
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -385,6 +387,33 @@ func layout(view:Vector2,margin:=0.0):
 	spectator_note.position = Vector2(view.x*0.2,198)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
+
+# Khai lại chỗ phải chừa cho bảng thông báo. Chỉ được gọi khi có câu đang hiện. Đi hết các cửa sổ và mảnh HUD mỗi khung thì phí,
+# nên chỉ làm khi signs() đổi, hoặc sau SURVEY mili giây cho những thay đổi không có trong signs() (nút trượt, khung đổi cỡ).
+const SURVEY := 250
+var surveyed := []
+var survey_at := 0
+
+func survey():
+	var now := Time.get_ticks_msec()
+	var next := signs()
+	if next==surveyed and now<survey_at:
+		return
+	surveyed = next
+	survey_at = now+SURVEY
+	var own := own_figure()
+	notifications.avoid = uncovered(notifications.size)+([own] if own.has_area() else [])
+	notifications.spare = hud_pieces()
+	notifications.faint = caption.shown()
+	notifications.bed = chat_frame()
+
+func signs() -> Array:
+	var result := [notifications.size,hud.visible,monster_face.visible,nearby.target.visible,top_functions.expanded,message_box.stack.size(),
+		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size()]
+	for window in layers.opened:
+		if is_instance_valid(window):
+			result.append_array([window.get_instance_id(),window.visible,window.position,window.size])
+	return result
 
 # Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, mọi cửa sổ và hộp đang mở.
 func uncovered(area:Vector2) -> Array:
@@ -399,6 +428,38 @@ func uncovered(area:Vector2) -> Array:
 		if is_instance_valid(window) and window.is_visible_in_tree():
 			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
 	return result.filter(func(place): return place.has_area())
+
+# Nhân vật của mình: người, ngựa và nhãn trên đầu. Mép map giữ khung nhìn lại nên người không luôn ở giữa màn.
+const FIGURE := Vector2(45,105)                              # nửa bề ngang và chiều cao từ chân tới chỗ đặt nhãn, ở mức thu phóng 1
+const MOUNTED := 75.0                                         # nửa bề ngang khi cưỡi ngựa
+
+func own_figure() -> Rect2:
+	if not hud.is_visible_in_tree() or not hud.state.has("focus"):
+		return Rect2()
+	var own:Array = role_headers.rows.filter(func(row): return row.leader)
+	var feet:Vector2 = hud.state.focus
+	var zoom:float = hud.state.get("zoom",1.0)
+	var half:float = MOUNTED if own and own[0].mounted else FIGURE.x
+	var result := Rect2(feet-Vector2(half,FIGURE.y)*zoom,Vector2(half*2,FIGURE.y+20)*zoom)
+	if own:
+		var label:Rect2 = plates.layer.vung("v%s"%own[0].id) if plates and plates.layer else role_headers.area(own[0])
+		if label.has_area():
+			result = result.merge(label)
+	return result
+
+# Các mảnh của màn chính mà bảng thông báo nên chừa.
+func hud_pieces() -> Array:
+	if not hud.is_visible_in_tree():
+		return []
+	var result := [hud.cluster()]
+	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
+			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
+		if piece.is_visible_in_tree():
+			result.append(piece.get_global_rect())
+	return result+[radar.plaque(),bottom.nearby,bottom.mount_area,bottom.config_area,chat_frame()].filter(func(place): return place.has_area())
+
+func chat_frame() -> Rect2:
+	return chat.preview.background.get_global_rect() if chat.preview.is_visible_in_tree() else Rect2()
 
 # Phần nhìn thấy của một cửa sổ. Lớp phủ cả màn và nút chỉ để chứa thì xét các con, khung có hình thì tính cả biển và nút nhô ra ngoài.
 static func drawn(node:Control,area:Vector2) -> Rect2:
@@ -867,7 +928,7 @@ func draw_state(data:Dictionary):
 		# The ping panel sits above the function icons and ends at the minimap frame.
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
-		network.position = Vector2(radar.axis-radar.REACH-8,22*factor)-network.size*Vector2(1,0.5)*factor
+		network.position = Vector2(radar.axis-(radar.SIZE.x/2+34)*factor,20*factor)-network.size*Vector2(1,0.5)*factor
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
@@ -884,7 +945,7 @@ func draw_state(data:Dictionary):
 			link.size = area.size
 			link.position = area.position
 		quick_items.bar.visible = bottom.showing_skills()
-		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
+		quick_items.seat(view,data.get("margin",0),bottom.skill_shift)
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))

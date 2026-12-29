@@ -7,8 +7,11 @@ const ACTIONS := ["shop","shells","first_recharge","welfare","agenda","rank","pr
 # The prefab orders children independently of the server's function identifiers.
 const GRID := [0,6,3,2,5,1,4]
 const DURATION := 0.2
-const SHOWN_Y := 64.0
-const HIDDEN_Y := -200.0
+const SHOWN_Y := 42.0
+const HIDDEN_Y := -248.0
+const CELL := Vector2(130,140)                               # một nút: hình rồi tới nhãn
+const PITCH := Vector2(142,146)
+const EDGE := 371.0                                          # từ mép phải tới cụm nút, bên trái bản đồ nhỏ
 var sheet:Texture2D
 var buttons := []
 var strip := Control.new()
@@ -21,7 +24,7 @@ var offset_y := SHOWN_Y
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
-	size = Vector2(811.8361,194.2537)
+	size = Vector2(PITCH.x*3+CELL.x,PITCH.y+CELL.y)
 	strip.size = size
 	strip.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(strip)
@@ -30,10 +33,10 @@ func _ready():
 		button.pressed.connect(select.bind(i))
 		buttons.append(button)
 		strip.add_child(button)
-		button.size = Vector2(110,110)
+		button.size = CELL
 	for toggle in [fold,unfold]:
-		toggle.size = Vector2(100,100)
-		toggle.position = Vector2(size.x-120,size.y)
+		toggle.size = Vector2(84,84)
+		toggle.position = Vector2(size.x-110,size.y+4)
 		toggle.focus_mode = FOCUS_NONE
 		toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		toggle.tooltip_text = "Thu gọn" if toggle==fold else "Mở rộng"
@@ -51,7 +54,7 @@ func arrange():
 	for i in order.size():
 		var column := i%columns
 		var row := floori(float(i)/columns)
-		buttons[order[i]].position = size-Vector2(110+125*column,110+115*row)
+		buttons[order[i]].position = size-CELL-PITCH*Vector2(column,row)
 
 func region(index:int,edge:int) -> AtlasTexture:
 	var sprite := AtlasTexture.new()
@@ -70,13 +73,15 @@ func set_art(texture:Texture2D):
 # Cùng thứ tự với LABELS.
 const PICTURES := ["hud/cn_cua_hang","hud/cn_quay_so","hud/cn_nap_dau","hud/cn_phuc_loi","hud/cn_hoat_dong","hud/cn_xep_hang","hud/cn_chuc_phuc"]
 const TITLES := ["Cửa hàng","Quay sò","Quà nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
-const ART := PICTURES+["hud/nut_mo_rong","chung/nut_mui_ten_xuong","chung/cham_do"]
+const ART := PICTURES+["hud/nut_mo_rong","chung/nut_mui_ten_xuong","chung/cham_do","hud/bang_muc_chat"]
 var kit = null
 
 func dress(next):
 	kit = next
+	var brush:Texture2D = kit.image("hud/bang_muc_chat")
 	for i in buttons.size():
 		buttons[i].kit = kit
+		buttons[i].brush = brush
 		buttons[i].set_art(kit.image(PICTURES[i]),kit.image("chung/cham_do"),TITLES[i],LABELS[i])
 	kit.symbol(fold,"hud/nut_mo_rong",60)
 	kit.symbol(unfold,"chung/nut_mui_ten_xuong",60)
@@ -99,7 +104,7 @@ func paint():
 func layout(view:Vector2,margin:=0.0):
 	var factor := minf(view.x/2230.0,view.y/1080.0)
 	scale = Vector2.ONE*factor
-	position = Vector2(view.x-margin-(294+size.x)*factor,offset_y*factor)
+	position = Vector2(view.x-margin-(EDGE+size.x)*factor,offset_y*factor)
 
 func reset():
 	set_process(false)

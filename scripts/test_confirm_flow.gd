@@ -60,15 +60,16 @@ func tiny() -> Dictionary:
 
 var marks := []
 
-# Bấm một nút ở cả hai bên bằng chuột, vào giữa nút.
+# Bấm một nút ở cả hai bên bằng chuột, vào giữa nút của từng bên (hai màn chính xếp khác nhau, KiemTheMobile#409).
 func push(name:String,find:Callable):
+	var points := []
 	for side in 2:
 		var button = find.call(views[side])
 		if not showing(button) or button is BaseButton and button.disabled:
 			fail("không bấm được nút %s ở bản %s"%[name,NAMES[side]])
 			return
-	var control = find.call(views[1])
-	click(control.get_global_transform_with_canvas()*(control.size/2))
+		points.append(button.get_global_transform_with_canvas()*(button.size/2))
+	click(points)
 	await run(4)
 
 func mark():
