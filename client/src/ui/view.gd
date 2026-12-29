@@ -686,9 +686,9 @@ const FIT_BUDGET := 6000                                     # micro giây mỗi
 var fitting := []                                             # việc mặc hình chưa làm, theo thứ tự: [nơi có hàm, tên hàm, tham số]
 
 # Mặc các màn đăng nhập ngay. Hơn ba mươi bảng còn lại chưa ai mở được: later thì fit() làm dần, không thì làm luôn.
-func open(textures:Dictionary,panels:={},art:={},skills:={},later:=false):
+func open(textures:Dictionary,panels:={},art:={},skills:={},later:=false,wares:={}):
 	var kit := Kit.new(art)
-	kit.install(textures,skills)
+	kit.install(textures,skills,wares)
 	EntryDress.apply(self,kit,textures)
 	client_dialog.frame.dress(kit)
 	message_box.kit = kit

@@ -8,6 +8,7 @@ const Markup = preload("markup.gd")
 const BoundCoin = preload("bound_coin.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
+const GOODS := ["trang-bi","vat-pham"]
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 const TEXT := "font/ChiTangBong-Text"                        # nội dung, số
 const INK := Color("23282d")                                 # chữ trên giấy
@@ -36,21 +37,25 @@ const BOUND := ["token_Icon_BacKhoa","token_Icon_GoldKhoa"]     # loại khóa c
 const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan-vat/he_thuy","Fire":"nhan-vat/he_hoa","Earth":"nhan-vat/he_tho"}
 
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
-const LANES := 4                                             # số hình giải nén cùng lúc ở luồng nền
+const LANES := 8                                             # số hình giải nén cùng lúc ở luồng nền
+const SHELF := 240                                           # số icon vật phẩm giữ lại, hơn một lần rưỡi túi và kho đang mở
+const SHARP := 1.5                                           # icon vật phẩm nét hơn cỡ hiện bấy nhiêu, đủ cho màn 2K
 const BUDGET := 3000                                         # micro giây mỗi khung hình để đưa hình lên GPU
 static var clear := Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
 var waiting := []                                            # hình chưa giải nén, theo thứ tự các màn hỏi
 var active := []                                             # hình đang giải nén
 var groups := {}
 var made := {}
+var goods := {}                                              # ô của vật phẩm trong ảnh ghép cũ -> [món trong gói, cỡ hiện]
+var shelf := {}                                              # icon vật phẩm đang giữ, món vừa hỏi nằm cuối
 var skills := {}                                             # ô trong ảnh ghép cũ -> món trong gói
 
 func _init(data:Dictionary):
 	groups = data
 
 # Đưa hai nhóm thay theo từng món vào bảng hình mà mọi bảng đang dùng: chân dung thế đúng tên cũ, icon kỹ năng tra qua
-# skill(). Món nào gói thiếu hoặc hỏng thì hình cũ còn nguyên. icons: mã icon -> ô trong ảnh ghép cũ.
-func install(textures:Dictionary,icons:Dictionary):
+# skill(), icon vật phẩm qua item(). Món nào gói thiếu hoặc hỏng thì hình cũ còn nguyên. icons và wares: mã icon -> ô trong ảnh ghép cũ.
+func install(textures:Dictionary,icons:Dictionary,wares:={}):
 	for face in groups.get(FACES,{}):
 		var picture := image(FACES+"/"+face)
 		if picture:
@@ -62,8 +67,25 @@ func install(textures:Dictionary,icons:Dictionary):
 	for code in groups.get(SKILLS,{}):
 		if icons.has(code):
 			skills[tile(icons[code])] = SKILLS+"/"+code
-	if skills:
+	stock(wares)
+	if skills or goods:
 		textures.kit = self
+
+# Icon mới giữ cạnh dài của icon cũ, nên viên nhỏ vẫn nhỏ và chỗ vẽ không phải đổi. Hình rơi dưới đất dùng ảnh riêng, không thay.
+func stock(wares:Dictionary):
+	var pieces := {}
+	for group in GOODS:
+		for name in groups.get(group,{}):
+			pieces[name] = group+"/"+name
+	if not pieces:
+		return
+	for code in wares:
+		var name:String = code.get_file()
+		if code.begins_with("Icon/") and pieces.has(name):
+			var row := piece(pieces[name])
+			var box:Array = wares[code]
+			var ratio:float = maxf(box[3],box[4])/maxf(row.rong,row.cao)
+			goods[spot(box)] = [pieces[name],Vector2i((Vector2(row.rong,row.cao)*ratio).round()).maxi(1)]
 
 # Hai thứ mọi bảng còn dùng của Godot: thanh cuộn xám và ô xám nháy lên khi nhấn một nút chỉ có hình.
 func tidy(root:Node):
@@ -99,6 +121,36 @@ static func skill(textures:Dictionary,box:Array) -> Texture2D:
 		cache[key] = picture if picture else Region.region(textures.skill_icons,key)
 	return cache[key]
 
+static func spot(box:Array) -> Vector3i:
+	return Vector3i(box[0],box[1],box[2])
+
+# Icon một vật phẩm theo ô [trang, x, y, rộng, cao] trong ảnh ghép cũ. null khi không có hình.
+static func item(textures:Dictionary,box:Array) -> Texture2D:
+	if box.size()!=5:
+		return null
+	var sheet:Texture2D = textures.get("items%d"%int(box[0]))
+	if not sheet:
+		return null
+	var kit = textures.get("kit")
+	if kit and kit.goods.has(spot(box)):
+		return kit.ware(box,sheet)
+	return Region.region(sheet,Rect2(box[1],box[2],box[3],box[4]))
+
+# Game có hơn một nghìn icon, mỗi cái một hình riêng, nên chỉ giữ SHELF cái hỏi gần nhất. Ô đang hiện tự giữ hình của nó.
+func ware(box:Array,sheet:Texture2D) -> Texture2D:
+	var key := spot(box)
+	var picture:Texture2D = shelf.get(key)
+	if picture:
+		shelf.erase(key)
+	else:
+		var row:Array = goods[key]
+		picture = blank(row[0],row[1],false,ceili(maxi(row[1].x,row[1].y)*SHARP))
+		waiting[-1].old = Region.region(sheet,Rect2(box[1],box[2],box[3],box[4]))
+	shelf[key] = picture
+	if shelf.size()>SHELF:
+		shelf.erase(shelf.keys()[0])
+	return picture
+
 func ready(names:Array) -> bool:
 	return names.all(func(key): return image(key)!=null) and font(TITLE)!=null and font(TEXT)!=null
 
@@ -112,25 +164,30 @@ func image(key:String) -> Texture2D:
 		made[key] = blank(key,Vector2i(row.rong,row.cao)) if row.has("rong") else null
 	return made[key]
 
-func blank(key:String,extent:Vector2i,turned:=false) -> Texture2D:
+# most là cạnh dài nhất của hình giữ trong bộ nhớ, 0 thì giữ nguyên cỡ trong gói.
+func blank(key:String,extent:Vector2i,turned:=false,most:=0) -> Texture2D:
 	var result := ImageTexture.create_from_image(clear)
 	result.set_size_override(extent)
 	var frame:Signal = Engine.get_main_loop().process_frame
 	if not frame.is_connected(step):
 		frame.connect(step)
-	waiting.append({"key":key,"pack":piece(key).pack,"texture":result,"extent":extent,"turned":turned,"image":Image.new()})
+	waiting.append({"key":key,"pack":piece(key).pack,"texture":result,"extent":extent,"turned":turned,"most":most,"image":Image.new()})
 	return result
 
 # Nhiều luồng cùng chạy hàm này nên mọi giá trị phải khai kiểu. Phép toán trên giá trị không kiểu thì Godot ghi đệm vào mã lệnh ở lần
 # chạy đầu, luồng khác đọc đúng lúc đó là sập game. Cũng không đưa job vào đây: luồng chính còn ghi vào từ điển đó.
-static func decode(picture:Image,pack:Object,entry:String,turned:bool):
+static func decode(picture:Image,pack:Object,entry:String,turned:bool,most:int):
 	if picture.load_webp_from_buffer(pack.bytes(entry))==OK:
+		var longest:int = maxi(picture.get_width(),picture.get_height())
+		if most>0 and longest>most:
+			var ratio:float = float(most)/float(longest)
+			picture.resize(maxi(1,roundi(picture.get_width()*ratio)),maxi(1,roundi(picture.get_height()*ratio)),Image.INTERPOLATE_LANCZOS)
 		if turned:
 			picture.rotate_90(CLOCKWISE)
 		picture.generate_mipmaps()                               # hình lớn hơn cỡ hiện, không có mipmap thì răng cưa
 
 func begin(job:Dictionary,urgent:=false):
-	job.handle = WorkerThreadPool.add_task(decode.bind(job.image,job.pack,job.key.get_slice("/",1)+".webp",job.turned),urgent)
+	job.handle = WorkerThreadPool.add_task(decode.bind(job.image,job.pack,job.key.get_slice("/",1)+".webp",job.turned,job.most),urgent)
 	active.append(job)
 
 func finish(job:Dictionary):
@@ -138,7 +195,9 @@ func finish(job:Dictionary):
 	active.erase(job)
 	if job.image.is_empty():
 		push_warning("INTERFACE_KIT invalid piece ",job.key)
-		return
+		if not job.has("old"):
+			return
+		job.image = job.old.get_image()                          # gói hỏng đúng món này: về hình cũ
 	# Cỡ không đổi nên không báo ra ngoài. Báo thì nút nở theo cỡ gốc của hình rồi không co lại.
 	job.texture.set_block_signals(true)
 	job.texture.set_image(job.image)

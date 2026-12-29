@@ -4,6 +4,7 @@ var launch := Button.new()
 var panel := Panel.new()
 var events := []
 const Markup = preload("markup.gd")
+const Kit = preload("kit.gd")
 const GROUPS := {0:"Chính tuyến",5:"Phụ tuyến"}
 var list := ItemList.new()
 var categories := {}
@@ -234,12 +235,8 @@ func show_detail(row:Dictionary):
 		button.text = "×%d"%item.quantity
 		button.tooltip_text = item.name
 		button.custom_minimum_size = Vector2(91,65)
-		var box:Array = item.icon
-		if box.size()==5 and textures.has("items%d"%int(box[0])):
-			var image := AtlasTexture.new()
-			image.atlas = textures["items%d"%int(box[0])]
-			image.region = Rect2(box[1],box[2],box[3],box[4])
-			button.icon = image
+		button.icon = Kit.item(textures,item.icon)
+		if button.icon:
 			button.add_theme_constant_override("icon_max_width",46)
 		button.pressed.connect(preview.bind(item))
 		icons.add_child(button)

@@ -32,17 +32,14 @@ func _init():
 	box.add_child(icon)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 
-static func image(box:Array,textures:Dictionary) -> AtlasTexture:
+static func image(box:Array,textures:Dictionary) -> Texture2D:
 	if box.size()!=5:
 		return null
 	var sheet:Texture2D = textures.get("items%d"%int(box[0]))
 	var area := Rect2(box[1],box[2],box[3],box[4])
 	if not sheet or not area.has_area() or not Rect2(Vector2.ZERO,sheet.get_size()).encloses(area):
 		return null
-	var result := AtlasTexture.new()
-	result.atlas = sheet
-	result.region = area
-	return result
+	return preload("kit.gd").item(textures,box)
 
 func present(item:Dictionary,textures:Dictionary,view:Vector2):
 	box.texture = kit.image("chung/o_thuong") if kit else textures.get("Background_bg_thongtin")
