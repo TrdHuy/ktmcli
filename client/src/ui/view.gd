@@ -167,6 +167,8 @@ func _ready():
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
+	bottom.quick.friends.pressed.connect(friends.launch.pressed.emit)
+	bottom.quick.guild.pressed.connect(guild.launch.pressed.emit)
 	layers.add_ui(quick_items)
 	layers.add_main(top_functions)
 	top_functions.hide()
