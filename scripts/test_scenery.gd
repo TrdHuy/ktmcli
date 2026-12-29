@@ -491,6 +491,8 @@ func journey():
 	var props := Watched.new()
 	field.stage.sprites.props = props
 	await pass_frames("xếp lớp",3)
+	# Cứ 200 ms game lấy lại depth của người đứng yên. Hoãn nhịp đó để nó không rơi đúng khung này.
+	field.background.samples[field.local_actor].next = Time.get_ticks_msec()+60000
 	field.conditions.opacity.depth = 0.0
 	tick("đang chạy")
 	assert(field.state.depth==0.0)
