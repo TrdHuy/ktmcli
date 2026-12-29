@@ -130,7 +130,7 @@ func build_forge(mode:int):
 		label("Đặt vào trang bị muốn phân tách Huyền Tinh" if mode==-1 else "Đặt vào Huyền Tinh muốn tách",576,142,768,50)
 		box(576,266,true)
 		var source := "trang bị" if mode==-1 else "Huyền Tinh cấp cao"
-		label("Chú ý: Huyền Tinh sau khi tách khỏi %s sẽ khóa. Ngoài ra quá trình tách huyền tinh sẽ không mất phí."%source,576,410,646,112,26)
+		label("Chú ý: Tách từ %s đã khóa sẽ nhận Huyền Tinh khóa, chưa khóa sẽ nhận Huyền Tinh không khóa. Quá trình tách không mất phí."%source,576,410,646,112,26)
 	else:
 		place(submit,1168,992,330,70)
 		skin(submit,"Ghép" if kit else "Ghép Huyền Tinh",region(64,2044,330,70))
