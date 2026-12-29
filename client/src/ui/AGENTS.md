@@ -70,7 +70,7 @@ Không cần port nào.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
-  trong đó, hộp khác thì thêm vào hàm này.
+  trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu trên một dòng.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

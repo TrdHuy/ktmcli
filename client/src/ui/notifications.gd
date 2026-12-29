@@ -20,7 +20,8 @@ var kit = null
 var board := Panel.new()                                      # một bảng cho mọi câu, mỗi câu một dòng
 var messages := []
 var pending := []                                             # câu tới khi bảng đầy, chờ tới lượt
-var avoid := []                                               # những chỗ bảng không được che: khung mục tiêu, tiêu đề cửa sổ, nút chức năng
+var avoid := []                                               # những chỗ bảng không được che: khung mục tiêu, cửa sổ đang mở, nút chức năng
+var slim := false                                             # không còn chỗ trống đủ cao: mỗi lúc chỉ hiện một câu, trên một dòng
 var tip_scale := 1.0
 var waiting := []
 var marquee := TextureRect.new()
@@ -136,17 +137,35 @@ func admit():
 		resize_tip(entry)
 		messages.append(entry)
 
-# Bảng ôm vừa các dòng. Dòng cũ mờ riêng, dòng cuối cùng thì cả bảng mờ theo.
+# Bảng nằm ở chỗ trống. Chỗ trống không đủ cao cho mọi câu thì dùng dạng gọn, hiện lần lượt từng câu.
 func arrange():
-	var standing := board.visible
+	var standing:bool = board.visible and board.position.y<size.y/2
 	board.visible = not messages.is_empty()
 	if messages.is_empty():
+		slim = false
 		return
+	for thin in [false,true]:
+		slim = thin
+		wrap_lines(size.x if slim else 0.0)
+		if place(standing):
+			return
+	if place_beside():
+		return
+	wrap_lines(size.x)
+	board.position.x = (size.x-board.size.x)/2
+	# Không còn chỗ trống nào: nằm sát mép trên hoặc mép dưới, bên nào che ít hơn.
+	var edges := [size.y-board.size.y,0.0].map(func(y): return Rect2(Vector2(board.position.x,y),board.size))
+	var hidden := edges.map(func(rect): return blocked().reduce(func(sum,area): return sum+area.intersection(rect).get_area(),0.0))
+	board.position = edges[0 if hidden[0]<=hidden[1] else 1].position
+
+# Bảng ôm vừa các dòng. Dòng cũ mờ riêng, dòng cuối cùng thì cả bảng mờ theo.
+# Dạng gọn được rộng tới room, câu dài hơn thì xuống dòng.
+func wrap_lines(room:float):
+	var shown := messages.slice(0,1) if slim else messages
 	var tall := 0.0
 	var wide := 0.0
 	for entry in messages:
-		tall += entry.node.size.y
-		wide = maxf(wide,entry.node.get_content_width())
+		entry.node.visible = entry in shown
 	var edge := Vector2.ZERO
 	var below := 0.0
 	if kit:
@@ -154,26 +173,52 @@ func arrange():
 		var line:float = ratio*board.get_theme_stylebox("panel").picture.get_height()
 		edge = Vector2(TOAST_ENDS*ratio+POINTS*tip_scale*kit.TAIL,TOAST_LINING[0]*line)
 		below = TOAST_LINING[1]*line
+	var limit := room-2*edge.x if slim else WIDTH*tip_scale
+	for entry in shown:
+		if not is_equal_approx(entry.node.size.x,limit):
+			entry.node.size = Vector2(limit,0)
+			entry.node.size.y = entry.node.get_content_height()
+		tall += entry.node.size.y
+		wide = maxf(wide,entry.node.get_content_width())
 	board.size = Vector2(wide+2*edge.x,tall+edge.y+below)
-	var brightest:float = messages.map(func(entry): return opacity(entry)).max()
+	var brightest:float = shown.map(func(entry): return opacity(entry)).max()
 	board.modulate.a = brightest
 	var y := edge.y
-	for entry in messages:
+	for entry in shown:
 		entry.node.modulate.a = opacity(entry)/maxf(brightest,0.001)
 		entry.node.position = Vector2((board.size.x-entry.node.size.x)/2,y)
 		y += entry.node.size.y
-	place(standing)
 
-# Bảng nằm sát mép trên màn hình. Vướng chỗ không được che thì xuống ngay dưới chỗ đó, và đứng yên tới khi lại vướng.
-func place(standing:bool):
-	var blocked := avoid+([marquee.get_rect()] if marquee.visible else [])
-	var below := blocked.map(func(area): return area.end.y+GAP)
-	below.sort()
-	for y in ([board.position.y] if standing else [])+[GAP]+below:
+func blocked() -> Array:
+	return avoid+([marquee.get_rect()] if marquee.visible else [])
+
+# Ưu tiên sát mép trên màn hình, rồi ngay dưới hoặc ngay trên một chỗ phải tránh. Đứng yên tới khi lại vướng.
+func place(standing:bool) -> bool:
+	var areas := blocked()
+	var free := areas.map(func(area): return area.end.y+GAP)+areas.map(func(area): return area.position.y-GAP-board.size.y)
+	free.sort()
+	var edges := [0.0,size.y-board.size.y] if slim else []
+	for y in ([board.position.y] if standing else [])+[GAP]+free+edges:
 		board.position = Vector2((size.x-board.size.x)/2,y)
-		if board.get_rect().end.y<=size.y and not blocked.any(func(area): return area.intersects(board.get_rect())):
-			return
-	board.position.y = GAP
+		if y>=0 and board.get_rect().end.y<=size.y and not areas.any(func(area): return area.intersects(board.get_rect())):
+			return true
+	return false
+
+# Cửa sổ cao kín màn hình: nằm ở góc dưới bên trái cửa sổ, bên trái hẹp quá thì sang bên phải.
+func place_beside() -> bool:
+	var band := Rect2(0,size.y-board.size.y*2,size.x,board.size.y*2)
+	var areas := blocked().filter(func(area): return area.intersects(band))
+	var left:float = areas.map(func(area): return area.position.x).min()-GAP
+	var right:float = areas.map(func(area): return area.end.x).max()+GAP
+	for side in [[0.0,left],[right,size.x]]:
+		var room:float = side[1]-side[0]
+		if room<WIDTH*tip_scale*0.6:
+			continue
+		wrap_lines(room)
+		board.position = Vector2(side[0]+(room-board.size.x)/2,size.y-GAP-board.size.y)
+		if not blocked().any(func(area): return area.intersects(board.get_rect())):
+			return true
+	return false
 
 func opacity(entry:Dictionary) -> float:
 	return clampf((HOLD+FADE-entry.age)/FADE,0,1)
@@ -206,6 +251,7 @@ func reset():
 	messages.clear()
 	pending.clear()
 	board.hide()
+	slim = false
 	waiting.clear()
 	marquee.hide()
 	caption.text = ""
@@ -213,9 +259,10 @@ func reset():
 	set_process(false)
 
 func _process(dt:float):
-	for entry in messages:
+	# Dạng gọn: câu chưa tới lượt thì chưa tính giờ.
+	for entry in messages.slice(0,1) if slim else messages:
 		entry.age += dt
-	while messages and messages[0].age>=HOLD+FADE:
+	while messages and messages[0].age>=(LINGER if slim and messages.size()>1 else HOLD+FADE):
 		messages.pop_front().node.free()
 	admit()
 	arrange()

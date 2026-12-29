@@ -377,7 +377,7 @@ func layout(view:Vector2,margin:=0.0):
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	if notifications.is_processing():
-		notifications.avoid = uncovered(view,notifications.tip_scale)
+		notifications.avoid = uncovered(view)
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -386,9 +386,8 @@ func layout(view:Vector2,margin:=0.0):
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
-const HEAD := Vector2(40,170)                                # phần đầu cửa sổ: biển nhô lên khỏi khung, rồi tiêu đề và hàng đầu mục
-# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, phần đầu của mọi cửa sổ và hộp đang mở.
-func uncovered(size:Vector2,factor:float) -> Array:
+# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, mọi cửa sổ và hộp đang mở.
+func uncovered(area:Vector2) -> Array:
 	var result := []
 	for face in [monster_face,nearby.target]:
 		if face.is_visible_in_tree():
@@ -398,11 +397,19 @@ func uncovered(size:Vector2,factor:float) -> Array:
 			result.append(icon.get_global_rect())
 	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
 		if is_instance_valid(window) and window.is_visible_in_tree():
-			var frames := ["frame","panel","group"].map(func(key): return window.get(key)).filter(func(node): return node is Control)
-			var area:Rect2 = (frames[0] if frames else window).get_global_rect()
-			if area.size.y>=size.y:                              # cửa sổ phủ cả màn: khung thật cao 1080 của bản gốc, nằm giữa
-				area = Rect2(0,(size.y-1080*factor)/2,size.x,1080*factor)
-			result.append(Rect2(area.position-Vector2(0,HEAD.x),Vector2(area.size.x,HEAD.x+HEAD.y*factor)))
+			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
+	return result.filter(func(place): return place.has_area())
+
+# Phần nhìn thấy của một cửa sổ. Lớp phủ cả màn và nút chỉ để chứa thì xét các con, khung có hình thì tính cả biển và nút nhô ra ngoài.
+static func drawn(node:Control,area:Vector2) -> Rect2:
+	var rect := node.get_global_rect()
+	var holder:bool = rect.size.x>=area.x-1 and rect.size.y>=area.y-1 or node is Container or node.get_class()=="Control"
+	var result := Rect2() if holder else rect
+	for child in node.get_children():
+		if child is Control and child.visible:
+			var part:Rect2 = drawn(child,area) if holder else child.get_global_rect()
+			if part.has_area():
+				result = result.merge(part) if result.has_area() else part
 	return result
 
 func queue_choice():
