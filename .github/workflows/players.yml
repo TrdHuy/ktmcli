@@ -12,6 +12,8 @@ on:
     secrets:
       SYNCLAB_SIGNING_API_KEY_PROD:
         required: false
+      KIEMTHE_PROJECT_TOKEN:
+        required: false
 permissions:
   contents: read
 jobs:
@@ -33,6 +35,8 @@ jobs:
         with:
           ref: ${{ inputs.source_sha }}
           submodules: recursive
+          # ktmcore is a private repository, the default token cannot read it.
+          token: ${{ secrets.KIEMTHE_PROJECT_TOKEN || github.token }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
