@@ -60,7 +60,14 @@ static func run(root,Field,config:Dictionary,Sender,codec,Session):
 	state.goods.clear()
 	assert(game.camp_support(state,3500).notice=="Không tìm thấy rượu!")
 	assert(not game.camp_support(state,5500).has("notice"))
-	assert(game.camp_support(state,8500).notice=="Không tìm thấy rượu!")
+	# Hết rượu báo một lần, bật lại tự đánh thì báo lại; uống được rượu rồi hết thì cũng báo lại (#402).
+	assert(not game.camp_support(state,8500).has("notice"))
+	game.toggle_combat(game.skill_buttons.FARM)
+	assert(game.camp_support(state,13500).notice=="Không tìm thấy rượu!")
+	state.goods.append({1:7,2:2,9:1})
+	assert(game.camp_support(state,18500).wine==7)
+	state.goods.clear()
+	assert(game.camp_support(state,23500).notice=="Không tìm thấy rượu!")
 	game.reached = 97
 	game.tasks.start(game.tasks.definitions,[{2:97,3:0}],[])
 	game.objective = {"type":"monster","id":23}

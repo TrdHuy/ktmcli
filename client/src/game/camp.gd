@@ -12,6 +12,8 @@ var deadline := 0
 var visible := false
 var restart_at := 0
 var mode := 0
+# Đã báo hết rượu. Unity báo lại mỗi 5 giây suốt lúc đứng gần lửa trại; ở đây báo một lần mỗi lượt bật tự đánh (#402).
+var dry := false
 # ktmcore/scene: invites, wine, wood choice and the camp steps come from
 # ktmcore state/camp. Gathering clicks and notices stay here.
 var mirror := KtmCamp.new()
@@ -59,8 +61,10 @@ func support(now:int,session:Dictionary,items:Dictionary,order:Variant=null) -> 
 	if decided.wine>=0:
 		var row:Dictionary = session.goods[decided.wine]
 		result.wine = row[1]
+		dry = false
 		result.notice = "Tự dùng rượu - "+items[str(row[2])].Name
-	elif decided.missing:
+	elif decided.missing and not dry:
+		dry = true
 		result.notice = "Không tìm thấy rượu!"
 	return result
 

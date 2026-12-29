@@ -55,6 +55,7 @@ func _initialize():
 		var points := {}
 		var now := 0
 		var progress := false
+		var dry := false
 		for step in STEPS:
 			now += rng.randi_range(0,900)
 			var id := rng.randi_range(1,6)
@@ -81,7 +82,15 @@ func _initialize():
 			var session := {"auto_config":{1:{14:rng.randi_range(0,1)},3:{8:rng.randi_range(0,1)}},"group_id":[-1,3][rng.randi_range(0,1)],
 				"group_size":rng.randi_range(1,6),"nearby":nearby,"effects":[[0,378]] if rng.randi_range(0,5)==0 else [],
 				"goods":goods,"zones":{1:{4:20022}} if rng.randi_range(0,3) else {}}
-			expect(tested.support(now,session,items),plain.script_support(now,session,items),"support")
+			# Khác bản gốc: hết rượu chỉ báo một lần, tới khi uống được rượu (KiemTheMobile#402).
+			var wanted:Dictionary = plain.script_support(now,session,items)
+			if wanted.has("wine"):
+				dry = false
+			elif wanted.has("notice"):
+				if dry:
+					wanted.erase("notice")
+				dry = true
+			expect(tested.support(now,session,items),wanted,"support")
 			var hero := Vector2(rng.randi_range(0,600),rng.randi_range(0,600))
 			var enabled := rng.randi_range(0,4)>0
 			var idle := rng.randi_range(0,3)>0

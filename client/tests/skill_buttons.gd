@@ -67,7 +67,7 @@ static func integration(root,Field,Spells):
 	# The Unity reset hides the slot and writes 1_0. Reload resolves even
 	# a non-aura ID if it is present in the skill table.
 	field.effect_tables = {"icons":{}}
-	field.spells.data.skills["1"] = {"ID":1,"IsArua":false,"Icon":"hand"}
+	field.spells.data.skills["1"] = {"ID":1,"IsArua":false,"Icon":"hand","WeaponLimit":11}
 	field.skill_buttons.aura_reset = true
 	assert(not field.quick_aura("1_0"))
 	field.skill_buttons.aura_reset = false
