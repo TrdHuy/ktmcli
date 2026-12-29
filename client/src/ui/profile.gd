@@ -41,7 +41,6 @@ func _ready():
 	portrait_hit.flat = true
 	portrait_hit.focus_mode = Control.FOCUS_NONE
 	portrait_hit.toggle_mode = true
-	portrait_hit.size = RolePart.FACE.size
 	portrait_hit.toggled.connect(func(_on:bool): events.append({"op":"profile"}))
 	add_child(panel)
 	panel.size = Vector2(638,465)
@@ -235,10 +234,15 @@ func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
 	if window:
 		window.show_face(face.texture_normal)
 
+const MODE := Rect2(436,226,72,72)                           # nút chế độ PK, khung 2230x1080
 func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
-	portrait_hit.position = RolePart.FACE.position+Vector2(margin,0)
-	mode.position = Vector2(margin+151,56.5)
-	modes.position = Vector2(margin+217,54)
+	var view := get_viewport_rect().size
+	var factor := minf(view.x/2230,view.y/1080)
+	portrait_hit.position = RolePart.FACE.position*factor+Vector2(margin,0)
+	portrait_hit.size = RolePart.FACE.size*factor
+	mode.position = MODE.position*factor+Vector2(margin,0)
+	mode.size = MODE.size*factor
+	modes.position = Vector2(mode.position.x,mode.get_rect().end.y+4)
 	modes.skin(textures)
 	var selected := id if id>=0 and id<PK.ICONS.size() else 0
 	var image:Texture2D = textures.get(PK.ICONS[selected])

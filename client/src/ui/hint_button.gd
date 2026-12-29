@@ -10,6 +10,7 @@ var mark:Texture2D
 var caption := PackedStringArray()
 
 var kit = null
+var brush:Texture2D                                          # nét mực sau nhãn
 
 func _ready():
 	clip_text = true
@@ -38,11 +39,12 @@ func _draw():
 		elif button_pressed:
 			tint = Color("c8c8c8")
 		if kit:                                              # hình mới không vuông hẳn và chừa chỗ cho chữ ở dưới
-			var extent := picture.get_size()*100/picture.get_height()
+			var extent := picture.get_size()*(size.y-24)/picture.get_height()
 			draw_texture_rect(picture,Rect2(Vector2((size.x-extent.x)/2,0),extent),false,tint)
-			kit.inscribe(self,caption[0],Vector2(-10,size.y-4),size.x+20,25,Color(kit.CREAM,tint.a))
+			draw_texture_rect(brush,Rect2(-8,size.y-38,size.x+16,38),false)
+			kit.inscribe(self,caption[0],Vector2(-10,size.y-9),size.x+20,27,Color(kit.CREAM,tint.a))
 		else:
-			draw_texture_rect(picture,Rect2(Vector2.ZERO,size),false,tint)
+			draw_texture_rect(picture,Rect2((size-Vector2.ONE*size.x)/2,Vector2.ONE*size.x),false,tint)
 		var font := get_theme_font("font")
 		for i in (0 if kit else caption.size()):
 			var point := Vector2(0,size.y-5-(caption.size()-1-i)*24)

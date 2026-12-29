@@ -40,7 +40,7 @@ func run():
 	for i in 4:
 		await process_frame
 	ui.draw_state({"margin":0})
-	assert(Vector2(ui.network.get_global_rect().end.x,ui.network.get_global_rect().get_center().y).distance_to(Vector2(1120,13))<1)
+	assert(Vector2(ui.network.get_global_rect().end.x,ui.network.get_global_rect().get_center().y).distance_to(Vector2(1090,11.5))<1)
 	assert(not ui.network.get_global_rect().intersects(mini.background.get_global_rect()))
 	var vbar = mini.scroll.get_v_scroll_bar()
 	assert(vbar.value>0 and vbar.max_value-vbar.value-vbar.page<1.1)
@@ -62,7 +62,7 @@ func run():
 	click(mini.rows[-1].get_global_rect().position+Vector2(150,10))
 	var result = ui.drain()
 	assert(result==[{"op":"inspect_item","row":{1:22,2:11}}])
-	click(Vector2(424,660))
+	click(Vector2(396,670))
 	assert(ui.chat.panel.visible)
 	print("PASS populated HUD mini feed, auto-scroll, item hit, launcher and ping location")
 	ui.free()

@@ -57,7 +57,8 @@ func verify():
 	assert(panel.events.size()==1 and panel.events.pop_front().row=={2:23,9:1,10:1,12:100,13:3})
 	tap(1284,770)
 	assert(not panel.box.visible and not panel.is_processing())
-	tap(1592,251)
+	var spot:Vector2 = panel.launch.get_global_rect().get_center()*1.5
+	tap(roundi(spot.x),roundi(spot.y))
 	assert(panel.box.visible)
 	tap(1038,770)
 	assert(panel.events.size()==1 and panel.claim.disabled)

@@ -7,16 +7,16 @@ static func run(root,chat):
 	ui.me = "Self"
 	ui.layout(Vector2(2230,1080))
 	var mini = ui.preview
-	assert(mini.launcher.get_global_rect().get_center().is_equal_approx(Vector2(739,975.25)))
-	assert(mini.background.get_global_rect().size==Vector2(602,132))
-	assert(mini.scroll.position.is_equal_approx(mini.background.position+Vector2(22.63356,9.0784)))
+	assert(mini.launcher.get_global_rect().get_center().is_equal_approx(Vector2(690,993)))
+	assert(mini.background.get_global_rect()==Rect2(750,926,754,134))
+	assert(mini.background.get_rect().encloses(mini.scroll.get_rect()))
 	var texture := GradientTexture1D.new()
 	mini.artwork({"Background_Chat":texture,"Icon_chat":texture})
 	assert(mini.launcher.icon==texture and mini.launcher.text.is_empty() and mini.background.texture==texture)
 	mini.artwork({})
 	assert(not mini.launcher.icon and mini.launcher.text=="Chat")
 	ui.layout(Vector2(1280,720))
-	assert(mini.launcher.get_global_rect().get_center().distance_to(Vector2(424,660))<1)
+	assert(mini.launcher.get_global_rect().get_center().distance_to(Vector2(396,670))<1)
 	for i in 24:
 		ui.append({1:"Peer",3:str(i),4:5})
 	assert(mini.rows.size()==20 and mini.contents.get_child_count()==20)

@@ -4,6 +4,7 @@ const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
+const TOP := 312.0                                            # khung 2230x1080, ngay dưới cụm nhân vật
 const SLIDE_TIME := 0.2
 var rows := {}
 var roster := VBoxContainer.new()
@@ -35,9 +36,9 @@ func place(parent:Control,node:Control,rect:Rect2):
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	hide()
-	place(self,frame,Rect2(0,-148.5,494.97,297))
-	place(frame,tasks,Rect2(30,14.5,368,242.45))
-	place(frame,allies,Rect2(30,16.5,369,204.77))
+	place(self,frame,Rect2(48,14,408,278))
+	place(frame,tasks,Rect2(20,31,369,237))
+	place(frame,allies,Rect2(20,34,369,182))
 	for scroll in [tasks,allies]:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -56,11 +57,11 @@ func _ready():
 	manage.text = "Quản lý đội"
 	collapse.text = "‹"
 	expand.text = "›"
-	place(frame,quests,Rect2(428,34.6,66,119))
-	place(frame,tab,Rect2(428,153.6,66,119))
-	place(frame,manage,Rect2(137,231,155.34,38.83))
-	place(self,collapse,Rect2(430.8,-175,60,60))
-	place(self,expand,Rect2(620,-175,60,60))
+	place(frame,quests,Rect2(410,48,66,112))
+	place(frame,tab,Rect2(410,162,66,112))
+	place(frame,manage,Rect2(114,218,180,48))
+	place(self,collapse,Rect2(456,-10,68,68))
+	place(self,expand,Rect2(538,-10,68,68))                  # shift đẩy cả bảng ra ngoài mép, nút này còn lại sát mép
 	collapse.pressed.connect(slide.bind(true))
 	expand.pressed.connect(slide.bind(false))
 	set_process(false)
@@ -101,16 +102,22 @@ func decorate(atlas:Texture2D):
 # Mảnh của ảnh ghép cũ -> món thế chỗ.
 const PIECES := {Rect2(394,125,102,102):"hud/khung_chan_dung",Rect2(496,125,30,38):"hud/vuong_mien",
 	Rect2(526,125,34,31):"chung/dau_check",Rect2(0,313,391,2):"chung/duong_ke"}
-const ART := ["hud/khung_chan_dung","hud/vuong_mien","chung/dau_check","chung/duong_ke","hud/bang_muc","hud/the_muc","hud/the_muc_chon","hud/nut_thu_gon",
+const ART := ["hud/khung_chan_dung","hud/vuong_mien","chung/dau_check","chung/duong_ke","chung/khung_hop_thoai","chung/bien_tieu_de","chung/day_treo","chung/dau_muc","hud/the_muc","hud/the_muc_chon","hud/nut_thu_gon",
 	"hud/thanh_khung","hud/ruot_mau","chung/nut_chinh","chung/nut_khoa"]
 var kit = null
+var heading:Label
 
 func dress(next):
 	kit = next
-	frame.self_modulate.a = 0.82
-	var ink:StyleBox = kit.box("hud/bang_muc",0.8)
-	ink.glow = [10,36,0,12]                                  # mép cọ lởm chởm phải nằm ngoài dòng chữ đầu
-	frame.add_theme_stylebox_override("panel",ink)
+	var drawn:bool = kit.ready(["hud/bang_nhiem_vu"])
+	frame.add_theme_stylebox_override("panel",kit.box("hud/bang_nhiem_vu" if drawn else "chung/khung_hop_thoai",0.45))
+	frame.add_child(kit.picture("chung/day_treo",Rect2(-38,-4,42,152)))
+	frame.add_child(kit.panel("chung/bien_tieu_de",Rect2(66,-30,276,56)))
+	heading = Label.new()
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kit.place(heading,Rect2(66,-30,276,56))
+	kit.caption(heading,32,kit.CREAM,kit.TITLE)
+	frame.add_child(heading)
 	for pair in [[quests,"NV"],[tab,"Tổ\nĐội"]]:
 		var b:Button = pair[0]
 		b.text = pair[1]
@@ -148,7 +155,7 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 	var shown := available and (not folded or moving)
 	var ratio := minf(view.x/2230.0,view.y/1080.0)
 	scale = Vector2.ONE*ratio
-	position = Vector2(margin+shift*ratio,view.y/2-120*ratio)
+	position = Vector2(margin+shift*ratio,TOP*ratio)
 	visible = available
 	frame.visible = shown
 	tab.visible = shown
@@ -156,6 +163,8 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 	tasks.visible = shown and quests.button_pressed
 	allies.visible = shown and tab.button_pressed
 	manage.visible = allies.visible
+	if heading:
+		heading.text = "Nhiệm Vụ" if quests.button_pressed else "Tổ Đội"
 	collapse.visible = shown and not moving
 	expand.visible = available and folded and not moving
 	return allies.visible or expand.visible
@@ -237,7 +246,8 @@ func make_row(id:int) -> Dictionary:
 	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
 		"level":level,"title":label_at(card,152,31,184),"school":school}
 
-func rich(parent:Control,box:Rect2,text:String,color:Color) -> RichTextLabel:
+# paper: chữ nằm thẳng trên giấy, nên dùng màu mực và hạ sáng các màu server gửi.
+func rich(parent:Control,box:Rect2,text:String,color:Color,paper:=true) -> RichTextLabel:
 	var label := RichTextLabel.new()
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.bbcode_enabled = true
@@ -246,10 +256,13 @@ func rich(parent:Control,box:Rect2,text:String,color:Color) -> RichTextLabel:
 	Markup.resize(label,24)
 	label.add_theme_color_override("default_color",color)
 	if kit:
-		kit.write(label,kit.TEXT,28,color)
+		kit.write(label,kit.TEXT,28,kit.shade(color) if paper else color)
 		label.add_theme_constant_override("line_separation",-7)
-		label.add_theme_constant_override("outline_size",5)
-		label.add_theme_color_override("font_outline_color",kit.EDGE)
+		if paper:
+			label.text = kit.on_paper(label.text)
+		else:
+			label.add_theme_constant_override("outline_size",5)
+			label.add_theme_color_override("font_outline_color",kit.EDGE)
 	place(parent,label,box)
 	label.fit_content = true
 	return label
@@ -283,20 +296,30 @@ func make_task(item:Dictionary) -> Button:
 	var name_text:String = item.title
 	if item.db==-1:
 		name_text = name_text.replace("Tiếp theo:","<color=#ed61ff>Tiếp theo:</color>")
-	var title := rich(card,Rect2(0,0,317,62.74),name_text,Color("fff100"))
-	if item.done:
-		if sheet or kit:
-			image(card,Rect2(526,125,34,31),Rect2(318,0,33,30))
-		else:
-			label_at(card,318,0,38).text = "✓"
-	var y := maxf(62.74,title.get_content_height())
+	var stroke:Control
+	if kit:                                                  # tên nhiệm vụ nằm trên một nét mực
+		stroke = kit.picture("chung/dau_muc",Rect2(),TextureRect.STRETCH_SCALE)
+		card.add_child(stroke)
+	var title := rich(card,Rect2(14,0,340,40),name_text,Color("fff100"),false)
+	var y := maxf(40,title.get_content_height())
+	if stroke:
+		stroke.position = Vector2(-6,1)
+		stroke.size = Vector2(380,y+4)
+	y += 3
 	var body := rich(card,Rect2(20,y,347,31.37),item.detail,Color.WHITE)
 	y += maxf(31.37,body.get_content_height())
+	var mark := Vector2(326,1)                               # dấu xong đứng cạnh tiến độ, không có tiến độ thì cạnh tên
 	if item.progress:
-		var progress := rich(card,Rect2(20,y,347,31.37),"<color=#fdc091>Tiến độ:</color> "+item.progress,Color("00b6ff"))
+		var progress := rich(card,Rect2(20,y,302 if item.done else 347,31.37),"<color=#fdc091>Tiến độ:</color> "+item.progress,Color("00b6ff"))
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		mark.y = y
 		y += maxf(31.37,progress.get_content_height())
-	var height := maxf(135.48,y+10)
+	if item.done:
+		if sheet or kit:
+			image(card,Rect2(526,125,34,31),Rect2(mark,Vector2(40,36)))
+		else:
+			label_at(card,int(mark.x),int(mark.y),38).text = "✓"
+	var height := maxf(120,y+10)
 	image(card,Rect2(0,313,391,2),Rect2(7,height-5,353,2))
 	card.custom_minimum_size = Vector2(367,height)
 	if item.goal:

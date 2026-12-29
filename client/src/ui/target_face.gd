@@ -56,12 +56,9 @@ func setup(player:bool):
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 func layout(view:Vector2,margin:=0.0):
-	# Leave room for the team button and the last buff row.
-	var right := view.x/2-124
-	var width := maxf(size.x,border.get_rect().end.x)
-	var available := maxf(1,right-margin-279)
-	scale = Vector2.ONE*minf(available/width,minf(view.x/2230.0,view.y/1080.0))
-	position = Vector2(right-width*scale.x,123)
+	# Dưới dải hiệu ứng (hai hàng), bên phải bảng nhiệm vụ.
+	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
+	position = Vector2(margin,0)+Vector2(548,390)*scale
 
 const ART := ["hud/khung_muc_tieu","hud/bien_ten","hud/thanh_khung","hud/khung_quai","hud/ruot_mau"]
 var kit = null

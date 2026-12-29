@@ -17,6 +17,15 @@ func tap(x:int,y:int):
 		event.pressed = down
 		root.push_input(event,true)
 
+# Nút ở cột thứ column từ phải sang, hàng thứ row từ dưới lên.
+func press(menu:Menu,column:int,row:int):
+	var point:Vector2 = menu.get_global_transform()*(menu.size-Menu.CELL/2-Menu.PITCH*Vector2(column,row))*1.5
+	tap(roundi(point.x),roundi(point.y))
+
+func toggle(menu:Menu,button:Button):
+	var point:Vector2 = button.get_global_rect().get_center()*1.5
+	tap(roundi(point.x),roundi(point.y))
+
 func verify():
 	preload("res://tests/top_functions.gd").run(root,Menu,Proto)
 	var flow := Flow.new()
@@ -28,45 +37,48 @@ func verify():
 	var session := {"phase":"playing","role":9,"name":"Test","enabled":true}
 	view.show_session(session)
 	view.layout(SIZE)
+	for button in view.find_children("*","Button",true,false):
+		if not menu.is_ancestor_of(button):                  # nút khác chỉ xếp chỗ lúc draw_state, trong bài này chúng còn nằm ở chỗ mặc định
+			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var path := OS.get_environment("TOP_ART")
 	if path:
 		menu.set_art(ImageTexture.create_from_image(Image.load_from_file(path+"/top_functions.png")))
 	await process_frame
-	var taps := [[1620,175,"shop"],[1512,175,"prayer"],[1405,175,"welfare"],[1297,175,"first_recharge"],
-		[1620,76,"rank"],[1512,76,"shells"],[1405,76,"agenda"]]
+	# Hai hàng, từ phải sang: chỗ của nút trong khung 2230x1080 của cụm.
+	var taps := [[0,0,"shop"],[1,0,"prayer"],[2,0,"welfare"],[3,0,"first_recharge"],[0,1,"rank"],[1,1,"shells"],[2,1,"agenda"]]
 	for p in taps:
-		tap(p[0],p[1])
+		press(menu,p[0],p[1])
 		var batch := view.drain()
 		assert(batch.size()==1,str([p,batch]))
-		assert(flow.decide(batch[0])=="top_function" and batch[0].action==p[2])
-	tap(1607,265)
+		assert(flow.decide(batch[0])=="top_function" and batch[0].action==p[2],str([p,batch]))
+	toggle(menu,menu.fold)
 	assert(menu.is_processing() and not menu.fold.visible and not menu.unfold.visible)
 	menu._process(0.1)
 	view.layout(SIZE)
-	assert(is_equal_approx(menu.position.y,-68*menu.scale.y))
+	assert(is_equal_approx(menu.position.y,(Menu.SHOWN_Y+Menu.HIDDEN_Y)/2*menu.scale.y))
 	menu._process(0.1)
 	assert(not menu.expanded and menu.unfold.visible)
-	tap(1620,175)
+	press(menu,0,0)
 	assert(menu.drain().is_empty())
 	session.phase = "loading_region"
 	view.show_session(session)
 	session.phase = "playing"
 	view.show_session(session)
 	assert(menu.unfold.visible)
-	tap(1607,38)
+	toggle(menu,menu.unfold)
 	menu._process(0.2)
 	assert(menu.expanded and menu.fold.visible)
 	var data := Proto.encode("activity_icon_state_data",{1:{0:1,1:4,2:3,3:0,4:2}})
 	menu.apply(Proto.decode("activity_icon_state_data",data)[1])
-	tap(1620,175)
+	press(menu,0,0)
 	assert(menu.drain()==[{"op":"top_function","action":"prayer"}])
-	tap(1405,175)
+	press(menu,2,0)
 	assert(menu.drain().is_empty())
-	tap(1512,76)
+	press(menu,1,1)
 	assert(menu.buttons[1].hint and menu.drain()==[{"op":"top_function","action":"shells"}])
 	menu.apply({1:1,2:1,3:1,4:1})
-	tap(1620,175)
-	tap(1620,76)
+	press(menu,0,0)
+	press(menu,0,1)
 	assert(menu.drain()==[{"op":"top_function","action":"prayer"},{"op":"top_function","action":"rank"}])
 	session.phase = "guest"
 	view.show_session(session)
@@ -74,7 +86,7 @@ func verify():
 	for dimensions in [SIZE,Vector2(2510,1080),Vector2(960,720)]:
 		menu.layout(dimensions,24)
 		var edge:float = menu.buttons[0].get_global_rect().end.x
-		assert(is_equal_approx(edge,dimensions.x-24-294*menu.scale.x))
+		assert(is_equal_approx(edge,dimensions.x-24-Menu.EDGE*menu.scale.x))
 	view.free()
 	print("PASS top functions 616, seven taps, partial state reflow, map transition, fold and margins")
 	quit()

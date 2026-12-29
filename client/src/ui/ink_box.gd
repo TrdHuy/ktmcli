@@ -10,6 +10,8 @@ var flipped := false                                         # ruột đầy d�
 var whole := false                                           # hình không co giãn được, vẽ nguyên tỉ lệ giữa ô
 var ratio := 0.0                                             # tỉ lệ thu của lề. 0: hình chỉ co ngang, thu theo chiều cao ô
 
+var base := Transform2D.IDENTITY                              # phép đặt chỗ của canvas lúc vẽ. Máy vẽ chỉ nhận phép tuyệt đối nên phải biết để ghép vào và trả lại
+
 func _draw(item:RID,rect:Rect2):
 	rect = rect.grow_individual(spread[0],spread[1],spread[2],spread[3])
 	if rect.size.x<=0:
@@ -26,10 +28,10 @@ func _draw(item:RID,rect:Rect2):
 	if ratio==0 and (rect.size.x/fit-sides[0]-sides[2])*SQUEEZE<extent.x-sides[0]-sides[2]:
 		return cut(item,rect,rect,extent,fit)
 	var narrow := minf(1.0,rect.size.x/fit/maxf(1.0,sides[0]+sides[2]))        # ô hẹp hơn hai đầu, như thanh máu gần cạn
-	RenderingServer.canvas_item_add_set_transform(item,Transform2D(0,Vector2.ONE*fit,0,rect.position))
+	RenderingServer.canvas_item_add_set_transform(item,base*Transform2D(0,Vector2.ONE*fit,0,rect.position))
 	RenderingServer.canvas_item_add_nine_patch(item,Rect2(Vector2.ZERO,rect.size/fit),Rect2(Vector2.ZERO,extent),picture.get_rid(),
 		Vector2(sides[0]*narrow,sides[1]),Vector2(sides[2]*narrow,sides[3]))
-	RenderingServer.canvas_item_add_set_transform(item,Transform2D.IDENTITY)
+	RenderingServer.canvas_item_add_set_transform(item,base)
 
 # Ba mảnh trái, giữa, phải của cả hình (whole), mỗi mảnh chỉ vẽ phần nằm trong ô đang hiện (shown).
 func cut(item:RID,shown:Rect2,whole:Rect2,extent:Vector2,fit:float):

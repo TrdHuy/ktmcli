@@ -6,6 +6,7 @@ const Member = preload("team_member.gd")
 const SpriteButton = preload("sprite_button.gd")
 var mini = preload("mini_team.gd").new()
 var launcher := Button.new()
+const SEAT := Rect2(266,219,166,80)                          # nút Đội ngũ, khung 2230x1080. Hình thấp hơn vùng chạm, xem hud_dress.gd
 var panel := Panel.new()
 var list := GridContainer.new()
 var roster := HBoxContainer.new()
@@ -61,7 +62,7 @@ func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(launcher)
-	launcher.size = Vector2(84,42)
+	launcher.size = SEAT.size
 	launcher.text = "Đội ngũ"
 	launcher.pressed.connect(choose.bind("info",-1))
 	add_child(mini)
@@ -142,7 +143,8 @@ func answer():
 
 func layout(view:Vector2):
 	size = view
-	launcher.position = Vector2(190,122)
+	launcher.scale = Vector2.ONE*minf(view.x/2230,view.y/1080)
+	launcher.position = SEAT.position*launcher.scale
 	panel.scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0)
 	panel.position = (view-panel.size*panel.scale)/2
 	dialog.layout(view)
@@ -218,7 +220,7 @@ func choose(op:String,id:int):
 	events.append({"op":"team","action":op,"other":id})
 
 func mini_active(margin:float,board_active:bool) -> bool:
-	launcher.position.x = margin+190
+	launcher.position.x = margin+SEAT.position.x*launcher.scale.x
 	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible,size)
 
 func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={},maps:Dictionary={},looks:Dictionary={}):

@@ -59,7 +59,7 @@ func press(game,event:InputEventScreenTouch) -> bool:
 		return false
 	var id := under(game,event.position)
 	if id<0:
-		if event.position.distance_to(game.get_viewport_rect().size-Vector2(160+game.pad_margin,147))<=76:
+		if game.pad.on_attack(event.position,game.get_viewport_rect().size,game.pad_margin):
 			stop()
 		return false
 	return WorldClick.press(touches,event,id,units[id])

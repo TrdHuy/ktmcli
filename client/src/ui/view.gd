@@ -167,6 +167,8 @@ func _ready():
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
+	bottom.quick.friends.pressed.connect(friends.launch.pressed.emit)
+	bottom.quick.guild.pressed.connect(guild.launch.pressed.emit)
 	layers.add_ui(quick_items)
 	layers.add_main(top_functions)
 	top_functions.hide()
@@ -185,6 +187,7 @@ func _ready():
 	layers.add_ui(friends)
 	layers.add_ui(book)
 	layers.add_ui(profile)
+	profile.portrait_hit.set_meta("picture",hud.portrait)       # nút trong suốt, chân dung mới là thứ nhúc nhích
 	layers.add_ui(crafting)
 	layers.add_ui(rounds)
 	layers.add_ui(draw_panel)
@@ -354,7 +357,7 @@ func layout(view:Vector2,margin:=0.0):
 	item_details.layout(view)
 	inspection.position = (view-inspection.size)/2
 	team.layout(view)
-	chat.layout(view)
+	chat.layout(view,margin)
 	message_box.layout(view)
 	pin_box.layout(view)
 	revival.layout(view)
@@ -867,7 +870,7 @@ func draw_state(data:Dictionary):
 		# The ping panel sits above the function icons and ends at the minimap frame.
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
-		network.position = Vector2(radar.axis-radar.REACH-8,22*factor)-network.size*Vector2(1,0.5)*factor
+		network.position = Vector2(radar.axis-(radar.SIZE.x/2+34)*factor,20*factor)-network.size*Vector2(1,0.5)*factor
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
@@ -884,7 +887,7 @@ func draw_state(data:Dictionary):
 			link.size = area.size
 			link.position = area.position
 		quick_items.bar.visible = bottom.showing_skills()
-		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
+		quick_items.seat(view,data.get("margin",0),bottom.skill_shift)
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
