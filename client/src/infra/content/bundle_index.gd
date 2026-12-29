@@ -93,8 +93,9 @@ static func plan(groups:Dictionary,root:String,local:Dictionary) -> Dictionary:
 			result.files.append_array(missing)
 	return result
 
-static func install(staged:String,destination:String,hash:String,size:int,review:Dictionary={}) -> bool:
-	if not matches(staged,hash,size):
+# checked: bên gọi đã kiểm SHA ở luồng nền.
+static func install(staged:String,destination:String,hash:String,size:int,review:Dictionary={},checked:=false) -> bool:
+	if not checked and not matches(staged,hash,size):
 		return false
 	if review.get("required_zip",false) and not preload("archive.gd").readable(staged):
 		review.archive_error = true

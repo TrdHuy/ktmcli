@@ -42,7 +42,9 @@ Không.
   gói hay gói hỏng thì đúng gói đó dùng PNG, log có `TEXTURE_FALLBACK`. Bỏ khóa `textures` là lùi về PNG ở lần mở sau.
 - Đừng dùng `texture_get_format()` để biết GPU có giữ ASTC không: renderer Compatibility trả định dạng lúc tạo, kể cả khi đã giải nén ra RGBA.
 - `layers` là khóa tùy chọn của `regions/<map>.json`, cùng dạng với `images`. Không có khóa thì `MapLayers.open()` trả rỗng ngay, không tải gì.
-  Màn vào map không chờ gói này. Gói đã có trong máy thì nên chuẩn bị ô bỏ cây ngay lúc vào map, để khỏi giải nén hai bộ ô.
+  Màn vào map không chờ gói này.
+  Đã đo việc mở gói sớm trong màn vào map: cây động sớm hơn 0,16 giây, nên không làm.
+- Gói không bắt buộc (`optional`) tải lúc đang chơi, nên SHA kiểm ở luồng nền (`pack_check.gd`).
 - `layer_pack.gd` cài `MapLayers`, `layer_reading.gd` là phần đọc gói ở luồng nền. Lỗi nào cũng trả rỗng và in
   `SCENERY_FALLBACK map=<id> reason=<none|download|broken|format|limit|tile n>`; được thì in `SCENERY_READY`.
 - `effects.json` và hai ảnh nước dùng gốc trên bên trái. `MapLayers` đổi sang Y hướng lên ở đây, bên ngoài không ai phải đổi. Chiều cao map
