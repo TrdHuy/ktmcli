@@ -38,7 +38,8 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
 
 - `Job.Kind.SCENERY` gọi `MapLayers.open()`. Khi `Tiles.bare` là true, `tiles()` hỏi `MapLayers.tiles()` cho các ô có trong `tile_ids()`: đủ thì
   trả bộ đó, `Library` chỉ còn lo ô không có trong gói, và đặt `bare_shown`. Chưa đủ thì `Library` trả mọi ô như thường. Ô bỏ cây hỏng không phải là map hỏng, không được đưa người chơi ra khỏi map.
-- `Tiles.bare` về false hoặc đổi map thì gọi `MapLayers.close()`.
+- Đổi map thì gọi `MapLayers.close()` ngay. `Tiles.bare` về false thì giải nén ô thường ở luồng nền, vẫn trả ô bỏ cây với `bare_shown`, đủ ô rồi
+  mới đóng: giải nén ngay trong khung làm tablet khựng 0,3 giây.
 
 ## Điều cấm
 

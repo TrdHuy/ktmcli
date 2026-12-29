@@ -13,6 +13,8 @@ const MapLayers = preload("content/module.gd")
 var layers:MapLayers.MapLayers
 var layered := 0
 var baring := false
+# Ô thường đã sẵn để thay ô bỏ cây; null khi không phải lúc vừa tắt hiệu ứng.
+var plain = null
 
 func _init(source,shared:Data.Frame):
 	services = source
@@ -85,20 +87,45 @@ func plan_entrance(plan:Dictionary) -> void:
 
 func tiles(want:Tiles) -> Dictionary:
 	want.bare_shown = false
-	if layered and (baring and not want.bare or want.map_id!=layered or frame.phase!="playing"):
+	if layered and (want.map_id!=layered or frame.phase!="playing"):
 		close_layers()
+	if want.bare:
+		plain = null
+	elif layered and baring:
+		plain = {}
 	baring = want.bare
-	var bare := bare_tiles(want) if want.bare else {}
+	if plain!=null and returned(want):
+		close_layers()
+	var bare := bare_tiles(want) if want.bare or plain!=null else {}
 	if bare.is_empty():
+		if plain!=null:
+			close_layers()
 		return services.world_tiles(want.map_id,want.ids,frame.phase,want.slots,want.margin)
-	var rest := want.ids.filter(func(id): return id not in bare.numbers)
+	var rest := want.ids.filter(func(id): return id not in bare.numbers or plain!=null and plain.get(id,false))
 	var images:Dictionary = services.world_tiles(want.map_id,rest,frame.phase,want.slots,want.margin)
 	# Ô thường hỏng thì services đã đưa người chơi ra khỏi map.
 	if images.is_empty() and rest.any(func(id): return id not in want.margin):
 		return {}
-	images.merge(bare.images)
+	# Ô thường vừa chuẩn bị xong nằm trong images để Library giữ lại, chưa được đưa ra.
+	images.merge(bare.images,true)
 	want.bare_shown = true
 	return images
+
+# Vừa tắt hiệu ứng: giải nén từng ô thường ở luồng nền, tới khi đủ thì mới thay, để khung đó không khựng. Trong lúc chờ vẫn trả ô bỏ cây.
+func returned(want:Tiles) -> bool:
+	var numbers := layers.tile_ids()
+	for id in want.ids:
+		if id in numbers and id not in want.margin and not plain.get(id,false):
+			if not plain.has(id):
+				prepare_plain(id,plain)
+			return false
+	return true
+
+func prepare_plain(id:int,mine:Dictionary):
+	mine[id] = false
+	# Ô hỏng cũng tính là xong: khung sau Library đọc lại và báo lỗi như thường.
+	await services.library.prepare_tile(id,true)
+	mine[id] = true
 
 # Ô đã bỏ cây của khung này: numbers là các ô gói này lo, images là ảnh. Rỗng khi chưa đủ hoặc gói hỏng.
 func bare_tiles(want:Tiles) -> Dictionary:
@@ -119,6 +146,7 @@ func open_layers(id:int) -> Dictionary:
 
 func close_layers():
 	layered = 0
+	plain = null
 	layers.close()
 
 func load_job(job:Job) -> Dictionary:
