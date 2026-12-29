@@ -45,6 +45,7 @@ const MapPoints = preload("map_points.gd")
 var markers := {}
 var terrain := World.make()
 const Stage = preload("stage/module.gd")
+var water := World.make_water()
 var stage := Stage.make()
 # NPC, điểm hái và vùng: ẩn hiện theo vùng khuất.
 var resident_opacity := preload("resident_opacity.gd").new()
@@ -97,6 +98,7 @@ const SPECTATOR_DRIFT := 160.0
 
 func _ready():
 	add_child(terrain)
+	add_child(water)
 	add_child(stage)
 
 func open(data:Dictionary):

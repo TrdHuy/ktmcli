@@ -782,6 +782,7 @@ scripts/test_browser_observation.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_storage.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_build_name.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_buy_count.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_water.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scenery.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_camera_edges.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_catalog_retry.gd	M10	ktmcli/tests	TODO	-	-
@@ -1100,6 +1101,7 @@ client/src/game/world/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/game/world/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/game/scenery.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/stage/props.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/water.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/stage/overlays.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/stage/stage.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/world/ground.gd	M10	ktmcli/game	TODO	-	-

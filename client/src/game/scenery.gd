@@ -55,6 +55,7 @@ func drop():
 	ticket = null
 	asked = 0
 	leaving = false
+	desk.field.water.close()
 
 func receive(job:Load,data:Dictionary):
 	if job!=ticket:
@@ -69,19 +70,23 @@ func receive(job:Load,data:Dictionary):
 		props.append(prop)
 	sorted = props.duplicate()
 	sorted.sort_custom(func(a,b): return a.foot.y>b.foot.y)
+	desk.field.water.open(data.water)
 
 # Đưa vật vào khung sắp vẽ. shown: ô nền của khung này đã bỏ cây.
 func dress(state:Dictionary,shown:bool):
 	var covered := false
-	if shown and props:
-		var hero:Vector2 = desk.field.hero
-		var visible:bool = desk.field.display[HIDE_SELF]==0
+	var field = desk.field
+	field.water.visible = shown and not props.is_empty()
+	if field.water.visible:
+		field.water.render(field.terrain.tiles(),field.terrain.positions(),state.origin,state.area,state.elapsed)
+		var hero:Vector2 = field.hero
+		var visible:bool = field.display[HIDE_SELF]==0
 		for prop in props:
 			prop.faded = visible and covers(prop,hero)
 			covered = covered or prop.faded
 		state.scenery = props
 		ground(state)
-	desk.field.conditions.opacity.cleared = covered
+	field.conditions.opacity.cleared = covered
 
 static func covers(prop:Prop,hero:Vector2) -> bool:
 	var box := prop.box
