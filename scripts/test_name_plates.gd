@@ -246,6 +246,13 @@ func check_real():
 			check(layer.bac_cua("tai_phu",value).get("chu","")!="","tài phú %d"%value)
 		for rank in range(1,9):
 			check(layer.bac_cua("quan_ham",rank).get("chu","")!="","quan hàm %d"%rank)
+		# Gói có mức gọn: đông người có quan hàm thì bản thân và 8 người gần nhất giữ hiệu ứng đủ. Gói cũ thì ai cũng đủ.
+		var crowd := range(20).map(func(i): return role(i+1,{"leader":i==0,"point":Vector2(100+i*400,400),"office":{"ID":8}}))
+		got[0].refresh(true,{"rows":crowd,"bubbles":{}},{"rows":[]},func(_id): return -1,0,0)
+		var small:Array = crowd.filter(func(row): return layer.song["v%d"%row.id].get("gon",false)).map(func(row): return row.id)
+		var light:bool = layer.hieu.co(layer.bac_cua("quan_ham",8).muc,"gon")
+		print("gói thật có mức gọn: ",light)
+		check(small==(range(10,21) if light else []),"người dùng mức gọn: %s"%[small])
 	got[0].free()
 
 func run():
