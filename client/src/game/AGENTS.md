@@ -46,7 +46,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   các chiêu đánh trên vòng nút (`Quickbar.attacks`), Unity chỉ dùng nút chính. Buff trong danh sách chỉ dùng khi người chưa
   có buff đó, Unity dùng lại mỗi khi hồi xong. Mọi chiêu cùng hồi thì nút chính chỉ đánh thay lúc đó, Unity giữ tới hết lượt.
   "Không tìm thấy rượu!" báo một lần mỗi lượt bật, Unity báo lại mỗi 5 giây. Chiêu không dùng được trên ngựa thì tự đánh xin xuống
-  ngựa khi đã qua 5 giây kể từ lần đổi trước (`Field.RIDE_WAIT`, bằng `TickHorseStateChange` của server), Unity xin lại mỗi 0,5 giây
+  ngựa khi đã qua 15 giây kể từ lần đổi trước (`Field.RIDE_WAIT`, bằng `TickHorseStateChange` trong `KiemThe/KTGlobal.cs` của server), Unity xin lại mỗi 0,5 giây
   và lần nào cũng bị server từ chối kèm một câu báo.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
