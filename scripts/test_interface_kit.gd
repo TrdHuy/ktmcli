@@ -839,6 +839,76 @@ func check_replacements():
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
 		ui.free()
 
+# Icon trang bị và vật phẩm: đủ gói, thiếu món, hỏng món, thiếu gói, ở mọi chỗ vẽ. Hình rơi dưới đất giữ nguyên.
+const WARES := {"Icon/EquipIcon1.unity3d/kiem":[1.0,1.0,1.0,60.0,30.0],"Icon/EquipIcon1.unity3d/da":[1.0,62.0,1.0,40.0,40.0],
+	"Icon/EquipIcon2.unity3d/hoicham":[2.0,1.0,1.0,50.0,50.0],"Resources/Item/MapSprite.unity3d/MapSprite/kiem":[1.0,124.0,1.0,40.0,40.0]}
+
+func check_goods():
+	check(Kit.GOODS.all(func(group): return group in Pack.EXTRAS),"gói icon vật phẩm phải được tải")
+	for case in [["đủ gói",fresh("trang-bi",["kiem"]).merged(fresh("vat-pham",["da"])),[true,true,false,false]],
+			["thiếu món",fresh("trang-bi",["kiem"]),[true,false,false,false]],["thiếu gói",{},[false,false,false,false]]]:
+		var art := {}
+		for sheet in ["items1","items2"]:
+			art[sheet] = ImageTexture.create_from_image(solid(Color.BLUE,Vector2i(256,64)))
+		var ui = preload("res://src/ui/view.gd").new()
+		root.add_child(ui)
+		ui.open(art,{},case[1],{},false,WARES)
+		check(not art.has("kit") or art.kit.shelf.is_empty(),"giải nén icon vật phẩm khi chưa ai dùng")
+		for i in WARES.size():
+			var code:String = WARES.keys()[i]
+			var box:Array = WARES[code]
+			var cell := preload("res://src/ui/item_box.gd").new()
+			cell.display({"id":1,"icon":box,"name":"Món"},art,false)
+			var button := Button.new()
+			ui.auto_panel.textures = art
+			ui.auto_panel.fill(button,{"icon":box,"title":""})
+			var goods := preload("res://src/ui/welfare_slots.gd").entries("1,2",{"1":{"Name":"Món","IconBundleDir":code.get_base_dir(),"Icon":code.get_file()}},WARES,art)
+			var found := {"ô vật phẩm":cell.icon,"tự đánh":button.icon,"phúc lợi":goods[0].icon,"kệ hàng":preload("res://src/ui/token_shelf.gd").atlas(box,art),
+				"món vừa nhận":Hint.image(box,art),"chi tiết":ui.item_details.item_icon({"icon":code},WARES,art)}
+			cell.free()
+			button.free()
+			for place in found:
+				var picture:Texture2D = found[place]
+				check(picture!=null and (picture is ImageTexture)==case[2][i],"icon vật phẩm: %s, %s, %s"%[case[0],place,code])
+				check(maxf(picture.get_width(),picture.get_height())==maxf(box[3],box[4]),"icon vật phẩm: %s, %s lệch cỡ"%[case[0],place])
+				if picture is AtlasTexture:
+					check(picture.region==Rect2(box[1],box[2],box[3],box[4]) and picture.atlas==art["items%d"%int(box[0])],"icon vật phẩm: %s, %s sai ô hình cũ"%[case[0],place])
+		check(ui.item_details.item_icon({"icon":"khong-co"},{"Icon/EquipIcon1.unity3d/hoicham":WARES.values()[2]},art) is AtlasTexture,"món không có icon phải về dấu hỏi")
+		ui.free()
+	check(Kit.item({},[1,1,1,10,10])==null and Kit.item({},[])==null,"vật phẩm không có hình")
+	check_shelf()
+
+# Hình to được thu về vừa đủ nét, chỉ giữ một số icon, và món hỏng ruột thì về hình cũ.
+func check_shelf():
+	var names := range(Kit.SHELF+5).map(func(i): return "mon%d"%i)
+	var wares := {}
+	var files := {}
+	var sizes := {}
+	var picture := solid(Color.RED,Vector2i(160,80)).save_webp_to_buffer()
+	for i in names.size():
+		wares["Icon/a/"+names[i]] = [1,i,0,40,40]
+		sizes[names[i]] = {"rong":160,"cao":80}
+		files[names[i]+".webp"] = picture
+	var cut:PackedByteArray = solid(Color.BLUE,Vector2i(160,80)).save_webp_to_buffer()
+	for i in range(26,cut.size()):
+		cut[i] = 0xff
+	files["mon0.webp"] = cut
+	files["ui.json"] = JSON.stringify({"schema":Pack.SCHEMA,"mon":sizes}).to_utf8_buffer()
+	var kit := Kit.new(Pack.read({"vat-pham":pack("vat-pham",files)}))
+	var art := {"items1":ImageTexture.create_from_image(solid(Color.BLUE,Vector2i(512,64)))}
+	kit.install(art,{},wares)
+	var first := Kit.item(art,[1,0,0,40,40])
+	var second := Kit.item(art,[1.0,1.0,0.0,40.0,40.0])
+	check(second.get_size()==Vector2(40,20) and Kit.item(art,[1,1,0,40,40])==second,"icon giữ cạnh dài của hình cũ và chỉ tạo một lần")
+	var jobs := kit.waiting.duplicate()
+	kit.settle(jobs.map(func(job): return job.key))
+	check(jobs[1].image.get_size()==Vector2i(60,30) and jobs[1].image.has_mipmaps(),"icon phải thu về vừa đủ nét")
+	check(jobs[0].image.get_size()==Vector2i(40,40) and jobs[0].image.get_pixel(5,5).b>0.9 and first.get_size()==Vector2(40,20),"món hỏng ruột phải về hình cũ")
+	for i in names.size():
+		Kit.item(art,[1,i,0,40,40])
+	check(kit.shelf.size()==Kit.SHELF and Kit.item(art,[1,1,0,40,40])!=second,"giữ quá nhiều icon vật phẩm")
+	kit.settle(kit.waiting.map(func(job): return job.key))
+
 const SOCIAL := ChatPlan.Window_.ART+MailPlan.Window_.ART+FriendPlan.Window_.ART+QuestPlan.Window_.ART+Team.ART+People.ART+Nearby.ART+Inspection.ART+Advert.ART+Family.ART+Guild.ART
 
 # Đủ mọi món các bảng nhân vật, kỹ năng, rèn đúc và xã hội cần, trừ món missing.
@@ -1502,6 +1572,7 @@ func run():
 	await check_details()
 	check_missing()
 	check_replacements()
+	check_goods()
 	await check_windows()
 	await check_market()
 	await check_events()
@@ -1533,5 +1604,5 @@ func run():
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng và vật phẩm, bảng nhân vật, rèn đúc và xã hội, vùng bấm, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))
