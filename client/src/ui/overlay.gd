@@ -8,6 +8,7 @@ var effect_hits:Array:
 		return strip.hits()
 var popup = preload("effect_popup.gd").new()
 var skill_bar = preload("skill_bar.gd").new()
+var pad:Node2D                                                # stick.gd, chỉ có khi đủ bộ hình mới
 var state := {}
 var meters = preload("meters.gd").new()
 
@@ -21,6 +22,8 @@ func update_state(data:Dictionary):
 		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
 	meters.refresh(data.get("vitals",{}))
+	if pad:
+		pad.refresh(data.stick,textures)
 	skill_bar.refresh(data,textures,get_viewport_rect().size,Time.get_ticks_msec())
 	queue_redraw()
 
@@ -37,6 +40,9 @@ func dress(next):
 	font = kit.font(kit.TEXT)
 	town_fit = {}
 	zoom = 1.2
+	pad = preload("stick.gd").new()
+	add_child(pad)
+	move_child(pad,0)
 	for key in PLATES:
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
@@ -159,9 +165,10 @@ func _draw():
 	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],top+Vector2(0,55),17)
 	if state.get("radar_debug",""):
 		label(state.radar_debug,top+Vector2(0,plaque.size.y+52),17)
-	var stick:Dictionary = state.stick
-	sprite("Joytick",stick.center,stick.diameter,stick.alpha)
-	sprite("Joytick_Click",stick.center+stick.offset,stick.handle,stick.alpha)
+	if not pad:
+		var stick:Dictionary = state.stick
+		sprite("Joytick",stick.center,stick.diameter,stick.alpha)
+		sprite("Joytick_Click",stick.center+stick.offset,stick.handle,stick.alpha)
 	var gear := Vector2(view.x-118-pad_margin,75)
 	if not meters.connected:
 		disc(gear,48)

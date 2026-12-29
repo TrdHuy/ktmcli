@@ -22,6 +22,7 @@ func refresh(data:Dictionary,images:Dictionary,viewport:Vector2,now:int):
 	if not keys:
 		cooldowns.clear()
 		aura_since = -1
+		rest()
 		hide()
 		return
 	show()
@@ -54,7 +55,10 @@ func refresh(data:Dictionary,images:Dictionary,viewport:Vector2,now:int):
 	var factor := minf(viewport.x/1920.0,viewport.y/1080.0)
 	for anchor in [Vector2(63,49),Vector2(148,46),Vector2(225,46)]:
 		cells.append([edge-anchor*factor,35*factor])
-	queue_redraw()
+	if slots:
+		arrange(data)
+	else:
+		queue_redraw()
 
 func at(point:Vector2) -> int:
 	for i in cells.size():
@@ -76,38 +80,91 @@ func icon(row:Dictionary,center:Vector2,width:float):
 		draw_texture_rect(picture,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),false)
 
 const ART := ["hud/vong_ky_nang","hud/vong_dang_chon","hud/nen_ky_nang_trong","hud/auto_bat","hud/auto_tat","hud/nut_muc_tieu_quai","hud/nut_doi_muc_tieu"]
+const Slot = preload("skill_slot.gd")
+const PATIENCE := 1.0                                        # chiêu còn hồi lâu hơn mức này (giây) mới báo là chưa dùng được
+const ECHO := 900                                            # chiêu không hồi: đòn đánh ra trong khoảng này sau khi bấm là của nút vừa bấm
 var kit = null
+var slots := []                                              # cùng thứ tự với cells
+var fingers := {}                                            # ngón tay -> nút đang giữ
+var tapped := {"slot":-1,"at":-ECHO}
+var atlas:Texture2D
+var pictures := {}                                           # ô trong ảnh ghép -> hình
+var swing := -1.0                                            # phần đã đi của đòn đang đánh, -1 khi không đánh
 
 func dress(next):
 	kit = next
+	for i in 9:
+		var slot := Slot.new()
+		slot.kit = kit
+		add_child(slot)
+		slots.append(slot)
 
-# Đĩa icon, lớp hồi chiêu rồi tới vòng khung. shade: phần còn phải chờ, 0 là dùng được.
-func slot(row:Dictionary,center:Vector2,diameter:float,shade:=0.0,active:=false):
-	if Kit.skill(textures,row.get("icon",[])):
-		icon(row,center,diameter)
-	else:
-		draw_texture_rect(kit.image("hud/nen_ky_nang_trong"),Rect2(center-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false)
-	radial(center,diameter/2,shade)
-	var ring := "hud/vong_dang_chon" if active else "hud/vong_ky_nang"
-	draw_texture_rect(kit.image(ring),kit.around(ring,center,diameter),false,Color(1,1,1,0.8+0.2*sin(clock/300.0)) if active else Color.WHITE)
+# Gói không có icon mới thì Kit.skill() cắt hình cũ thành một đối tượng mới mỗi lần hỏi, nên giữ lại để biết hình không đổi.
+func disc(box:Array) -> Texture2D:
+	if atlas!=textures.get("skill_icons"):
+		atlas = textures.get("skill_icons")
+		pictures.clear()
+	if not pictures.has(box):
+		var picture := Kit.skill(textures,box)
+		pictures[box] = picture if picture else kit.image("hud/nen_ky_nang_trong")
+	return pictures[box]
 
-func paint():
+# Nút theo bộ mới: mỗi nút một node, chỉ vẽ lại khi nội dung đổi.
+func arrange(data:Dictionary):
+	for i in slots.size():
+		if i>=cells.size():
+			slots[i].hide()
+		elif slots[i].position!=cells[i][0]:
+			slots[i].position = cells[i][0]
 	for i in keys.size():
-		var center:Vector2 = cells[i][0]
-		var state:Dictionary = cooldowns.get(i,{"remaining":0,"done":-1})
-		slot(keys[i],center,124.0 if i==0 else 65.0,state.remaining)
-		if state.done>=0 and textures.has("skill_bar"):
-			tile(9+int((clock-state.done)*15/500.0),center,136.0 if i==0 else 72.0)
-	slot(aura,cells[keys.size()][0],62,0,aura_since>=0)
+		var row:Dictionary = keys[i]
+		slots[i].show_look({"picture":disc(row.get("icon",[])),"ring":"hud/vong_ky_nang",
+			"extent":124.0 if i==0 else 65.0,"dim":row.get("short",false)})
+		var timer:Dictionary = row.get("timer",{"left":0.0,"duration":0.0})
+		slots[i].know(row.get("id",-1))
+		if timer.duration>0 and timer.left>slots[i].left+0.05:
+			slots[i].cast()
+		slots[i].cool(timer.left,timer.duration)
+	var after := keys.size()                                 # nút vòng sáng, rồi tới nút mục tiêu và hai nút tự đánh
+	slots[after].show_look({"picture":disc(aura.get("icon",[])),"extent":62.0,"chosen":aura_since>=0,
+		"ring":"hud/vong_dang_chon" if aura_since>=0 else "hud/vong_ky_nang"})
 	for i in 3:
-		var place:Array = cells[keys.size()+1+i]
-		var chosen:bool = mode==keys.size()+1+i
-		var key:String = ["hud/nut_doi_muc_tieu" if directional else "hud/nut_muc_tieu_quai","hud/auto_bat" if chosen else "hud/auto_tat"][mini(i,1)]
-		var extent:Vector2 = Vector2.ONE*place[1]*2.15
-		draw_texture_rect(kit.image(key),Rect2(place[0]-extent/2,extent),false)
-		var words:PackedStringArray = ["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")
-		for j in words.size():                               # dòng cuối ngang nhau và nằm trên thanh kinh nghiệm
-			kit.inscribe(self,words[j],place[0]+Vector2(-place[1]*1.2,place[1]*(0.76-0.64*(words.size()-1-j))),place[1]*2.4,roundi(place[1]*0.72))
+		var chosen:bool = mode==after+1+i
+		slots[after+1+i].show_look({"picture":kit.image(["hud/nut_doi_muc_tieu" if directional else "hud/nut_muc_tieu_quai","hud/auto_bat" if chosen else "hud/auto_tat"][mini(i,1)]),
+			"extent":cells[after+1+i][1]*2.15,"words":["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")})
+	watch_swing(data)
+
+# Chiêu có hồi thì thấy ngay ở đồng hồ. Chiêu không hồi chỉ biết qua đòn đánh vừa bắt đầu, tính cho nút vừa bấm.
+func watch_swing(data:Dictionary):
+	var next:float = data.get("fraction",0.0) if data.get("striking",false) else -1.0
+	if next>=0 and (swing<0 or next<swing) and clock-tapped.at<ECHO and tapped.slot<keys.size() and keys[tapped.slot] and not keys[tapped.slot].timer.duration:
+		slots[tapped.slot].cast()
+	swing = next
+	if fingers.values().has(tapped.slot):
+		tapped.at = clock
+
+func press(finger:int,point:Vector2):
+	var index := at(point)
+	release(finger)
+	if not slots or index<0 or index>=slots.size():
+		return
+	fingers[finger] = index
+	tapped = {"slot":index,"at":clock}
+	var row:Dictionary = keys[index] if index<keys.size() else {}
+	slots[index].press(not row or not (row.get("short",false) or row.get("blocked",false) or row.timer.left>PATIENCE))
+
+func release(finger:int):
+	if fingers.has(finger):
+		var index:int = fingers[finger]
+		fingers.erase(finger)
+		if not fingers.values().has(index):
+			slots[index].release()
+
+func rest():
+	fingers.clear()
+	swing = -1.0
+	for slot in slots:
+		slot.reset()
 
 func radial(center:Vector2,radius:float,value:float):
 	if value>=1.0:
@@ -120,10 +177,8 @@ func radial(center:Vector2,radius:float,value:float):
 		draw_colored_polygon(points,Color(0,0,0,0.7647))
 
 func _draw():
-	if not cells:
+	if slots or not cells:
 		return
-	if kit:
-		return paint()
 	for i in keys.size():
 		var center:Vector2 = cells[i][0]
 		var width := 136.0 if i==0 else 72.0

@@ -326,7 +326,7 @@ func draw(tiles:Dictionary) -> Scene:
 	state.skill_sounds = field.magic.sounds
 	state.voices = stage.sounds(state.elapsed)
 	state.progress = progress
-	state.bar = field.quick_slots(session.learned,session.now) if playing else []
+	state.bar = skills.judge(field.quick_slots(session.learned,session.now)) if playing else []
 	state.aura = field.quick_aura(desk.context.aura) if playing else {}
 	skills.bar = state.bar
 	skills.aura = state.aura

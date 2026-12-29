@@ -18,6 +18,7 @@ var quick := {}
 # Thanh nút của khung vẽ gần nhất: ngón tay bấm vào những gì đang thấy.
 var bar := []
 var aura := {}
+var prices := {}
 
 func _init(shared:Desk,monster_pick:RefCounted):
 	desk = shared
@@ -142,6 +143,30 @@ func change_tree(data:Dictionary):
 				desk.order("distribute",tree.order())
 
 # Thanh nút
+
+# Ghi thêm vào từng nút của thanh: short là thiếu nội lực (hoặc sinh lực, thể lực), blocked là sai vũ khí hay môn phái.
+func judge(slots:Array) -> Array:
+	var session := desk.session
+	var equipped:Dictionary = field.inventory.first(3)
+	var weapon:Dictionary = {} if equipped.is_empty() else field.items.get(str(equipped[2]),{"unknown":true})
+	for slot in slots:
+		if slot:
+			var skill:Dictionary = field.spells.skill(slot.id)
+			slot.blocked = not Quickbar.validate(skill,weapon,session.faction,session.route).is_empty()
+			slot.short = session.vitals.has("values") and not Quickbar.resources(skill,price(slot.id),session.vitals.values).is_empty()
+	return slots
+
+# Phần tiêu hao của một chiêu ở cấp đang có. Bảng theo cấp dài nên chỉ dò một lần cho mỗi chiêu và cấp.
+func price(id:int) -> Dictionary:
+	var learned = desk.session.learned
+	for row in (learned if learned is Array else []):
+		if row[2]==id:
+			var key := Vector2i(id,Quickbar.level(row))
+			if not prices.has(key):
+				var costs:Dictionary = field.spells.properties(id,key.y)
+				prices[key] = {1281:costs[1281]} if costs.has(1281) else {}
+			return prices[key]
+	return {}
 
 func on_button(slot:int) -> int:
 	if slot==5:

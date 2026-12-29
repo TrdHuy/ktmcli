@@ -67,6 +67,9 @@ Không cần port nào.
   StyleBox và tra hình một lần trong `dress()`, không tạo trong `_draw()`.
 - Các màn trước khi vào game (KiemTheMobile#315): `entry_dress.gd` khai `ART` và đưa bộ hình cho `account` qua `theme`, vì module con không
   được biết `kit.gd`. Đặt `theme` trước khi gọi `decorate()`. Màn chờ bản đồ tự có `ART` và `dress(kit)` trong `loading.gd`.
+- Phản hồi của nút kỹ năng và cần điều khiển (KiemTheMobile#409): `skill_slot.gd` và `stick.gd` chỉ có khi màn đã mặc bộ hình mới. Chúng đổi `scale`,
+  vị trí và tham số shader chứ không vẽ lại, đứng yên thì lớp sáng ẩn. `actions.gd` báo ngón tay chạm và nhấc cho `skill_bar.press()`, `release()`.
+  Game ghi sẵn `short` (thiếu nội lực) và `blocked` (sai vũ khí, môn phái) vào từng nút của `state.bar`; ui không tự tính.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.

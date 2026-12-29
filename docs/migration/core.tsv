@@ -623,6 +623,7 @@ client/src/ui/meters.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/overlay.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ping.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs
 client/src/ui/skill_bar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/SkillBar/UISkillBar_SkillButton.cs
+client/src/ui/skill_slot.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ignored_items.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame_ItemInfo.cs
 client/src/ui/inspection.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/OtherRoleInfo/UIOtherRoleInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerInfo/UIPlayerInfo.cs
 client/src/ui/item_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemBox/UIItemBox.cs
@@ -711,6 +712,7 @@ client/src/ui/standing.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Enti
 client/src/ui/standings.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/ColonyDispute/UIColonyDispute_Achievement.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/ColonyDispute/UIColonyDispute_Achievement_FightMapInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/ColonyDispute/UIColonyDispute_Achievement_GuildMemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Ranking/UIFactionBattle_Ranking.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Ranking/UIFactionBattle_Ranking_PlayerInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Round/UIFactionBattle_Round.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Round/UIFactionBattle_Round_RoundInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/SongJinRankingBoard/UISongJinRankingBoard.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/SongJinRankingBoard/UISongJinRankingBoard_PlayerInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_RankingBoard.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_RankingBoard_TeamInfo.cs
 client/src/ui/standings_rows.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/startup.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/LoadingGame/UILoadingGame.cs|Assets/Scripts/FSPlay/KiemVu/UI/LoadingResources/UILoadingResources.cs
+client/src/ui/stick.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/streak.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs
 client/src/ui/submission.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/GiftCode/UIGiftCode.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputEquipAndMaterials/UIInputEquipAndMaterials.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputItems/UIInputItems.cs
 client/src/ui/swipe_scroll.gd	M10	ktmcli/ui	TODO	-	-
@@ -914,6 +916,7 @@ scripts/test_guild_query.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hand_skill.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_headless_journey.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/RoleSnapshot.cs
 scripts/test_hit_labels.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_hud_effects.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_spacing.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_index_requests.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_input_windows.gd	M10	ktmcli/tests	TODO	-	-
