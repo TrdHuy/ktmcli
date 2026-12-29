@@ -1047,6 +1047,7 @@ scripts/test_trail_slots.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_ui_text_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_voice_http.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_voice_lifecycle.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_wall_route.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_wallet.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_wave_files.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_web_journey.gd	M10	ktmcli/tests	TODO	-	-

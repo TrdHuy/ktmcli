@@ -33,9 +33,14 @@ func _initialize():
 		var a := Vector2i(trial%32,31)
 		var b := Vector2i(31,trial%32)
 		flat.mask = terrain.mask
-		assert(terrain.route(a,b)==flat.script_route(a,b))
-	assert(terrain.route(Vector2i(-1,3),Vector2i.ZERO).is_empty())
-	assert(terrain.route(Vector2i.ZERO,Vector2i(32,0)).is_empty())
+		# Đường mới đi tới được đúng những chỗ đường cũ tới được. Các điểm ở giữa khác có chủ ý: đường cũ nối góc
+		# ô nên cắt qua tường (KiemTheMobile#401), test_wall_route.gd kiểm phần này.
+		var ends := [Vector2(a*20),Vector2(b*20)]
+		var path:Array = terrain.route(ends[0],ends[1])
+		assert(path.is_empty()==flat.script_route(a,b).is_empty())
+		assert(path.is_empty() or [path[0],path[-1]]==ends)
+	assert(terrain.route(Vector2(-20,60),Vector2.ZERO).is_empty())
+	assert(terrain.route(Vector2.ZERO,Vector2(640,0)).is_empty())
 	# The walk mask rule is one ktmcore call for the scene and the queries.
 	for view in [terrain,flat]:
 		view.extent = Vector2i(20,28)

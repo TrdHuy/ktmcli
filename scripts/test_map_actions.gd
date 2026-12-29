@@ -106,9 +106,54 @@ func verify():
 	assert(scene.view.chat.preview.text=="Tự tìm đường: [Field] -> [Village]")
 	driver.sent.clear()
 	check_quick_items(scene,driver)
+	check_way_out(game)
 	scene.free()
 	print("PASS map actions, guarded coordinate travel, contact, territory, radar items, line limits")
 	quit()
+
+# Đang ở trong ô tường thì bấm đất, bản đồ, tới NPC, đuổi mục tiêu đều đưa ra được (KiemTheMobile#401).
+func check_way_out(game):
+	var terrain = game.terrain.grid
+	terrain.zones.fill(2)
+	for x in range(10,18):
+		for y in range(10,13):
+			terrain.mask[x*32+y] = 0
+			terrain.zones[x*32+y] = 0
+	var goal := Vector2(500,290)
+	game.trip.stop()
+	game.speed = 20
+	game.markers = {"npc":[[3,"Guide",500,290]]}
+	game.objective = {"id":3,"type":"npc","map":1,"pickup":false,"from_map":true}
+	for start in [Vector2(250,205),Vector2(290,230),Vector2(350,255)]:
+		for way in ["đất gần","đất xa","bản đồ","NPC","đuổi"]:
+			game.motion.cancel()
+			game.motion.packet = {}
+			game.hero = start
+			var packet := {}
+			if way.begins_with("đất"):
+				var point:Vector2 = Vector2(start.x,265) if way=="đất gần" else goal
+				game.ground.reset()
+				game.state = {"origin":Vector2.ZERO}
+				game.ground.pending = [{"index":0,"screen":game.position+point*Vector2(1,-1)*game.scale,"due":1000}]
+				packet = game.check_ground(1000,false)
+			elif way=="bản đồ":
+				packet = game.navigate_here(1,goal)
+			elif way=="NPC":
+				packet = game.approach_objective(3)
+			else:
+				packet = game.follow_step(goal,0,false,1000)
+			assert(packet.has("path"),"%s từ %s: %s"%[way,start,packet])
+			assert(terrain.walkable(Vector2(packet.origin)))
+			var out := false
+			for frame in 400:
+				game.hero = game.motion.integrate(game.hero,20,0.016)
+				var free:bool = terrain.walkable(game.hero)
+				assert(free or not out,"%s quay lại tường ở %s"%[way,game.hero])
+				out = out or free
+			assert(out,"%s không ra khỏi tường"%way)
+	game.motion.cancel()
+	terrain.zones.fill(0)
+	terrain.mask.fill(1)
 
 func check_lines(terrain):
 	assert(terrain.walkable(Vector2(0,0)) and not terrain.walkable(Vector2(620,200)))
@@ -124,7 +169,7 @@ func check_lines(terrain):
 	assert(cells==[Vector2i(5,5),Vector2i(4,4)])
 	assert(terrain.linear_point(Vector2(106,105),Vector2(21,20))==Vector2(80,80))
 	assert(terrain.linear_point(Vector2(106,105),Vector2(104,102))==Vector2(106,105))
-	assert(terrain.nearby(Vector2i(3,3))==Vector2i(4,4))
+	assert(terrain.foothold(Vector2(75,66))==Vector2(80,66))
 	terrain.zones.fill(0)
 	terrain.mask.fill(1)
 

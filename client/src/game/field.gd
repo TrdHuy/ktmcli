@@ -930,7 +930,8 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 	return attempt
 
 func follow_step(target:Vector2,distance:int,automatic:bool,now:int) -> Dictionary:
-	var point := Motion.follow_point(hero,target,speed,action.ends_with("Walk"))
+	# A short step from inside a wall may end in the wall too. Head for the target instead.
+	var point := Motion.follow_point(hero,target,speed,action.ends_with("Walk")) if terrain.walkable(hero) else target
 	var route:Dictionary = terrain.journey(hero,point,hero)
 	if not route.path:
 		casting.chasing = -1
