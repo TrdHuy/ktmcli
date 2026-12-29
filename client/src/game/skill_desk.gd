@@ -129,7 +129,8 @@ func change_tree(data:Dictionary):
 		"keys":
 			open_hotkeys()
 		"info":
-			var tip:Dictionary = tree.details(data.index,field.spells,field.symbols,field.visuals.factions,desk.context.faction)
+			var tip:Dictionary = quick_card(data) if data.has("id") else tree.details(data.index,field.spells,field.symbols,
+				field.visuals.factions,desk.context.faction)
 			if tip:
 				tip.main.fallback_icon = field.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
 			desk.show("item",{"card":tip})
@@ -141,6 +142,20 @@ func change_tree(data:Dictionary):
 				desk.view("skills_confirm",{"intent":data,"group":tree.groups[tree.selected].name})
 			elif tree.added:
 				desk.order("distribute",tree.order())
+
+# Chi tiết của một kỹ năng ở bảng Thiết Lập Kỹ Năng. Bảng này mở được khi bảng Kỹ Năng chưa nạp, nên lấy thẳng danh sách đã học.
+# slot từ 0 là ô đang chọn: khung có thêm nút đặt vào ô đó.
+func quick_card(data:Dictionary) -> Dictionary:
+	var context := desk.context
+	var skill:Dictionary = field.spells.skill(data.id)
+	if skill.is_empty():
+		return {}
+	var row := Quickbar.known(context.learned,data.id)
+	var tip := tree.card({"id":data.id,"name":skill.Name,"icon":skill.get("Icon",""),"short":skill.get("ShortDesc",""),
+		"level":row.get(3,1),"bonus":row.get(6,0)},context.learned,context.route,field.spells,field.symbols,field.visuals.factions,context.faction)
+	if tip and data.slot>=0:
+		tip.actions = [{"label":"Đặt vào ô","intent":{"op":"hotkey","index":data.slot,"id":data.id}}]
+	return tip
 
 # Thanh nút
 
