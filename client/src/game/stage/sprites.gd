@@ -36,10 +36,13 @@ func collect_units(area:Rect2,origin:Vector2):
 
 func render(data:Dictionary):
 	var next_material := shine.begin(data)
+	props.sample(data)
+	if props.visible:
+		next_material = shine.material
+		props.blow(next_material)
 	if material!=next_material:
 		material = next_material
 	state = data
-	props.sample(data)
 	if data.get("trail") and data.display[5]==0:
 		sample_trail(data,data.focus,true)
 	for mob in onscreen:

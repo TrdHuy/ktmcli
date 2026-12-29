@@ -108,9 +108,10 @@ func verify():
 	covering()
 	ordering()
 	fading()
+	swaying()
 	small_map()
 	await journey()
-	print("PASS scenery: gói lớp, đổi ô nền cùng khung, xếp theo chân, tán mờ, bản đồ nhỏ")
+	print("PASS scenery: gói lớp, đổi ô nền cùng khung, xếp theo chân, tán mờ, cây lay, bản đồ nhỏ")
 	quit()
 
 # --- Đọc gói ---
@@ -268,6 +269,47 @@ func fading():
 	assert(props.fades.is_empty())
 	props.sample({"elapsed":9.0})
 	assert(props.visible.is_empty() and props.boxes.is_empty())
+
+# Cây lay bằng shader chung với vũ khí phát sáng. Máy test không có GPU nên ở đây chỉ kiểm tham số đưa vào shader.
+func swaying():
+	var stage:Node2D = preload("res://src/game/stage/sprites.gd").new()
+	# Trình vẽ giả của máy test không giữ dữ liệu của MultiMesh, nên ghi lại lúc đưa vào.
+	var props := Swayed.new()
+	stage.props = props
+	var bamboo := prop("tre",Rect2(100,50,80,300),Vector2(140,70))
+	var flag := prop("co",Rect2(300,50,60,90),Vector2(330,60))
+	flag.hinge = 12.0
+	var tower := prop("thap",Rect2(500,50,60,90),Vector2(530,60))
+	var frame := {"scenery":[bamboo,flag,tower],"origin":Vector2.ZERO,"area":Rect2(-1000,-1000,3000,3000),"elapsed":3.0,"display":[]}
+	stage.render(frame)
+	assert(stage.material==stage.shine.material and stage.material.get_shader_parameter("wind_time")==3.0)
+	assert(props.sent[bamboo]==Color(0,280,-1,2),"thứ tự, chỗ chân tính từ mép trên, không bản lề")
+	assert(props.sent[flag]==Color(1,80,12,2))
+	assert(props.meshes[tower]==null and preload("res://src/game/stage/props.gd").strange.has("thap"),"loại lạ vẽ đứng yên và ghi log")
+	var mesh:MultiMesh = props.meshes[bamboo]
+	# Vật khác ra khỏi khung không làm đổi pha của vật còn lại.
+	props.sent.clear()
+	props.meshes.clear()
+	frame.area = Rect2(250,-1000,200,3000)
+	frame.elapsed = 4.0
+	stage.render(frame)
+	assert(props.visible==[flag] and props.meshes.keys()==[flag])
+	frame.area = Rect2(-1000,-1000,3000,3000)
+	stage.render(frame)
+	assert(props.meshes[bamboo]!=mesh and props.sent[bamboo].r==0 and props.sent[flag].r==1)
+	# Giờ của gió quay vòng đúng chu kỳ chung của mọi nhịp trong shader.
+	var period:float = props.PERIOD
+	frame.elapsed = 5.0+period*40
+	stage.render(frame)
+	assert(absf(stage.material.get_shader_parameter("wind_time")-5.0)<0.001)
+	var waves := RegEx.create_from_string("\\bt \\* ([0-9.]+)").search_all(stage.material.shader.code)
+	assert(waves.size()>=9)
+	for wave in waves:
+		var turns := wave.get_string(1).to_float()*period/TAU
+		assert(absf(turns-roundf(turns))<0.0001,"nhịp %s không khớp chu kỳ"%wave.get_string(1))
+	stage.render({"origin":Vector2.ZERO,"area":Rect2(),"elapsed":6.0,"display":[]})
+	assert(stage.material==null and props.meshes.is_empty(),"map thường không bật shader")
+	stage.free()
 
 func small_map():
 	var radar := Radar.new()
@@ -471,6 +513,12 @@ func journey():
 	assert(not counts.has("rời game có") and client.game.world.scenery.props.is_empty())
 	client.free()
 	print("PASS vào map, tắt bật, đổi map, mất kết nối, rời game: ",counts.size()," trạng thái, không khung nào lệch")
+
+class Swayed extends "res://src/game/stage/props.gd":
+	var sent := {}
+	func custom(prop:Prop,index:int) -> Color:
+		sent[prop] = super(prop,index)
+		return sent[prop]
 
 # Ghi chỗ chân mà cảnh đưa vào danh sách xếp lớp, trước khi thêm vật.
 class Watched extends "res://src/game/stage/props.gd":
