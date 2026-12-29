@@ -78,6 +78,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 - [Khung xác minh](../../scripts/test_challenge_ui.gd) nạp hai bộ chữ đã chuyển thành ảnh từ nguồn riêng. Vị trí từng ký tự có thể lệch so với TextMeshPro. Gói cũ dùng font dự phòng. Mã sinh ra chỉ giữ trong bộ nhớ.
 
+- Bố cục màn chính theo ảnh chủ dự án chọn (KiemTheMobile#409), khác prefab: mọi cụm đo theo khung 2230x1080 và neo vào mép màn. Kỹ năng phụ nằm trên một cung quanh nút đánh, chọn mục tiêu, Auto Train, Auto PK là cột nút chữ nhật, Hảo Hữu và Bang Hội có thêm lối tắt dưới cần điều khiển.
 - [Thanh trạng thái và khung mục tiêu](../../scripts/test_hud_spacing.gd) dùng khoảng trống giữa cụm nhân vật và bản đồ. Nút Đội ngũ nằm dưới thanh thể lực. Kích thước và vị trí khác prefab để tránh che tên, hiệu ứng và nút thu gọn bản đồ.
 - [Thanh kỹ năng](../../client/src/ui/skill_bar.gd) giữ vị trí các ô đang dùng trên Godot để tránh nút thuốc và khinh công. Ưu tiên combo và phục hồi của bộ tự đánh còn thiếu. Đây là phần chưa port xong.
 - [Bảng bang hội](../../client/src/ui/guild.gd) dùng lại khung cho các trang, tích hợp ô nhập cống hiến trong bảng. Người chơi vẫn phải xác nhận, hủy giữ nguyên số đã nhập. [Kiểm thử](../../client/tests/social_windows.gd).

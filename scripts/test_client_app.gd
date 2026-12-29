@@ -703,15 +703,15 @@ func drag(point:Vector2,index:=0):
 		port.push_input(event,true)
 
 # Nhấn rồi nhả ở từng bên: nhấn ở bên kia làm nút đang giữ ở bên này mất lần bấm.
-func click(point:Vector2):
-	for port in ports:
+func click(points:Array):
+	for side in 2:
 		for down in [true,false]:
 			var event := InputEventMouseButton.new()
 			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = point
-			event.global_position = point
+			event.position = points[side]
+			event.global_position = points[side]
 			event.pressed = down
-			port.push_input(event,true)
+			ports[side].push_input(event,true)
 
 func tap(point:Vector2,rest:=6):
 	press(point,true)
@@ -838,6 +838,13 @@ static func options_box(node:Node) -> bool:
 static func moved_map(node:Node) -> bool:
 	return node.get_script()!=null and node.get_script().resource_path.get_file()=="radar.gd"
 
+# Bố cục màn chính theo KiemTheMobile#409: chỗ và cỡ khác bản cũ, đo ở test_interface_kit.gd và test_hud_layout.gd. Chữ, ẩn hiện và số nút vẫn so.
+const RELAID := ["/top_functions[","/overlay[","/event_board[","/mini_team[","/mini_chat[","/bottom_bar[","/quick_items[","/ping[","/target_face["]
+func relaid(node:Node,where:String) -> bool:
+	var ui = views[1]
+	return RELAID.any(func(part): return part in where) or ui.nearby.launch.is_ancestor_of(node) or node in [ui.mount,ui.auto_panel.launch,ui.team.launcher,ui.nearby.launch,
+		ui.profile.mode,ui.profile.portrait_hit,ui.profile.modes,ui.resource_bonus.launch,ui.monster_face]
+
 # Nhân vật chuyển động ở màn chọn và tạo (#214) là node thêm vào role_intro.gd. Gói có nhân vật này thì node đó chạy thay
 # hình lật khung của bản cũ, và test_live_role.gd đo hình của nó. Gói không có thì node đó ẩn, phần còn lại so như mọi node.
 var moving := false
@@ -862,14 +869,15 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	var names := []
 	if a is CanvasItem:
 		names.append_array(["visible","modulate"])
-	if a is Control:
+	var placed := relaid(b,where)
+	if a is Control and not placed:
 		names.append_array(["position","size","scale"])
 	for key in ["text","disabled","button_pressed","icon","texture","value","max_value","editable","selected","item_count"]:
 		if key in a:
 			names.append(key)
 	if a.get_script():
 		for property in b.get_property_list():
-			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE and property.name in a:   # biến client cũ chưa có thì không có gì để so
+			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE and property.name in a and not (placed and property.type==TYPE_VECTOR2):   # biến client cũ chưa có thì không có gì để so
 				names.append(property.name)
 	for key in names:
 		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
@@ -879,8 +887,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	right.erase(live)
-	# Bản cũ không có: số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates]:
+	# Bản cũ không có: chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait]+views[1].bottom.quick.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
@@ -1263,10 +1271,9 @@ func check_fingers():
 		await run()
 	label = "hai ngón"
 	# Đang giữ cần điều khiển, ngón thứ hai bấm nút kỹ năng rồi chạm cảnh.
-	var spot := skill_spot(1)
-	press(spot,true,1)
+	press_skill(1,true,1)
 	await run(3)
-	press(spot,false,1)
+	press_skill(1,false,1)
 	await run(3)
 	press(size*0.5+Vector2(60,-90),true,2)
 	await run(2)
@@ -1288,19 +1295,26 @@ func check_fingers():
 	await run(5)
 	label = "nút kỹ năng"
 	for slot in [0,1,2]:
-		await tap(skill_spot(slot),8)
+		press_skill(slot,true)
+		await run()
+		press_skill(slot,false)
+		await run(8)
 	# Nhấn nút kỹ năng, trượt ra ngoài rồi nhả: không ra chiêu.
-	press(skill_spot(1),true)
+	press_skill(1,true)
 	await run(2)
 	press(size*0.5,false)
 	await run(8)
 
-func skill_spot(slot:int) -> Vector2:
-	var bar = views[1].hud.skill_bar
-	if slot<bar.cells.size() and views[1].quick_at(bar.cells[slot][0])==slot:
-		return bar.cells[slot][0]
-	fail("không thấy nút kỹ năng %d"%slot)
-	return Vector2.ZERO
+# Nút kỹ năng của hai client nằm khác chỗ (KiemTheMobile#409), nên mỗi bên chạm vào nút của mình.
+func press_skill(slot:int,down:bool,index:=0):
+	for side in 2:
+		var spot:Vector2 = views[side].hud.skill_bar.cells[slot][0]
+		check(views[side].quick_at(spot)==slot,"không thấy nút kỹ năng %d, bên %d"%[slot,side])
+		var event := InputEventScreenTouch.new()
+		event.index = index
+		event.position = spot
+		event.pressed = down
+		ports[side].push_input(event,true)
 
 # Bản mới bọc form trong ui/account/entry.gd.
 static func unwrap(node:Node) -> Node:
@@ -1408,9 +1422,9 @@ func check_fight():
 	await run(5)
 	var answers := [Frames.frame(45009,"081310be07188c07".hex_decode()),Frames.frame(45010,Proto.encode("g2_c_use_skill",{1:ME,2:4,3:1,4:960,5:960}))]
 	for i in 4:
-		press(skill_spot(0),true)
+		press_skill(0,true)
 		await run()
-		press(skill_spot(0),false)
+		press_skill(0,false)
 		await run()
 		for bytes in answers:
 			send(bytes)

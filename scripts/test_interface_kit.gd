@@ -547,13 +547,13 @@ func check_hud_letters():
 	var strip := Strip.new()
 	root.add_child(strip)
 	strip.dress(kit)
-	strip.refresh([{"icon":[],"timer":"29 ngày"}],{},0,1280)
+	strip.refresh([{"icon":[],"timer":"29 ngày"}],{},0,Vector2(1280,720))
 	await process_frame
 	await process_frame
 	var label:Label = strip.slots[0].label
 	var points := label.get_theme_font_size("font_size")
 	var wide := label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
-	check(label.get_global_rect().get_center().x-wide/2>=strip.get_global_rect().position.x and wide<=label.size.x,"thời gian hiệu ứng bị cắt đầu")
+	check(label.get_global_rect().get_center().x-wide/2*strip.scale.x>=strip.get_global_rect().position.x and wide<=label.size.x,"thời gian hiệu ứng bị cắt đầu")
 	strip.free()
 
 # Mọi câu hỏi, câu báo ghép tên người chơi đọc được tên GM mà không lộ thẻ màu.
@@ -663,6 +663,7 @@ func check_corner():
 				data.margin = margin
 				data.effects = range(12).map(func(i): return {"icon":TILES.buff,"timer":"1:00","id":i})
 				ui.layout(Vector2(extent),margin)
+				ui.profile.update_mode(0,0,ui.hud.textures,margin)
 				ui.radar.refresh({"focus":Vector2.ZERO,"allowed":true,"rows":[],"tasks":{},"sources":{}},{},{},{},1,0)
 				ui.network_info(888,1,59.8,50)
 				ui.board.accept(50063,{1:20,2:1})
@@ -671,22 +672,59 @@ func check_corner():
 				await process_frame
 				ui.draw_state(data)
 				await process_frame
-				var plaque:Rect2 = ui.radar.plaque(ui.radar.axis,ui.radar.shift)
+				var plaque:Rect2 = ui.radar.plaque()
 				var pieces := {"bản đồ":ui.radar.get_global_rect(),"biển tên":plaque,"thu gọn bản đồ":ui.radar.fold.get_global_rect(),"ping":ui.network.get_global_rect(),
 					"thu gọn nút":ui.top_functions.fold.get_global_rect(),"mục tiêu":ui.nearby.target.get_global_rect(),"hiệu ứng":ui.hud.strip.get_global_rect(),
-					"theo dõi sự kiện":ui.board.panel.get_global_rect(),"nút sự kiện":ui.board.launch.get_global_rect()}
-				for button in ui.top_functions.buttons:
-					pieces[button.tooltip_text] = button.get_global_rect()
+					"theo dõi sự kiện":ui.board.panel.get_global_rect(),"nút sự kiện":ui.board.launch.get_global_rect(),
+					"nút tải gói":Rect2(ui.resource_bonus.launch.global_position,ui.resource_bonus.launch.size*ui.resource_bonus.launch.scale)}
+				for index in ui.top_functions.buttons.size():
+					pieces["chức năng %d"%index] = ui.top_functions.buttons[index].get_global_rect()
+				pieces.merge(around_edges(ui,margin))
+				ui.team.mini_active(int(margin),false)
+				pieces["nhiệm vụ"] = Rect2(ui.team.mini.global_position,Vector2(ui.team.mini.frame.position.x+ui.team.mini.frame.size.x,ui.team.mini.frame.position.y+ui.team.mini.frame.size.y)*ui.team.mini.scale)
 				var names := pieces.keys()
+				for key in names:
+					check(Rect2(Vector2.ZERO,extent).encloses(pieces[key]),"%s ra ngoài màn %s, lề %d: %s"%[key,extent,margin,pieces[key]])
+				# Nút tròn: đo từ tâm tới mép của mảnh kia.
+				var circles := {"cần điều khiển":[Vector2(margin,extent.y)+Vector2(300,-300)*ui.team.launcher.scale.x,175*ui.team.launcher.scale.x]}
+				for i in ui.hud.skill_bar.cells.size():
+					if ui.hud.skill_bar.cells[i].size()==2:
+						circles["kỹ năng %d"%i] = ui.hud.skill_bar.cells[i]
+				for key in circles:
+					var spot:Vector2 = circles[key][0]
+					for other in names:
+						if other in ["tự đánh","lên ngựa","khinh công"]:
+							continue                             # hình thoi, bottom_bar.gd đo riêng
+						check(spot.distance_to(spot.clamp(pieces[other].position,pieces[other].end))>=circles[key][1]-1,"%s đè %s ở %s, lề %d"%[key,other,extent,margin])
 				for i in names.size():
 					for other in names.slice(i+1):
+						if names[i]=="theo dõi sự kiện" and other=="nhiệm vụ":
+							continue                             # cùng một chỗ, bảng này hiện thì bảng kia ẩn
 						check(not pieces[names[i]].grow(-1).intersects(pieces[other]),"%s đè %s ở %s, lề %d: %s %s"%[names[i],other,extent,margin,pieces[names[i]],pieces[other]])
-				check(extent.x-margin-plaque.end.x<10 and ui.radar.position.y<10,"bản đồ nhỏ chưa ở góc trên phải")
+				check(extent.x-margin-plaque.end.x<12 and ui.radar.position.y<20,"bản đồ nhỏ chưa ở góc trên phải")
 				for point in [ui.radar.get_global_rect().get_center(),plaque.get_center()]:
 					check(ui.radar.hits_map(point,Vector2(extent)),"chạm vào bản đồ nhỏ không ăn")
 				check(not ui.radar.hits_map(Vector2(extent.x/2.0,48),Vector2(extent)),"vùng bấm bản đồ còn ở chỗ cũ")
 				ui.free()
 	root.size = before
+
+# Các mảnh còn lại của HUD, theo điểm của màn.
+func around_edges(ui,margin:float) -> Dictionary:
+	var hud = ui.hud
+	var factor:float = ui.team.launcher.scale.x
+	var place := func(box:Rect2): return Rect2(box.position*factor+Vector2(margin,0),box.size*factor)
+	var bottom = ui.bottom
+	var pieces := {"chân dung":place.call(hud.meters.FACE),"cấp":place.call(hud.LEVEL),"tên":place.call(hud.NAME),
+		"ba thanh":place.call(hud.GAUGE.expand(hud.GAUGE.end+Vector2(0,hud.STEP*2))),"đội ngũ":ui.team.launcher.get_global_rect().grow(-12*factor),    # hình thấp hơn vùng chạm
+		"chế độ PK":ui.profile.mode.get_global_rect(),"tu luyện":bottom.sit.get_global_rect(),"hảo hữu":bottom.quick.friends.get_global_rect(),
+		"bang hội":bottom.quick.guild.get_global_rect(),"lân cận":bottom.nearby,"khóa":bottom.lock_move.get_global_rect(),
+		"nút chat":ui.chat.preview.launcher.get_global_rect(),"khung chat":ui.chat.preview.background.get_global_rect(),
+		"vật phẩm nhanh":ui.quick_items.bar.get_global_rect(),"tự đánh":bottom.config_area,"lên ngựa":bottom.mount_area,
+		"khinh công":bottom.jump.get_global_rect(),"menu":bottom.toggle.get_global_rect()}
+	for cell in hud.skill_bar.cells:
+		if cell.size()>2:
+			pieces["cột nút %d"%pieces.size()] = cell[2]
+	return pieces
 
 # Server gửi chữ đậm, nghiêng: cỡ và font phải theo phần chữ thường. Ô rich_text.gd bỏ hết thẻ đậm nên không cần.
 func check_styles():
@@ -816,9 +854,9 @@ func check_replacements():
 			var strip := Strip.new()
 			root.add_child(strip)
 			var row := {"icon":TILES[code],"timer":"","id":1}
-			strip.refresh([row],{},0,1280)
+			strip.refresh([row],{},0,Vector2(1280,720))
 			check(strip.slots[0].picture.texture==null,"chưa có hình")
-			strip.refresh([row],art,0,1280)
+			strip.refresh([row],art,0,Vector2(1280,720))
 			found["hiệu ứng"] = strip.slots[0].picture.texture
 			strip.free()
 			for place in found:
@@ -1381,10 +1419,10 @@ func check_rare():
 			check(row[1]!=(piece in RARE[row[0]]),"%s: thiếu %s"%[row[0],piece])
 
 # Màn chính: gói giả có đủ món, bớt một món missing.
-func main_art(missing:="") -> Dictionary:
+func main_art(missing:="",extra:=[]) -> Dictionary:
 	var view = preload("res://src/ui/view.gd").new()
 	var names := {"chung":{},"hud":{},"hoat-dong":{},"vao-game":{}}
-	for key in HudDress.art(view)+Guide.ART+EntryDress.ART+Cover.ART:
+	for key in HudDress.art(view)+Guide.ART+EntryDress.ART+Cover.ART+extra:
 		if key!=missing:
 			names[key.get_slice("/",0)][key.get_slice("/",1)] = true
 	view.free()

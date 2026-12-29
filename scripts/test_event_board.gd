@@ -12,6 +12,10 @@ class Transport extends "res://src/infra/network/driver.gd":
 func _initialize():
 	verify.call_deferred()
 
+func press(button:Button):
+	var point:Vector2 = button.get_global_rect().get_center()*1.5
+	tap(roundi(point.x),roundi(point.y))
+
 func tap(x:int,y:int):
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
@@ -67,13 +71,13 @@ func verify():
 	assert(board.seconds==0 and board.label.get_parsed_text().ends_with("0:00"))
 	receive(board,50061,{2:"<color=yellow>Match</color>"})
 	assert(board.label.get_parsed_text()=="Match")
-	tap(387,454)
+	press(board.collapse)
 	assert(not board.collapse.visible and not board.expand.visible and board.folded)
 	board._process(0.1)
 	assert(is_equal_approx(board.panel.position.x,-245*board.panel.scale.x))
 	board._process(0.1)
 	assert(board.expand.visible and not board.collapse.visible)
-	tap(52,454)
+	press(board.expand)
 	board._process(0.2)
 	assert(board.collapse.visible and board.panel.position.x==0)
 	board.fold()
@@ -81,10 +85,10 @@ func verify():
 	receive(board,50063,{1:20,2:0})
 	receive(board,50063,{1:20,2:1})
 	assert(board.folded and board.expand.visible and not board.collapse.visible)
-	tap(52,454)
+	press(board.expand)
 	board._process(0.2)
 	assert(not board.folded and board.collapse.visible and board.panel.position.x==0)
-	tap(194,583)
+	press(board.team)
 	assert(board.events.size()==1)
 	var intent:Dictionary = board.events.pop_front()
 	var flow := Flow.new()

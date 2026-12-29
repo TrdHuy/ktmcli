@@ -25,7 +25,7 @@ func exercise():
 		return
 	var view := root.get_visible_rect().size
 	var hub := Vector2(164,view.y-147)
-	var strike := view-Vector2(160,147)
+	var strike:Vector2 = view-client.game.field.pad.ATTACK*client.game.field.pad.canvas_scale(view)
 	var equip := Vector2(view.x-118,75)
 	# Login shows neither the world nor its controls, and they ignore touches.
 	while not ui.form.visible:

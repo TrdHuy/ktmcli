@@ -41,14 +41,14 @@ static func run(root,Buttons,Bar):
 	assert(view.cells.size()==9 and view.cooldowns[0].remaining==0.5 and view.aura_since==1000)
 	for index in 9:
 		assert(view.at(view.cells[index][0])==index)
-	assert(view.at(Vector2(1752,860)/1.5)==0 and view.at(Vector2(1857,1031)/1.5)==6)
+	assert(view.at(view.hub(bounds,0)+Vector2(50,0))==0 and view.at(view.cells[6][0]+Vector2(45,10))==6)
 	row.timer.left = 0
 	view.refresh(state,{},bounds,1200)
 	assert(view.cooldowns[0].done==1200 and view.aura_since==1000)
 	state.skill_shift = Vector2(0,720)
 	state.aura.active = false
 	view.refresh(state,{},bounds,1700)
-	assert(not view.cooldowns and view.aura_since==-1 and view.at(Vector2(1120,573))==-1)
+	assert(not view.cooldowns and view.aura_since==-1 and view.at(view.hub(bounds,0))==-1)
 	view.refresh({}, {},bounds,2000)
 	assert(not view.visible and not view.cells)
 	view.free()
