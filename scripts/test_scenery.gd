@@ -383,6 +383,8 @@ func tick(what:String):
 	var ground:Dictionary = field.terrain.tiles()
 	var stripped := ground.keys().filter(func(id): return bare.get(id)==ground[id]).size()
 	var drawn:int = field.stage.sprites.props.visible.size()
+	var known:Array = client.infra.content().layers.tile_ids() if client.infra.content().layers else []
+	assert(stripped==0 or stripped==ground.keys().filter(func(id): return id in known).size(),what+": trộn ô có cây với ô bỏ cây")
 	if ground.has(1):
 		assert((stripped>0)==(drawn>0),"%s: %d ô bỏ cây, %d vật"%[what,stripped,drawn])
 	else:
@@ -405,6 +407,13 @@ func pass_frames(what:String,count:int):
 	for i in count:
 		tick(what)
 		await process_frame
+
+func until_hidden(what:String):
+	for i in 600:
+		if not tick(what):
+			return
+		await process_frame
+	assert(false,what+": không tắt được cây")
 
 func until_shown(what:String):
 	for i in 600:
@@ -433,7 +442,7 @@ func journey():
 	images.store_buffer(zip(plain))
 	images.close()
 	assert(store.packs.loader.switch_images("user://thu-nen.zip",4))
-	offer(store,HERE,pack())
+	offer(store,HERE,pack(null,{"t3.webp":sheet}))
 	var driver = client.link.driver
 	driver.role_id = 1
 	driver.active = true
@@ -464,19 +473,26 @@ func journey():
 	field.display[5] = 0
 	# Tắt, bật thiết lập. Tắt rồi bật ngay khung sau cũng phải có lại cây.
 	var kept:WeakRef = weakref(field.stage.sprites.props.visible[0].image)
+	# Ô thường giải nén ở luồng nền rồi mới thay, không giải nén trong khung.
+	var reader := Reader.new()
+	store.packs.loader.map_tiles = reader
 	field.display[QUALITY] = 0
-	assert(tick("tắt")==0,"tắt là đổi ngay trong khung")
-	await pass_frames("tắt",3)
+	assert(tick("tắt")>0,"chưa có ô thường thì còn giữ cây")
+	await until_hidden("tắt")
+	assert(field.terrain.tiles().has(1) and field.terrain.tiles().has(3) and reader.inside==0,"giải nén %d ô ngay trong khung"%reader.inside)
+	await pass_frames("đã tắt",3)
+	assert(not counts.has("đã tắt có"))
 	assert(kept.get_ref()==null and client.infra.content().layers.tile_ids().is_empty(),"tắt thì trả bộ nhớ")
 	field.display[QUALITY] = 1
 	await until_shown("bật lại")
 	field.display[QUALITY] = 0
 	tick("tắt nhanh")
 	field.display[QUALITY] = 1
+	await until_hidden("bật nhanh")
 	await until_shown("bật nhanh")
 	# Tắt khi gói còn đang đọc.
 	field.display[QUALITY] = 0
-	await pass_frames("tắt lần nữa",2)
+	await until_hidden("tắt lần nữa")
 	field.display[QUALITY] = 1
 	await pass_frames("đang đọc",2)
 	field.display[QUALITY] = 0
@@ -568,6 +584,13 @@ func journey():
 	assert(not counts.has("rời game có") and client.game.world.scenery.props.is_empty())
 	client.free()
 	print("PASS vào map, tắt bật, đổi map, mất kết nối, rời game: ",counts.size()," trạng thái, không khung nào lệch")
+
+# Đếm ô giải nén ngay trong khung.
+class Reader extends "res://src/infra/content/map_tiles.gd":
+	var inside := 0
+	func decode(archive:ZIPReader,id:int) -> Image:
+		inside += 1
+		return super(archive,id)
 
 class Swayed extends "res://src/game/stage/props.gd":
 	var sent := {}
