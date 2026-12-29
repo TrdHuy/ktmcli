@@ -275,3 +275,7 @@ Các phép đo có thể chồng thời gian. Không cộng từng lệnh mạng
 ## Mobile preview
 
 Pull requests run source checks without private inputs. For the APK and iPhone simulator smoke test, select a reviewed branch in **Mobile preview → Run workflow**. The manual preview job uses the `port-smoke` environment and reuses the repository secret `KIEMTHE_PROJECT_TOKEN` for the input preparation step. In addition to project access, the token needs Contents and Metadata read access to the three pinned repositories under the repository owner. Restrict deployments to trusted branches. The environment rules apply to this job, while the repository secret remains available to other eligible workflows. The preparer fetches the pinned revisions into the temporary runner directory. It never commits or uploads source bundles. The simulator starts a local origin and waits for the map-ready marker before saving `iphone.png`. A code check alone does not establish a device pass.
+
+## License
+
+All rights reserved. This repository is public for viewing only. No use, copying, modification or distribution is allowed without prior written permission. See [LICENSE](LICENSE).
