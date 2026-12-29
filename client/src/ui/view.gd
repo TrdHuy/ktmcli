@@ -725,6 +725,8 @@ func judge_plates(fault:String):
 func show_headers(shown:bool):
 	headers.visible = shown
 	role_headers.visible = shown
+	hud.drops.visible = shown
+	stall_labels.lend(not shown)
 
 const FIT_BUDGET := 6000                                     # micro giây mỗi khung hình ở màn đăng nhập
 var fitting := []                                             # việc mặc hình chưa làm, theo thứ tự: [nơi có hàm, tên hàm, tham số]

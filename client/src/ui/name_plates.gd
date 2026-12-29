@@ -1,7 +1,7 @@
 extends Control
 # Nhãn trên đầu theo bộ Thủy Mặc (KiemTheMobile#335): tên, bang hội, danh hiệu, tài phú, quan hàm, thanh máu và bong bóng chat.
 # Node này được tạo ở màn chờ vào map đầu tiên và bật sẵn, bản QA có nút Nhãn mới trong Thiết Lập để tắt. monster_headers.gd và role_headers.gd vẫn tính hàng, thời
-# gian chờ và số chỗ như cũ; ở đây chỉ đổi hàng của chúng sang hàng của nhan_lop.gd. nhan_lop.gd và hieu_ung.gd chép từ
+# gian chờ và số chỗ như cũ; ở đây chỉ đổi hàng của chúng sang hàng của nhan_lop.gd. Biển bày bán và tên đồ rơi cũng vẽ ở đây, nút bấm vẫn của stall_labels.gd. nhan_lop.gd và hieu_ung.gd chép từ
 # UI/cong-cu/nhan-ten của repo Sketch, sửa ở đó trước.
 signal settled(fault:String)
 
@@ -37,6 +37,12 @@ const PATIENCE := 3000                                       # mili giây màn c
 const PAUSE := 250                                           # một khung dài hơn thế thì chỉ tính bấy nhiêu, vì app có thể vừa ở nền ra
 var waited := 0
 var seen := 0
+const SIGN_ROOM := 300                                       # nhan_lop.gd vẽ biển rộng tới đây, tên dài hơn phải cắt trước
+# Hai màu này là trang bị thường và món không phải trang bị (GetItemNameColor của server). Còn lại là đồ quý, tên có khung.
+const PLAIN := [Color("ffffff"),Color("78ff1f")]
+# nhan_lop.gd so từng cặp nhãn để xếp tầng: 200 món làm khựng 17 ms trên PC. Nhiều món hơn thế này thì trả cho item_headers.gd vẽ.
+const HEAP := 60
+var cuts := {}
 var last := []
 var rows := []                                               # [người, quái và NPC] theo khuôn của nhan_lop.gd
 
@@ -113,16 +119,63 @@ static func sound(spec) -> bool:
 	return spec is Dictionary and PARTS.all(func(key): return spec.get(key) is Dictionary) and FRAMES.all(func(key): return spec.khung.get(key) is Dictionary)
 
 # moved: hàng của nhãn cũ vừa đổi. Cảnh đứng yên thì không dựng lại hàng nào. titles: id người chơi -> mã danh hiệu.
-func refresh(moved:bool,roles,monsters,titles,role:int,monster:int):
+# Trả lời true là tên đồ rơi để bản cũ vẽ. signs: stall_labels.gd. loot: đồ rơi trong khung hình, theo khuôn Loot.project() của game.
+func refresh(moved:bool,roles,monsters,titles,role:int,monster:int,signs=null,loot:=[]) -> bool:
 	if not layer:
-		return
+		return true
+	var names := drops(loot)
+	var heaped := names.size()>HEAP
 	var view := get_viewport_rect().size
 	var now := [view,roles.bubbles.size(),role,monster]
 	if moved or last!=now or rows.is_empty():
 		last = now
 		layer.size = view
 		rows = [people(roles.rows,roles.bubbles,titles,role),creatures(monsters.rows,monster)]
-	layer.dat(rows[0],rows[1])
+	var boards:Dictionary = signs.shown() if signs else {}
+	layer.dat(rows[0],rows[1],stalls(boards)+([] if heaped else names))
+	if boards:
+		signs.settle(places(boards))
+	return heaped
+
+# nhan_lop.gd lấy người có uu_tien lớn nhất làm tâm khi chọn ai giữ hiệu ứng đủ. Biển người khác phải thấp hơn bản thân (2); biển của mình
+# nằm ngay trên đầu mình nên cao hơn được.
+func stalls(boards:Dictionary) -> Array:
+	var result := []
+	for id in boards:
+		result.append({"id":"b%d"%id,"kieu":"bien","point":boards[id][0],"name":cut(boards[id][1]),"uu_tien":3 if boards[id][2] else 1})
+	return result
+
+# Vùng bấm theo đúng thứ tự trước sau của xep_tang(): biển của mình trước, rồi tới biển đứng thấp hơn trên màn hình.
+func places(boards:Dictionary) -> Dictionary:
+	var keys := boards.keys()
+	keys.sort_custom(func(a,b):
+		if boards[a][2]!=boards[b][2]:
+			return boards[b][2]
+		return boards[a][0].y<boards[b][0].y if boards[a][0].y!=boards[b][0].y else "b%d"%a>"b%d"%b)
+	var result := {}
+	for id in keys:
+		var name := "kb%d"%id
+		result[id] = layer.vung(name) if layer.song[name].mo>0 else Rect2()
+	return result
+
+func drops(loot:Array) -> Array:
+	var result := []
+	for index in mini(loot.size(),preload("header_slots.gd").CAPACITY):
+		var drop:Dictionary = loot[index]
+		if drop.title:
+			var fine:bool = drop.color not in PLAIN
+			result.append({"id":"r%d"%drop.id,"kieu":"roi","point":drop.header,"name":drop.title,"color":drop.color,"quy":fine,"uu_tien":-1 if fine else -2})
+	return result
+
+func cut(text:String) -> String:
+	if not cuts.has(text):
+		if cuts.size()>200:
+			cuts.clear()
+		var short := text
+		while short and layer.do_chu("nho",short if short==text else short+"…")>SIGN_ROOM*layer.ty:
+			short = short.left(-1)
+		cuts[text] = text if short==text else short+"…"
+	return cuts[text]
 
 func people(source:Array,bubbles:Dictionary,titles,target:int) -> Array:
 	var result := []
