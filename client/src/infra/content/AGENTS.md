@@ -29,7 +29,8 @@ Không.
   chưa có trong máy thì tải luôn trong màn tải, có tiến độ, nên lần mở đầu đã đủ hình. Tải chậm vẫn chờ; chỉ khi `kit_patience_ms` trôi qua
   mà không thêm byte nào thì vào game bằng giao diện cũ, phần thiếu tải tiếp ở nền cho lần mở sau.
 - `GROUPS` là nhóm phải có: thiếu thì `visuals.kit` rỗng và mọi màn dùng giao diện cũ. Nhóm trong `EXTRAS` thiếu hay hỏng không ảnh hưởng
-  nhóm khác. Màn mới cần nhóm hình khác thì thêm tên nhóm vào `EXTRAS`.
+  nhóm khác. Màn mới cần nhóm hình khác thì thêm tên nhóm vào `EXTRAS`. Tệp trong gói không phải hình hay font (shader, lưới, bảng số)
+  được ghi theo tên đầy đủ để nơi dùng tự đọc.
 - Kiểm SHA và đọc bảng món chạy ở luồng nền (`kit_check.gd`), cùng lúc với bước đọc cấu hình. Byte của hình nằm lại trong
   gói tới khi `ui` cần.
 - `opening.zip` là bốn hình của màn mở đầu, nằm sẵn trong app (khai trong `include_filter` của `export_presets.cfg`). Đọc trước khung hình

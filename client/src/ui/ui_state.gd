@@ -59,6 +59,13 @@ static func read_elements(table:Dictionary) -> Dictionary:
 			result[index+1] = {"type":index+1,"name":row.Name,"icons":[row.SmallImage,row.NormalImage,row.BigImage]}
 	return result
 
+# Mã danh hiệu đang đeo của một người chơi trong cảnh, -1 là không có.
+func title_code(id:int) -> int:
+	for group in [frame.world.nearby,frame.world.bot_headers]:
+		if group.has(id):
+			return int(group[id].get(64,-1))
+	return int(frame.hero.chosen)
+
 func playing() -> bool:
 	return frame.phase=="playing"
 

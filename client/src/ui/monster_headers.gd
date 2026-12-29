@@ -71,7 +71,7 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 					continue
 				# The first animated frame starts a 500 ms height measurement.
 				# Headers wait another 100 ms after being enabled.
-				row = {"owner":monster if entry.hostile else null,"sample":row.sample if row else 0,
+				row = {"id":str(key),"owner":monster if entry.hostile else null,"sample":row.sample if row else 0,
 					"hidden":hidden,"ready":now+(100 if entry.portal or hidden else 600),
 					"height":50 if entry.portal else (100 if hidden else 0)}
 				active[key] = row

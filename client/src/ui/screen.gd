@@ -121,9 +121,11 @@ func draw(scene:Scene) -> void:
 	view.npc_talk.display(scene.talk_target,view.nearby.launch.visible and view.nearby.visible and not view.dialogue.visible
 		and not view.bag.visible and not view.local_map.visible)
 	show_map(scene)
-	view.headers.update_rows(scene.state,scene.actors,scene.clips,frame.world.monsters,frame.world.residents,
+	var moved:bool = view.headers.update_rows(scene.state,scene.actors,scene.clips,frame.world.monsters,frame.world.residents,
 		state.elements,textures,scene.generation,now,frame.world.zones)
-	view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now,playing and scene.entering)
+	moved = view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now,playing and scene.entering) or moved
+	if view.plates:
+		view.plates.refresh(moved,view.role_headers,view.headers,state.title_code,scene.target_role,scene.target_monster)
 	view.stall_labels.update_rows(view.role_headers.admitted,scene.vendors,scene.own_stall,scene.state.get("zoom",1.0),
 		scene.generation,now,textures.get("top_functions"))
 	if not lost:
@@ -142,7 +144,7 @@ func draw(scene:Scene) -> void:
 	else:
 		last = {}
 	view.draw_state(picture)
-	if playing and not scene.entering:
+	if playing and not scene.entering and not (view.plates and view.plates.loading):
 		view.cover.hide()
 
 # Game không nhận món vừa bấm "Đặt lên" thì mở lại chi tiết món như cũ.
