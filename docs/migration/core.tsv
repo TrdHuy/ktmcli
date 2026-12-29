@@ -782,6 +782,7 @@ scripts/test_browser_observation.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_storage.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_build_name.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_buy_count.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_camera_edges.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_catalog_retry.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_challenge_ui.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_character_background.gd	M10	ktmcli/tests	TODO	-	-
