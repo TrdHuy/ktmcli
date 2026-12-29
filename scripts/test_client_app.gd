@@ -879,7 +879,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	right.erase(live)
-	for extra in [views[1].build,views[1].settings.build]:           # số bản, bản cũ không có (KiemTheMobile#313); test_build_name.gd đo phần này
+	# Bản cũ không có: số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates]:
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])

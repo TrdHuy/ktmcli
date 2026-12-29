@@ -41,6 +41,7 @@ var stalls = preload("stalls.gd").new()
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
 var role_headers = preload("role_headers.gd").new()
+var plates = null                                            # name_plates.gd, chỉ có khi bật nút Nhãn mới
 var level_up = preload("equip_level_up.gd").new()
 var enhance = preload("enhance.gd").new()
 var signet = preload("signet.gd").new()
@@ -161,6 +162,7 @@ func _ready():
 	layers.add_ui(team)
 	layers.add_ui(chat)
 	layers.add_ui(settings,true)
+	settings.plates.toggled.connect(switch_plates)
 	settings.add_child(mount)
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
@@ -624,6 +626,8 @@ func show_session(data:Dictionary):
 	in_scene = data.phase in SCENE_PHASES
 	hud.visible = in_scene
 	layers.underlay.visible = in_scene
+	if cover.visible:
+		load_plates()
 	settings.show_shortcuts(data.enabled,ready_to_play)
 	button.hide()
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
@@ -682,12 +686,47 @@ const Kit = preload("kit.gd")
 const HudDress = preload("hud_dress.gd")
 const EntryDress = preload("entry_dress.gd")
 
+var pictures:Kit
+
+# Dịch shader lần đầu mất gần một giây trên tablet, nên bật nút thì đợi màn chờ vào map kế tiếp mới nạp. Nhãn cũ chỉ ẩn khi nhãn
+# mới đã nạp xong và vẽ được trên máy này. Tắt thì nhãn mới bị xóa ngay.
+func switch_plates(on:bool):
+	settings.note_plates("đợi map" if on else "tắt")
+	if plates:
+		plates.stop()
+		plates = null
+		show_headers(true)
+
+func load_plates():
+	if plates or not settings.plates.button_pressed or not pictures:
+		return
+	plates = preload("name_plates.gd").new()
+	plates.settled.connect(judge_plates)
+	layers.underlay.add_child(plates)
+	layers.underlay.move_child(plates,role_headers.get_index()+1)
+	settings.note_plates("nạp…")
+	plates.prepare(pictures)
+
+func judge_plates(fault:String):
+	if fault:
+		push_warning("NAME_PLATES ",fault)
+		settings.plates.set_pressed_no_signal(false)
+		switch_plates(false)
+	else:
+		show_headers(false)
+	settings.note_plates("lỗi" if fault else "bật")
+
+func show_headers(shown:bool):
+	headers.visible = shown
+	role_headers.visible = shown
+
 const FIT_BUDGET := 6000                                     # micro giây mỗi khung hình ở màn đăng nhập
 var fitting := []                                             # việc mặc hình chưa làm, theo thứ tự: [nơi có hàm, tên hàm, tham số]
 
 # Mặc các màn đăng nhập ngay. Hơn ba mươi bảng còn lại chưa ai mở được: later thì fit() làm dần, không thì làm luôn.
 func open(textures:Dictionary,panels:={},art:={},skills:={},later:=false,wares:={}):
 	var kit := Kit.new(art)
+	pictures = kit
 	kit.install(textures,skills,wares)
 	EntryDress.apply(self,kit,textures)
 	client_dialog.frame.dress(kit)

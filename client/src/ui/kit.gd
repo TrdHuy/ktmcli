@@ -170,6 +170,14 @@ func ready(names:Array) -> bool:
 func piece(key:String) -> Dictionary:
 	return groups.get(key.get_slice("/",0),{}).get(key.get_slice("/",1),{})
 
+# Tệp đi kèm trong gói của một nhóm: tên tệp -> pack để đọc byte.
+func files(group:String) -> Dictionary:
+	var result := {}
+	for name in groups.get(group,{}):
+		if groups[group][name].get("file",false):
+			result[name] = groups[group][name]
+	return result
+
 # Trả ngay một hình trong suốt đúng cỡ. Hình thật giải nén ở luồng nền rồi thay vào, nên mặc hình cho mọi bảng không làm đứng màn.
 func image(key:String) -> Texture2D:
 	if not made.has(key):
