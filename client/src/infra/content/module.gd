@@ -2,6 +2,7 @@
 const Library = preload("contract/library.gd")
 const Speakers = preload("contract/speakers.gd")
 const Recorder = preload("contract/recorder.gd")
+const MapLayers = preload("contract/map_layers.gd")
 
 static func make() -> Library:
 	return preload("library.gd").new()

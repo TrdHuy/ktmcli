@@ -13,8 +13,11 @@ Gói nội dung trên máy (kiểm, tải, mở, đọc ảnh, map và âm thanh
 | `Library` | Kiểm và tải nội dung, ảnh theo màn, map và ô nền, hình và tiếng theo yêu cầu, quà tải bản đồ |
 | `Speakers` | Mọi tiếng phát ra loa, gồm nhạc |
 | `Recorder` | Micro, nghe lại, phát tin nhắn thoại |
+| `MapLayers` | Lớp tách rời của map (`layers.zip`): ô nền đã bỏ cây, vật lay, nước, chỗ đặt khói, đèn, hoa. Chưa cài |
 
 Hàm tạo khi cài xong: `make() -> Library`, `make_speakers() -> Speakers`, `make_recorder() -> Recorder`. Ba phần không gọi nhau.
+Còn chờ cài: `make_layers(library: Library) -> MapLayers`. `MapLayers` tải và mở gói qua phần của `Library`, để vẫn chỉ một nơi ghi
+`user://content`.
 
 ## Contract dùng
 
@@ -38,6 +41,12 @@ Không.
   một lần cho cả lần mở game: `layers.json` có `"textures": {"astc4x4": 1}` và `keeps_astc()` thấy GPU giữ được ASTC. Thiếu chỉ mục, thiếu
   gói hay gói hỏng thì đúng gói đó dùng PNG, log có `TEXTURE_FALLBACK`. Bỏ khóa `textures` là lùi về PNG ở lần mở sau.
 - Đừng dùng `texture_get_format()` để biết GPU có giữ ASTC không: renderer Compatibility trả định dạng lúc tạo, kể cả khi đã giải nén ra RGBA.
+- `layers` là khóa tùy chọn của `regions/<map>.json`, cùng dạng với `images`. Không có khóa thì `MapLayers.open()` trả rỗng ngay, không tải gì.
+  Màn vào map không chờ gói này. Gói đã có trong máy thì nên chuẩn bị ô bỏ cây ngay lúc vào map, để khỏi giải nén hai bộ ô.
+- `effects.json` và hai ảnh nước dùng gốc trên bên trái. `MapLayers` đổi sang Y hướng lên ở đây, bên ngoài không ai phải đổi. Chiều cao map
+  là chiều cao `mask.webp` nhân `ti_le`.
+- Vật lay là WebP có alpha, cỡ bất kỳ, nên không đi qua phép kiểm ô nền của `map_tiles.gd` (VP8 2048x2048 đục).
+- Hàm chạy ở luồng nền phải khai kiểu mọi tham số và biến, không nhận Dictionary của luồng chính: Godot 4.7 có thể sập.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

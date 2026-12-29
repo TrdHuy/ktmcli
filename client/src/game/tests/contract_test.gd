@@ -2,6 +2,8 @@ extends RefCounted
 
 const Game = preload("../module.gd")
 const Data = preload("../../../libs/gamedata/src/module.gd")
+const Stage = preload("../stage/module.gd")
+const World = preload("../world/module.gd")
 var problems := []
 
 func check(ok:bool,text:String):
@@ -109,4 +111,11 @@ func run():
 		game.free()
 	for op in Game.Controls.HANDLES:
 		check(Game.Controls.HANDLES.count(op)==1,"op %s ghi hai lần"%op)
+	# Dữ liệu lớp của map đi thẳng từ phiếu sang nơi vẽ, nên khóa phải khớp.
+	check(Game.Load.SCENERY.water==World.Water.KEYS,"nước của phiếu SCENERY khác khóa Water nhận")
+	check(Game.Load.SCENERY.has_all(Stage.Air.KEYS),"phiếu SCENERY thiếu khóa của Air")
+	var prop := Stage.Prop.new()
+	for key in Game.Load.SCENERY.props:
+		check(key in prop,"Prop thiếu trường %s của phiếu SCENERY"%key)
+	check(Game.Scene.new().map_props.is_empty(),"map thường thì bản đồ nhỏ không vẽ thêm vật")
 	return problems

@@ -9,6 +9,16 @@ func check(ok:bool,text:String):
 	if not ok:
 		problems.append(text)
 
+# Phần có contract nhưng chưa cài. KTM_CRITERIA=1 thì báo lỗi, bình thường chỉ ghi ra.
+func built(maker:String) -> bool:
+	if door.get_script_method_list().any(func(m): return m.name==maker):
+		return true
+	if OS.get_environment("KTM_CRITERIA")=="1":
+		problems.append("module.gd chưa có %s()"%maker)
+	else:
+		print("CHỜ CÀI ĐẶT ",maker,"()")
+	return false
+
 func run(root:Node):
 	var library:Content.Library = door.call("make")
 	root.add_child(library)
@@ -51,4 +61,14 @@ func run(root:Node):
 	check(not recorder.recording() and not recorder.stop() and recorder.result().is_empty(),"chưa ghi thì không có bản ghi")
 	recorder.release()
 	recorder.queue_free()
+
+	if built("make_layers"):
+		var store:Content.Library = door.call("make")
+		root.add_child(store)
+		var layers:Content.MapLayers = door.call("make_layers",store)
+		check((await layers.open(5)).is_empty(),"không có nội dung thì không có lớp nào, không báo lỗi")
+		check(layers.tile_ids().is_empty() and layers.tiles([],[]).is_empty(),"chưa mở gói thì không có ô")
+		layers.close()
+		layers.close()
+		store.queue_free()
 	return problems
