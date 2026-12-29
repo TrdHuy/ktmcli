@@ -10,6 +10,7 @@ var generation := -1
 var tick := 0
 
 const ART := ["hud/bien_ten"]
+var order = null                                             # null: tự vẽ biển. Mảng id từ sau ra trước: nhãn mới vẽ, nút chỉ còn để bắt bấm
 var kit = null
 
 func dress(next):
@@ -49,6 +50,7 @@ func add_sign():
 		sign.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("f8ff00"))
 	if kit:
 		ink(sign)
+	veil(sign)
 	add_child(sign)
 	pool.register(sign)
 
@@ -60,6 +62,40 @@ func release(id:int):
 	active.erase(id)
 	if selected==id:
 		selected = 0
+
+# Nhãn mới vẽ thay thì nút trong suốt, vẫn quyết định ai có biển, lúc nào hiện và bấm vào đâu.
+func lend(on:bool):
+	order = [] if on else null
+	for sign in get_children():
+		veil(sign)
+
+func veil(sign:Button):
+	sign.self_modulate.a = 1.0 if order==null else 0.0
+	sign.mouse_filter = MOUSE_FILTER_STOP
+	if order==null:
+		sign.size = SIGN
+
+# Biển đang hiện: id -> [mép dưới giữa biển, chữ, biển của mình].
+func shown() -> Dictionary:
+	var result := {}
+	for id in active:
+		if active[id].sign.visible:
+			result[id] = [active[id].foot,active[id].sign.text,active[id].leader]
+	return result
+
+# places: id -> vùng nhãn mới đã vẽ, xếp từ sau ra trước. Vùng rỗng là biển đang bị che hẳn, không bấm được.
+func settle(places:Dictionary):
+	var next := places.keys()
+	for id in next:
+		var sign:Button = active[id].sign
+		var box:Rect2 = places[id]
+		sign.mouse_filter = MOUSE_FILTER_STOP if box.has_area() else MOUSE_FILTER_IGNORE
+		sign.position = box.position
+		sign.size = box.size/sign.scale
+	if order!=next:                                          # hai biển đè nhau thì nút của biển nằm trên nhận bấm
+		order = next
+		for id in next:
+			active[id].sign.move_to_front()
 
 func pick(id:int):
 	var row:Dictionary = active.get(id,{})
@@ -122,10 +158,11 @@ func update_rows(rows:Array,vendors:Dictionary,own:String,zoom:float,scene:int,n
 		if now<entry.due:
 			continue
 		var foot:Vector2 = row.point+Vector2(0,90 if row.mounted else 70)*zoom
-		var pos := foot-Vector2(0,130)*zoom-Vector2(SIGN.x*0.5,SIGN.y)*scale_factor
+		entry.foot = foot-Vector2(0,130)*zoom
+		var pos:Vector2 = entry.foot-Vector2(SIGN.x*0.5,SIGN.y)*scale_factor
 		if label.scale.x!=scale_factor:
 			label.scale = Vector2.ONE*scale_factor
-		if label.position!=pos:
+		if order==null and label.position!=pos:
 			label.position = pos
 		if not label.visible:
 			label.show()

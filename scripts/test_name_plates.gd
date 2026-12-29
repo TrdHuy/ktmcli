@@ -235,6 +235,93 @@ func check_rows():
 	check(plates.layer.song.is_empty(),"rời map phải hết nhãn")
 	plates.free()
 
+func tap(at:Vector2):
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		root.push_input(event)
+
+# Biển bày bán và tên đồ rơi: nhãn mới vẽ, bấm và chờ hiện vẫn như cũ.
+func check_signs():
+	var view = View.new()
+	root.add_child(view)
+	await process_frame
+	view.show()
+	view.layers.underlay.show()
+	for child in view.layers.get_children():                 # chỉ thử biển, không để bảng khác nhận bấm
+		child.visible = child==view.layers.underlay
+	var signs = view.stall_labels
+	view.pictures = Kit.new(groups())
+	view.plates = Painted.new()
+	view.layers.underlay.add_child(view.plates)
+	view.plates.settled.connect(view.judge_plates)
+	var people := [role(1,{"leader":true,"point":Vector2(200,400)}),role(2,{"point":Vector2(600,410)}),role(3,{"point":Vector2(620,400)}),role(4,{"point":Vector2(1000,400)})]
+	var long := "Tiệm Của Một Người Có Cái Tên Rất Là Dài Không Đọc Hết"
+	var vendors := {2:"Bán Đồ Cấp 10",3:"Thu Mua",4:long}
+	var roles := {"rows":people,"bubbles":{}}
+	var loot := [{"id":2,"title":"Huyền Tinh","color":Color("ff8e3d"),"header":Vector2(300,600)},{"id":7,"title":"Áo Vải","color":Color("78ff1f"),"header":Vector2(500,600)},
+		{"id":8,"title":"","color":Color.WHITE,"header":Vector2(700,600)},{"id":9,"title":"Kim Sang Dược","color":Color("ffffff"),"header":Vector2(900,600)}]
+	var draw := func(now:int):
+		signs.update_rows(people,vendors,"Hàng Tốt",1.0,1,now)
+		view.hud.drops.visible = view.plates.refresh(true,roles,{"rows":[]},func(_id): return -1,0,0,signs,loot)
+	draw.call(0)
+	draw.call(100)
+	draw.call(1000)
+	var old:Rect2 = signs.active[2].sign.get_global_rect()
+	check(signs.active[2].sign.self_modulate.a==1.0 and view.hud.drops.visible,"chưa nạp xong thì biển và tên đồ rơi cũ vẽ")
+	tap(old.position+Vector2(5,5))
+	check(signs.take()==2,"biển cũ phải bấm được")
+	view.plates.prepare(view.pictures)
+	while view.plates.loading:
+		await process_frame
+	signs.update_rows([],{},"",1.0,1,1500)
+	draw.call(2000)
+	check(not view.plates.layer.song.has("kb2"),"biển hiện trước khi hết chờ")
+	draw.call(2100)
+	var song:Dictionary = view.plates.layer.song
+	check(song.has("kb2") and song.has("kb3") and song.has("kb4") and not song.has("kb1"),"biển người khác chờ 100 ms, biển mình chờ 1 giây")
+	draw.call(3000)
+	check(song.has("kb1") and signs.active[1].sign.self_modulate.a==0.0 and not view.hud.drops.visible,"nhãn mới vẽ thì bản cũ phải ẩn")
+	for id in [1,2,3,4]:
+		var drawn:Rect2 = view.plates.layer.vung("kb%d"%id)
+		var hit:Rect2 = signs.active[id].sign.get_global_rect()
+		check(drawn.has_area() and hit.position.distance_to(drawn.position)<1 and hit.size.distance_to(drawn.size)<1,"vùng bấm %s khác hình %s"%[hit,drawn])
+	check(song.kb4.nd[1].ends_with("…") and view.plates.layer.do_chu("nho",song.kb4.nd[1])<=300*view.plates.layer.ty and song.kb2.nd[1]=="Bán Đồ Cấp 10","tên dài phải cắt, tên ngắn giữ nguyên")
+	var middle:Vector2 = view.plates.layer.vung("kb2").intersection(view.plates.layer.vung("kb3")).get_center()
+	tap(middle)
+	check(signs.take()==2,"hai biển đè nhau thì bấm trúng biển nằm trên")
+	tap(view.plates.layer.vung("kb4").get_center())
+	check(signs.take()==4,"bấm biển mới")
+	tap(view.plates.layer.vung("kb1").get_center())
+	check(signs.take()==0,"biển của mình không mở gì")
+	signs.active[4].sign.custom_minimum_size = Vector2(40,20)  # khung của bộ hình mới có lề, nên nút không thu về 0 được
+	song.kb4.mo = 0.0
+	signs.settle(view.plates.places(signs.shown()))
+	tap(view.plates.layer.vung("kb4").get_center())
+	check(signs.take()==0,"biển bị che hẳn thì không bấm trúng")
+	tap(signs.active[4].sign.get_global_rect().position+Vector2(2,2))
+	check(signs.take()==0,"nút của biển bị che không được nhận bấm ở góc màn hình")
+	signs.active[4].sign.custom_minimum_size = Vector2.ZERO
+	song.kb4.mo = 1.0
+	check(song.kr2.nd==["roi","Huyền Tinh",Color("ff8e3d"),true] and song.kr7.nd[3]==false and song.kr9.nd==["roi","Kim Sang Dược",Color("ffffff"),false] and not song.has("kr8"),"tên đồ rơi, màu và khung")
+	check(song.kr2.goc==Vector2(300,600) and song.kr2.uu_tien<song.v2.uu_tien and song.kr7.uu_tien<song.kr2.uu_tien and song.kb1.uu_tien>song.v1.uu_tien and song.kb2.uu_tien>song.v2.uu_tien and song.kb2.uu_tien<=1,"chỗ đặt và thứ tự")
+	var heap := range(Plates.HEAP+1).map(func(i): return {"id":100+i,"title":"Vải","color":Color.WHITE,"header":Vector2(i*10,600)})
+	check(view.plates.refresh(true,roles,{"rows":[]},func(_id): return -1,0,0,signs,heap) and not song.has("kr100"),"quá đông đồ rơi thì để bản cũ vẽ")
+	check(not view.plates.refresh(true,roles,{"rows":[]},func(_id): return -1,0,0,signs,heap.slice(1)) and song.has("kr101"),"đủ chỗ thì nhãn mới vẽ lại")
+	vendors.erase(2)
+	loot.pop_front()
+	draw.call(3100)
+	check(not song.has("kb2") and not song.has("kr2") and not signs.active.has(2),"dọn hàng, nhặt đồ thì hết nhãn")
+	view.settings.plates.button_pressed = false
+	draw.call(3200) if view.plates else signs.update_rows(people,vendors,"Hàng Tốt",1.0,1,3200)
+	check(signs.active[3].sign.self_modulate.a==1.0 and signs.active[3].sign.size.is_equal_approx(signs.SIGN) and view.hud.drops.visible,"tắt nhãn mới thì biển cũ trở lại")
+	tap(signs.active[4].sign.get_global_rect().get_center())
+	check(signs.take()==4,"tắt rồi vẫn bấm được biển")
+	view.free()
+
 func check_real():
 	var data:Dictionary = Pack.read({"nhan-ten":packs+"/nhan-ten.zip","font":packs+"/font.zip"})
 	var got := await prepare(data)
@@ -265,6 +352,7 @@ func run():
 	await check_switch()
 	await check_session()
 	await check_patience()
+	await check_signs()
 	if packs:
 		await check_real()
 	else:
@@ -272,5 +360,5 @@ func run():
 	if failures:
 		print("%d lỗi"%failures)
 	else:
-		print("PASS name plates: bật sẵn, hạn chờ, đăng nhập lại, gói thiếu hoặc hỏng, dữ liệu từng nhãn, tắt giữa chừng")
+		print("PASS name plates: bật sẵn, hạn chờ, đăng nhập lại, gói thiếu hoặc hỏng, dữ liệu từng nhãn, tắt giữa chừng, biển bày bán, đồ rơi")
 	quit(int(failures>0))
