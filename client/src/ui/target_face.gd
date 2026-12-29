@@ -58,7 +58,7 @@ func setup(player:bool):
 func layout(view:Vector2,margin:=0.0):
 	# Dưới dải hiệu ứng (hai hàng), bên phải bảng nhiệm vụ.
 	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
-	position = Vector2(margin,0)+Vector2(530,390)*scale
+	position = Vector2(margin,0)+Vector2(548,390)*scale
 
 const ART := ["hud/khung_muc_tieu","hud/bien_ten","hud/thanh_khung","hud/khung_quai","hud/ruot_mau"]
 var kit = null
