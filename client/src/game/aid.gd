@@ -72,6 +72,12 @@ static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) 
 static func school(session:Dictionary,weapon:Dictionary) -> Array:
 	return [session.get("faction",0),session.get("route",0),weapon.get("Category"),not weapon.is_empty()]
 
+# Mã các buff đang có trên người: server gửi thì theo server, chưa gửi thì theo hiệu ứng đang vẽ.
+static func buffs(session:Dictionary,effects:Dictionary) -> Array:
+	if not session.has("effects"):
+		return effects.keys()
+	return session.effects.map(func(entry): return entry[1]) if session.effects is Array else []
+
 static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dictionary):
 	if not session.auto_config:
 		return null
@@ -86,7 +92,7 @@ static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dic
 			actors.append([key,actor.point,actor.hp,actor.get("dead")])
 	var server = null
 	if session.has("effects"):
-		server = session.effects.map(func(entry): return entry[1]) if session.effects is Array else []
+		server = buffs(session,effects)
 	# The script reads these only when a check needs them; absent ones stay neutral.
 	return {"role":session.get("role",-1),"grouped":session.get("group_id",-1)!=-1,"heal":bool(cfg.get(5,false)),"revive":bool(cfg.get(7,false)),
 		"threshold":cfg.get(6,0),"maximum":session.get("vitals",{}).get("limits",[0])[0],"hero":hero,"members":members,"players":actors,

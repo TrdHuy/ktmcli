@@ -213,6 +213,24 @@ static func ring(root,Field,Spells,config:Dictionary):
 	game.train_skills = [24,-1,-1,-1,-1]
 	game.skill_buttons.mode = game.skill_buttons.FARM
 	assert(play.call(3)==[24,24,24])
+	# Danh sách chỉ có buff thì dùng buff lúc chưa có, còn lại đánh bằng vòng nút.
+	game.interrupt_activity()
+	game.train_skills = [26,26,-1,-1,-1]
+	game.bar = [27,24,-1,-1,-1,-1,-1,-1,-1,-1]
+	game.skill_buttons.mode = game.skill_buttons.FARM
+	assert(play.call(1)==[26])
+	state.effects = [[0,26]]
+	assert(play.call(4)==[27,24,27,24])
+	state.effects = []
+	assert(play.call(1)==[26])
+	# Danh sách có chiêu đánh thì không lấy vòng nút, buff đứng trước cũng không giành hết lượt.
+	game.interrupt_activity()
+	game.train_skills = [26,24,-1,-1,-1]
+	game.skill_buttons.mode = game.skill_buttons.FARM
+	assert(play.call(1)==[26])
+	# Chiêu đánh có hiệu ứng cùng mã trên người thì vẫn đánh.
+	state.effects = [[0,26],[0,24]]
+	assert(play.call(3)==[24,24,24])
 	# Vòng nút chỉ có đánh thường: vẫn đánh bằng nút chính.
 	game.interrupt_activity()
 	game.train_skills = [-1,-1,-1,-1,-1]

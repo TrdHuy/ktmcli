@@ -639,7 +639,7 @@ func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 		var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
 		combat.configure(train_skills,duel_skills,session,spells,weapon,bar)
 	var pk:bool = combat.mode==skill_buttons.PK or (not quest and auto_target.attacker!=-1)
-	var id:int = combat.select(pk,bar[0] if bar else -1,session,spells)
+	var id:int = combat.select(pk,bar[0] if bar else -1,session,spells,aid.buffs(session,effects.active))
 	if id<=0:
 		return {"wait":true}
 	var previous:int = hunt.assigned if quest else auto_target.last

@@ -44,14 +44,14 @@ static func run(root,menu,model,Prefs,Session):
 	assert(menu.slots[0][4].text=="K9" and menu.slots[1][4].icon==null)
 	assert(menu.slots[5][4].text=="P4" and menu.slots[7][4].text=="K8")
 	menu.slots[7][4].pressed.emit()
-	assert(menu.picker.visible and menu.grid.get_child_count()==1)
+	assert(menu.picker.visible and menu.grid.get_child_count()==2 and menu.grid.get_child(0).text=="Bỏ trống")
 	menu.back.pressed.emit()
 	assert(not menu.picker.visible and source[3][4][0]==8)
 	for slot in [7,0,5]:
 		if slot==0:
 			menu.select(0)
 		menu.slots[slot][4].pressed.emit()
-		menu.grid.get_child(0).pressed.emit()
+		menu.grid.get_child(0 if slot==5 else 1).pressed.emit()
 		assert(not menu.picker.visible)
 	menu.fields[0][2].button_pressed = false
 	menu.open(Prefs.defaults())
@@ -61,6 +61,18 @@ static func run(root,menu,model,Prefs,Session):
 	assert(source[1][11][0]==10 and source[3][4][0]==10)
 	assert(source[1][12]==4 and source[1][1] and not menu.events)
 	menu.open(source,choices)
+	# Bỏ một chiêu đã đặt ở cả hai trang; ô thuốc không có mục này (#402).
+	menu.slots[5][4].pressed.emit()
+	assert(menu.grid.get_child(0).text=="P1")
+	menu.back.pressed.emit()
+	for slot in [7,0]:
+		assert(menu.slots[slot][4].text=="K10")
+		menu.slots[slot][4].pressed.emit()
+		menu.grid.get_child(0).pressed.emit()
+		assert(not menu.picker.visible and menu.slots[slot][4].text=="Chiêu 1" and menu.slots[slot][4].icon==null)
+	assert(source[3][4]==[-1,-1,-1,-1,-1] and source[1][11]==[-1,12,-1,-1,-1])
+	for page in [0,2]:
+		assert(menu.pages[page].get_children().any(func(node): return node is Label and node.text==menu.RING_HINT))
 	source[4][1] = 8
 	for entry in menu.fields:
 		if not entry[2] is CheckButton:

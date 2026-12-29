@@ -473,6 +473,7 @@ func check_tails():
 	saved[3][4] = [-1,-1,-1,-1,-1]
 	auto.open(saved,{"skills":[{"id":1,"title":title,"icon":[]}]})
 	auto.show_choices(auto.slots[0])
+	check(auto.grid.get_child(0).text=="Bỏ trống" and auto.grid.get_child(0).icon!=null and is_new(auto.grid.get_child(0).icon,auto.kit),"mục Bỏ trống của bảng Tự Đánh thiếu hình")
 	for option in auto.grid.get_children().filter(func(choice): return choice.text==title):
 		var room:Vector2 = option.custom_minimum_size
 		var lines := font.get_multiline_string_size(title,HORIZONTAL_ALIGNMENT_CENTER,room.x-26,option.get_theme_font_size("font_size"))

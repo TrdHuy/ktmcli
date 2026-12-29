@@ -33,7 +33,7 @@ func _initialize():
 	for run in RUNS:
 		var skills := {}
 		for id in range(1,12):
-			skills[str(id)] = {"ID":id,"Type":[1,5,3][rng.randi_range(0,2)],"WeaponLimit":[0,0,12,11][rng.randi_range(0,3)],
+			skills[str(id)] = {"ID":id,"Type":[1,5,3][rng.randi_range(0,2)],"TargetType":"enemy","WeaponLimit":[0,0,12,11][rng.randi_range(0,3)],
 				"FactionID":[0,0,2][rng.randi_range(0,2)],"SubID":[0,0,1][rng.randi_range(0,2)],"SkillCostType":rng.randi_range(0,2),
 				"RawPropertiesConfig":["cheap","dear","none"][rng.randi_range(0,2)]}
 		var spells = Spells.new({"skills":skills,"curves":{"cheap":cost(0),"dear":cost(80),"none":{}}})

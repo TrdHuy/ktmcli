@@ -52,14 +52,17 @@ static func level(skill:Dictionary) -> int:
 static func needs_target(skill:Dictionary) -> bool:
 	return not skill.IsSkillNoTarget and skill.Type!=4 and (skill.Type==5 or skill.TargetType in ["enemy","ally","revivable"])
 
-# Chiêu đánh trên vòng nút, theo thứ tự nút: nhắm vào địch, không phải buff, vòng sáng, khinh công hay cưỡi ngựa.
-# Đòn đánh thường của vũ khí không tính.
+# Chiêu đánh: nhắm vào địch, không phải buff, vòng sáng, khinh công hay cưỡi ngựa.
+static func strikes(skill:Dictionary) -> bool:
+	if skill.is_empty() or skill.Type in [3,4] or skill.get("IsArua",false):
+		return false
+	return skill.TargetType=="enemy" or (skill.Type==5 and skill.TargetType!="self")
+
+# Chiêu đánh trên vòng nút, theo thứ tự nút. Đòn đánh thường của vũ khí không tính.
 static func attacks(skills:Dictionary,bar:Array) -> Array:
 	return bar.slice(0,5).filter(func(id):
 		var skill:Dictionary = skills.get(str(id),{})
-		if skill.is_empty() or skill.Type in [3,4] or skill.get("IsArua",false) or basic(skills,skill.WeaponLimit)==id:
-			return false
-		return skill.TargetType=="enemy" or (skill.Type==5 and skill.TargetType!="self"))
+		return strikes(skill) and basic(skills,skill.WeaponLimit)!=id)
 
 static func validate(skill:Dictionary,weapon:Dictionary,faction:int,route:int) -> String:
 	if skill.Type==3:
