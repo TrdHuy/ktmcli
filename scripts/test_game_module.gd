@@ -674,7 +674,12 @@ class Pair:
 				fail("bảng lạ "+view.panel)
 			if not view.data.has_all(Game.View.PANELS[view.panel]):
 				fail("bảng %s thiếu trường %s"%[view.panel,view.data.keys()])
-			put(view.panel,view.data.duplicate(true),1)
+			var data:Dictionary = view.data.duplicate(true)
+			if view.panel=="hotkeys" and data.bindings:                    # bản cũ không đưa cấp kỹ năng (KiemTheMobile#404), test_hand_skill.gd đo
+				for list in [data.bindings.slots]+data.bindings.groups:
+					for entry in list:
+						entry.erase("level")
+			put(view.panel,data,1)
 
 	# Tên bảng theo thứ tự ra trong khung này: [main, module].
 	var turns := [[],[]]

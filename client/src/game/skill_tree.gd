@@ -60,12 +60,15 @@ func view() -> Dictionary:
 func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int) -> Dictionary:
 	if index<0 or index>=groups[selected].rows.size():
 		return {}
-	var row:Dictionary = groups[selected].rows[index]
+	return card(groups[selected].rows[index],source,route,spells,symbols,factions,faction)
+
+# Khung chi tiết của một kỹ năng. row gồm id, name, icon, short, level, bonus.
+static func card(row:Dictionary,learned,branch:int,spells,symbols:Dictionary,factions:Dictionary,faction:int) -> Dictionary:
 	var skill:Dictionary = spells.skill(row.id)
 	if skill.is_empty():
 		return {}
 	var formatter := Details.new()
-	var support:Dictionary = spells.support(source,faction,route)
+	var support:Dictionary = spells.support(learned,faction,branch)
 	var desc:String = skill.get("FullDesc","")
 	var lines := [formatter.colored_row(desc,"b8f2ff"),["","ffffff"]]
 	var element := int(skill.get("ElementalSeries",0))
@@ -80,15 +83,15 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 	var school:Dictionary = factions.get(str(required),{})
 	if required and school:
 		var color:String = Details.HUES[clampi(int(school.Elemental),0,5)]
-		var branch := int(skill.get("SubID",0))
-		if required!=faction or branch==0:
+		var wanted := int(skill.get("SubID",0))
+		if required!=faction or wanted==0:
 			if required!=faction:
 				lines.append(["Yêu cầu môn phái: "+school.Name,"ff0000"])
 			else:
 				lines.append(formatter.colored_row("Yêu cầu môn phái: "+Details.tinted(school.Name,color)))
-		elif school.Subs.has(str(branch)):
-			var label:String = school.Subs[str(branch)].Name
-			if branch!=route:
+		elif school.Subs.has(str(wanted)):
+			var label:String = school.Subs[str(wanted)].Name
+			if wanted!=branch:
 				lines.append(["Yêu cầu hệ phái: "+label,"ff0000"])
 			else:
 				lines.append(formatter.colored_row("Yêu cầu hệ phái: "+Details.tinted(label,color)))

@@ -6,6 +6,9 @@ const PanelScript = preload("res://src/ui/hotkeys.gd")
 func _initialize():
 	verify.call_deferred()
 
+func words(line:Control) -> Array:
+	return line.find_children("*","Label",true,false).map(func(label):return label.text)
+
 func check_requirements():
 	var skill := {"Type":1,"FactionID":0,"WeaponLimit":0}
 	# The original lookup has no caption for category 21.
@@ -47,6 +50,8 @@ func verify():
 	assert(data.groups[0].map(func(s):return s.id)==[10,11,12])
 	assert(data.groups[1].map(func(s):return s.id)==[10,11,12,22])
 	assert(data.groups[2].map(func(s):return s.id)==[13])
+	assert(data.slots[1].level==3 and data.groups[0][0].level==3 and data.groups[0][0].name=="Skill 10")
+	assert(Quick.known(learned,10)==learned[2] and Quick.known(learned,999)=={} and Quick.known(null,10)=={})
 	var blank := Quick.editor("1|2","20_1_extra",null,skills,bar,{},1,1,icons)
 	assert(blank.slots==[{},{},{},{},{},{}] and blank.groups==[[],[],[]])
 	var ui := PanelScript.new()
@@ -60,6 +65,12 @@ func verify():
 	ui.open(data)
 	assert(ui.visible and not ui.chooser.visible and not ui.icons[0].visible)
 	assert(ui.icons[1].texture.region==Rect2(170,0,10,10))
+	# Ô đang có kỹ năng hiện tên ngay cạnh ô (KiemTheMobile#404).
+	assert(ui.names.map(func(label):return label.text)==["","Skill 17","","Skill 18","","Skill 20"])
+	for i in 6:
+		for j in 6:
+			assert(not ui.names[i].get_rect().intersects(ui.buttons[j].get_rect()),"tên ô %d đè ô %d"%[i,j])
+		assert(not ui.names[i].get_rect().intersects(ui.reset_button.get_rect()))
 	ui.buttons[0].pressed.emit()
 	assert(ui.chooser.visible and ui.row.get_child_count()==3)
 	ui.buttons[4].pressed.emit()
@@ -68,10 +79,25 @@ func verify():
 	assert(ui.visible and not ui.chooser.visible and not ui.events)
 	for index in [0,1,2,3,4,5]:
 		ui.buttons[index].pressed.emit()
+		# Hộp chọn không che ô đang đặt.
+		assert(not ui.popup.get_global_rect().intersects(ui.buttons[index].get_global_rect()))
+		# Dòng đầu là kỹ năng đang nằm trong ô: xem được, không có nút Đặt.
+		var held:Dictionary = data.slots[index]
+		if held:
+			var own:Button = ui.row.get_child(0)
+			assert(words(own)==[held.name,"Cấp 3","Đang đặt"] and own.find_children("*","Button",true,false).is_empty())
+			own.pressed.emit()
+			assert(ui.events.pop_front()=={"op":"tree","action":"info","id":held.id,"slot":-1})
 		var id := 13 if index==5 else 10
-		var option:Button = ui.row.get_child(0)
+		var option:Button = ui.row.get_child(1 if held else 0)
 		assert(option.get_child(0).texture.region.position.x==id*10)
+		assert(words(option)==["Skill %d"%id,"Cấp 3"])
+		# Chạm dòng chỉ xem chi tiết, hộp chọn vẫn mở; ấn Đặt mới gán.
 		option.pressed.emit()
+		assert(ui.chooser.visible and ui.events.pop_front()=={"op":"tree","action":"info","id":id,"slot":index})
+		var assign:Button = option.find_children("*","Button",true,false)[0]
+		assert(assign.text=="Đặt")
+		assign.pressed.emit()
 		assert(not ui.chooser.visible and ui.events.pop_front()=={"op":"hotkey","index":index,"id":id})
 	var reset := Quick.assign(bar,"20_1",-1,-1)
 	ui.reset_button.pressed.emit()
@@ -92,7 +118,11 @@ func verify():
 					assert(node.get_theme_color("font_outline_color").get_luminance()<0.1)
 				assert(node.size.y>=node.get_content_height())
 				assert(node.position.y+node.size.y<=pane.size.y)
-	assert(ui.row.size.x>ui.scroll.size.x)
+	assert(ui.row.size.y>ui.scroll.size.y and ui.row.size.x<=ui.scroll.size.x)
+	# Đặt từ khung chi tiết: game báo ô vừa gán thì hộp chọn đóng.
+	ui.refresh(after,1)
+	assert(not ui.chooser.visible)
+	ui.buttons[1].pressed.emit()
 	assert(ui.popup.get_global_rect().end.x<=1280 and ui.popup.get_global_rect().end.y<=720)
 	ui.cancel.pressed.emit()
 	ui.close_button.pressed.emit()

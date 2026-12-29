@@ -75,9 +75,9 @@ func check_craft(scene,driver):
 	assert(driver.character[56][2][2]==10 and driver.character[56][1][3]==9)
 
 func check_book(scene,driver):
-	scene.field.visuals = {"factions":{"5":{"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}
+	scene.field.visuals = {"factions":{"5":{"Name":"School","Elemental":1,"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}
 	scene.field.effect_tables = {"icons":{}}
-	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10}}})
+	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10,"RawPropertiesConfig":""}},"curves":{}})
 	scene.field.spells.data.skills["107"].merge({"ID":107,"Type":1,"FactionID":5,"SubID":2,"IsArua":false,"TargetType":"enemy"})
 	var list := [{1:0,2:107,3:1,4:0,5:0,6:0,7:true}]
 	driver.character[28] = list
@@ -115,9 +115,21 @@ func check_book(scene,driver):
 	keys.show_group(0)
 	keys.show_group(3)
 	assert(keys.chooser.visible and keys.selected==0)
+	# Chạm dòng thì khung chi tiết của bảng Kỹ Năng mở, nút trong khung đặt luôn vào ô (KiemTheMobile#404).
 	keys.row.get_child(0).pressed.emit()
-	assert(not keys.chooser.visible)
+	assert(keys.chooser.visible)
 	await scene.act(keys.events.pop_front())
+	var tip = scene.view.item_details
+	var from_tree:Dictionary = skills.tree.details(0,scene.field.spells,scene.field.symbols,scene.field.visuals.factions,skills.desk.context.faction)
+	var from_keys:Dictionary = skills.quick_card({"id":107,"slot":-1})
+	from_keys.main.erase("fallback_icon")
+	assert(tip.visible and tip.cards[0].title.text==from_tree.main.name and tip.cards[0].short.text==from_tree.main.short)
+	assert(from_keys==from_tree,str(from_keys)+"\n"+str(from_tree))
+	assert(tip.actions.get_child_count()==1 and tip.actions.get_child(0).text=="Đặt vào ô")
+	tip.actions.get_child(0).pressed.emit()
+	assert(not tip.visible)
+	await scene.act(tip.events.pop_front())
+	assert(not keys.chooser.visible and keys.names[0].text==from_tree.main.name)
 	assert(scene.field.bar[0]==107 and driver.character[30].begins_with("107|"))
 	var due:int = driver.hotkeys.pending[30]
 	assert(not driver.hotkeys.due(driver.character,due-1))
