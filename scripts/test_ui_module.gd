@@ -523,7 +523,8 @@ static func options_box(node:Node) -> bool:
 	return script!=null
 
 func compare(a:Node,b:Node,where:String):
-	if options_box(a):
+	# Thông báo đã gộp vào một bảng (KiemTheMobile#405), test_broadcast.gd và test_interface_kit.gd đo.
+	if options_box(a) or a.get_script() and a.get_script().resource_path.get_file()=="notifications.gd":
 		return
 	var shell := b
 	b = unwrap(b)

@@ -376,9 +376,8 @@ func layout(view:Vector2,margin:=0.0):
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
-	notifications.action_top = INF
-	if friends.pending.is_visible_in_tree():
-		notifications.action_top = friends.pending.accept.global_position.y
+	if notifications.is_processing():
+		notifications.avoid = uncovered(view,notifications.tip_scale)
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
@@ -386,6 +385,25 @@ func layout(view:Vector2,margin:=0.0):
 	spectator_note.position = Vector2(view.x*0.2,198)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
+
+const HEAD := Vector2(40,170)                                # phần đầu cửa sổ: biển nhô lên khỏi khung, rồi tiêu đề và hàng đầu mục
+# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, phần đầu của mọi cửa sổ và hộp đang mở.
+func uncovered(size:Vector2,factor:float) -> Array:
+	var result := []
+	for face in [monster_face,nearby.target]:
+		if face.is_visible_in_tree():
+			result.append(face.get_global_transform()*face.border.get_rect().merge(face.strip.get_rect()).merge(face.bar.get_rect()))
+	for icon in top_functions.buttons:
+		if icon.is_visible_in_tree():
+			result.append(icon.get_global_rect())
+	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
+		if is_instance_valid(window) and window.is_visible_in_tree():
+			var frames := ["frame","panel","group"].map(func(key): return window.get(key)).filter(func(node): return node is Control)
+			var area:Rect2 = (frames[0] if frames else window).get_global_rect()
+			if area.size.y>=size.y:                              # cửa sổ phủ cả màn: khung thật cao 1080 của bản gốc, nằm giữa
+				area = Rect2(0,(size.y-1080*factor)/2,size.x,1080*factor)
+			result.append(Rect2(area.position-Vector2(0,HEAD.x),Vector2(area.size.x,HEAD.x+HEAD.y*factor)))
+	return result
 
 func queue_choice():
 	events.append({"op":"retry"})

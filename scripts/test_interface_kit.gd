@@ -397,17 +397,42 @@ func check_notices():
 	var ui = window(full())
 	ui.layout(Vector2(root.size))
 	var box = ui.notifications
-	var limit:float = 800*box.tip_scale
+	var limit:float = 700*box.tip_scale
 	for text in ["Ngắn","<color=#ffff00>Dài</color> hai dòng ".repeat(12)]:
 		box.push(text)
 	box.broadcast("Chạy ngang")
 	await process_frame
 	box._process(0)
+	var ends:float = box.TOAST_ENDS*box.board.get_theme_stylebox("panel").ratio
 	for entry in box.messages:
 		var node:RichTextLabel = entry.node
-		var ground := node.get_theme_stylebox("normal")
-		check(node.get_content_width()<=limit and node.size.x>=node.get_content_width()+ground.content_margin_left*2,"chữ đè lên đầu dải: %s"%node.size)
-		check(node.size.y>=node.get_content_height() and absf(node.get_rect().get_center().x-box.size.x/2)<1,"dòng báo lệch chỗ")
+		check(node.get_content_width()<=limit and box.board.size.x>=node.get_content_width()+ends*2,"chữ đè lên đầu dải: %s"%node.size)
+		check(node.size.y>=node.get_content_height() and absf(node.get_global_rect().get_center().x-box.size.x/2)<1,"dòng báo lệch chỗ")
+	# Bảng không che tiêu đề cửa sổ, hộp hỏi, khung mục tiêu và nút chức năng.
+	ui.settings.show()
+	for extent in [Vector2(1280,800),Vector2(1560,720),Vector2(1280,1024)]:
+		for target in [null,ui.monster_face,ui.nearby.target,ui.hotkeys,ui.skill_tree.panel,ui.book.panel,ui.tokens.order]:
+			if target:
+				target.show()
+			ui.layers.arrange()
+			ui.layout(extent)
+			box.reset()
+			for text in ["Một","Hai","Ba"]:
+				box.push(text+" câu dài nên phải xuống dòng".repeat(3 if target in [ui.monster_face,ui.nearby.target] else 0))
+			box.arrange()
+			var blocked:Array = ui.uncovered(extent,box.tip_scale)
+			check(not blocked.is_empty() and not blocked.any(func(area): return area.intersects(box.board.get_rect())),"bảng thông báo che %s ở %s"%[target,extent])
+			if target in [ui.monster_face,ui.nearby.target]:
+				check(not box.board.get_rect().intersects(target.title.get_global_rect()) and not box.board.get_rect().intersects(target.bar.get_global_rect()),"che mục tiêu ở %s"%extent)
+			if target==ui.hotkeys:
+				for row in target.HEADERS:
+					check(not box.board.get_rect().intersects(target.frame.get_global_transform()*row[1]),"che %s ở %s"%[row[0],extent])
+			if target:
+				target.hide()
+	ui.layout(Vector2(root.size))
+	box.reset()
+	box.broadcast("Chạy ngang")
+	box._process(0)
 	check(box.marquee.texture==null and box.window.size.is_equal_approx(Vector2(1100.1202,100)),"dải chạy ngang: %s %s"%[box.marquee.texture,box.window.size])
 	ui.rewards.push({"id":7,"name":"Đá","count":2,"color":Color.GOLD,"icon":[]})
 	ui.rewards._process(0.5)
@@ -459,9 +484,10 @@ func check_tails():
 	ui.layout(Vector2(root.size))
 	var toast = ui.notifications
 	toast.push("Nhận thưởng chúc phúc thành công, danh vọng chúc phúc tăng 1 điểm! ".repeat(2))
+	toast.arrange()
 	var node:RichTextLabel = toast.messages[0].node
-	var bottom := node.get_theme_stylebox("normal").content_margin_bottom
-	check(node.get_line_count()>1 and bottom>=node.size.y*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
+	var bottom:float = toast.board.size.y-node.get_rect().end.y
+	check(node.get_line_count()>1 and bottom>=node.size.y/node.get_line_count()*0.12,"dòng cuối của dải báo chạm viền: %s/%s"%[bottom,node.size.y])
 	ui.free()
 	ui = window(whole())
 	var auto = ui.auto_panel

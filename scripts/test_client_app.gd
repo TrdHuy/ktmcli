@@ -844,7 +844,21 @@ var moving := false
 static func live_role(node:Node) -> Node:
 	return node.live if node.get_script() and node.get_script().resource_path.get_file()=="role_intro.gd" else null
 
+# Thông báo đã gộp vào một bảng (KiemTheMobile#405), test_broadcast.gd và test_interface_kit.gd đo bảng mới. Ở đây chỉ so câu mới nhất.
+static func notices(node:Node) -> bool:
+	return node.get_script()!=null and node.get_script().resource_path.get_file()=="notifications.gd"
+
+static func latest(node:Node) -> String:
+	if node.messages.is_empty():
+		return ""
+	var entry:Dictionary = node.messages[-1]
+	return entry.node.text.trim_suffix(" x%d"%entry.get("count",0))
+
 func differences(a:Node,b:Node,where:String,out:Array):
+	if notices(a):
+		if latest(a)!=latest(b):
+			out.append("%s: câu mới nhất, cũ %s, mới %s"%[where,latest(a),latest(b)])
+		return
 	if options_box(a) or moved_map(a):
 		return
 	var shell := b
