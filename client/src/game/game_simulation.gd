@@ -22,6 +22,7 @@ var bag
 var forge
 var hero
 var events
+var scenery
 var entry = preload("entry_gate.gd").new()
 var scene_shown := false
 var next_region := {}
@@ -73,7 +74,9 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	reply()
 	windows(delta)
 	walk(ready)
-	return move(delta,surface)
+	move(delta,surface)
+	wanted.bare = scenery.update(wanted.bare_shown)
+	return wanted
 
 # Thao tác của người chơi chạy trước tin mới của server.
 func answer():
@@ -262,7 +265,7 @@ func walk(ready:bool):
 		field.loot.selling = session.has_stall
 		desk.notice(field.joystick_notice())
 
-func move(delta:float,surface:Surface) -> Wanted:
+func move(delta:float,surface:Surface):
 	var session := desk.session
 	var active:bool = desk.playing() and not desk.watching
 	wanted.ids = field.advance(delta,surface.trial,surface.margin)
@@ -283,7 +286,6 @@ func move(delta:float,surface:Surface) -> Wanted:
 	wanted.map_id = field.map_id
 	wanted.slots = field.terrain.slots()
 	wanted.margin = field.state.get("margin_tiles",[])
-	return wanted
 
 # Hình còn thiếu của cảnh.
 func ask():
@@ -313,9 +315,12 @@ func draw(tiles:Dictionary) -> Scene:
 	var stage = field.stage
 	field.terrain.render(tiles)
 	stage.animate(field.elapsed,field.display)
+	scenery.dress(field.state,wanted.bare_shown)
 	stage.render(field.state)
 	# Bản riêng ở lớp ngoài, các danh sách bên trong dùng chung với cảnh.
 	var state:Dictionary = field.state.duplicate()
+	# ui giữ bảng này qua lúc rời map, không để nó giữ luôn hình cây.
+	state.erase("scenery")
 	state.role_status = field.background.samples
 	state.voice_owner = field.background.samples.get(field.local_actor,{}).get("serial",0)
 	state.skill_sounds = field.magic.sounds
@@ -350,6 +355,7 @@ func draw(tiles:Dictionary) -> Scene:
 	scene.own_stall = field.own_stall
 	scene.map_tiles = field.terrain.tiles()
 	scene.map_positions = field.terrain.positions()
+	scene.map_props = scenery.on_map(field.state) if maps.get("ShowMiniMap",false) else []
 	scene.path = field.motion.path
 	if field.online and maps.get("ShowMiniMap",false):
 		scene.map_point = state.get("map_point")

@@ -26,6 +26,7 @@ func _init():
 	world.forge = preload("forge_desk.gd").new(desk)
 	world.hero = preload("hero_desk.gd").new(desk)
 	world.events = events
+	world.scenery = preload("scenery.gd").new(desk)
 	input.desk = desk
 	input.gestures = preload("touch_desk.gd").new(desk,skills,targets)
 	tickets.desk = desk
@@ -34,6 +35,7 @@ func _init():
 	tickets.skills = skills
 	tickets.bag = bag
 	tickets.events = events
+	tickets.scenery = world.scenery
 	place()
 
 # Nơi duy nhất gắn cảnh vào cây.

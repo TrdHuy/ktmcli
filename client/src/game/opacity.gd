@@ -4,6 +4,9 @@ const INTERVAL := 200
 var next_sample:int
 var concealed := false
 var alpha := 1.0
+# Ô đang đứng là vùng khuất. cleared: nhân vật đứng sau tán cây đã mờ, bỏ phần làm mờ này để khỏi mờ hai lần.
+var shaded := false
+var cleared := false
 # World Y in the same units as item sorting. A coordinate write supplies
 # only XY, resetting Z until the next background sample sets Y / 10000.
 var depth := 0.0
@@ -33,7 +36,11 @@ func apply_cell(point:Vector2,zones:PackedByteArray,side:int):
 		return
 	# Concealment limits the original alpha. Terrain bit zero halves that limit.
 	var limit := 0.5 if concealed else 1.0
-	alpha = limit*0.5 if zones[cell.x*side+cell.y]&1 else limit
+	shaded = zones[cell.x*side+cell.y]&1!=0
+	alpha = limit*0.5 if shaded else limit
+
+func shown() -> float:
+	return alpha*2.0 if cleared and shaded else alpha
 
 func tint(color:Color) -> Color:
-	return Color(color,alpha)
+	return Color(color,shown())

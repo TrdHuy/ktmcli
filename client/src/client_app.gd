@@ -240,7 +240,10 @@ func play(delta:float):
 	var wanted := game.simulation().step(delta,frame,surface())
 	if wanted.entrance:
 		infra.content().plan_entrance(wanted.entrance)
-	var scene := game.simulation().draw(infra.content().tiles(tiles(wanted)))
+	var want := tiles(wanted)
+	var images := infra.content().tiles(want)
+	wanted.bare_shown = want.bare_shown
+	var scene := game.simulation().draw(images)
 	online = game.simulation().snapshot().online
 	volume = scene.state.display.slice(0,2)
 	send_orders()
@@ -278,6 +281,7 @@ func tiles(wanted:Game.Wanted) -> Infra.Tiles:
 	next.ids = wanted.ids
 	next.slots = wanted.slots
 	next.margin = wanted.margin
+	next.bare = wanted.bare
 	return next
 
 func send_orders():
@@ -349,6 +353,7 @@ func draw(scene:Game.Scene):
 	next.radar = scene.radar
 	next.map_tiles = scene.map_tiles
 	next.map_positions = scene.map_positions
+	next.map_props = scene.map_props
 	next.path = scene.path
 	next.map_point = scene.map_point
 	next.target_role = scene.target_role

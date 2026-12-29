@@ -11,6 +11,7 @@ var rows := []
 var center := Vector2.ZERO
 var tiles := {}
 var positions := {}
+var props := []
 var textures := {}
 var clock_ms := 0
 var allowed := false
@@ -97,7 +98,7 @@ func hits_map(point:Vector2,view:Vector2) -> bool:
 func contains(point:Vector2) -> bool:
 	return is_visible_in_tree() and get_global_rect().grow(4).has_point(point)
 
-func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary,scene:int,now:int):
+func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary,scene:int,now:int,scenery:=[]):
 	visible = not data.is_empty()
 	clock_ms = now
 	if visible:
@@ -115,6 +116,7 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	if not allowed:
 		tiles = {}
 		positions = {}
+		props = []
 		textures = {}
 		if visible:
 			surface.queue_redraw()
@@ -122,6 +124,7 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	center = data.focus
 	tiles = images
 	positions = boxes
+	props = scenery
 	textures = icons
 	# Visibility clips the drawing only. The actor owns the marker clock.
 	var current := {}
@@ -164,6 +167,9 @@ func render():
 		if positions.has(id):
 			var box:Rect2 = positions[id]
 			surface.draw_texture_rect(tiles[id],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
+	for prop in props:
+		var box:Rect2 = prop[1]
+		surface.draw_texture_rect(prop[0],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
 	var font := ThemeDB.fallback_font
 	for row in rows:
 		var point:Vector2 = size/2+row.offset*SCALE
