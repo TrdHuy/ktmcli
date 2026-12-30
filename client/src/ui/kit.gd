@@ -29,8 +29,11 @@ const PLATE_ENDS := 146.0/52                                 # hoa văn hai đ�
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
 	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512),
 	"hud/vong_phu":Vector3(0.87,0.5,0.5)}
-# Lòng của khung thanh: lề trái, trên, phải, dưới so với chiều cao khung. Ruột nằm gọn trong đó, không đè lên hoa văn hai đầu.
-const HOLLOWS := {"hud/thanh_khung":[0.4,0.167,0.4,0.211],"hud/khung_quai":[1.124,0.248,1.029,0.248]}
+# Đường viền lòng khung thanh ở đầu trái, vòng quanh hoa văn: từng cột [x, mép trên, mép dưới] so với chiều cao khung, đo trên hình khung.
+const HOLLOWS := {"hud/thanh_khung":[[0.361,0.483,0.483],[0.533,0.333,0.633],[0.61,0.322,0.644],[0.689,0.378,0.622],[0.767,0.372,0.644],
+		[0.833,0.333,0.722],[0.867,0.311,0.75],[0.922,0.233,0.75],[0.967,0.2,0.75]],
+	"hud/khung_quai":[[1.01,0.4,0.457],[1.029,0.371,0.486],[1.057,0.333,0.533],[1.114,0.295,0.581],[1.171,0.362,0.6],[1.229,0.39,0.61],
+		[1.305,0.39,0.619],[1.343,0.371,0.657],[1.4,0.314,0.714],[1.486,0.276,0.752]]}
 const KIND := "ThuyMac"                                      # kiểu của các món trong theme()
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
@@ -302,12 +305,11 @@ func bound(key:String) -> Texture2D:
 		made[name] = result if result.coin and result.lock else result.coin
 	return made[name]
 
-# Ruột của một thanh, nằm gọn trong lòng khung frame. full là bề ngang của cả thanh.
+# Ruột của một thanh, đổ kín lòng khung frame. full là bề ngang của cả thanh.
 func filling(key:String,full:float,flipped:=false,frame:="hud/thanh_khung") -> StyleBox:
 	var result := box(key)
-	var hollow:Array = HOLLOWS[frame]
-	var tall:float = result.picture.get_height()/(1.0-hollow[1]-hollow[3])
-	result.glow = hollow.map(func(edge): return -edge*tall)
+	result.frame = box(frame)
+	result.hollow = HOLLOWS[frame]
 	result.full = full
 	result.flipped = flipped
 	return result
