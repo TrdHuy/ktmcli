@@ -37,7 +37,14 @@ phản tối thiểu 4,5:1. `scripts/test_login_contrast.gd` tính theo màu, `s
 
 `ui` đặt `theme` cho `Entry`, `Access` và `Servers` trước `decorate()`. Trong đó mỗi món là một icon và một stylebox cùng tên, kiểu `ThuyMac`, tra
 bằng `ink.gd`. Không có `theme` thì các màn giữ hình cũ. `dress(theme)` chỉ thay hình, font, màu; vùng bấm giữ nguyên.
+Riêng ba thẻ Đăng nhập, Đăng ký, Quên mật khẩu có bố cục khác (KiemTheMobile#433): hai thẻ nằm ngang đầu khung giấy, "Quên mật khẩu?" cạnh ô ghi nhớ,
+ô mật khẩu có nút hiện chữ khi gói có `mat_hien` và `mat_an`. Mật khẩu máy đã nhớ thì không hiện nút này.
 Chấm trạng thái ở màn chọn máy chủ vẫn lấy từ hình cũ vì bộ mới chỉ có chấm đỏ.
+
+## Thẻ Tài khoản nhanh
+
+`quick.gd` chỉ vẽ danh sách và phát sự kiện. `ui/view.gd` nối vào phiên: đang đăng nhập thì gọi `set_waiting()`, vòng chờ hiện ngay ở dòng đó
+thay cho hộp chờ của `flow`; phiên về lại màn đăng nhập thì tắt. Xóa phải qua hộp hỏi lại. Máy không có kho khóa thì không hiện thẻ.
 
 ## Nhân vật ở màn chọn và tạo
 

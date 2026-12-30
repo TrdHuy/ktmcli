@@ -16,6 +16,7 @@ var feedback := Label.new()
 var submit := Button.new()
 var close := Button.new()
 var refresh := Button.new()
+const WRONG := Color("a02a25")                              # chữ báo lỗi trên giấy
 const ChallengeTime = preload("challenge_time.gd")
 var glyphs := preload("challenge_art.gd").new()
 var scroll := ScrollContainer.new()
@@ -96,7 +97,6 @@ func decorate(texture:Texture2D,letters:Texture2D) -> void:
 func dress():
 	paper = Panel.new()
 	paper.mouse_filter = MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
 	panel.add_child(paper)
 	panel.move_child(paper,0)
 	Ink.button(submit,theme,"nut_chinh",Ink.cream(theme))
@@ -104,10 +104,21 @@ func dress():
 		Ink.button(button,theme,"nut_phu",Ink.ink(theme))
 	for key in entries:
 		Ink.field(entries[key],theme,PICTURES[key])
-	for link in links.get_children():
-		link.add_theme_font_size_override("font_size",33)
-	for label in [title,feedback]:
-		label.add_theme_font_size_override("font_size",37)
+		if key!="answer":
+			entries[key].size.y = 84
+	for key in ["password","repeat_password"]:
+		Ink.eye(entries[key],theme)
+	for i in 2:
+		var tab:Button = links.get_child(i)
+		tab.position = Vector2(-304+306*i,-254)
+		tab.size = Vector2(302,72)
+		tab.add_theme_font_size_override("font_size",35)
+	var forgot:Button = links.get_child(2)
+	forgot.text = "Quên mật khẩu?"
+	forgot.add_theme_font_size_override("font_size",34)
+	forgot.size = Vector2(270,50)
+	forgot.position = Vector2(44,40)
+	Ink.link(forgot,theme)
 
 func select_tab(page:String):
 	active_tab = page
@@ -115,7 +126,10 @@ func select_tab(page:String):
 		var button:Button = links.get_child(i)
 		var active:bool = TABS[i]==page
 		if paper:
-			Ink.tab(button,theme,active)
+			if i==2:
+				button.visible = page=="login"               # nằm cạnh ô ghi nhớ của thẻ Đăng nhập
+			else:
+				Ink.top_tab(button,theme,active)
 			continue
 		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
 		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)
@@ -146,6 +160,7 @@ func set_busy(value:bool) -> void:
 	busy = value
 	for button in [submit,refresh,close]+links.get_children():
 		button.disabled = value
+	links.modulate.a = 0.45 if value and paper else 1.0
 	for input in entries.values():
 		input.editable = not value
 
@@ -176,6 +191,8 @@ func cancel():
 	select_tab("login")
 	for entry in entries.values():
 		entry.clear()
+	for key in ["password","repeat_password"]:
+		Ink.blind(entries[key])
 	seconds = 0
 	glyphs.clear()
 	mode = ""
@@ -183,7 +200,7 @@ func cancel():
 
 func render(result:Dictionary) -> void:
 	feedback.text = "" if result.has("dialog") else result.get("error","")
-	feedback.add_theme_stylebox_override("normal",(Ink.box(theme,"khung_menu") if paper else Art.plate()) if feedback.text else StyleBoxEmpty.new())
+	feedback.add_theme_stylebox_override("normal",(Ink.box(theme,"khung_menu") if paper else Art.plate()) if feedback.text and not card(result.get("back",result.get("page",mode))) else StyleBoxEmpty.new())
 	if not result.has("page"):
 		return
 	var refreshing:bool = mode=="local" and result.page=="local"
@@ -212,17 +229,27 @@ func render(result:Dictionary) -> void:
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
 	if paper:
 		paper.visible = not challenge
-		paper.position = Vector2(-372,-222 if mode=="register" else -296)
-		paper.size = Vector2(744,640 if mode=="register" else 530)
+		Ink.card(paper,theme,842 if mode=="register" else 614)
+		if not challenge:
+			submit.size = Vector2(434,108)
+			submit.position = Vector2(-217,376 if mode=="register" else 146)
 	scroll.visible = not shown.is_empty()
 	scroll.position = Vector2(-314,34 if challenge else (-169 if mode=="register" else -243))
 	scroll.size = Vector2(660,110 if challenge else (405 if mode=="register" else 240))
 	scroll.scroll_vertical = 0
-	stack.custom_minimum_size = Vector2(628,maxi(0,124*shown.size()-25))
+	var stride := 96 if paper else 124
+	stack.custom_minimum_size = Vector2(628,maxi(0,stride*shown.size()-(12 if paper else 25)))
+	if paper and not challenge:                              # đủ chỗ cho mọi ô, không phải cuộn
+		scroll.position.y = -160 if mode=="register" else -100
+		scroll.size.y = stack.custom_minimum_size.y
+		title.visible = mode!="register"
+		title.text = {"recover":"Quên mật khẩu","replace":"Đặt mật khẩu mới"}.get(mode,"")
+	if paper:
+		place_words()
 	for key in entries:
 		entries[key].visible = key in shown
 		if entries[key].visible:
-			entries[key].position = Vector2(0,124*shown.find(key))
+			entries[key].position = Vector2(0,stride*shown.find(key))
 			stack.move_child(entries[key],shown.find(key))
 	if mode=="local":
 		glyphs.draw_code(result)
@@ -233,6 +260,22 @@ func render(result:Dictionary) -> void:
 		submit.text = "Xác nhận "+ChallengeTime.display(seconds)
 	if OS.is_debug_build():
 		print("ACCOUNT_FORM ",mode)
+
+# Đang ở thẻ giấy, không phải trang mã kiểm tra.
+func card(page:String) -> bool:
+	return paper!=null and page in ["register","recover","replace"]
+
+# Trên thẻ giấy, tiêu đề nằm dưới hai thẻ ngang và câu báo lỗi nằm giữa ô cuối với nút. Trang mã kiểm tra giữ chỗ cũ.
+func place_words():
+	var on_card := card(mode)
+	title.position = Vector2(-314,-168) if on_card else Vector2(-420,-300)
+	title.size = Vector2(628,60) if on_card else Vector2(840,152)
+	feedback.position = Vector2(-314,scroll.position.y+scroll.size.y) if on_card else Vector2(-530,378)
+	feedback.size = Vector2(628,submit.position.y-feedback.position.y) if on_card else Vector2(1060,116)
+	title.add_theme_font_size_override("font_size",37)
+	title.add_theme_color_override("font_color",Ink.ink(theme) if on_card else Color.WHITE)
+	feedback.add_theme_font_size_override("font_size",27 if on_card else 37)
+	feedback.add_theme_color_override("font_color",WRONG if on_card else Color("f8c575"))
 
 func _process(dt:float):
 	if busy or seconds<=0:
