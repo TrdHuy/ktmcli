@@ -351,6 +351,12 @@ func check_bars():
 	hurt(100)
 	await wait(0.8)
 	check(not blood.visible,"đầy máu mà lớp phủ còn hiện")
+	scene.data.vitals = {"level":87,"values":[100,100,100,0],"limits":[125,125,100,1]}
+	scene.paint()
+	for bar in hud.trails:
+		check(is_equal_approx(bar.hien,0.8) and is_equal_approx(bar.tre,0.8),"mức tối đa đổi mà thanh chạy như vừa mất")
+	await wait(0.1)
+	check(not blood.visible and not mana.visible,"mức tối đa đổi mà lớp phủ còn hiện")
 
 func check_quiet():
 	var drawn := [0]

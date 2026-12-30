@@ -15,6 +15,7 @@ const Trail = preload("thanh_tre.gd")
 # Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
 const RHYTHM := {"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}
 var clicks = null                                            # button_audio.gd: phần "chung" của bảng thông số
+var tops := [0,0,0]                                         # máu, nội lực, thể lực tối đa của lần đặt thanh trước
 var trails := []                                             # lớp phủ của thanh máu, nội lực; chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
@@ -198,10 +199,12 @@ func cluster() -> Rect2:
 	var box := Rect2(BAND.position,Vector2(band_width(),BAND.size.y)).merge(SMALL_NAME).merge(meters.SMALL) if compact else PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
-# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu.
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu. Mức tối đa đổi (lên ngựa, thay đồ) cũng vậy.
 func follow_meters(running:bool):
 	for j in trails.size():
-		if running and meters.connected:
+		var rescaled:bool = tops[j]!=meters.limits[j]
+		tops[j] = meters.limits[j]
+		if running and meters.connected and not rescaled:
 			trails[j].dat(meters.bars[j])
 		else:
 			trails[j].day = meters.bars[j]
