@@ -407,6 +407,8 @@ func check_bar() -> bool:
 		assert(view.settings.quit_game.visible==(grip!=Grip.MINE))
 	view.show_spectator({"name":"Bot","grip":Grip.BOT,"note":"Người khác đang điều khiển nhân vật này."},true)
 	assert(bar.note.visible and bar.note.text.begins_with("Người khác"))
+	view.show_spectator({"name":"Bot","grip":Grip.ASKING,"note":"Mất kết nối, đang nối lại để điều khiển tiếp…"},true)
+	assert(bar.status.text=="Đang nối lại…" and bar.note.visible and bar.button.text=="Hủy")
 	# Nền mờ của hội thoại phủ cả màn: nút vẫn bấm được. Bảng khác che nút thì không.
 	view.show_spectator({"name":"Bot","grip":Grip.MINE,"note":""},false)
 	view.dialogue.show()

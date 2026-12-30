@@ -11,6 +11,8 @@ const FACES := {
 	Grip.OTHER: ["Người khác đang điều khiển","",""],
 	Grip.RETURNING: ["Đang trả lại cho bot…","",""],
 }
+# Đang xin mà có câu báo kèm theo là lúc mất kết nối, không phải chờ bot.
+const RECONNECTING := "Đang nối lại…"
 const COLORS := {Grip.BOT:Color("2f9e55"),Grip.ASKING:Color("5b6470"),Grip.MINE:Color("2a5fbf")}
 const STATUS := Color("9c3a14")
 const BUTTON := Vector2(240,50)
@@ -80,7 +82,7 @@ func display(next:int,text:String):
 	grip = next
 	visible = FACES.has(grip) or not text.is_empty()
 	var face:Array = FACES.get(grip,["","",""])
-	status.text = face[0]
+	status.text = RECONNECTING if grip==Grip.ASKING and text else face[0]
 	status.visible = not face[0].is_empty()
 	button.text = face[1]
 	button.visible = not face[1].is_empty()
