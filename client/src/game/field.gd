@@ -803,6 +803,9 @@ func receive_casts(session:Dictionary) -> Dictionary:
 	skill_timing.update(session,visuals.get("factions",{}))
 	for event in session.casts:
 		if event.has("result"):
+			# Kết quả này trả lời chiêu của bot. Mục tiêu tiếp theo là do bot chọn (KiemTheMobile#373).
+			if spectating:
+				continue
 			warning = casting.resolve(event.result)
 			if event.result in [2,7,9]:
 				var now := Time.get_ticks_msec()
@@ -1518,6 +1521,8 @@ func apply_motion(events:Array,data:Dictionary={}):
 			# The watched bot reports where it stands. Pull back only on a large drift.
 			if not motion.path and hero.distance_to(event.spectator_position)>=event.get("limit",SPECTATOR_DRIFT):
 				hero = event.spectator_position
+		elif event.has("spectator_target"):
+			casting.selected = event.spectator_target
 		elif event.has("continue_from"):
 			# The page opened while the bot was on its way (#245).
 			seeking = 0

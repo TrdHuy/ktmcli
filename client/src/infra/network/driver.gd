@@ -2349,6 +2349,11 @@ func spectate_bot(command:int,body:PackedByteArray,received:int):
 					steering.append({"stop":spectator_point,"direction":stop[6]})
 		# 45009 is only a request. The client plays the attack once, when the
 		# server's 45010 for this role arrives (Unity KTTCPSkilManager.cs:245-274).
+		# Khung mục tiêu thì theo con quái bot nhắm trong gói này (KiemTheMobile#373).
+		45009:
+			var strike = Proto.decode("c2_g_use_skill",data)
+			if strike!=null and strike[3]>0 and not catching_up:
+				steering.append({"spectator_target":strike[3]})
 		50008:
 			var change = Proto.decode("c2_g_sprite_change_action",data,[4])
 			if change!=null and change[4] in [2,3,8]:

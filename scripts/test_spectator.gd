@@ -320,6 +320,9 @@ func check_replay() -> bool:
 	# KTTCPSkilManager.cs:245-274. The bot's 45009 alone plays nothing.
 	var own:Array = seen.skills.filter(func(r): return r[1]==BOT and r[3]==1 and r[4]==958 and r[5]==908)
 	assert(own.size()==2 and own.all(func(r): return r[2]==4),str(own))
+	# Khung mục tiêu theo con quái bot nhắm trong 45009 (KiemTheMobile#373).
+	var aims:Array = seen.steering.filter(func(e): return e.has("spectator_target"))
+	assert(aims.size()==2 and aims.all(func(e): return driver.population.monsters.has(e.spectator_target)),str(aims))
 	var attacks:Array = seen.casts.filter(func(c): return c.has("id"))
 	assert(attacks.size()==2 and attacks.all(func(c): return c.id==1 and c.facing==4 and c.point==Vector2(958,908)),str(attacks))
 	# Four monsters on map 35, one of them revived, and a hit by the bot.
