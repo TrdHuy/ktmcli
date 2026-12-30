@@ -368,7 +368,16 @@ func check_target() -> bool:
 	field.receive_casts(session)
 	assert(field.casting.selected==-1)
 	game.free()
-	print("PASS spectator target: the bot's own target stays through a failed cast")
+	# Quái còn sống nhưng ra khỏi tầm thì server bỏ nó khỏi danh sách: khung phải ẩn, không đứng yên với máu cũ.
+	var face = preload("res://src/ui/monster_face.gd").new()
+	root.add_child(face)
+	var near := {41:{1:41,2:"Gấu Con",4:0,5:5,9:134,10:134}}
+	face.display(41,near,{},{},1000,true,true)
+	assert(face.visible and face.role==41)
+	face.display(41,{},{},{},1300,true,true)
+	assert(not face.visible and face.role==-1)
+	face.free()
+	print("PASS spectator target: the bot's own target stays through a failed cast and hides once out of range")
 	return true
 
 # Phần game: cùng một cảnh, đổi quyền là đổi ngay trong khung, trả quyền thì bỏ việc đang làm dở.
