@@ -6,6 +6,8 @@ const Spans = preload("name_spans.gd")
 const SIZE := Vector2(252,204)
 const SCALE := SIZE.x/1200.0
 const BADGE := 40.0
+const NAME_RISE := 50*SCALE                                   # chân chữ của tên cách chỗ đứng
+const UNDER_NAME := 6.0                                      # chừa phần chữ có chân, như g và ạ
 var generation := -1
 var slots := preload("header_slots.gd").new()
 var active := {}
@@ -163,6 +165,10 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	active = current
 	surface.queue_redraw()
 
+# Có tên thì huy hiệu nằm dưới tên, kể cả lúc phồng to nhất (KiemTheMobile#426).
+static func under_name(point:Vector2) -> Vector2:
+	return point+Vector2(0,UNDER_NAME-NAME_RISE+BADGE*(0.5+Marker.GROW+Marker.HOP))
+
 func render():
 	surface.draw_rect(Rect2(Vector2.ZERO,size),Color("121c22"))
 	if not allowed:
@@ -177,6 +183,7 @@ func render():
 		surface.draw_texture_rect(prop[0],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
 	var font := ThemeDB.fallback_font
 	var marks := []
+	var names := []                                          # vẽ sau cùng để dấu của NPC đứng cạnh không đè chữ
 	for row in rows:
 		var point:Vector2 = size/2+row.offset*SCALE
 		if row.sprite:
@@ -186,11 +193,11 @@ func render():
 			else:
 				surface.draw_circle(point,span.x*0.5,row.color)
 		if row.name:
-			Spans.draw(surface,font,Spans.read(row.name,row.color),point-Vector2(0,50*SCALE),20,5,Color.BLACK)
+			names.append([row,point-Vector2(0,NAME_RISE)])
 		if row.task:
 			var life:Dictionary = active[row.key]
 			if textures.has("quest_badges"):
-				marks.append([row.task,point,BADGE,hash(row.key)%100/100.0,maxi(life.change,life.start+100)])
+				marks.append([row.task,under_name(point) if row.name else point,BADGE,hash(row.key)%100/100.0,maxi(life.change,life.start+100)])
 				continue
 			var image = textures.get(life.animation.sprite(row.task))
 			if image:
@@ -198,5 +205,7 @@ func render():
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)
 	if marks:
 		Marker.paint(surface,textures,marks,clock_ms)
+	for entry in names:
+		Spans.draw(surface,font,Spans.read(entry[0].name,entry[0].color),entry[1],20,5,Color.BLACK)
 	if not kit:
 		surface.draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)
