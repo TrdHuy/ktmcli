@@ -504,7 +504,8 @@ func prepare_region(id:int,progress:Dictionary):
 	await get_tree().process_frame
 	if not progress.has("track"):
 		region_stage(progress,"music")
-		progress.track = await soundtrack(id,progress.get("measure"))
+		progress.music = {}
+		progress.track = await soundtrack(id,progress.get("measure"),progress.music)
 	region_stage(progress,"components")
 	await get_tree().process_frame
 
@@ -832,13 +833,15 @@ var music_index := {}
 var music_digest := ""
 var music_clip:AudioStreamWAV
 
-func soundtrack(id:int,measure=null) -> AudioStreamWAV:
-	return await music_track(str(id),measure)
+func soundtrack(id:int,measure=null,transfer:={}) -> AudioStreamWAV:
+	return await music_track(str(id),measure,transfer)
 
-func music_track(key:String,measure=null) -> AudioStreamWAV:
+# transfer nhận total khi bắt đầu tải gói nhạc, và số byte đã nhận như mọi lần tải gói.
+func music_track(key:String,measure=null,transfer:={}) -> AudioStreamWAV:
 	if not settings.has("origin"):
 		return null
-	var transfer := {"measure":measure} if measure!=null else {}
+	if measure!=null:
+		transfer.measure = measure
 	if not music_index:
 		var response := await fetch(settings.origin+"regions/music.json",524288,"",transfer)
 		if not response:
@@ -854,6 +857,7 @@ func music_track(key:String,measure=null) -> AudioStreamWAV:
 		if measure!=null:
 			measure.hits = measure.get("hits",0)+1
 		return music_clip
+	transfer.total = int(entry.size)
 	if not await ensure(entry,transfer):
 		return null
 	var clock := Time.get_ticks_msec() if measure!=null else 0

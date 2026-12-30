@@ -27,7 +27,7 @@ class LocalContent extends "res://src/infra/content/updater.gd":
 		reads.append(id)
 		await get_tree().process_frame
 		return image
-	func soundtrack(_id:int,measure=null) -> AudioStreamWAV:
+	func soundtrack(_id:int,measure=null,_transfer:={}) -> AudioStreamWAV:
 		assert(measure!=null)
 		measure.music_read = true
 		if missing_music:

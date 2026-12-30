@@ -207,19 +207,27 @@ func loading_status() -> Dictionary:
 		var stage:String = loading.stage
 		if stage=="components" and loading.has("tile_percent"):
 			return {"name":loading.name,"actors":false,"percent":loading.tile_percent,"message":"Đang đọc dữ liệu thành phần bản đồ"}
+		# Gói nhạc chưa có trong máy thì tải ở bước này, nặng gần nửa gói hình.
+		var tune:Dictionary = loading.get("music",{})
+		if stage=="music" and tune.get("total",0)>0:
+			return {"name":loading.name,"actors":false,"percent":10+floori(10.0*received(tune)/tune.total),"message":"Đang đọc dữ liệu nhạc nền bản đồ"}
 		var status := {"name":loading.name,"actors":loading.actors,"stage":stage}
 		if stage=="components" and not loading.has("parts") and gateway.pending_map()>0:
 			status.region = maps.get(str(gateway.pending_map()),{})
 			status.spawn = gateway.spawn()
 		return status
-	var received:int = loading.done+loading.get("waiting_bytes",0)
-	if loading.has("request"):
-		received += loading.request.get_downloaded_bytes()
-	var status := {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
+	# Chưa có danh mục của bản đồ thì chưa biết phải tải bao nhiêu.
+	var percent := clampi(floori(100.0*(loading.done+received(loading))/loading.total),0,100) if loading.total>0 else 0
+	var status := {"name":loading.name,"actors":loading.actors,"percent":percent}
 	if loading.has("retry_message"):
 		status.message = loading.retry_message
 		status.retry_title = loading.map_title
 	return status
+
+# Số byte của gói đang tải dở.
+static func received(transfer:Dictionary) -> int:
+	var count:int = transfer.get("waiting_bytes",0)
+	return count+transfer.request.get_downloaded_bytes() if transfer.has("request") else count
 
 func perform(op:String,data:Dictionary):
 	if gateway.spectating() and op!="watch":
