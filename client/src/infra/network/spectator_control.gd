@@ -9,6 +9,8 @@ const NEVER := [23,105,106,124,675,688,14000]
 const MAX_PACKET := 16384
 const TICKET_LIMIT := 512
 const NOTE_MS := 6000
+# Bị thu quyền thì người chơi có thể đang không nhìn màn hình: giữ câu báo tới lần xin sau.
+const TAKEN_BACK := ["idle","link_lost","stopped","session_ended"]
 # Server trả lời 123 chậm hơn mức này thì thôi giữ gói; worker vẫn tự bỏ gói gửi lúc đang chuyển bản đồ.
 const MOVE_WAIT_MS := 15000
 # Khi chưa có bản ghi trạng thái nào thì chờ nối lại chừng này (link_grace_ms mặc định của worker).
@@ -72,6 +74,8 @@ func receive(content:PackedByteArray,now:int) -> Dictionary:
 	if not data is Dictionary:
 		return {}
 	say(str(data.get("text","")),now)
+	if note and data.get("code") in TAKEN_BACK:
+		note_until = now+86400000
 	if data.get("event")!="state" or not data.get("state") is String:
 		return {}
 	known = true
@@ -107,6 +111,7 @@ func greet(link):
 
 func take(link,value:String):
 	ticket = ""
+	note = ""
 	asked = true
 	link.post(link.Out.TAKE,value.to_ascii_buffer())
 

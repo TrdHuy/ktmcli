@@ -286,7 +286,7 @@ def watch(browser, server, dashboard, assets, evidence):
         url = request.request.url
         name = urlsplit(url).path[6:]
         if url.startswith(page_origin + "/") and (name in server.paths or re.fullmatch(
-                r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+(?:\.[a-z0-9]+)?)?)\.json|[a-f0-9]{64}\.zip)", name)):
+                r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|ui|(?:layers|units)(?:-[A-Za-z0-9]+(?:\.[a-z0-9]+)?)?|base)(?:\.astc4x4)?\.json|[a-f0-9]{64}\.zip)", name)):
             server.paths.setdefault(name, assets.parent.parent / name)
             server.content.append(name)
             return request.continue_()
@@ -297,6 +297,9 @@ def watch(browser, server, dashboard, assets, evidence):
         request.abort()
 
     def log(entry):
+        # A content tree from before the ASTC packs (#361) or the name plates has neither file. The client goes on without them.
+        if "WARNING: NAME_PLATES" in entry.text or "404" in entry.text and ".astc4x4.json" in entry.location["url"]:
+            return
         if "ERROR:" in entry.text or entry.type == "error":
             errors.append("engine or browser error " + entry.text[:160])
         elif entry.text.startswith(("WATCH_", "ENTER_OK", "MAP_PRESENTED")):
