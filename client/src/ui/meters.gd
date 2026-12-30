@@ -2,6 +2,7 @@ extends RefCounted
 
 # Khung 2230x1080, tính từ góc trên trái của vùng an toàn.
 const FACE := Rect2(67,38,190,190)
+const SMALL := Rect2(64,32,114,114)                          # chân dung lúc thu gọn (KiemTheMobile#429)
 const FILLS := ["Background_HP","Background_MP","Background_Physical"]
 const COLORS := [Color("a43b31"),Color("3076ad"),Color("457f59")]
 
