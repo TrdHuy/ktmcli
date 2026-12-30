@@ -57,6 +57,8 @@ Không.
 - Vật lay là WebP có alpha, cỡ bất kỳ, nên không đi qua phép kiểm ô nền của `map_tiles.gd` (VP8 2048x2048 đục).
 - Hàm chạy ở luồng nền phải khai kiểu mọi tham số và biến, không nhận Dictionary của luồng chính: Godot 4.7 có thể sập.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
+- Số byte đang tải so với cỡ gói trong danh mục, không dựa vào `Content-Length`: bản web không đọc được cỡ đó (KiemTheMobile#372).
+  Lúc đọc map, `progress` đếm gói hình (`total` là 0 khi chưa có danh mục của map), `progress.music` đếm gói nhạc.
 
 ## Điều cấm
 

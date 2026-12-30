@@ -90,6 +90,7 @@ Không cần port nào.
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
+- Chữ thưởng (`gains.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371). Unity vẽ chữ này trên cùng, đè lên bảng.
 
 ## Các file bọc
 

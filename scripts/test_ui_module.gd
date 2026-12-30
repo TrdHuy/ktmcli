@@ -554,6 +554,11 @@ func compare(a:Node,b:Node,where:String):
 	# Bản cũ không có: số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
 	for extra in [view.build,view.settings.build,view.settings.plates,view.watch_bar]:
 		right.erase(extra)
+	# Chữ thưởng đã dời xuống dưới các cửa sổ (KiemTheMobile#371), test_panel_order.gd đo thứ tự.
+	if old.ui.gains in left:
+		compare(old.ui.gains,view.gains,where+"/gains")
+	left.erase(old.ui.gains)
+	right.erase(view.gains)
 	if left.size()!=right.size():
 		fail("%s: main %d nút con, module %d"%[where,left.size(),right.size()])
 		return

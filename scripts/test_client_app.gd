@@ -904,6 +904,11 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	right.erase(live)
+	# Chữ thưởng đã dời từ lớp trên cùng xuống dưới các cửa sổ (KiemTheMobile#371), test_panel_order.gd đo thứ tự. Nội dung vẫn so ở đây.
+	if views[0].gains in left:
+		differences(views[0].gains,views[1].gains,where+"/gains",out)
+	left.erase(views[0].gains)
+	right.erase(views[1].gains)
 	# Bản cũ không có: chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
 	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].watch_bar]+views[1].bottom.quick.values():
 		right.erase(extra)
