@@ -6,6 +6,7 @@ const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:
 const HIDDEN_X := -522.0
 const TOP := 312.0                                            # khung 2230x1080, ngay dưới cụm nhân vật
 const SLIDE_TIME := 0.2
+const TASKS := Rect2(20,31,369,237)                           # chỗ dành cho danh sách nhiệm vụ, theo khung
 var rows := {}
 var roster := VBoxContainer.new()
 var leader := -1
@@ -22,6 +23,12 @@ var detail := {}
 var frame := Panel.new()
 var allies := ScrollContainer.new()
 var tasks := ScrollContainer.new()
+var pane := Control.new()                                     # phần của tasks đang được nhìn thấy, xem trim()
+var more:TextureRect                                          # mũi tên báo bên dưới còn nhiệm vụ
+var below := false
+var tail := Control.new()                                     # đệm cuối danh sách, để cuộn hết vẫn dừng được ở mép một dòng
+var dragging := false
+var glide:Tween
 var entries := VBoxContainer.new()
 var tracked := []
 var task_nodes := {}
@@ -37,13 +44,23 @@ func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	hide()
 	place(self,frame,Rect2(48,14,408,278))
-	place(frame,tasks,Rect2(20,31,369,237))
+	pane.mouse_filter = MOUSE_FILTER_IGNORE
+	pane.clip_contents = true
+	place(frame,pane,TASKS)
+	place(pane,tasks,Rect2(Vector2.ZERO,TASKS.size))
 	place(frame,allies,Rect2(20,34,369,182))
 	for scroll in [tasks,allies]:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		scroll.scroll_deadzone = 6
 	tasks.add_child(entries)
+	tail.mouse_filter = MOUSE_FILTER_IGNORE
+	tail.hide()
+	entries.add_child(tail)
+	entries.sort_children.connect(arrange)
+	tasks.get_v_scroll_bar().value_changed.connect(func(_value): trim())
+	tasks.scroll_started.connect(grab)
+	tasks.scroll_ended.connect(settle)
 	allies.add_child(roster)
 	entries.add_theme_constant_override("separation",10)
 	roster.add_theme_constant_override("separation",0)
@@ -103,7 +120,7 @@ func decorate(atlas:Texture2D):
 const PIECES := {Rect2(394,125,102,102):"hud/khung_chan_dung",Rect2(496,125,30,38):"hud/vuong_mien",
 	Rect2(526,125,34,31):"chung/dau_check",Rect2(0,313,391,2):"chung/duong_ke"}
 const ART := ["hud/khung_chan_dung","hud/vuong_mien","chung/dau_check","chung/duong_ke","chung/khung_hop_thoai","chung/bien_tieu_de","chung/day_treo","chung/dau_muc","hud/the_muc","hud/the_muc_chon","hud/nut_thu_gon",
-	"hud/thanh_khung","hud/ruot_mau","chung/nut_chinh","chung/nut_khoa"]
+	"hud/thanh_khung","hud/ruot_mau","chung/nut_chinh","chung/nut_khoa","chung/mui_xuong"]
 var kit = null
 var heading:Label
 
@@ -118,6 +135,8 @@ func dress(next):
 	kit.place(heading,Rect2(66,-30,276,56))
 	kit.caption(heading,32,kit.CREAM,kit.TITLE)
 	frame.add_child(heading)
+	more = kit.picture("chung/mui_xuong",Rect2(TASKS.get_center().x-20,frame.size.y-15,40,27))
+	frame.add_child(more)
 	for pair in [[quests,"NV"],[tab,"Tổ\nĐội"]]:
 		var b:Button = pair[0]
 		b.text = pair[1]
@@ -163,6 +182,8 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 	tasks.visible = shown and quests.button_pressed
 	allies.visible = shown and tab.button_pressed
 	manage.visible = allies.visible
+	if more:
+		more.visible = tasks.visible and below
 	if heading:
 		heading.text = "Nhiệm Vụ" if quests.button_pressed else "Tổ Đội"
 	collapse.visible = shown and not moving
@@ -346,6 +367,57 @@ func make_task(item:Dictionary) -> Button:
 	if item.goal:
 		card.pressed.connect(track.bind(item))
 	return card
+
+# Những mức có thể cắt ngang danh sách mà không cắt vào chữ: đầu thẻ, giữa hai dòng, sau dòng cuối, cuối thẻ.
+# Tên nhiệm vụ nằm trên nét mực nên đi liền một khối.
+func edges() -> Array:
+	var result := []
+	for card in entries.get_children().filter(func(node): return node!=tail):
+		var top:float = card.position.y
+		var fields:Array = card.get_children().filter(func(node): return node is RichTextLabel)
+		result.append(top)
+		for field in fields.slice(1):                        # khoảng cách dòng âm: phần đầu của dòng dưới lấn lên chân chữ của dòng trên
+			var lap:float = field.get_theme_constant("line_separation")
+			result.append_array(range(field.get_line_count()).map(func(i): return top+field.position.y+field.get_line_offset(i)-lap))
+		result.append_array([top+fields[-1].position.y+fields[-1].get_content_height()+5,top+card.size.y])
+	return result
+
+func arrange():
+	var all := edges()
+	var over:float = all.back()-TASKS.size.y if all else 0.0
+	var pad:float = all.filter(func(y): return y>=over).min()-over-entries.get_theme_constant("separation") if over>0 else 0.0
+	tail.custom_minimum_size.y = maxf(pad,0)
+	tail.visible = pad>0
+	trim()
+
+# Đứng yên thì khung chỉ mở từ mép dòng này tới mép dòng kia, không có dòng nào hiện nửa chữ (KiemTheMobile#374). Đang kéo thì mở hết.
+func trim():
+	var top := float(tasks.scroll_vertical)
+	var all := edges()
+	var seen := all.filter(func(y): return y>=top and y<=top+TASKS.size.y)
+	var span := Vector2(seen.min()-top,seen.max()-top) if seen and not dragging else Vector2.ZERO
+	if span.x==span.y:                                       # đang kéo, hoặc một dòng cao hơn cả khung
+		span = Vector2(0,TASKS.size.y)
+	pane.position.y = TASKS.position.y+span.x
+	pane.size.y = span.y-span.x
+	tasks.position.y = -span.x
+	below = all.size()>1 and all[-2]>top+span.y
+
+func grab():
+	if glide:
+		glide.kill()
+	dragging = true
+	trim()
+
+# Thả tay thì đưa mép dòng gần nhất lên sát đầu khung rồi mới thu khung lại.
+func settle():
+	var top := float(tasks.scroll_vertical)
+	var near:float = edges().reduce(func(best,y): return y if absf(y-top)<absf(best-top) else best,0.0)
+	glide = create_tween()
+	glide.tween_property(tasks,"scroll_vertical",floori(near),0.12)
+	glide.tween_callback(func():
+		dragging = false
+		trim())
 
 func track(item:Dictionary):
 	if tasks.visible and tracked.has(item):
