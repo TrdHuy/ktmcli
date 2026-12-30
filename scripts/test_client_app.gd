@@ -868,8 +868,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		return
 	if options_box(a) or moved_map(a):
 		return
-	if b==views[1].team.mini.pane:                            # khung cắt theo dòng của danh sách nhiệm vụ (KiemTheMobile#374)
-		b = views[1].team.mini.tasks
+	if b==views[1].team.mini.scroll_body:                            # khung cắt theo dòng của danh sách nhiệm vụ (KiemTheMobile#374)
+		b = views[1].team.mini.entries
 	var shell := b
 	b = unwrap(b)
 	var live := live_role(b)

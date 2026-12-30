@@ -527,8 +527,8 @@ func compare(a:Node,b:Node,where:String):
 	# Thiết Lập Kỹ Năng đã xếp lại để có tên (KiemTheMobile#404), test_hand_skill.gd đo.
 	if options_box(a) or b.get_script() and b.get_script().resource_path.get_file() in ["notifications.gd","hotkeys.gd"]:
 		return
-	if b==view.team.mini.pane:                                # khung cắt theo dòng của danh sách nhiệm vụ (KiemTheMobile#374)
-		b = view.team.mini.tasks
+	if b==view.team.mini.scroll_body:                                # khung cắt theo dòng của danh sách nhiệm vụ (KiemTheMobile#374)
+		b = view.team.mini.entries
 	var shell := b
 	b = unwrap(b)
 	var names := []
