@@ -83,7 +83,6 @@ func dress(next):
 	var ground = kit.box("chung/toast")
 	ground.sides = [ground.sides[0],TOAST_CUT[0],ground.sides[2],TOAST_CUT[1]]
 	board.add_theme_stylebox_override("panel",ground)
-	drawn = []
 	resize_board()
 
 func layout(view:Vector2):
@@ -94,7 +93,6 @@ func layout(view:Vector2):
 
 	if not is_equal_approx(factor,tip_scale):
 		tip_scale = factor
-		drawn = []
 		resize_board()
 
 # Hai đầu và viền của dải mực giữ cỡ của bảng một dòng, thêm dòng thì chỉ phần giữa cao lên.
@@ -110,7 +108,8 @@ func fit_ends():
 		ground.ratio = ends*line/(ground.picture.get_height()-ground.glow[1]-ground.glow[3])
 		board.queue_redraw()
 
-# Mỗi câu dài vừa chữ, quá WIDTH thì xuống dòng.
+# Mỗi câu dài vừa chữ, quá WIDTH thì xuống dòng. Dòng vừa đo lại chưa khớp với bảng đang đứng, nên lần tới arrange() phải xếp lại
+# dù chữ vẫn thế: bấm nhiều lần trong cùng một giây thì câu đếm ngược tới lại y nguyên (KiemTheMobile#405).
 func resize_tip(entry:Dictionary):
 	var node:RichTextLabel = entry.node
 	node.text = Markup.colors(entry.text)+(" x%d"%entry.count if entry.count>1 else "")
@@ -121,6 +120,7 @@ func resize_tip(entry:Dictionary):
 		Markup.resize(node,maxi(1,roundi(30*tip_scale)))
 	node.size = Vector2(WIDTH*tip_scale,0)
 	node.size.y = node.get_content_height()
+	drawn = []
 
 # Câu đếm ngược bỏ số giây đi thì còn lại phần này. Câu khác thì rỗng.
 static func stem(message:String) -> String:

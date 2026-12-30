@@ -568,6 +568,31 @@ func check_notice_spot():
 		ui.free()
 	root.size = before
 
+# Bấm liên tiếp thì câu đếm ngược tới lại, có lúc y nguyên, có lúc khác số. Chữ luôn nằm trong bảng (KiemTheMobile#405).
+func check_notice_tick():
+	var before := root.size
+	var wait := "Không thể thay đổi trạng thái cưỡi ngựa lúc này, hãy chờ %d giây rồi thử lại!"
+	for extent in [Vector2i(1280,800),Vector2i(1560,720)]:
+		root.size = extent
+		for open in [false,true]:
+			var ui = main_screen(main_art("",Notices.ART))
+			var box = ui.notifications
+			ui.revival.visible = open
+			if open:
+				ui.revival.update_prompt({"message":"Tự động về thành sau 30 giây.","allowed":true})
+			ui.layout(Vector2(extent))
+			for seconds in [12,12,11,11,10,9,9,9]:
+				box.push(wait%seconds)
+				for i in 2:
+					ui.layout(Vector2(extent))
+					box._process(0.05)
+					var node:RichTextLabel = box.messages[0].node
+					var words := Rect2(node.position+Vector2((node.size.x-node.get_content_width())/2,0),Vector2(node.get_content_width(),node.get_content_height()))
+					check(node.get_parsed_text().contains(str(seconds)) and box.messages.size()==1,"câu đếm ngược không đổi số tại chỗ")
+					check(Rect2(Vector2.ZERO,box.board.size).grow(1).encloses(words),"%s, còn %d giây, có cửa sổ %s: chữ %s tràn khỏi bảng %s"%[extent,seconds,open,words,box.board.size])
+			ui.free()
+	root.size = before
+
 # Bảng báo đứng yên thì không đi hết các cửa sổ và không đo lại chữ ở mỗi khung. Mở cửa sổ hay có mục tiêu thì tính lại ngay.
 func check_notice_cost():
 	var ui = window(full())
@@ -1903,6 +1928,7 @@ func run():
 	await check_notices()
 	await check_notice_spot()
 	await check_notice_cost()
+	check_notice_tick()
 	check_quest_stroke()
 	await check_quest_list()
 	await check_details()
