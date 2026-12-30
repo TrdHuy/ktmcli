@@ -111,7 +111,7 @@ func check(ok:bool,text:String):
 
 func names(group:="chung") -> Array:
 	var result := {}
-	for key in Bag.ART+Box.ART+Talk.ART+Details.ART+Dialog.ART+Offline.ART+Revival.ART+Notices.ART+Hint.ART:
+	for key in Bag.ART+Box.ART+Talk.ART+Details.ART+Dialog.ART+Offline.ART+Revival.ART+Notices.ART:
 		if key.get_slice("/",0)==group:
 			result[key.get_slice("/",1)] = true
 	return result.keys()
@@ -334,7 +334,7 @@ func check_screen_art():
 			["thiếu dong_ds",read(art("dong_ds")),["chi tiết","hộp hệ thống","dòng báo","vừa nhận"]],
 			["thiếu sao_trong",read(art("sao_trong")),["hội thoại","hộp hệ thống","dòng báo","vừa nhận"]],
 			["thiếu khung_hop_thoai",read(art("khung_hop_thoai")),["hội thoại","chi tiết","dòng báo","vừa nhận"]],
-			["hỏng toast",read(art("","toast")),["hội thoại","chi tiết","hộp hệ thống"]],["không có gói",{},[]]]:
+			["hỏng toast",read(art("","toast")),["hội thoại","chi tiết","hộp hệ thống","vừa nhận"]],["không có gói",{},[]]]:
 		var ui = window(case[1])
 		var found := screens(ui)
 		check(found.keys().filter(func(key): return found[key].kit!=null)==case[2],"%s: %s"%[case[0],found.keys().filter(func(key): return found[key].kit!=null)])
@@ -439,6 +439,15 @@ func check_notices():
 	ui.rewards.push({"id":7,"name":"Đá","count":2,"color":Color.GOLD,"icon":[]})
 	ui.rewards._process(0.5)
 	check(ui.rewards.get_child(0).kit!=null and ui.rewards.get_child(0).get_child(3).text=="SL: 2","dòng vật phẩm vừa nhận")
+	# Không có nền nên chữ phải tách khỏi viền của chính nó, cảnh sáng hay tối đều đọc được.
+	for tint in preload("res://src/game/rating.gd").COLORS.values()+["ffffff","001eff"]:
+		var hint = Hint.new()
+		hint.kit = ui.rewards.kit
+		hint.present({"name":"Đá","count":2,"color":Color(tint),"icon":[]},{},Vector2(root.size))
+		for label in hint.get_children().filter(func(node): return node is Label):
+			check(label.get_theme_constant("outline_size")>=8 and label.get_theme_color("font_outline_color")==Kit.EDGE,"món vừa nhận mất viền chữ")
+			check(Kit.contrast(label.get_theme_color("font_color"),Kit.EDGE)>=Kit.CONTRAST,"món vừa nhận khó đọc: "+tint)
+		hint.free()
 	ui.free()
 
 # Chữ đang thấy trong một cửa sổ và chỗ của từng chữ, bỏ phần bị cuộn khuất.

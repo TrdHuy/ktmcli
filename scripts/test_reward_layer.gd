@@ -7,8 +7,7 @@ func verify():
 	var view := preload("res://src/ui/view.gd").new()
 	root.add_child(view)
 	var rewards = view.rewards
-	assert(rewards in view.layers.on_top.get_children())
-	assert(rewards.get_index()>view.item_details.get_index())
+	assert(rewards in view.layers.main.get_children())
 	view.startup.hide()
 	var area := root.get_visible_rect().size
 	view.layout(area)
@@ -50,5 +49,5 @@ func verify():
 	view.show_session({"phase":"guest","role":9,"enabled":false})
 	assert(flying.is_queued_for_deletion())
 	view.free()
-	print("PASS reward layer above details, click through and discard only queued items while loading")
+	print("PASS advertisements below item details, rewards on the main screen, click through and discard only queued items while loading")
 	quit()

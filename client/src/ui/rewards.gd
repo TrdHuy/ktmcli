@@ -1,13 +1,14 @@
 extends Control
 
+const EACH := 0.3                                            # giây giữa hai món, đủ để tên món trước đã nhấc lên
 var queue := []
 var pending := {}
-var next := 0.5
+var next := EACH
 var textures := {}
 var kit = null
 
 func dress(next):
-	if next.ready(preload("reward_hint.gd").ART):
+	if next.ready([]):
 		kit = next
 
 func _ready():
@@ -18,7 +19,7 @@ func clear():
 	for child in get_children():
 		child.queue_free()
 	clear_pending()
-	next = 0.5
+	next = EACH
 
 func clear_pending():
 	queue.clear()
@@ -39,7 +40,7 @@ func take(dt:float) -> Dictionary:
 	next -= dt
 	if next>0:
 		return {}
-	next = 0.5
+	next = EACH
 	if queue.is_empty():
 		return {}
 	var id:int = queue.pop_front()
