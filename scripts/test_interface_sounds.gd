@@ -195,6 +195,22 @@ func check_feel():
 	check(ui.actions().take_vibration()==0 and ui.state.calm,"tắt rung thì không báo rung")
 	ui.feel(true,false)
 	check(ui.actions().take_vibration()==0,"nhịp bỏ lúc tắt không dồn lại")
+	# Người chơi đổi trong Thiết Lập: hiệu lực ngay, báo lên để ghi trên máy, 15 số gửi server giữ nguyên.
+	var settings = ui.state.view.settings
+	var numbers := [100,40,300,0,1,0,0,1,0,0,0,0,1,0,2]
+	settings.show()
+	settings.open(numbers)
+	check(settings.feels.vibration.button_pressed and not settings.feels.calm.button_pressed,"mở Thiết Lập thấy đúng hai cài đặt đang dùng")
+	settings.feels.vibration.button_pressed = false
+	settings.feels.calm.button_pressed = true
+	ui.state.view.clicks.buzz = 12
+	check(ui.actions().take_vibration()==0 and ui.state.view.clicks.table.chung.giam_chuyen_dong,"đổi nút có hiệu lực ngay")
+	settings.finish(true)
+	var sent := []
+	for intent in ui.actions().drain():
+		sent.append([intent.op,intent.data])
+	check(sent==[["save_feel",{"vibration":false,"calm":false}],["save_feel",{"vibration":false,"calm":true}],["save_settings",{"values":numbers}]],
+		"thao tác từ Thiết Lập: %s"%[sent])
 	ui.free()
 
 func measure(path:String):

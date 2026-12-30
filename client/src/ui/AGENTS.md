@@ -45,7 +45,8 @@ Không cần port nào.
 - Cửa sổ đang tan (`ink_bloom.gd`) đã ẩn thật: `visible` là false và không nhận chạm. Chỉ tầng vẽ giữ hình cũ thêm `tan_ms`.
 - `ui` chỉ báo tên âm và số mili giây rung, không giữ loa và không gọi thiết bị (KiemTheMobile#416). Âm báo kết quả (ra chiêu, xong nhiệm
   vụ, nhận thưởng) đi theo dữ liệu thật trong `Frame`, không đi theo lúc bấm.
-- Rung và giảm chuyển động nhận ở `Ui.feel()`, đổi thì phát `save_feel`. Không ghép vào 15 số của `save_settings`: chuỗi khác 15 phần làm
+- Rung và giảm chuyển động nhận ở `Ui.feel()`. Đổi ở `settings.gd` thì áp dụng ngay và phát `save_feel`, không chờ nút Lưu. Không ghép vào 15 số của
+  `save_settings` (mảng `controls`): chuỗi khác 15 phần làm
   client cũ mất hết thiết lập.
 - `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
   thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.

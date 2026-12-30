@@ -12,6 +12,7 @@ func _init():
 	add_child(state.view)
 	state.view.clicks.follow(state.view.layers)
 	state.view.bottom.lit.connect(state.view.clicks.glow)
+	state.view.settings.felt.connect(feel)
 
 func screen() -> Screen:
 	return window
@@ -30,6 +31,7 @@ func feel(vibration:bool,calm:bool) -> void:
 	state.vibration = vibration
 	state.calm = calm
 	state.view.clicks.calm(calm)
+	state.view.settings.feel(vibration,calm)
 
 func trace_panels() -> void:
 	preload("panel_trace.gd").connect_to(state.view)
