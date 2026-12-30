@@ -603,6 +603,49 @@ func check_notice_tick():
 	root.size = before
 
 # Bảng báo đứng yên thì không đi hết các cửa sổ và không đo lại chữ ở mỗi khung. Mở cửa sổ hay có mục tiêu thì tính lại ngay.
+# Phần có nét của một dòng chữ thưởng, kể cả viền, trên màn hình.
+func inked(label:Label) -> Rect2:
+	var face := label.get_theme_font("font")
+	var points := Vector2i(label.get_theme_font_size("font_size"),label.get_theme_constant("outline_size"))
+	var line := TextLine.new()
+	line.add_string(label.text,face,points.x)
+	var pen := Vector2((label.size.x-line.get_line_width())/2,(label.size.y-line.get_size().y)/2+line.get_line_ascent())
+	var result := Rect2(pen,Vector2.ZERO)
+	var server := TextServerManager.get_primary_interface()
+	for glyph in server.shaped_text_get_glyphs(line.get_rid()):
+		if glyph.font_rid.is_valid():
+			var from:Vector2 = pen+glyph.offset+server.font_get_glyph_offset(glyph.font_rid,points,glyph.index)
+			result = result.merge(Rect2(from,server.font_get_glyph_size(glyph.font_rid,points,glyph.index)))
+		pen.x += glyph.advance
+	return label.get_global_transform()*result
+
+# Chữ thưởng tới liên tục khi Auto Train: không đè dòng "Tự động đánh", "Tự tìm đường", các dòng không đè nhau (KiemTheMobile#422).
+func check_gain_rows():
+	var before := root.size
+	for extent in [Vector2i(1280,800),Vector2i(1560,720),Vector2i(1280,720)]:
+		root.size = extent
+		var ui = main_screen(main_art())
+		var gains = ui.gains
+		gains.set_process(false)
+		for i in 40:
+			gains.enqueue({"text":"Bạc khóa +128" if i%2 else "Kinh nghiệm +1062","money":i%2==1})
+		# Dải bật, thêm dải, rồi tắt giữa lúc chữ đang chạy.
+		for scene in [[false,false],[false,true],[true,true],[true,false],[false,false]]:
+			ui.caption.display(Vector2(extent),null,scene[0],scene[1])
+			if "avoid" in gains:
+				gains.avoid = ui.caption.shown()
+			for step in 12:
+				gains._process(0.25)
+				var rows:Array = gains.active.map(func(entry): return inked(entry.label))
+				for strip in [ui.caption.guide,ui.caption.duel]:
+					for area in [strip.get_global_rect(),strip.get_child(0).get_global_rect()]:
+						check(not strip.visible or not rows.any(func(row): return row.intersects(area)),"chữ thưởng đè dòng %s ở %s: %s %s"%[scene,extent,rows,area])
+				for i in rows.size()-1:
+					check(rows[i].end.y<=rows[i+1].position.y,"hai dòng thưởng đè nhau ở %s: %s"%[extent,rows])
+		check(gains.active.size()==4 and gains.active[-1].get("start")==340.0,"tắt Auto Train mà chữ thưởng không về chỗ cũ ở %s"%extent)
+		ui.free()
+	root.size = before
+
 func check_notice_cost():
 	var ui = window(full())
 	var box = ui.notifications
@@ -1951,6 +1994,7 @@ func run():
 	await check_notice_spot()
 	await check_notice_cost()
 	check_notice_tick()
+	check_gain_rows()
 	check_quest_stroke()
 	await check_quest_list()
 	await check_details()
