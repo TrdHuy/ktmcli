@@ -25,6 +25,8 @@ var hint := Label.new()
 # Chế độ khán giả: tên bot đang xem, luôn hiện trên cảnh.
 var spectator := Label.new()
 var spectator_note := Label.new()
+var watch_bar = preload("watch_bar.gd").new()
+var watch_dim = preload("watch_dim.gd").new(self)
 var button := Button.new()
 var npc_talk = preload("npc_talk.gd").new()
 var npc_preview := false
@@ -151,6 +153,9 @@ func _ready():
 	spectator_note.add_theme_constant_override("outline_size",4)
 	spectator_note.text = "Bot đang vào lại game…"
 	layers.add_ui(spectator_note)
+	watch_bar.layers = layers
+	watch_bar.veil = dialogue
+	layers.add_ui(watch_bar)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
 	layers.add_ui(servers)
@@ -384,7 +389,8 @@ func layout(view:Vector2,margin:=0.0):
 	# Below the target frame, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
 	spectator_note.size = Vector2(view.x*0.6,24)
-	spectator_note.position = Vector2(view.x*0.2,198)
+	watch_bar.arrange(view,164)
+	spectator_note.position = Vector2(view.x*0.2,watch_bar.position.y+(96 if watch_bar.visible and watch_bar.button.visible else 34))
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
@@ -507,6 +513,7 @@ func drain() -> Array:
 		friends.dispatch(action)
 	friends.popup.events.clear()
 	events.append_array(bottom.drain())
+	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
 	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
@@ -731,20 +738,29 @@ func show_session(data:Dictionary):
 		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
 
-# Chế độ khán giả (#237): các bảng chỉ để xem, ẩn mọi nút thao tác lên nhân vật.
-func read_only():
-	bag.read_only()
-	profile.read_only()
-	skill_tree.read_only()
+# Nút rời game đang ẩn vì người xem đang điều khiển bot.
+var exits := []
 
-func show_spectator(data:Dictionary):
+func show_spectator(data:Dictionary,viewing:=true):
+	watch_dim.apply(viewing)
+	# Phiên là của bot: không thoát hay đổi nhân vật được.
+	if viewing:
+		for exit in exits:
+			exit.show()
+		exits.clear()
+	else:
+		for exit in [settings.leave,settings.quit_game]:
+			if exit.visible:
+				exit.hide()
+				exits.append(exit)
+	watch_bar.display(data.get("grip",0) if in_scene else 0,data.get("note",""))
 	var name:String = data.get("name","")
 	var ended:String = data.get("ended","")
-	spectator.visible = (in_scene and not name.is_empty()) or not ended.is_empty()
+	spectator.visible = ((in_scene and not name.is_empty()) or not ended.is_empty()) and not watch_bar.status.is_visible_in_tree()
 	spectator.text = ("Đang xem: "+Spans.plain(name) if name else "Chế độ xem")+("\n"+ended if ended else "")
 	spectator.size.y = 64 if ended else 32
 	# A quiet gap while the bot enters the game again. Hidden once frames return.
-	spectator_note.visible = data.get("rejoining",false) and ended.is_empty()
+	spectator_note.visible = data.get("rejoining",false) and ended.is_empty() and not watch_bar.note.is_visible_in_tree()
 
 func notice(message:String):
 	if settings.visible and message:

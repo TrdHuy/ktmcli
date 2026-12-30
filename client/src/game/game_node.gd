@@ -29,6 +29,7 @@ func _init():
 	world.scenery = preload("scenery.gd").new(desk)
 	input.desk = desk
 	input.gestures = preload("touch_desk.gd").new(desk,skills,targets)
+	world.input = input
 	tickets.desk = desk
 	tickets.field = field
 	tickets.travel = travel
@@ -53,8 +54,8 @@ func loads() -> Loads:
 	return tickets
 
 func watch():
-	desk.watching = true
-	field.spectating = true
+	world.spectator = true
+	world.hold(true)
 
 func trace_portals():
 	field.trip.trace()

@@ -189,13 +189,12 @@ func run():
 	await pages()
 	await lists()
 	await equipment()
-	await spectator()
 	await screens()
 	in_view()
 	in_module()
 	real_pack()
 	if failures==0:
-		print("PASS role window: old packs, open and close, header, four tabs, long and empty lists, reserve set, 17 slots, spectator and scaling")
+		print("PASS role window: old packs, open and close, header, four tabs, long and empty lists, reserve set, 17 slots and scaling")
 	quit(failures)
 
 # Gói cũ, gói thiếu node và gói mới hơn: giữ bảng cũ, mọi nút cũ còn dùng được.
@@ -484,32 +483,6 @@ func equipment():
 	check(gear.stretch.is_equal_approx(Vector2(390,400)/200) and gear.origin.is_equal_approx(Vector2(195,200)+Vector2(0,40)),"model placement")
 	check(gear.clip_contents and gear.get_global_rect().is_equal_approx(window.at(Frame.MODEL).get_global_rect()),"model area")
 	ui.free()
-
-# Khán giả chỉ xem, dù chế độ xem bật trước hay sau khi có bố cục.
-func spectator():
-	for early in [true,false]:
-		var ui = opened(Profile)
-		if early:
-			ui.read_only()
-		ui.dress(plan())
-		if not early:
-			ui.read_only()
-		var window = ui.window
-		ui.receive({1:stats(),2:true})
-		dressed_role(ui)
-		await tap(window.press(Frame.CHANGE))
-		await tap(window.press(Frame.FACE))
-		check(not window.at(Frame.CHANGE).visible and not ui.picker.visible and ui.events.is_empty(),"no swap and no portrait change")
-		await tap(window.press(Frame.RESERVE))
-		check(ui.gear.reserve.button_pressed and ui.events.is_empty(),"reserve set is only a view")
-		await tap(window.tab_button("titles"))
-		ui.titles.update_list([1],2,{"1":{"Text":"Một","Description":"A"}})
-		check(shown(window,Frame.TITLE).size()==1 and window.at(Frame.TITLES).is_visible_in_tree() and not window.at(Frame.CHOICE).visible,"titles without the button")
-		await tap(window.tab_button("info"))
-		check(ui.events==[{"op":"profile"}] ,"only the local open request")
-		await tap(ui.points)
-		check(ui.allocation.visible and not ui.allocation.accept.visible and not ui.allocation.rows[0][2].visible,"points without buttons")
-		ui.free()
 
 func screens():
 	var ui = opened()

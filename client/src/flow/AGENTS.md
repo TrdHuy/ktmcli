@@ -29,6 +29,8 @@ Không cần port nào: `Verdict` và `AccountPage.submit` cho gốc biết ph�
 - `KtmSession.decide()` chưa biết bảy op mới của `ui`: `open_map`, `talk_npc`, `visit_stall`, `quick_item`, `preview_pose`,
   `toggle_trial`, `save_feel`. flow tự cho phép: bốn op đầu khi `playing` và không xem bot, `preview_pose` và `save_feel` ở mọi phase, cả khi xem bot,
   `toggle_trial` khi không xem bot. Không sửa ktmcore.
+- `control_take`, `control_return` cũng do flow tự cho phép, chỉ khi xem bot: `control_take` khi `Frame.watch.grip` là `BOT`,
+  `control_return` khi là `ASKING` hoặc `MINE`.
 - Hộp thoại chờ đăng nhập, gói hình lỗi, tiến độ nạp kênh xem bot và lỗi đổi phase đều ra từ `observe()`.
 
 ## Điều cấm

@@ -112,11 +112,8 @@ func hold():
 
 func watching():
 	var ui = opened(plan())
-	ui.read_only()
 	ui.open()
 	check(numbers(ui)==["14","15","16","17","45"],"người xem thấy số")
-	for path in Window_.LESS+Window_.MORE+[Window_.ACCEPT,Window_.RESET]:
-		check(not ui.window.at(path).is_visible_in_tree(),"ẩn "+path)
 	await Fixture.tap(root,ui.window.press(Window_.CLOSE))
 	check(not ui.visible,"người xem đóng được")
 	ui.free()

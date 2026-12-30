@@ -5,7 +5,6 @@ var list := ItemList.new()
 var detail := Label.new()
 var apply := Button.new()
 # Chế độ khán giả: chỉ xem danh hiệu.
-var locked := false
 var known := []
 var current := -1
 var selected := -1
@@ -63,7 +62,7 @@ func update_list(ids,active:int,records:Dictionary):
 			list.set_item_metadata(index,id)
 			if id==selected:
 				next = index
-	apply.visible = not values.is_empty() and not locked
+	apply.visible = not values.is_empty()
 	mirror()
 	if list.item_count==0:
 		selected = -1
@@ -105,7 +104,7 @@ func describe():
 		for i in list.item_count:
 			if list.get_item_metadata(i)==selected:
 				index = i
-		window.show_title(index,detail.text,{"locked":locked,"shown":apply.visible,"enabled":not apply.disabled})
+		window.show_title(index,detail.text,{"shown":apply.visible,"enabled":not apply.disabled})
 
 func pick(index:int):
 	list.select(index)

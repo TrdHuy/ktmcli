@@ -26,6 +26,7 @@ const SOUNDS := ["click","jade_click","antique_metal","paper_touch","brush_strok
 # được gì, nên bảng game cập nhật trong khung này đúng là bảng đang mở.
 @abstract func surface() -> Surface
 
-# Cho trang web chứa game: tên các màn đang hiện, và phần thêm của chế độ khán giả (chữ, bảng đang mở, tâm các nút).
+# Cho trang web chứa game: tên các màn đang hiện, và phần thêm của chế độ khán giả (chữ, bảng đang mở, tâm các nút, ai
+# đang điều khiển).
 @abstract func screens() -> Array
 @abstract func watch_report() -> Dictionary

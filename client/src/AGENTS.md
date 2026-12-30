@@ -36,10 +36,14 @@ nguyên cho `ui.panels().recording()`.
 
 Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false (có bảng
 đang mở) thì vẫn chuyển cú nhấn với `where = CONTROL`, và cú nhấc với `WORLD` đổi thành `CONTROL`; không chuyển sự kiện kéo.
-Nhờ đó ngón đã nhấn trên bảng rồi kéo ra ngoài không bị hiểu là chạm vào cảnh. Đang xem bot thì không chuyển sự kiện chạm nào.
+Nhờ đó ngón đã nhấn trên bảng rồi kéo ra ngoài không bị hiểu là chạm vào cảnh. Đang xem bot mà không điều khiển thì không chuyển sự kiện chạm nào.
 
 Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_only()` trước khi kiểm nội dung, gọi
 `infra.connection().watch()` ngay sau bước 2.
+
+Điều khiển bot (KiemTheMobile#295): không module nào có hàm bật tắt. `infra` ghi `Frame.watch.grip`, `flow`, `game`, `ui` tự mở
+hoặc khóa theo nó trong cùng khung hình. `Snapshot.spectating` giữ true suốt phiên, `Snapshot.driving` là `grip == MINE`. Gốc
+chuyển sự kiện chạm khi không xem bot, hoặc khi đang `driving`.
 
 ## Quy tắc nối
 

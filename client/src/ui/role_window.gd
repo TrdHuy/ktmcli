@@ -249,7 +249,7 @@ func show_title(index:int,about:String,confirm:Dictionary):
 	if index>=0 and index<known.size():
 		press(known[index]).button_pressed = true
 	write(ABOUT,about)
-	at(CHOICE).visible = not confirm.locked
+	at(CHOICE).visible = true
 	at(CONFIRM).visible = confirm.shown
 	enable(CONFIRM,confirm.enabled)
 

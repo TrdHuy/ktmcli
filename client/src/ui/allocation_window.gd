@@ -50,9 +50,3 @@ func show_points(values:Array,left:int):
 	for i in VALUES.size():
 		write(VALUES[i],str(values[i]))
 	write(LEFT,str(left))
-
-# Chế độ khán giả: chỉ còn số và nút đóng.
-func read_only():
-	for path in LESS+MORE+[ACCEPT,RESET]:
-		press(path).hide()
-		at(path).hide()

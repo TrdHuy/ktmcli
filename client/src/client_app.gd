@@ -407,6 +407,7 @@ func snapshot() -> Snapshot:
 	result.phase = frame.phase
 	result.content = frame.update.phase
 	result.spectating = plan.spectate
+	result.driving = plan.spectate and not viewing()
 	# Bảng chỉ ẩn khi đã vào cây.
 	if is_node_ready():
 		result.screens = ui.actions().screens()
@@ -428,11 +429,15 @@ func _notification(what:int):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and opened:
 		game.controls().release_all()
 
+# Mở bằng kênh xem bot mà không giữ quyền điều khiển: mọi lần chạm vào cảnh đều bỏ.
+func viewing() -> bool:
+	return plan.spectate and frame.watch.grip!=Data.Watch.Grip.MINE
+
 # Ngón tay. ui là con nên thấy sự kiện trước. Nhấc tay phải tới game kể cả khi một nút giữ sự kiện, để nhả cần điều khiển
 # và nút kỹ năng. Nhấn thì chờ: nút của ui nhận rồi thì game chỉ ghi nhớ ngón đó.
 func _input(event:InputEvent):
 	release_press()
-	if not opened or plan.spectate or not event is InputEventScreenTouch:
+	if not opened or viewing() or not event is InputEventScreenTouch:
 		return
 	if event.pressed:
 		pressed = event
@@ -440,7 +445,7 @@ func _input(event:InputEvent):
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event:InputEvent):
-	if not opened or plan.spectate or event is InputEventScreenTouch and not event.pressed:
+	if not opened or viewing() or event is InputEventScreenTouch and not event.pressed:
 		return
 	if event is InputEventScreenTouch:
 		pressed = null
