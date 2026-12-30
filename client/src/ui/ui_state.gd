@@ -13,6 +13,8 @@ var view = preload("view.gd").new()
 var frame := Data.Frame.new()
 var opened := false
 # Chế độ khán giả (#237).
+# Mở bằng kênh xem bot, và lúc này chỉ xem. Được giao điều khiển thì watching là false (KiemTheMobile#295).
+var spectator := false
 var watching := false
 var size := Vector2.ZERO
 var margin := 0.0
