@@ -11,7 +11,7 @@ const POSE_COST := 128<<10
 const LIMIT := 128<<20
 const SMALL_LIMIT := 64<<20
 const SMALL_DEVICE := 3500<<20
-var limit := memory_limit(OS.get_memory_info().get("physical",-1))
+var limit := memory_limit(physical_memory())
 var bytes := 0
 # Dáng -> lần cuối có người vẽ, xếp từ lâu nhất tới mới nhất.
 var used := {}
@@ -27,6 +27,16 @@ var pending := ""
 var request := {}
 var failed := {}
 var generation := 0
+
+# Số byte RAM của máy, -1 khi không biết. OS.get_memory_info() trả -1 trên Android nên phải hỏi hệ thống.
+static func physical_memory() -> int:
+	if OS.get_name()=="Android" and Engine.has_singleton("JavaClassWrapper"):
+		var classes = Engine.get_singleton("JavaClassWrapper")
+		var system = classes.wrap("android.system.Os")
+		var names = classes.wrap("android.system.OsConstants")
+		if system!=null and names!=null:
+			return int(system.sysconf(names._SC_PHYS_PAGES))*int(system.sysconf(names._SC_PAGESIZE))
+	return OS.get_memory_info().get("physical",-1)
 
 # Máy ít RAM và trình duyệt (không báo số RAM) dùng trần nhỏ.
 static func memory_limit(physical:int) -> int:
