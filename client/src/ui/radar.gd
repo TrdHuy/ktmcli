@@ -5,6 +5,7 @@ const Spans = preload("name_spans.gd")
 # Đo theo khung 2230x1080, node này có scale.
 const SIZE := Vector2(252,204)
 const SCALE := SIZE.x/1200.0
+const BADGE := 40.0
 var generation := -1
 var slots := preload("header_slots.gd").new()
 var active := {}
@@ -186,7 +187,10 @@ func render():
 		if row.name:
 			Spans.draw(surface,font,Spans.read(row.name,row.color),point-Vector2(0,50*SCALE),20,5,Color.BLACK)
 		if row.task:
-			var image = textures.get(active[row.key].animation.sprite(row.task))
+			var life = active[row.key].animation
+			if Marker.stamp(surface,textures,row.task,point+Vector2(0,life.sway()*2),BADGE):
+				continue
+			var image = textures.get(life.sprite(row.task))
 			if image:
 				var span:Vector2 = image.get_size()*10*SCALE
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)

@@ -14,6 +14,7 @@ const Marker = preload("quest_marker.gd")
 var states := {}
 var quest_icons := {}
 var animation := Marker.new()
+const BADGE := 64.0
 var special := []
 var poll := 0.0
 var title := Label.new()
@@ -418,6 +419,8 @@ func draw_map():
 			continue
 		var where := project(npc_positions[id])
 		if not bounds.has_point(where):
+			continue
+		if Marker.stamp(surface,quest_icons,states[id],where+Vector2(0,animation.sway()*3)*scroll.factor,BADGE*scroll.factor):
 			continue
 		var image = quest_icons.get(animation.sprite(states[id]))
 		if image:

@@ -55,7 +55,8 @@ Không cần port nào.
   và `role_headers.gd` vẫn quyết định ai có nhãn và khi nào; bật thì hai node này ẩn đi chứ không ngừng tính. `nhan_lop.gd` và `hieu_ung.gd`
   chép từ `UI/cong-cu/nhan-ten` của repo Sketch, sửa ở đó trước rồi chép lại. Gói lỗi phần nào cũng bỏ cả bộ.
   Biển bày bán và tên đồ rơi cũng do lớp này vẽ. `stall_labels.gd` vẫn giữ nút (trong suốt), thời gian chờ và việc bấm; `settle()` đặt nút
-  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC vẫn do `game` vẽ bằng hiệu ứng.
+  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC do `quest_marks.gd` vẽ bằng hai huy hiệu của gói nhan-ten; gói thiếu hình thì `game` phát hiệu
+  ứng cũ. Hai bên cùng nhìn bộ hình của gói để quyết định, sửa một bên phải sửa cả bên kia.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
 - Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm
