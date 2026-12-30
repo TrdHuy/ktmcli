@@ -5,6 +5,7 @@ const Field = preload("res://src/game/field.gd")
 const Kit = preload("res://src/ui/kit.gd")
 const Marker = preload("res://src/ui/quest_marker.gd")
 const Marks = preload("res://src/ui/quest_marks.gd")
+const Radar = preload("res://src/ui/radar.gd")
 const BASE := 0x7F000000
 var failures := 0
 
@@ -100,6 +101,14 @@ func maps():
 	check(map.births=={42:10},"dấu vừa đổi trên bản đồ lớn thì nảy lại")
 	map.free()
 
+# Bản đồ nhỏ: huy hiệu nằm dưới chân chữ của tên suốt cả nhịp, lúc phồng to nhất cũng vậy.
+func names():
+	var spot := Radar.under_name(Vector2.ZERO)
+	for ms in range(0,Marker.BEAT,20):
+		var beat := Marker.pulse(ms,0.0,-10000)
+		var top := spot.y-Radar.BADGE*((beat.x-1)/2+Marker.HOP*beat.y+beat.x/2)
+		check(top>=Radar.UNDER_NAME-Radar.NAME_RISE-0.01,"huy hiệu che tên trên bản đồ nhỏ, mili giây %d"%ms)
+
 func run():
 	var both := Marker.PIECES.map(func(path): return path.get_file())
 	for names in [[],both.slice(0,1),both.slice(1),both]:
@@ -127,6 +136,7 @@ func run():
 	check(places(marks,[1],null,{"trial":{"actors":[1]}}).is_empty(),"cảnh giới thiệu không có huy hiệu")
 	beats(marks)
 	maps()
+	names()
 	marks.free()
 	print("PASS quest badges replace the old aura only when both pictures are in the pack" if failures==0 else "FAILED %d"%failures)
 	quit(mini(failures,1))
