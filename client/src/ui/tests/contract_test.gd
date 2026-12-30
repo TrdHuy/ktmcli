@@ -56,8 +56,10 @@ class FakeActions extends Ui.Actions:
 		var out := sounds
 		sounds = PackedStringArray()
 		return out
+	var vibration := true
+	var calm := false
 	func take_vibration() -> int:
-		var out := buzz
+		var out := buzz if vibration else 0
 		buzz = 0
 		return out
 	func hit(point: Vector2) -> Ui.Hit:
@@ -84,6 +86,9 @@ class FakeUi extends Ui.Ui:
 	func panels() -> Ui.Panels: return windows
 	func actions() -> Ui.Actions: return hands
 	func read_only() -> void: pass
+	func feel(vibration: bool, calm: bool) -> void:
+		hands.vibration = vibration
+		hands.calm = calm
 	func trace_panels() -> void: pass
 
 func panel(name:String,data:Dictionary) -> Ui.PanelView:
@@ -124,6 +129,10 @@ func run():
 		"âm báo theo thứ tự, tên có trong SOUNDS")
 	check(ui.actions().take_sounds().is_empty(),"mỗi âm chỉ lấy được một lần")
 	check(ui.actions().take_vibration()==12 and ui.actions().take_vibration()==0,"nhịp rung chỉ lấy được một lần")
+	ui.feel(false,true)
+	ui.hands.buzz = 12
+	check(ui.actions().take_vibration()==0 and ui.hands.calm,"tắt rung thì không báo rung")
+	check(Ui.Intent.OPS.save_settings==["values"] and Ui.Intent.OPS.save_feel==["vibration","calm"],"rung và giảm chuyển động đi riêng, không chung với thiết lập gửi server")
 	for name in Ui.PanelView.PANELS:
 		check(Ui.PanelView.PANELS[name] is Array,"bảng %s phải ghi khóa"%name)
 	ui.free()

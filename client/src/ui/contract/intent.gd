@@ -39,6 +39,8 @@ const OPS := {
 	"submit_editor": ["text","role"],
 	# Thiết lập
 	"settings": [], "save_settings": ["values"], "outfit": [],
+	# Chỉ nhớ trên máy, không gửi server
+	"save_feel": ["vibration","calm"],
 }
 
 var op := ""

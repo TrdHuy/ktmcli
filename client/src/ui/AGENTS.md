@@ -38,6 +38,8 @@ Không cần port nào.
   thêm hiệu ứng co, sáng.
 - `ui` chỉ báo tên âm và số mili giây rung, không giữ loa và không gọi thiết bị (KiemTheMobile#416). Âm báo kết quả (ra chiêu, xong nhiệm
   vụ, nhận thưởng) đi theo dữ liệu thật trong `Frame`, không đi theo lúc bấm.
+- Rung và giảm chuyển động nhận ở `Ui.feel()`, đổi thì phát `save_feel`. Không ghép vào 15 số của `save_settings`: chuỗi khác 15 phần làm
+  client cũ mất hết thiết lập.
 - `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
   thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.
   `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn. Hộp có khung gỗ và biển tiêu đề dùng
