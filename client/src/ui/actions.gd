@@ -193,7 +193,7 @@ func observe(event:InputEvent):
 		dragging = false
 		lifting = not event.pressed
 	if event is InputEventScreenTouch and not event.pressed:
-		view.hud.skill_bar.release(event.index)
+		view.hud.skill_bar.release(event.index,Vector2.INF if event.canceled else event.position)
 
 # Phần chạm của ui nằm dưới các bảng: radar và biểu tượng trạng thái.
 func press(event:InputEvent):

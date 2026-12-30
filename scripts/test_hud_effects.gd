@@ -1,6 +1,7 @@
 extends "test_interface_kit.gd"
 # Phản hồi của nút kỹ năng và cần điều khiển (KiemTheMobile#409), chạm qua đúng đường của client.
 const Desk = preload("res://src/game/skill_desk.gd")
+const Quickbar = preload("res://src/game/quickbar.gd")
 
 class Scene extends "parts/client_scene.gd":
 	var data := {}
@@ -30,8 +31,8 @@ func send(point:Vector2,down:bool,finger:=0,canceled:=false):
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
-func parameter(node,key:String):
-	return node.light.material.get_shader_parameter(key)
+func value(index:int,key:String) -> float:
+	return bar.slots[index].light.material.get_shader_parameter(key)
 
 func wait(seconds:float):
 	await create_timer(seconds).timeout
@@ -50,6 +51,8 @@ func run():
 	scene.enter_phase("playing")
 	scene.view.cover.hide()
 	bar = scene.view.hud.skill_bar
+	for sound in ["antique_metal","wooden_knock","qi_release","energy_recharge"]:
+		scene.view.clicks.voices[sound] = {}
 	scene.data = SCREEN.duplicate(true)
 	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true})]
 	scene.paint()
@@ -57,7 +60,10 @@ func run():
 	await check_press()
 	await check_refusal()
 	await check_cooldown()
+	await check_casts()
 	await check_swing()
+	await check_calm()
+	await check_bars()
 	await check_quiet()
 	await check_stick()
 	check_judge()
@@ -65,106 +71,265 @@ func run():
 	for name in DirAccess.get_files_at(base):
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
-	print("FAIL hud effects %d"%failures if failures else "PASS hud effects: press, second finger, refusal, cooldown, cast wave, idle, joystick, mana")
+	print("FAIL hud effects %d"%failures if failures else "PASS hud effects: press, second finger, refusal, cooldown, cast sounds, cast wave, calm, health trail, idle, joystick, mana")
 	quit(int(failures>0))
+
+# Tiếng và nhịp rung từ lúc hỏi lần trước.
+func heard() -> Array:
+	return [Array(scene.view.clicks.take()),scene.view.clicks.take_buzz()]
+
+# Server báo ai vừa ra chiêu nào.
+func casts(rows:Array):
+	scene.link.driver.skill_events = rows.map(func(row): return {1:row[0],2:0,3:row[1],4:0,5:0,6:false})
+	scene.paint()
 
 func check_press():
 	var place:Vector2 = bar.cells[0][0]
+	var plate = bar.slots[7].plate
+	heard()
 	send(place,true,2)
+	check(heard()==[[],12],"chạm nút đánh phải rung một lần và chưa kêu")
 	send(bar.cells[7][0],true,3)
+	check(heard()==[["antique_metal"],12],"chạm Auto Train phải kêu và rung")
 	await wait(0.25)
-	check(bar.slots[0].body.scale.x<0.9 and parameter(bar.slots[0],"glow")==1.0 and bar.slots[0].light.visible,"giữ nút mà không lún hoặc không sáng")
-	check(bar.slots[7].body.scale.x<0.9 and bar.slots[1].body.scale.x==1,"ngón thứ hai: sai nút lún")
+	check(is_equal_approx(bar.slots[0].body.scale.x,0.9) and value(0,"giu")==1.0 and bar.slots[0].light.visible,"giữ nút mà không lún hoặc không sáng")
+	check(plate.offset_transform_scale.x<0.96 and bar.slots[1].body.scale.x==1,"ngón thứ hai: sai nút lún")
 	check(bar.slots[0].position==place and bar.at(place)==0,"vùng chạm bị dời theo hiệu ứng")
+	send(bar.cells[0][0],true,4)
+	check(heard()==[[],0],"ngón thứ hai chạm cùng nút thì không rung lại")
+	send(place,false,4)
+	check(bar.slots[0].held,"nhả ngón thứ hai mà nút nhả theo")
 	send(place,false,2)
 	check(bar.slots[7].held and not bar.slots[0].held,"nhả ngón này làm nhả nút của ngón kia")
 	send(Vector2(640,300),false,3)
-	await wait(0.5)
-	check(bar.slots[0].body.scale==Vector2.ONE and bar.slots[7].body.scale==Vector2.ONE and not bar.slots[0].light.visible,"nhả ra mà nút chưa về như cũ")
+	await wait(0.6)
+	check(bar.slots[0].body.scale==Vector2.ONE and not plate.material and not bar.slots[0].light.visible and not bar.slots[0].light.is_processing(),"nhả ra mà nút chưa về như cũ")
+	check(heard()==[[],0],"nhả ra không được kêu hay rung thêm")
 	send(place,true,2)
 	send(place,false,2,true)
 	check(not bar.slots[0].held,"hủy chạm mà nút còn lún")
+	heard()
 	scene.view.dialogue.show()
 	send(place,true,2)
-	check(not bar.slots[0].held,"hộp thoại đang mở mà nút vẫn lún")
+	check(not bar.slots[0].held and heard()==[[],0],"hộp thoại đang mở mà nút vẫn lún, kêu hoặc rung")
 	send(place,false,2)
 	scene.view.dialogue.hide()
-	await wait(0.5)
+	await wait(0.6)
 
 func check_refusal():
 	for row in [[1,false,"dùng được"],[2,true,"đang hồi"],[3,true,"thiếu nội lực"],[4,true,"sai vũ khí"]]:
 		send(bar.cells[row[0]][0],true)
+		check(heard()==([["wooden_knock"],0] if row[1] else [[],12]),"nút %s: sai tiếng hoặc sai rung"%row[2])
 		var shaken := 0.0
 		for i in 8:
 			await process_frame
 			shaken = maxf(shaken,absf(bar.slots[row[0]].body.position.x))
-		check((bar.slots[row[0]].value("refuse")>0)==row[1] and (shaken>0.2)==row[1],"nút %s: báo từ chối sai"%row[2])
-		check((bar.slots[row[0]].value("glow")>0)!=row[1],"nút %s: sáng sai"%row[2])
+		check((value(row[0],"loi")>0)==row[1] and (shaken>0.2)==row[1],"nút %s: báo từ chối sai"%row[2])
+		check((value(row[0],"giu")>0)!=row[1],"nút %s: sáng sai"%row[2])
 		send(bar.cells[row[0]][0],false)
 	check(bar.slots[3].look.dim and not bar.slots[1].look.dim,"thiếu nội lực mà hình không mờ")
 	await wait(0.6)
 
 func check_cooldown():
 	var slot = bar.slots[2]
-	check(is_equal_approx(parameter(slot,"left"),0.5) and slot.seconds==5,"đang hồi mà không quét hoặc sai số giây")
+	check(is_equal_approx(value(2,"con"),0.5) and slot.seconds==5,"đang hồi mà không quét hoặc sai số giây")
 	scene.data.bar[2].timer.left = 0.4
 	scene.paint()
-	check(slot.seconds==1 and slot.value("flash")==0,"còn 0,4 giây phải hiện 1 và chưa lóe")
+	check(slot.seconds==1 and value(2,"loe")==1,"còn 0,4 giây phải hiện 1 và chưa lóe")
 	scene.data.bar[2].timer.left = 0.0
 	scene.paint()
-	check(slot.seconds==0 and slot.value("left")==0 and slot.value("flash")==1,"hồi xong phải lóe và hết số")
-	await wait(0.6)
+	check(slot.seconds==0 and value(2,"con")==0 and value(2,"loe")==0,"hồi xong phải lóe và hết số")
+	check(heard()==[[],0],"hồi xong chiêu không do ngón tay bấm thì phải im")
+	await wait(0.8)
 	check(not slot.light.visible,"lóe xong lớp sáng còn hiện")
 	scene.data.bar[2].timer.left = 10.0
 	scene.paint()
-	check(slot.value("wave")<0.1 and slot.light.visible,"ra chiêu mà không có vòng lan")
+	check(value(2,"khi")<0.1 and slot.light.visible,"ra chiêu mà không có vòng khí")
 	scene.data.bar[2] = timed(7.0,10.0,{"id":9})
-	slot.set_light(1.0,"wave")
-	slot.moves.erase("wave")
+	slot.light.nghi()
 	scene.paint()
-	check(slot.value("wave")==1 and slot.value("flash")==0,"đổi sang chiêu khác đang hồi mà tưởng vừa ra chiêu")
+	check(value(2,"khi")==1 and value(2,"loe")==1,"đổi sang chiêu khác đang hồi mà tưởng vừa ra chiêu")
 	scene.data.bar[2] = timed(0.0,10.0,{"id":10})
 	scene.paint()
-	check(slot.value("flash")==0 and slot.value("left")==0,"đổi sang chiêu đã sẵn sàng mà tưởng vừa hồi xong")
+	check(value(2,"loe")==1 and value(2,"con")==0,"đổi sang chiêu đã sẵn sàng mà tưởng vừa hồi xong")
 	scene.data.bar[2].timer = {"duration":1.0,"left":0.9}
 	scene.paint()
 	check(slot.seconds==0,"hồi chiêu ngắn thì không hiện số")
 	scene.data.bar[2] = timed()
 	scene.paint()
-	await wait(0.6)
+	await wait(0.8)
 
-# Chiêu không hồi: vòng lan theo đòn đánh vừa bắt đầu của nút vừa bấm.
+# Tiếng ra chiêu theo tin của server, một lần cho mỗi cú bấm. Hồi xong chỉ kêu cho chiêu vừa bấm và hồi lâu.
+func check_casts():
+	scene.data.bar[1] = timed(0.0,10.0,{"id":21,"quiet":true})
+	scene.data.bar[2] = timed(0.0,0.0,{"id":22})
+	scene.paint()
+	heard()
+	casts([[1,21]])
+	check(heard()==[[],0],"tự đánh ra chiêu thì phải im")
+	send(bar.cells[1][0],true)
+	heard()
+	casts([[5,21],[1,99]])
+	check(heard()==[[],0],"chiêu của người khác, chiêu khác của mình không được tính cho nút vừa bấm")
+	casts([[1,21]])
+	check(heard()==[["qi_release"],0],"server nhận chiêu thì kêu, không rung thêm")
+	casts([[1,21],[1,21]])
+	check(heard()==[[],0],"giữ nút thì chỉ lần đầu kêu")
+	send(bar.cells[1][0],false)
+	scene.data.bar[1].timer.left = 5.0
+	scene.paint()
+	scene.data.bar[1].timer.left = 0.0
+	scene.paint()
+	check(heard()==[["energy_recharge"],0],"chiêu vừa bấm hồi xong phải kêu")
+	scene.data.bar[1].timer.left = 5.0
+	scene.paint()
+	scene.data.bar[1].timer.left = 0.0
+	scene.paint()
+	check(heard()==[[],0],"lần hồi sau của tự đánh phải im")
+	send(bar.cells[1][0],true)
+	send(bar.cells[1][0],false)
+	casts([[1,21]])
+	heard()
+	scene.data.bar[1].timer = {"duration":1.0,"left":0.9}
+	scene.paint()
+	scene.data.bar[1].timer.left = 0.0
+	scene.paint()
+	check(heard()==[[],0],"chiêu hồi ngắn không được kêu khi hồi xong")
+	send(bar.cells[2][0],true)
+	send(bar.cells[2][0],false)
+	heard()
+	casts([[1,22]])
+	check(heard()==[[],0],"chiêu đã có tiếng riêng thì không chồng thêm")
+	send(bar.cells[1][0],true)
+	send(bar.cells[1][0],false)
+	heard()
+	await wait(bar.ECHO/1000.0+0.1)
+	scene.paint()
+	casts([[1,21]])
+	check(heard()==[[],0],"tin tới sau cú bấm quá lâu là của tự đánh")
+	var full:Dictionary = scene.data.bar[1]
+	scene.data.bar[1] = {}
+	scene.data.aura = {"id":0,"icon":[],"active":false}
+	scene.paint()
+	for index in [1,5]:
+		send(bar.cells[index][0],true)
+		send(bar.cells[index][0],false)
+	check(heard()==[[],0],"chạm ô trống không được rung hay kêu")
+	scene.data.bar[1] = full
+	scene.data.aura = {"id":31,"icon":TILES["708-1"],"active":false}
+	scene.paint()
+	send(bar.cells[5][0],true)
+	send(bar.cells[5][0],false)
+	check(heard()==[["antique_metal"],12],"bật vòng sáng phải kêu và rung")
+	scene.data.bar[1] = timed()
+	scene.data.bar[2] = timed()
+	scene.paint()
+	await wait(0.8)
+
+# Chiêu không hồi: vòng khí theo đòn đánh vừa bắt đầu của nút vừa bấm.
 func check_swing():
 	scene.data.striking = true
 	scene.data.fraction = 0.2
-	bar.tapped = {"slot":-1,"at":-9999}
+	bar.tapped = {"slot":-1,"at":-9999,"heard":true}
 	scene.paint()
-	check(bar.slots[1].value("wave")==1,"đòn đánh không do bấm mà nút vẫn lan")
+	check(value(1,"khi")==1,"đòn đánh không do bấm mà nút vẫn lan")
 	scene.data.striking = false
 	scene.paint()
 	send(bar.cells[1][0],true)
 	send(bar.cells[1][0],false)
 	scene.data.striking = true
 	scene.paint()
-	check(bar.slots[1].value("wave")<0.1 and bar.slots[0].value("wave")==1,"đánh thường mà không có vòng lan đúng nút")
+	check(value(1,"khi")<0.1 and value(0,"khi")==1,"đánh thường mà không có vòng khí đúng nút")
+	scene.data.striking = false
+	scene.paint()
+	send(bar.cells[0][0],true)
+	send(bar.cells[0][0],false)
+	scene.data.striking = true
+	scene.paint()
+	check(value(0,"chem")<0.1 and value(1,"chem")==1,"vệt kiếm chỉ có ở nút đánh")
 	scene.data.striking = false
 	scene.paint()
 	await wait(1.1)
 
+func check_calm():
+	scene.ui.feel(true,true)
+	scene.data.aura.active = true
+	scene.data.skill_mode = 8
+	scene.paint()
+	send(bar.cells[1][0],true)
+	send(bar.cells[3][0],true,1)
+	await wait(0.12)
+	check(bar.slots[1].body.scale==Vector2.ONE and bar.slots[3].body.position==Vector2.ZERO,"giảm chuyển động mà nút còn co hoặc lắc")
+	check(value(1,"giu")>0.5 and value(3,"loi")>0,"giảm chuyển động vẫn phải đổi màu")
+	bar.slots[1].cast()
+	check(value(1,"khi")==1,"giảm chuyển động mà còn vòng khí")
+	check(not bar.slots[5].pulse.is_valid() and not bar.slots[8].plate.material,"giảm chuyển động mà nút đang bật còn nhịp hoặc viền chạy")
+	send(bar.cells[1][0],false)
+	send(bar.cells[3][0],false,1)
+	scene.ui.feel(true,false)
+	check(bar.slots[5].pulse.is_valid() and bar.slots[8].plate.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
+	scene.data.aura.active = false
+	scene.data.skill_mode = 0
+	scene.paint()
+	check(not bar.slots[8].plate.material,"tắt tự đánh mà viền còn chạy")
+	heard()
+	await wait(0.6)
+
+func hurt(health:int,mana:=50):
+	scene.data.vitals = {"level":87,"values":[health,mana,100,0],"limits":[100,100,100,1]}
+	scene.paint()
+
+# Vệt máu mất chậm, ánh hồi máu, nhịp đỏ khi máu thấp.
+func check_bars():
+	var hud = scene.view.hud
+	var blood = hud.trails[0]
+	var mana = hud.trails[1]
+	scene.data.vitals = {}
+	scene.paint()
+	hurt(90)
+	await wait(0.1)
+	check(not blood.visible and not mana.visible,"vừa vào game mà thanh đã báo mất hoặc hồi máu")
+	var drawn := Rect2(hud.GAUGE.position,hud.GAUGE.size).grow(0.5)
+	check(drawn.encloses(Rect2(hud.FILLED.position,hud.FILLED.size)),"lớp phủ tràn khỏi thanh máu")
+	hurt(60)
+	await process_frame
+	check(blood.visible and blood.tre>0.85 and is_equal_approx(blood.day,0.6) and not mana.visible,"mất máu mà không có vệt trễ")
+	await wait(1.6)
+	check(not blood.visible and not blood.is_processing(),"vệt trễ rút xong mà lớp phủ còn chạy")
+	hurt(80)
+	await process_frame
+	check(blood.visible and blood.hoi>0.5,"hồi máu mà không có ánh")
+	hurt(20,10)
+	await wait(1.6)
+	check(blood.visible and blood.material.get_shader_parameter("nguy")>0 and not mana.visible,"máu thấp phải có nhịp đỏ, nội lực thấp thì không")
+	hurt(0,10)
+	await wait(1.6)
+	check(not blood.visible,"chết rồi mà còn nhịp đỏ")
+	scene.data.vitals = {}
+	scene.paint()
+	hurt(20)
+	await wait(0.1)
+	check(blood.visible,"vào game lúc máu thấp mà không có nhịp đỏ")
+	hurt(100)
+	await wait(0.8)
+	check(not blood.visible,"đầy máu mà lớp phủ còn hiện")
+
 func check_quiet():
 	var drawn := [0]
 	for slot in bar.slots:
-		for part in [slot.body,slot.rim,slot.count]:
-			part.draw.connect(func(): drawn[0] += 1)
+		for part in [slot.body,slot.rim,slot.count,slot.plate]:
+			if part:
+				part.draw.connect(func(): drawn[0] += 1)
 	for i in 10:
 		scene.paint()
 		await process_frame
 	check(drawn[0]==0,"đứng yên mà vẽ lại %d lần"%drawn[0])
-	check(bar.slots.all(func(slot): return not slot.light.visible) and not scene.view.hud.pad.arc.visible or scene.view.hud.pad.held,"đứng yên mà lớp sáng còn hiện")
+	check(bar.slots.all(func(slot): return not slot.light.visible and not slot.light.is_processing()),"đứng yên mà lớp sáng còn hiện")
+	check(not scene.view.hud.pad.arc.visible or scene.view.hud.pad.held,"đứng yên mà cung sáng của cần còn hiện")
 	scene.data.skill_mode = 8
 	scene.paint()
 	await process_frame
-	check(drawn[0]==3,"bật tự đánh chỉ được vẽ lại một nút, đã vẽ %d"%drawn[0])
+	check(drawn[0]==4,"bật tự đánh chỉ được vẽ lại một nút, đã vẽ %d"%drawn[0])
 
 func check_stick():
 	var pad = scene.view.hud.pad
@@ -197,11 +362,16 @@ func check_judge():
 	field.spells = load("res://src/game/spells.gd").new({"curves":{"c":{"1281":{"1":[0,1,range(100).map(func(i): return 10*(i+1))]}}},"skills":{
 		"5":{"ID":5,"Type":1,"WeaponLimit":0,"FactionID":0,"SubID":0,"SkillCostType":1,"RawPropertiesConfig":"c"},
 		"6":{"ID":6,"Type":1,"WeaponLimit":3,"FactionID":0,"SubID":0,"SkillCostType":1,"RawPropertiesConfig":"none"}}})
+	var silent := {"CastActionID":11,"MaleCastSound":"","FemaleCastSound":"","TargetType":"self"}
+	check(Quickbar.quiet(silent),"chiêu tự thân không có tiếng nào phải tính là im")
+	for change in [{"CastActionID":9},{"MaleCastSound":"a"},{"FemaleCastSound":"a"},{"TargetType":"enemy"}]:
+		check(not Quickbar.quiet(silent.merged(change,true)),"chiêu đã có tiếng riêng: %s"%[change])
 	var desk = scene.game.world.skills
 	desk.desk.session.learned = [{2:5,3:4,6:0},{2:6,3:1,6:0}]
 	for row in [[39,true],[40,false]]:
 		desk.desk.session.vitals = {"level":1,"values":[100,row[0],100,0],"limits":[100,100,100,1]}
 		var slots:Array = desk.judge([{"id":5},{},{"id":6}])
 		check(slots[0].short==row[1] and not slots[0].blocked,"nội lực %d: chấm sai"%row[0])
+		check(slots[0].quiet,"nút không ghi chiêu im")
 		check(slots[1].is_empty() and slots[2].blocked and not slots[2].short,"ô trống hoặc sai vũ khí: chấm sai")
 	check(desk.prices.size()==2,"bảng tiêu hao phải dò một lần cho mỗi chiêu")

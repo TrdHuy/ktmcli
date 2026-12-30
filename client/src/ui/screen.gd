@@ -40,6 +40,10 @@ func update(delta:float,frame:Data.Frame) -> void:
 	view.fit()
 	if state.playing():
 		boards.ask()
+		if not state.watching:
+			for row in frame.events.skill_events:
+				if row[1]==frame.hero.local_id:
+					view.hud.skill_bar.accept(row[3])
 	boards.answer()
 	phases.update()
 	if state.spectator:

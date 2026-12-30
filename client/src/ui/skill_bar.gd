@@ -103,9 +103,10 @@ const Slot = preload("skill_slot.gd")
 const PATIENCE := 1.0                                        # chiêu còn hồi lâu hơn mức này (giây) mới báo là chưa dùng được
 const ECHO := 900                                            # chiêu không hồi: đòn đánh ra trong khoảng này sau khi bấm là của nút vừa bấm
 var kit = null
+var clicks = null                                            # button_audio.gd: báo tên tiếng, xin rung, hiệu ứng của nút chữ nhật
 var slots := []                                              # cùng thứ tự với cells
 var fingers := {}                                            # ngón tay -> nút đang giữ
-var tapped := {"slot":-1,"at":-ECHO}
+var tapped := {"slot":-1,"at":-ECHO,"heard":true}          # heard: cú bấm này đã có tiếng ra chiêu, giữ tiếp thì im
 var atlas:Texture2D
 var pictures := {}                                           # ô trong ảnh ghép -> hình
 var plates := []                                             # nền nút chữ nhật lúc tắt và lúc bật
@@ -121,8 +122,7 @@ func dress(next):
 	if kit.ready(["hud/vong_phu"]):
 		ring = "hud/vong_phu"
 	for i in 9:
-		var slot := Slot.new()
-		slot.kit = kit
+		var slot := Slot.new(kit,clicks,i)
 		add_child(slot)
 		slots.append(slot)
 
@@ -144,6 +144,7 @@ func arrange(data:Dictionary):
 		elif slots[i].position!=cells[i][0] or slots[i].scale.x!=factor:
 			slots[i].position = cells[i][0]
 			slots[i].scale = Vector2.ONE*factor
+			slots[i].moved()
 	for i in keys.size():
 		var row:Dictionary = keys[i]
 		slots[i].show_look({"picture":disc(row.get("icon",[])),"ring":"hud/vong_ky_nang" if i==0 else ring,
@@ -159,7 +160,7 @@ func arrange(data:Dictionary):
 	for i in 3:
 		var chosen:bool = mode==after+1+i
 		slots[after+1+i].show_look({"picture":kit.image("hud/nut_doi_muc_tieu") if i==0 and directional else badges[i],"extent":PLATE.y,
-			"plate":plates[int(chosen)],"badge":88.0 if i==0 else 54.0,"words":["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")})
+			"plate":plates[int(chosen)],"chosen":chosen,"badge":88.0 if i==0 else 54.0,"words":["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")})
 	watch_swing(data)
 
 # Chiêu có hồi thì thấy ngay ở đồng hồ. Chiêu không hồi chỉ biết qua đòn đánh vừa bắt đầu, tính cho nút vừa bấm.
@@ -176,20 +177,41 @@ func press(finger:int,point:Vector2):
 	release(finger)
 	if not slots or index<0 or index>=slots.size():
 		return
+	var again:bool = fingers.values().has(index)
 	fingers[finger] = index
-	tapped = {"slot":index,"at":clock}
+	if again:                                                # ngón khác đang giữ nút này, game cũng bỏ qua
+		return
+	tapped = {"slot":index,"at":clock,"heard":false}
 	var row:Dictionary = keys[index] if index<keys.size() else {}
-	slots[index].press(not row or not (row.get("short",false) or row.get("blocked",false) or row.timer.left>PATIENCE))
+	var usable:bool = not row or not (row.get("short",false) or row.get("blocked",false) or row.timer.left>PATIENCE)
+	slots[index].press(usable,point)
+	if index==keys.size() and aura.get("id",0)>0:
+		clicks.tap("bat")
+	elif row and usable:                                     # nút chữ nhật tự xin rung, ô trống thì không
+		clicks.buzz = clicks.table.chung.rung_ms
 
-func release(finger:int):
+# point là chỗ nhấc ngón tay, INF khi cú chạm bị hủy.
+func release(finger:int,point:=Vector2.INF):
 	if fingers.has(finger):
 		var index:int = fingers[finger]
 		fingers.erase(finger)
 		if not fingers.values().has(index):
-			slots[index].release()
+			slots[index].release(at(point)==index)
+
+# Server vừa cho mình ra chiêu này. Chỉ lần đầu sau cú bấm mới có tiếng: tự đánh và giữ nút thì im.
+func accept(skill:int):
+	var index:int = tapped.slot
+	if tapped.heard or index>=keys.size() or not keys[index] or keys[index].id!=skill or clock-tapped.at>=ECHO:
+		return
+	tapped.heard = true
+	slots[index].asked = true
+	if keys[index].get("quiet",false):
+		clicks.say(clicks.table.ky_nang.am_ra_chieu)
 
 func rest():
-	fingers.clear()
+	for finger in fingers.keys():
+		release(finger)
+	tapped.heard = true
 	swing = -1.0
 	for slot in slots:
 		slot.reset()

@@ -1,37 +1,41 @@
 extends Node2D
-# Một nút của thanh kỹ năng theo bộ Thủy Mặc: hình, vòng khung và phản hồi khi chạm (KiemTheMobile#409).
-# Hình chỉ vẽ lại khi nội dung đổi. Lún, sáng, quét hồi chiêu đổi scale và tham số shader nên không vẽ lại gì, đứng yên thì lớp sáng ẩn hẳn.
-const SINK := 0.88                                           # cỡ nút lúc đang giữ
-const LONG := 2.0                                            # hồi chiêu ngắn hơn mức này (giây) thì không hiện số, kẻo nháy liên tục
-const LIGHT := Color(1.4,1.35,1.2)                           # nút chữ nhật lúc đang giữ
+# Một nút của thanh kỹ năng theo bộ Thủy Mặc: hình, vòng khung và phản hồi khi chạm (KiemTheMobile#409, #416).
+# Hình chỉ vẽ lại khi nội dung đổi. Nút tròn có lớp phủ o_ky_nang.gd, nút chữ nhật dùng hiệu ứng nút chung. Đứng yên thì lớp phủ ẩn hẳn.
+const Effect = preload("o_ky_nang.gd")
+const LONG := 2.0                                            # hồi chiêu ngắn hơn mức này (giây) thì không hiện số, không kêu, kẻo nháy liên tục
 const SCARCE := Color(0.42,0.46,0.56)                        # hình lúc thiếu nội lực
-var kit = null
+const WIDE := 146.0                                          # bề rộng nút chữ nhật
+var kit
+var clicks                                                   # button_audio.gd
+var primary := false                                         # nút đánh, vòng khí nhạt và có thêm vệt kiếm
 var look := {}
 var extent := 0.0                                            # đường kính đĩa hình
 var body := Node2D.new()                                     # phần lún và lắc, chỗ của nút vẫn đứng yên
 var rim := Node2D.new()
-var light := ColorRect.new()
+var light := Effect.new()
 var count := Node2D.new()
+var plate:TextureButton                                      # nút chữ nhật. Chạm đi qua skill_bar.gd nên nút này không nhận chuột
 var seconds := 0
 var left := 0.0                                              # giây còn phải chờ ở khung trước, và chiêu của nó
 var known := -1
 var held := false
-var cooling := false
+var asked := false                                           # lần hồi chiêu này do ngón tay bấm, hồi xong thì kêu
 var pulse:Tween
-var moves := {}                                              # tham số shader -> tween đang chạy
 
-func _init():
+func _init(next_kit,next_clicks,index:int):
+	kit = next_kit
+	clicks = next_clicks
+	primary = index==0
 	hide()
 	add_child(body)
 	body.draw.connect(paint)
 	body.add_child(rim)
 	rim.draw.connect(paint_rim)
-	var material := ShaderMaterial.new()
-	material.shader = preload("skill_light.gdshader")
-	light.material = material
-	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	light.hide()
 	body.add_child(light)
+	light.nap(preload("ky-nang.gdshader"),clicks.grain,clicks.table,0.0,body,primary)
+	light.phat = speak
+	clicks.stain(light.material)
+	clicks.calmed.connect(func(): breathe(look.get("chosen",false)))
 	count.draw.connect(write)
 	body.add_child(count)
 
@@ -42,38 +46,50 @@ func show_look(next:Dictionary):
 	if next==look:
 		return
 	var chosen:bool = next.get("chosen",false)
-	if chosen!=look.get("chosen",false):
-		breathe(chosen)
+	var turned:bool = chosen!=look.get("chosen",false)
 	look = next
-	extent = next.extent
-	light.size = Vector2.ONE*extent*2
-	light.position = -light.size/2
+	if extent!=next.extent:
+		extent = next.extent
+		light.size = Vector2.ONE*extent*2
+		light.position = -light.size/2
+	if look.has("plate"):
+		if not plate:
+			add_plate()
+		plate.queue_redraw()
+	if turned:
+		breathe(chosen)
 	for part in [body,rim,count]:
 		part.queue_redraw()
 
+func add_plate():
+	plate = TextureButton.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.focus_mode = Control.FOCUS_NONE
+	plate.size = Vector2(WIDE,extent)
+	plate.position = -plate.size/2
+	plate.set_meta("loai","bat")
+	plate.draw.connect(paint_plate)
+	body.add_child(plate)
+
 func paint():
+	if look and not look.has("plate") and look.get("picture"):
+		body.draw_texture_rect(look.picture,Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent),false,SCARCE if look.get("dim",false) else Color.WHITE)
+
+func paint_plate():
 	if not look:
 		return
-	if look.has("plate"):
-		return paint_plate()
-	var disc := Rect2(-Vector2.ONE*extent/2,Vector2.ONE*extent)
-	if look.get("picture"):
-		body.draw_texture_rect(look.picture,disc,false,SCARCE if look.get("dim",false) else Color.WHITE)
-
-const WIDE := 146.0
-func paint_plate():
 	var badge:float = look.badge
-	var whole := Rect2(-WIDE/2,-extent/2,WIDE,extent)
-	var seat := Vector2(whole.position.x+8+badge/2,0)
+	var whole := Rect2(0,0,WIDE,extent)
+	var seat := Vector2(8+badge/2,extent/2)
 	if badge>extent:                                         # hình to hơn nền thì ngồi đè lên đầu trái
-		seat.x = whole.position.x+badge/2-8
+		seat.x = badge/2-8
 		whole = whole.grow_individual(-badge*0.4,-9,0,-9)
-	body.draw_style_box(look.plate,whole)
-	body.draw_texture_rect(look.picture,Rect2(seat-Vector2.ONE*badge/2,Vector2.ONE*badge),false)
+	plate.draw_style_box(look.plate,whole)
+	plate.draw_texture_rect(look.picture,Rect2(seat-Vector2.ONE*badge/2,Vector2.ONE*badge),false)
 	var words:PackedStringArray = look.words
-	var left := seat.x+badge/2-4
+	var edge := seat.x+badge/2-4
 	for j in words.size():
-		kit.inscribe(body,words[j],Vector2(left,9+(j-(words.size()-1)/2.0)*28),whole.end.x-left-4,26)
+		kit.inscribe(plate,words[j],Vector2(edge,extent/2+9+(j-(words.size()-1)/2.0)*28),whole.end.x-edge-4,26)
 
 func paint_rim():
 	if look.get("ring",""):
@@ -84,120 +100,80 @@ func write():
 		var points := roundi(extent*0.42)
 		kit.inscribe(count,str(seconds),Vector2(-extent/2,points*0.36),extent,points,Color.WHITE)
 
-func set_light(value:float,key:String):
-	light.material.set_shader_parameter(key,value)
-	light.show()
+# Hồi xong chỉ kêu cho lần ra chiêu do ngón tay bấm.
+func speak(sound:String):
+	if sound!=clicks.table.ky_nang.am_hoi_xong or asked:
+		clicks.say(sound)
 
-func value(key:String) -> float:
-	var current = light.material.get_shader_parameter(key)
-	return current if current!=null else (1.0 if key=="wave" else 0.0)
-
-func glide(key:String,from:float,to:float,span:float):
-	if moves.has(key):
-		moves[key].kill()
-	set_light(from,key)
-	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_method(set_light.bind(key),from,to,span)
-	tween.tween_callback(end.bind(key))
-	moves[key] = tween
-
-func end(key:String):
-	moves.erase(key)
-	rest()
-
-# Mọi hiệu ứng đã tắt thì ẩn lớp sáng.
-func rest():
-	light.visible = held or cooling or not moves.keys().all(func(key): return key in ["scale","shake"])
-
-# usable là false thì nút vẫn lún nhưng ửng đỏ và lắc thay vì sáng.
-func press(usable:bool):
+# usable là false thì nút vẫn lún nhưng thấm đỏ, lắc và gõ gỗ thay vì sáng. point theo tọa độ của màn.
+func press(usable:bool,point:Vector2):
 	held = true
-	sink(SINK,Tween.TRANS_CUBIC,0.05)
-	if look.has("plate"):
-		return
-	if usable:
-		glide("glow",maxf(0.55,value("glow")),1.0,0.05)
+	if plate:
+		clicks.tapped = [plate,plate.get_global_transform().affine_inverse()*point]
+		clicks.press(plate)
 	else:
-		refuse()
+		light.bam(usable)
 
-func release():
-	if held:
-		held = false
-		sink(1.0,Tween.TRANS_ELASTIC,0.36)
-		if look.has("plate"):
-			return
-		glide("glow",value("glow"),0.0,0.25)
-
-func sink(to:float,curve:Tween.TransitionType,span:float):
-	if moves.has("scale"):
-		moves.scale.kill()
-	var tween := create_tween().set_trans(curve).set_ease(Tween.EASE_OUT)
-	tween.tween_property(body,"scale",Vector2.ONE*to,span)
-	if look.has("plate"):                                    # lớp sáng hình đĩa không hợp nút chữ nhật
-		tween.parallel().tween_property(body,"modulate",LIGHT if held else Color.WHITE,span)
-	moves.scale = tween
+# inside: nhấc ngón tay ngay trên nút.
+func release(inside:bool):
+	held = false
+	if plate:
+		clicks.finish(plate,inside)
+	else:
+		light.nha()
 
 func cast():
-	glide("wave",0.0,1.0,0.45)
-
-# Lắc ngang hai nhịp và ửng đỏ.
-func refuse():
-	glide("refuse",1.0,0.0,0.4)
-	if moves.has("shake"):
-		moves.shake.kill()
-	var tween := create_tween()
-	tween.tween_method(func(t:float): body.position.x = sin(t*TAU*2)*(1-t)*extent*0.07,0.0,1.0,0.3)
-	moves.shake = tween
+	light.ra_chieu(primary,false)
 
 # Đổi sang chiêu khác thì đồng hồ đang chạy là của chiêu mới, không phải vừa ra chiêu hay vừa hồi xong.
 func know(id:int):
 	if known!=id:
 		known = id
 		left = INF
-		cooling = false
-		light.material.set_shader_parameter("left",0.0)
-		rest()
+		asked = false
+		light.quen()
+		light.thuc()
 
 # next_left: số giây còn lại trên whole. 0 là dùng được.
 func cool(next_left:float,whole:float):
 	left = next_left
-	var waiting := left>0 and whole>0
-	if waiting:
-		set_light(clampf(left/whole,0,1),"left")
-	elif cooling:
-		set_light(0,"left")
-		glide("flash",1.0,0.0,0.45)
-	cooling = waiting
-	var next := ceili(left) if waiting and whole>=LONG else 0
+	var next := ceili(left) if left>0 and whole>=LONG else 0
+	if left>0 and whole<LONG:
+		asked = false
+	light.hoi(left,whole)
 	if seconds!=next:
+		if not next:
+			asked = false
 		seconds = next
 		count.queue_redraw()
 
+# Thanh nút trượt đi thì viền sáng của nút đang bật đi theo.
+func moved():
+	if plate:
+		clicks.motion.follow(plate)
+
 func breathe(on:bool):
+	if plate:
+		clicks.glow(plate,on)
+		return
 	if pulse:
 		pulse.kill()
 	rim.self_modulate.a = 1.0
-	if on:
+	if on and not clicks.table.chung.giam_chuyen_dong:
 		pulse = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		pulse.tween_property(rim,"self_modulate:a",0.6,0.9)
 		pulse.tween_property(rim,"self_modulate:a",1.0,0.9)
 
+# Màn chưa có thanh nút thì gọi mỗi khung.
 func reset():
+	if not visible:
+		return
 	held = false
-	cooling = false
+	asked = false
 	seconds = 0
 	left = 0.0
 	known = -1
 	look = {}
-	for key in moves:
-		moves[key].kill()
-	moves.clear()
 	breathe(false)
-	body.scale = Vector2.ONE
-	body.modulate = Color.WHITE
-	body.position = Vector2.ZERO
-	for key in ["left","glow","flash","refuse"]:
-		light.material.set_shader_parameter(key,0.0)
-	light.material.set_shader_parameter("wave",1.0)
-	light.hide()
+	light.nghi()
 	hide()

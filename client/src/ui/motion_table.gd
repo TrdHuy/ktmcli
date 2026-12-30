@@ -1,5 +1,5 @@
 extends RefCounted
-# Thông số chuyển động anh Huy đã chốt trên trang thử (KiemTheMobile#416). chung, nut và hien chép nguyên từ
+# Thông số chuyển động anh Huy đã chốt trên trang thử (KiemTheMobile#416). Các bảng chép nguyên từ
 # UI/ThuyMac/asset/chuyen-dong/chuyen-dong.json của repo Sketch, chỉ lấy phần client đang dùng. Đổi số thì sửa ở đó trước.
 const TABLE := {
  "chung": {
@@ -17,6 +17,12 @@ const TABLE := {
   "o":     {"mau": "#ffe2a0", "dam": 0.45, "cong": 1, "anh": "#ffe6ae", "sang": 1.00, "than": 0.30, "am": "antique_metal"},
   "loi":   {"mau": "#a3241c", "dam": 0.80, "cong": 0, "anh": "#000000", "sang": 0.00, "than": 0.00, "am": "wooden_knock"}
  },
+ "ky_nang": {
+  "co": 0.10, "khi_ms": 480, "chem_ms": 300, "loe_ms": 620, "loi_ms": 420,
+  "mau": "#9ff2d2", "mau_danh": "#ffcf9a", "dam_danh": 0.3, "kim": "#ffde8c",
+  "am_ra_chieu": "qi_release", "am_danh": "sword_whoosh", "am_hoi_xong": "energy_recharge", "am_loi": "wooden_knock"
+ },
+ "thanh": {"cho_ms": 260, "tut_ms": 420, "hoi_ms": 500, "nguy": 0.3, "nhip_ms": 1150},
  "hien": {
   "cua_so":    {"ms": 380, "quet": 0, "tan_ms": 200, "am": "silk_whoosh", "am_dong": "silk_whoosh"}
  }

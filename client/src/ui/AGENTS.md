@@ -81,7 +81,10 @@ Không cần port nào.
   được biết `kit.gd`. Đặt `theme` trước khi gọi `decorate()`. Màn chờ bản đồ tự có `ART` và `dress(kit)` trong `loading.gd`.
 - Phản hồi của nút kỹ năng và cần điều khiển (KiemTheMobile#409): `skill_slot.gd` và `stick.gd` chỉ có khi màn đã mặc bộ hình mới. Chúng đổi `scale`,
   vị trí và tham số shader chứ không vẽ lại, đứng yên thì lớp sáng ẩn. `actions.gd` báo ngón tay chạm và nhấc cho `skill_bar.press()`, `release()`.
-  Game ghi sẵn `short` (thiếu nội lực) và `blocked` (sai vũ khí, môn phái) vào từng nút của `state.bar`; ui không tự tính.
+  Game ghi sẵn `short` (thiếu nội lực), `blocked` (sai vũ khí, môn phái) và `quiet` (chiêu không có tiếng riêng) vào từng nút của `state.bar`; ui không tự tính.
+- Lớp phủ của nút kỹ năng và thanh máu (KiemTheMobile#416): `o_ky_nang.gd`, `thanh_tre.gd`, `ky-nang.gdshader`, `thanh.gdshader` chép nguyên từ
+  `UI/` của repo Sketch, sửa ở đó trước rồi chép lại. Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
+  vừa bấm, một lần cho mỗi cú bấm và chỉ với chiêu `quiet`. Tự đánh, giữ nút và xem bot thì im.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
