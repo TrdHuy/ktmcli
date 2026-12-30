@@ -1,5 +1,7 @@
 extends Control
 
+const WIDTH := 1200.0
+const EDGE := Color("16120f")
 var rows := []
 var anchor := Vector2.ZERO
 var zoom := 1.0
@@ -14,6 +16,11 @@ func _ready():
 		font.variation_embolden = 0.6
 	digits.variation_transform = Transform2D(Vector2.RIGHT,Vector2(-0.2,1),Vector2.ZERO)
 	hide()
+
+func dress(kit):
+	if kit.font(kit.TEXT):
+		digits.base_font = kit.font(kit.TEXT)
+		words.base_font = kit.font(kit.TEXT)
 
 func display(data:Dictionary):
 	rows = data.get("hits",[])
@@ -31,6 +38,8 @@ func _draw():
 	for row in rows:
 		var font := digits if row.number else words
 		var points := maxi(1,roundi(row.size*ratio))
-		var at := (project(row.screen)-Vector2(300,font.get_descent(points))).round()
-		draw_string_outline(font,at,row.text,HORIZONTAL_ALIGNMENT_CENTER,600,points,maxi(1,roundi(5*ratio)),Color("16120f"))
-		draw_string(font,at,row.text,HORIZONTAL_ALIGNMENT_CENTER,600,points,row.color)
+		var at := project(row.screen).round()
+		draw_set_transform(at,0,Vector2.ONE*row.get("scale",1.0))
+		var foot := Vector2(-WIDTH/2,-font.get_descent(points))
+		draw_string_outline(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,maxi(1,roundi(5*ratio)),Color(EDGE,row.color.a))
+		draw_string(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,row.color)

@@ -1,6 +1,7 @@
 extends CanvasLayer
 const Spans = preload("name_spans.gd")
 var layers := preload("canvas.gd").new()
+const HurtEdge = preload("hurt_edge.gd")
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
 var top_functions = preload("top_functions.gd").new()
@@ -40,6 +41,7 @@ var shop = preload("shop.gd").new()
 var trade = preload("trade.gd").new()
 var warehouse = preload("warehouse.gd").new()
 var stalls = preload("stalls.gd").new()
+var hurt_edge = null                                         # hurt_edge.gd, chỉ có từ lúc trúng đòn lần đầu
 var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
@@ -867,7 +869,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,item_details,offline,revival,notifications,rewards]:
 		result.append([window,&"dress",[kit]])
 	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
 		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
@@ -878,10 +880,19 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
 	if not quest_marks:
-		quest_marks = preload("quest_marks.gd").new()
-		layers.underlay.add_child(quest_marks)
-		layers.underlay.move_child(quest_marks,0)
+		quest_marks = under(preload("quest_marks.gd").new())
 	return quest_marks
+
+func under(layer:Control) -> Control:
+	layers.underlay.add_child(layer)
+	layers.underlay.move_child(layer,0)
+	return layer
+
+func feel(hits:Array,vitals:Dictionary,now:int):
+	if not hurt_edge and hits.any(HurtEdge.hurts.bind(vitals)):
+		hurt_edge = under(HurtEdge.new())
+	if hurt_edge:
+		hurt_edge.refresh(hits,vitals,now)
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress_boxes(kit:Kit):

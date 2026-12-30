@@ -135,6 +135,8 @@ client/src/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/hero_desk.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs
 client/src/game/hits.gd	M7	ktmcore/gameplay	INTEGRATED	native/hits.cpp | native/check_runtime.sh hits · 6dd3a937	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
+client/src/game/heal_ring.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/own_hits.gd	M7	ktmcli/game	TODO	-	-
 client/src/game/hunt.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | d16c3e17 · native/check_runtime.sh battle	-
 scripts/parts/fitted_box.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FitCollider2D.cs
 client/src/game/pad.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs|Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs
@@ -620,6 +622,7 @@ client/src/ui/effect_popup.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/src/ui/effect_strip.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffList.cs
 client/src/ui/header_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hit_labels.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs
+client/src/ui/hurt_edge.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIItemHeader.cs
 client/src/ui/item_slot.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/markup.gd	M10	ktmcli/ui	TODO	-	-
@@ -922,6 +925,7 @@ scripts/test_guild_query.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hand_skill.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_headless_journey.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/RoleSnapshot.cs
 scripts/test_hit_labels.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_own_hits.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_effects.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_layout.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_spacing.gd	M10	ktmcli/tests	TODO	-	-

@@ -75,6 +75,9 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
   cao hơn mức một phần tư chiều cao hình tính từ chân cây.
 - Đang được một tán mờ che thì nhân vật mình vẽ rõ, bỏ phần làm mờ của vùng khuất; tàng hình vẫn giữ. Người, quái, NPC khác không đổi.
 - `Scene.map_props` cho bản đồ nhỏ: ô nền đã bỏ cây nên bản đồ nhỏ phải vẽ thêm vật, đứng yên.
+- Số bay của chính nhân vật (KiemTheMobile#430) do `own_hits.gd` làm, không qua hàng đợi của ktmcore: nhiều quái cùng đánh thì cộng thành một số
+  mỗi 300 ms. Server không gửi tin hồi máu, nên lượng hồi suy ra từ máu hiện tại; ngưỡng và lý do ghi ngay trong file. Vòng sáng ở `heal_ring.gd`
+  theo tùy chọn ẩn hiệu ứng, số thì không.
 
 ## Điều cấm
 

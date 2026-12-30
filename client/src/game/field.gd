@@ -11,6 +11,8 @@ var items := {}
 var symbols := {}
 const Quick = preload("quickbar.gd")
 var hits = preload("hits.gd").new()
+var own_hits := preload("own_hits.gd").new()
+var heal_ring = null                                         # heal_ring.gd, tạo ở lần hồi máu đầu tiên
 var magic = preload("magic.gd").new()
 var offices := preload("office_marks.gd").new()
 var local_actor := -1
@@ -208,6 +210,7 @@ func session(data:Dictionary):
 	camp = preload("camp.gd").new()
 	casting.reset()
 	hits.clear()
+	own_hits.clear()
 	magic.clear()
 	offices.ranks.clear()
 	leader_action.reset()
@@ -792,7 +795,15 @@ func receive_casts(session:Dictionary) -> Dictionary:
 	for row in session.get("bursts",[]):
 		magic.burst(row,magic_points(),session.rate,display[9]==1)
 	var warning := ""
+	if own_hits.advance(Time.get_ticks_msec(),session.hits,session.get("vitals",{})) and display[11]==0:
+		if not heal_ring:
+			heal_ring = preload("heal_ring.gd").new()
+			add_child(heal_ring)
+			move_child(heal_ring,stage.get_index())
+		heal_ring.play(Time.get_ticks_msec())
 	for hit in session.hits:
+		if own_hits.owns(hit):
+			continue
 		if hit.leader:
 			hits.queue(hit,hero)
 		elif hit.monster:
@@ -1110,6 +1121,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones(),terrain.side(),display[1],drop_pivots,dt)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	var labels:Array = hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen,turns)
+	labels.append_array(own_hits.rows(Time.get_ticks_msec(),origin,hero))
+	if heal_ring:
+		heal_ring.follow(Time.get_ticks_msec(),origin+hero*Vector2(1,-1))
 	var visible_players := advance_players(minf(dt,0.1),origin,area,dt)
 	if other_actions:
 		tick_other_actions(turns)
