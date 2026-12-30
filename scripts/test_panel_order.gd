@@ -40,6 +40,30 @@ func reaches(panel:Control,point:Vector2) -> bool:
 	probe.free()
 	return hit
 
+# Chữ thưởng nằm trên màn chính và dưới mọi cửa sổ, ngay từ khung hình cửa sổ hiện ra (KiemTheMobile#371).
+func verify_gains():
+	var gains = ui.gains
+	gains.play({"text":"Kinh nghiệm +40","money":false})
+	await process_frame
+	var windows:Array = ui.layers.find_children("*","Control",true,false).filter(func(node): return node.visibility_changed.is_connected(ui.layers.note_window))
+	for window in [ui.bag,ui.profile.panel,ui.skill_tree.panel,ui.book.panel]:
+		assert(window in windows,"%s is not a window"%window.get_script())
+	for window in windows:
+		var shown:bool = window.visible
+		window.show()
+		assert(window.is_greater_than(gains),"gains cover %s"%ui.get_path_to(window))
+		await process_frame
+		await process_frame
+		assert(window.is_greater_than(gains),"gains cover %s once it settles"%ui.get_path_to(window))
+		window.visible = shown
+	await frames()
+	gains.play({"text":"Bạc +5","money":true})
+	await process_frame
+	for piece in [ui.hud,ui.radar,ui.bottom,ui.top_functions]:
+		assert(gains.is_greater_than(piece),"the main screen covers gains")
+	assert(gains.is_visible_in_tree() and gains.active.back().label.is_visible_in_tree(),"gains stay hidden after the windows closed")
+	gains.clear()
+
 func verify():
 	for size in [Vector2i(1280,720),Vector2i(2504,2256)]:
 		root.size = size
@@ -49,6 +73,7 @@ func verify():
 		ui.first_screen.hide()
 		await frames()
 		ui.layout(root.get_visible_rect().size)
+		await verify_gains()
 		var home:Array = ui.layers.dynamic.get_children()
 		for key in FROM_NPC:
 			var panel:Control = ui.get(key)
@@ -84,5 +109,5 @@ func verify():
 			await frames()
 			assert(ui.layers.dynamic.get_children()==home,key+" left the layers in another order")
 		ui.free()
-	print("PASS the newest window is on top and closing it returns to the NPC dialogue")
+	print("PASS the newest window is on top and closing it returns to the NPC dialogue, gains stay below every window")
 	quit()
