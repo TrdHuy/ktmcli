@@ -23,7 +23,8 @@ Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ c�
    `Wanted.bare_shown`, `game.simulation().draw()` ra `Scene`.
 6. Lấy hết hàng đợi: lệnh của game sang `infra`, bảng của game sang `ui`, phiếu tải sang `infra`, hộp thoại của flow
    sang `ui`.
-7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`.
+7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`. Âm từ `ui.actions().take_sounds()` đưa từng tên cho
+   `infra.sound().play()`, nhịp rung từ `take_vibration()` khác 0 thì đưa cho `infra.device().vibrate()`.
 
 Trước khung đầu tiên: `infra.content().art(FIRST, app_version)` rồi `ui.screen().decorate()`, không chờ `start()`, vì hộp hỏi
 mạng có thể đứng trước nó. `Launch.trace_portals` là true thì gọi `game.trace_portals()` trước `open()`.

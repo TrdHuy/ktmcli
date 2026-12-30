@@ -50,7 +50,16 @@ class FakeActions extends Ui.Actions:
 		var out := queue
 		queue = []
 		return out
-	func take_clicks() -> int: return 0
+	var sounds := PackedStringArray()
+	var buzz := 0
+	func take_sounds() -> PackedStringArray:
+		var out := sounds
+		sounds = PackedStringArray()
+		return out
+	func take_vibration() -> int:
+		var out := buzz
+		buzz = 0
+		return out
 	func hit(point: Vector2) -> Ui.Hit:
 		var result := Ui.Hit.new()
 		if point.x>1000:
@@ -108,6 +117,13 @@ func run():
 	check(ui.windows.can_send,"ghi được thì gửi được")
 	ui.panels().recording({"ready":false})
 	check(not ui.windows.can_send,"không ghi được thì không gửi được")
+	ui.hands.sounds = ["jade_click","silk_whoosh"]
+	ui.hands.buzz = 12
+	var sounds := ui.actions().take_sounds()
+	check(sounds==PackedStringArray(["jade_click","silk_whoosh"]) and Array(sounds).all(func(sound): return sound in Ui.Actions.SOUNDS),
+		"âm báo theo thứ tự, tên có trong SOUNDS")
+	check(ui.actions().take_sounds().is_empty(),"mỗi âm chỉ lấy được một lần")
+	check(ui.actions().take_vibration()==12 and ui.actions().take_vibration()==0,"nhịp rung chỉ lấy được một lần")
 	for name in Ui.PanelView.PANELS:
 		check(Ui.PanelView.PANELS[name] is Array,"bảng %s phải ghi khóa"%name)
 	ui.free()

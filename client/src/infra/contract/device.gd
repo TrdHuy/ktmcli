@@ -11,6 +11,8 @@ const Observation = preload("observation.gd")
 @abstract func saved_account() -> Dictionary
 # Lề tai thỏ tính theo bề rộng màn hình của game. 0 ngoài điện thoại.
 @abstract func margin(width: float) -> float
+# Rung một nhịp. Máy không rung được thì bỏ qua.
+@abstract func vibrate(milliseconds: int) -> void
 
 # Bài đo hiệu năng trên máy thử: bật tắt, và số đang dùng (actors, window).
 @abstract func toggle_trial() -> void

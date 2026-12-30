@@ -15,8 +15,8 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
 |---|---|---|
 | `Connection` | `poll` ra `Frame`; gửi lệnh; đăng nhập; vào xem bot | `poll` mỗi khung, còn lại theo sự kiện |
 | `Content` | Kiểm và tải gói, ảnh theo màn, dữ liệu map, ô nền, phiếu tải | `tiles` mỗi khung, còn lại theo sự kiện |
-| `Sound` | Tiếng cảnh, nhạc, tiếng nút, tin nhắn thoại | `mix`, `music` mỗi khung |
-| `Device` | Điều kiện mở game, lề tai thỏ, mốc đo, trạng thái cho trang web | `margin`, `frame_drawn` mỗi khung |
+| `Sound` | Tiếng cảnh, nhạc, âm giao diện, tin nhắn thoại | `mix`, `music` mỗi khung |
+| `Device` | Điều kiện mở game, lề tai thỏ, rung, mốc đo, trạng thái cho trang web | `margin`, `frame_drawn` mỗi khung |
 
 `Command` ghi mọi lệnh gửi server và trường bắt buộc. Không cần port nào.
 
