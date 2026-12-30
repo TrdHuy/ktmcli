@@ -675,12 +675,22 @@ func check_quest_list():
 		check(tall>90*mini.scale.y,"cuộn %d điểm thì khung gần như trống"%level)
 		check(absf(seen.position.y-mini.frame.global_position.y-31*mini.scale.y)<1,"cuộn %d điểm thì đầu khung hở %s"%[level,seen])
 		check(arrow.call()==below,"cuộn %d điểm: mũi tên báo còn nhiệm vụ sai"%level)
+		# Chỗ khung bỏ trống vẫn kéo được, như chỗ có chữ.
+		check(mini.tasks.is_ancestor_of(under(mini.tasks,Vector2(180,235))) or under(mini.tasks,Vector2(180,235))==mini.tasks,"cuộn %d điểm: đáy khung không nhận chạm"%level)
 	mini.update_tasks([row.merged({"title":"Ngắn","detail":"Việc"},true)])
 	for i in 3:
 		await process_frame
 	ui.team.mini_active(0,false)
 	check(not arrow.call() and shown(mini.entries).encloses(mini.entries.get_child(0).get_child(1).get_global_rect()),"một nhiệm vụ ngắn mà bị che hoặc có mũi tên")
 	ui.free()
+
+# Node nhận chạm ở một điểm tính theo node cho trước.
+func under(node:Control,point:Vector2) -> Control:
+	var move := InputEventMouseMotion.new()
+	move.position = node.get_global_transform()*point
+	move.global_position = move.position
+	root.push_input(move,true)
+	return root.gui_get_hovered_control()
 
 # Phần của node còn lại sau khi mọi khung cha cắt.
 func shown(node:Control) -> Rect2:

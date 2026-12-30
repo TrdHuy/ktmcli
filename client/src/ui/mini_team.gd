@@ -23,7 +23,8 @@ var detail := {}
 var frame := Panel.new()
 var allies := ScrollContainer.new()
 var tasks := ScrollContainer.new()
-var pane := Control.new()                                     # phần của tasks đang được nhìn thấy, xem trim()
+var scroll_body := Control.new()                               # cả danh sách, nên kéo từ khoảng trống nào trong khung cũng cuộn được
+var pane := Control.new()                                     # phần của scroll_body đang được nhìn thấy, xem trim()
 var more:TextureRect                                          # mũi tên báo bên dưới còn nhiệm vụ
 var below := false
 var tail := Control.new()                                     # đệm cuối danh sách, để cuộn hết vẫn dừng được ở mép một dòng
@@ -46,14 +47,19 @@ func _ready():
 	place(self,frame,Rect2(48,14,408,278))
 	pane.mouse_filter = MOUSE_FILTER_IGNORE
 	pane.clip_contents = true
-	place(frame,pane,TASKS)
-	place(pane,tasks,Rect2(Vector2.ZERO,TASKS.size))
+	place(frame,tasks,TASKS)
 	place(frame,allies,Rect2(20,34,369,182))
 	for scroll in [tasks,allies]:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		scroll.scroll_deadzone = 6
-	tasks.add_child(entries)
+	scroll_body.mouse_filter = MOUSE_FILTER_PASS
+	scroll_body.size_flags_horizontal = SIZE_EXPAND_FILL
+	tasks.add_child(scroll_body)
+	scroll_body.add_child(pane)
+	pane.add_child(entries)
+	entries.minimum_size_changed.connect(fit)
+	scroll_body.resized.connect(fit)
 	tail.mouse_filter = MOUSE_FILTER_IGNORE
 	tail.hide()
 	entries.add_child(tail)
@@ -382,6 +388,10 @@ func edges() -> Array:
 		result.append_array([top+fields[-1].position.y+fields[-1].get_content_height()+5,top+card.size.y])
 	return result
 
+func fit():
+	scroll_body.custom_minimum_size.y = entries.get_combined_minimum_size().y
+	entries.size = Vector2(scroll_body.size.x,0)
+
 func arrange():
 	var all := edges()
 	var over:float = all.back()-TASKS.size.y if all else 0.0
@@ -398,9 +408,9 @@ func trim():
 	var span := Vector2(seen.min()-top,seen.max()-top) if seen and not dragging else Vector2.ZERO
 	if span.x==span.y:                                       # đang kéo, hoặc một dòng cao hơn cả khung
 		span = Vector2(0,TASKS.size.y)
-	pane.position.y = TASKS.position.y+span.x
-	pane.size.y = span.y-span.x
-	tasks.position.y = -span.x
+	pane.position.y = top+span.x
+	pane.size = Vector2(scroll_body.size.x,span.y-span.x)
+	entries.position.y = -pane.position.y
 	below = all.size()>1 and all[-2]>top+span.y
 
 func grab():
