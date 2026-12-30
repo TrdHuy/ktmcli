@@ -868,6 +868,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		return
 	if options_box(a) or moved_map(a):
 		return
+	if b==views[1].team.mini.scroll_body:                            # khung cắt theo dòng của danh sách nhiệm vụ (KiemTheMobile#374)
+		b = views[1].team.mini.entries
 	var shell := b
 	b = unwrap(b)
 	var live := live_role(b)
@@ -909,8 +911,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(views[0].gains,views[1].gains,where+"/gains",out)
 	left.erase(views[0].gains)
 	right.erase(views[1].gains)
-	# Bản cũ không có: chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].watch_bar]+views[1].bottom.quick.values():
+	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
