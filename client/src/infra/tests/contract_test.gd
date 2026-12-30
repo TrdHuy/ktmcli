@@ -70,6 +70,9 @@ class FakeSound extends Infra.Sound:
 class FakeDevice extends Infra.Device:
 	func launch() -> Infra.Launch: return Infra.Launch.new()
 	func saved_account() -> Dictionary: return {}
+	var guides := {}
+	func guide_progress(role: int) -> Dictionary: return guides.get(role,{})
+	func save_guide_progress(role: int, progress: Dictionary) -> void: guides[role] = progress
 	func margin(_width: float) -> float: return 0.0
 	func toggle_trial() -> void: pass
 	func trial() -> Dictionary: return {"actors":0,"window":[]}
@@ -96,6 +99,8 @@ func command(op:String,data:={}) -> Infra.Command:
 
 func run():
 	var infra := FakeInfra.new()
+	infra.device().save_guide_progress(7,{"skipped":true,"seen":{}})
+	check(infra.device().guide_progress(7).skipped and infra.device().guide_progress(8).is_empty(),"tiến độ hướng dẫn tách theo nhân vật")
 	var link:Infra.Connection = infra.connection()
 	check(link==infra.connection(),"connection() phải trả cùng một đối tượng")
 	check(link.poll().phase=="guest","mở game ở phase guest")

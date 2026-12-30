@@ -20,7 +20,7 @@ Không cần port nào. `Surface` là những gì game cần biết về màn h�
 
 ## Contract dùng
 
-`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`.
+`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`; `tutorial`: `Tutorial`.
 
 ## Cài đặt
 

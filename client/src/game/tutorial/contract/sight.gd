@@ -1,0 +1,20 @@
+# Những gì hướng dẫn cần biết ở khung này. game điền từ Frame, Surface và phần mô phỏng của mình.
+var elapsed := 0.0              # giây kể từ khung trước
+var ready := false              # đã vào game, cảnh đã mở, còn sống. false thì không bước nào hiện và "idle" không đếm
+var quest := {}                 # nhiệm vụ chính đang làm: id, type, ready; rỗng khi không có
+var completed := {}             # mã nhiệm vụ đã trả -> true
+var level := 0
+var joined := false
+var points := 0
+var skill_points := 0
+var wearable := false
+var items := {}                 # mã món trong túi -> số lượng
+var mount := false
+var riding := false
+var map_id := 0
+var cell := Vector2i.ZERO
+var pathing := false
+var fighting := false
+var auto := false
+var panels := {}                # như Surface.panels
+var touched := false            # có ngón chạm màn hình kể từ khung trước, kể cả trên bảng

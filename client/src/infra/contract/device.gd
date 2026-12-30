@@ -9,6 +9,10 @@ const Observation = preload("observation.gd")
 @abstract func launch() -> Launch
 # Tài khoản đã lưu để điền sẵn: user, password. Rỗng khi máy không hỗ trợ hoặc chưa lưu. Không ghi log.
 @abstract func saved_account() -> Dictionary
+# Tiến độ hướng dẫn của một nhân vật, chỉ nhớ trên máy này (KiemTheMobile#437). infra tự tách theo server. {} khi chưa có, file hỏng
+# hoặc máy không ghi được.
+@abstract func guide_progress(role: int) -> Dictionary
+@abstract func save_guide_progress(role: int, progress: Dictionary) -> void
 # Lề tai thỏ tính theo bề rộng màn hình của game. 0 ngoài điện thoại.
 @abstract func margin(width: float) -> float
 
