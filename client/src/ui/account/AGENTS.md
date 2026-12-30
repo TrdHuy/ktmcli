@@ -13,8 +13,10 @@ Mọi màn trước khi vào cảnh: đăng nhập, đăng ký, quên mật kh�
 | `Entry` | Đăng nhập, chọn nhân vật, tạo nhân vật |
 | `Servers` | Chọn máy chủ |
 | `Access` | Đăng ký, quên mật khẩu, xác thực, mã kiểm tra |
+| `Quick` | Thẻ tài khoản nhanh: chọn, thêm, xóa tài khoản đã nhớ, vòng chờ khi đang đăng nhập |
 
-Hàm tạo khi cài xong: `make() -> Entry`, `make_servers() -> Servers`, `make_access() -> Access`.
+Hàm tạo khi cài xong: `make() -> Entry`, `make_servers() -> Servers`, `make_access() -> Access`,
+`make_quick() -> Quick`.
 
 ## Contract dùng
 
@@ -48,5 +50,6 @@ Chấm trạng thái ở màn chọn máy chủ vẫn lấy từ hình cũ vì b
 
 - Không biết phiên: `show_phase()` nhận phase và danh sách do `ui` đưa vào.
 - Không ghi tài khoản, mật khẩu hay mã kiểm tra vào log.
+- `Quick` không nhận và không giữ mật khẩu.
 
 Test: `scripts/test_module_contracts.gd`. Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).
