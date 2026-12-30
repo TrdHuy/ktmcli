@@ -10,6 +10,8 @@ var controls = preload("actions.gd").new(state,profile)
 
 func _init():
 	add_child(state.view)
+	state.view.clicks.follow(state.view.layers)
+	state.view.bottom.lit.connect(state.view.clicks.glow)
 
 func screen() -> Screen:
 	return window
@@ -27,6 +29,7 @@ func read_only() -> void:
 func feel(vibration:bool,calm:bool) -> void:
 	state.vibration = vibration
 	state.calm = calm
+	state.view.clicks.calm(calm)
 
 func trace_panels() -> void:
 	preload("panel_trace.gd").connect_to(state.view)

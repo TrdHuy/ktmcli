@@ -44,15 +44,11 @@ func drain() -> Array[Intent]:
 	return result
 
 func take_sounds() -> PackedStringArray:
-	var result := PackedStringArray()
-	for i in view.clicks.take():
-		result.append("click")
-	return result
+	return view.clicks.take()
 
 func take_vibration() -> int:
-	var result:int = state.buzz if state.vibration else 0
-	state.buzz = 0
-	return result
+	var result:int = view.clicks.take_buzz()
+	return result if state.vibration else 0
 
 # Thao tác của một hộp thoại hoặc bảng đã đổi nội dung thì bỏ.
 func allowed(event:Dictionary) -> bool:
@@ -207,6 +203,7 @@ func press(event:InputEvent):
 		view.hud.skill_bar.press(event.index,event.position)
 	if view.radar.hits_map(event.position,state.size):
 		emit("open_map" if state.playing() else "toggle_trial")
+		view.clicks.tap("menu")
 	elif state.playing() and not on_attack(event.position):
 		view.inspect_effect(event.position)
 

@@ -27,6 +27,12 @@ static func apply(view,kit,textures:Dictionary):
 		textures[key] = kit.image(SWAPS[key])
 	for piece in parts(view)+[view.bottom,view.hud.strip]:         # hai mảnh này không có món riêng
 		piece.dress(kit)
+	var bar = view.bottom
+	for row in [[bar.jump,"ngoc","thoi"],[view.mount,"ngoc","thoi"],[bar.lock_move,"bat","thoi"],[bar.sit,"menu","thoi"],[bar.quick.friends,"menu","tron"],
+			[bar.quick.guild,"menu","tron"],[bar.toggle,"menu","tron"],[view.nearby.launch,"menu","thoi"],[view.chat.preview.launcher,"menu","thoi"],
+			[view.profile.portrait_hit,"menu","tron"]]:
+		row[0].set_meta("loai",row[1])                       # loại và dáng của nút, xem motion_table.gd
+		row[0].set_meta("dang",row[2])
 	kit.button(view.team.launcher,"chung/nhan_nho",30)
 	for state in kit.STATES:
 		view.team.launcher.get_theme_stylebox(state).spread = [0,-12,0,-12]
