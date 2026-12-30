@@ -222,6 +222,7 @@ func _ready():
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
 	layers.add_main(gains)                                   # trên màn chính, dưới mọi cửa sổ
+	layers.add_main(rewards)
 	layers.add_ui(dialogue)
 	layers.add_ui(resource_bonus)
 	layers.add_ui(inspection)
@@ -231,7 +232,6 @@ func _ready():
 		ad.top_level = false
 		layers.add_ui(ad,true)
 	layers.add_ui(item_details,true)
-	layers.add_ui(rewards,true)
 	layers.add_static(notifications)
 	notifications.placing.connect(survey)
 	layers.add_static(query_progress)

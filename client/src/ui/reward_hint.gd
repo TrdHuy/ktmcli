@@ -3,14 +3,12 @@ extends HBoxContainer
 const REFERENCE := Vector2(2230,1080)
 const UP := Vector2(0,-200)
 const END := Vector2(586,600)
-const HOLD := 0.5
-const ZOOM_IN := 0.5
-const ZOOM_OUT := 1.0
+# Giây. Unity là 0,5, 0,5 và 1; ở đây nhanh gấp 2,5 lần, đường bay giữ nguyên (KiemTheMobile#412).
+const HOLD := 0.2
+const ZOOM_IN := 0.2
+const ZOOM_OUT := 0.4
 const PEAK := 1.5
 
-# Hình của bộ Thủy Mặc cần cho dòng này, xem kit.gd. TOAST là phần dải mực rộng hơn dòng chữ ở mỗi phía.
-const ART := ["chung/toast","chung/o_thuong"]
-const TOAST := [150.0,14.0,170.0,14.0]
 var kit = null
 
 enum Phase { WAIT, RISE, TURN, FLY, DONE }
@@ -19,18 +17,14 @@ var elapsed := 0.0
 var offset := Vector2.ZERO
 var turn := Vector2.ZERO
 var zoom := 1.0
-var box := TextureRect.new()
 var icon := TextureRect.new()
 
 func _init():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation",30)
-	add_child(box)
-	box.mouse_filter = MOUSE_FILTER_IGNORE
-	box.custom_minimum_size = Vector2(100,100)
-	box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	box.add_child(icon)
+	add_child(icon)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	icon.size_flags_vertical = SIZE_SHRINK_CENTER
 
 static func image(box:Array,textures:Dictionary) -> Texture2D:
 	if box.size()!=5:
@@ -42,17 +36,15 @@ static func image(box:Array,textures:Dictionary) -> Texture2D:
 	return preload("kit.gd").item(textures,box)
 
 func present(item:Dictionary,textures:Dictionary,view:Vector2):
-	box.texture = kit.image("chung/o_thuong") if kit else textures.get("Background_bg_thongtin")
 	if kit:
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.texture = image(item.icon,textures)
 	if not icon.texture:
 		icon.texture = image(item.get("fallback",[]),textures)
-	icon.reset_size()
-	icon.position = (box.custom_minimum_size-icon.size)/2
 	caption(item.name,30,item.color)
-	caption("-",36,Color.WHITE)
-	caption("SL: %d"%item.count,30,Color.WHITE)
+	if item.count>1:
+		caption("-",36,Color.WHITE)
+		caption("SL: %d"%item.count,30,Color.WHITE)
 	size = get_combined_minimum_size()
 	pivot_offset = size/2
 	layout(view)
@@ -65,13 +57,9 @@ func caption(value:String,points:int,tint:Color):
 	label.add_theme_constant_override("outline_size",7)
 	label.add_theme_color_override("font_color",tint)
 	if kit:
-		kit.write(label,kit.TEXT,roundi(points*1.2),tint if tint!=Color.WHITE else kit.CREAM)
-		label.add_theme_constant_override("outline_size",0)
+		kit.caption(label,roundi(points*1.2),kit.lift(tint) if tint!=Color.WHITE else kit.CREAM)
+		label.add_theme_constant_override("outline_size",8)  # như chữ thưởng, nằm thẳng trên cảnh
 	add_child(label)
-
-func _draw():
-	if kit:
-		draw_style_box(kit.box("chung/toast"),Rect2(Vector2.ZERO,size).grow_individual(TOAST[0],TOAST[1],TOAST[2],TOAST[3]))
 
 func layout(view:Vector2):
 	# The only GroupScale member in this prefab is the common root.
@@ -87,7 +75,7 @@ func advance(delta:float,view:Vector2):
 				phase = Phase.RISE
 				elapsed = 0.0
 		Phase.RISE:
-			# Both moves last one second. The second begins as soon as
+			# Both moves last ZOOM_OUT. The second begins as soon as
 			# the shorter opening zoom finishes, from the actual position.
 			offset = UP*minf(1.0,elapsed/ZOOM_OUT)
 			zoom = lerpf(1.0,PEAK,minf(1.0,elapsed/ZOOM_IN))
