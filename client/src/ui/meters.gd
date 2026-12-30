@@ -5,6 +5,11 @@ const FACE := Rect2(67,38,190,190)
 const FILLS := ["Background_HP","Background_MP","Background_Physical"]
 const COLORS := [Color("a43b31"),Color("3076ad"),Color("457f59")]
 
+const LOW := 0.25                                            # còn dưới phần này của máu tối đa thì báo máu thấp
+
+static func low(data:Dictionary) -> bool:
+	return data.has("limits") and data.values[0]>0 and data.values[0]<data.limits[0]*LOW
+
 static func element_icon(faction:int,schools:Dictionary,elements:Dictionary) -> String:
 	var school:Dictionary = schools.get(str(faction),{})
 	if school.get("ID",0)==0:

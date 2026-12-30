@@ -2,6 +2,7 @@ extends CanvasLayer
 const Spans = preload("name_spans.gd")
 var layers := preload("canvas.gd").new()
 const HurtEdge = preload("hurt_edge.gd")
+const Meters = preload("meters.gd")
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
 var top_functions = preload("top_functions.gd").new()
@@ -450,11 +451,15 @@ func own_figure() -> Rect2:
 	var zoom:float = hud.state.get("zoom",1.0)
 	var half:float = MOUNTED if own and own[0].mounted else FIGURE.x
 	var result := Rect2(feet-Vector2(half,FIGURE.y)*zoom,Vector2(half*2,FIGURE.y+20)*zoom)
-	if own:
-		var label:Rect2 = plates.layer.vung("v%s"%own[0].id) if plates and plates.layer else role_headers.area(own[0])
-		if label.has_area():
-			result = result.merge(label)
-	return result
+	var label := own_label()
+	return result.merge(label) if label.has_area() else result
+
+# Vùng nhãn trên đầu của nhân vật mình, rỗng khi nhãn chưa hiện.
+func own_label() -> Rect2:
+	for row in role_headers.rows:
+		if row.leader:
+			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
+	return Rect2()
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:
@@ -889,8 +894,9 @@ func under(layer:Control) -> Control:
 	return layer
 
 func feel(hits:Array,vitals:Dictionary,now:int):
-	if not hurt_edge and hits.any(HurtEdge.hurts.bind(vitals)):
-		hurt_edge = under(HurtEdge.new())
+	if not hurt_edge and (hits.any(HurtEdge.hurts.bind(vitals)) or Meters.low(vitals)):
+		hurt_edge = HurtEdge.new()
+		layers.add_main(hurt_edge)
 	if hurt_edge:
 		hurt_edge.refresh(hits,vitals,now)
 
@@ -985,7 +991,11 @@ func draw_state(data:Dictionary):
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
-	hit_labels.display(data if hud.visible else {})
+	if hud.visible and data.get("hits"):
+		var label := own_label()
+		hit_labels.display(data,Vector2(data.get("focus",Vector2.ZERO).x,label.position.y) if label.has_area() else null)
+	else:
+		hit_labels.display({})
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:

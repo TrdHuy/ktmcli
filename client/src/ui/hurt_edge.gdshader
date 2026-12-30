@@ -1,12 +1,14 @@
 shader_type canvas_item;
-// Rìa màn đỏ khi trúng đòn (KiemTheMobile#430). hurt_edge.gd chỉ vẽ bốn dải mép nên giữa màn không tốn gì.
+// Hai bên màn đỏ khi trúng đòn (KiemTheMobile#430): elip rỗng ở giữa nên bốn góc đậm nhất, giữa mép trên và mép dưới thì trong.
 uniform float power = 0.0;
-uniform float reach = 0.2;                               // bề dày so với cạnh ngắn, bằng dải đã vẽ
 uniform vec2 view = vec2(2230.0,1080.0);
+varying vec2 at;
+
+void vertex() {
+	at = VERTEX/view*2.0-1.0;
+}
 
 void fragment() {
-	vec2 at = SCREEN_UV*view;
-	vec2 near = max(vec2(0.0),1.0-min(at,view-at)/(reach*min(view.x,view.y)));
-	float edge = min(1.0,length(near*near));
-	COLOR = vec4(0.72,0.04,0.1,edge*power);
+	float far = sqrt(at.x*at.x+0.62*at.y*at.y);
+	COLOR = vec4(0.62,0.08,0.09,0.82*smoothstep(0.0,1.0,(far-0.8)/0.46)*power);
 }
