@@ -1,4 +1,6 @@
-"""Watch a synthetic bot in Chromium: a loopback WebSocket plays the dashboard records (#228, #237)."""
+"""Watch a synthetic bot in Chromium: a loopback WebSocket plays the dashboard records (#228, #237).
+
+Also takes the bot over and hands it back on the same page (KiemTheMobile#295)."""
 import argparse
 import asyncio
 from functools import partial
@@ -22,7 +24,9 @@ from test_web_game import Site, files, local_server
 HERE = Path(__file__).resolve().parent
 BOT = 200108
 TICKET = "qa-ticket_01"
-SERVER, BOT_FRAME, LIVE, END = range(4)
+SERVER, BOT_FRAME, LIVE, END, CONTROL = range(5)
+HELLO, TAKE, PACKET, RETURN = range(16, 20)
+CONTROL_TICKET = "ve-dieu-khien-web"
 SNAPSHOT_FRAMES = 150000
 
 
@@ -146,6 +150,116 @@ class Dashboard:
             self.loop.run_until_complete(main())
         except RuntimeError:
             pass
+
+
+class ControlDashboard(Dashboard):
+    """The worker side of ktmbot src/viewer/AGENTS.md: every client record is kept and answered."""
+    def __init__(self):
+        super().__init__([])
+        self.records = []
+
+    async def handle(self, socket):
+        self.requests.append(socket.request.path)
+        self.connected.set()
+        await socket.send(record(SERVER, frame(104, role(6, 7810, 3390))) + record(LIVE))
+        async for data in socket:
+            kind, size = struct.unpack_from("<BI", data)
+            assert size == len(data) - 5
+            self.records.append((kind, data[5:]))
+            if kind == HELLO:
+                await socket.send(self.state("bot", False))
+            elif kind == TAKE:
+                assert data[5:] == CONTROL_TICKET.encode()
+                await socket.send(self.state("yielding", True))
+                await asyncio.sleep(1)
+                await socket.send(self.state("human", True))
+            elif kind == RETURN:
+                await socket.send(self.state("returning", False, "Đã trả nhân vật lại cho bot."))
+                await asyncio.sleep(1)
+                await socket.send(self.state("bot", False))
+
+    @staticmethod
+    def state(name, mine, text=""):
+        return record(CONTROL, json.dumps({
+            "event": "state", "state": name, "mine": mine, "linked": True, "by": "", "code": "released" if text else "",
+            "text": text, "map": 6, "x": 7810, "y": 3390, "yield_ms": 15000, "link_grace_ms": 30000,
+            "idle_ms": 300000}, ensure_ascii=False).encode())
+
+    def commands(self):
+        return [struct.unpack_from("<H", body)[0] for kind, body in self.records if kind == PACKET]
+
+
+def drive(browser, server, dashboard, assets, evidence):
+    context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
+    page_origin = server.origin + "/data"
+    context.add_init_script("""window.watchRoute = %s; window.watchTicket = %s; window.ktmOrigin = %s; window.__loads = 1;
+        window.watchControl = {state: "idle", ticket: null, watchTicket: null, error: null, request() {
+            this.state = "pending"; setTimeout(() => { this.ticket = %s; this.state = "ready"; }, 300); }};""" % (
+        json.dumps("ws://127.0.0.1:%d/watch/qa-bot" % dashboard.port), json.dumps(TICKET), json.dumps(page_origin),
+        json.dumps(CONTROL_TICKET)))
+    page = context.new_page()
+    errors, loads = [], []
+
+    def content(request):
+        url = request.request.url
+        if url.startswith(page_origin + "/"):
+            name = urlsplit(url).path[6:]
+            server.paths.setdefault(name, assets.parent.parent / name)
+            return request.continue_()
+        if url.startswith(server.origin + "/"):
+            return request.continue_()
+        errors.append("unexpected request " + url.split("?")[0])
+        request.abort()
+
+    context.route("**/*", content)
+    page.on("domcontentloaded", lambda _: loads.append(1))
+    page.on("pageerror", lambda e: errors.append("script error " + str(e)[:160]))
+
+    def shoot(name):
+        if evidence:
+            page.screenshot(path=str(evidence / name))
+
+    def press_control():
+        page.mouse.click(*wait(page, "s.spectatorTargets && s.spectatorTargets.control", 30000)["spectatorTargets"]["control"])
+
+    def steer():
+        page.mouse.move(130, 590)
+        page.mouse.down()
+        page.mouse.move(220, 590, steps=4)
+        page.wait_for_timeout(1500)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+
+    try:
+        page.goto(server.origin, wait_until="domcontentloaded")
+        wait(page, "s.playing && s.map === 6 && !s.uiIds.includes('map-loading') && s.spectatorControl?.grip === 'BOT'", 180000)
+        steer()
+        assert [kind for kind, _ in dashboard.records] == [HELLO], dashboard.records
+        shoot("control-1-viewing.png")
+        press_control()
+        wait(page, "s.spectatorControl?.grip === 'ASKING'", 30000)
+        shoot("control-2-asking.png")
+        wait(page, "s.spectatorControl?.grip === 'MINE'", 30000)
+        steer()
+        shoot("control-3-mine.png")
+        sent = dashboard.commands()
+        assert sent[0] == 831 and 107 in sent and 23 not in sent, sent
+        print("PASS Web control: viewing sent HELLO only, driving sent commands", sorted(set(sent)))
+        press_control()
+        state = wait(page, "s.spectatorControl?.grip === 'BOT'", 30000)
+        count = len(dashboard.records)
+        assert dashboard.records[-1][0] == RETURN and state["playing"] and state["map"] == 6, state
+        steer()
+        shoot("control-4-returned.png")
+        assert len(dashboard.records) == count and len(dashboard.requests) == 1 and len(loads) == 1
+        assert not errors, errors[:5]
+        print("PASS Web control: returned on the same page and connection, nothing sent afterwards")
+    except Exception:
+        print("records", [k for k, _ in dashboard.records], "errors", errors[:5], "state", page.evaluate("window.__ktmObservation"))
+        shoot("control-failure.png")
+        raise
+    finally:
+        context.close()
 
 
 def wait(page, condition, timeout, arg=None):
@@ -283,9 +397,10 @@ def main():
     args = parser.parse_args()
     if args.evidence:
         args.evidence.mkdir(parents=True, exist_ok=True)
-    dashboard = Dashboard(stream())
-    threading.Thread(target=dashboard.run, daemon=True).start()
-    assert dashboard.ready.wait(10)
+    dashboard, control = Dashboard(stream()), ControlDashboard()
+    for hub in (dashboard, control):
+        threading.Thread(target=hub.run, daemon=True).start()
+        assert hub.ready.wait(10)
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         site = args.site
         if not site:
@@ -300,6 +415,7 @@ def main():
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 watch(browser, server, dashboard, args.assets.resolve(), args.evidence)
+                drive(browser, server, control, args.assets.resolve(), args.evidence)
                 assert server.calls == [], server.calls
             finally:
                 server.shutdown()
