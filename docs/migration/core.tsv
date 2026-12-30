@@ -1175,3 +1175,8 @@ scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/bench.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/convert.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/mesh_stage.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/pack.gd	M10	ktmcli/tests	TODO	-	-
+scripts/poc_360/sequence.gd	M10	ktmcli/tests	TODO	-	-
