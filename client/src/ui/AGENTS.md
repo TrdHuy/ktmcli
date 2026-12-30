@@ -90,6 +90,9 @@ Không cần port nào.
   thì vẫn là hai câu.
 - Tìm chỗ cho bảng phải đi hết các cửa sổ, nên `view.survey()` chỉ chạy khi có câu đang hiện và `signs()` đổi, hoặc mỗi 0,25 giây.
   Cửa sổ hay khung mới không khai qua `add_window()` thì thêm cờ ẩn hiện của nó vào `signs()`.
+- Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
+  duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
+  (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

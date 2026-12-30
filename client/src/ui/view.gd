@@ -325,6 +325,7 @@ func layout(view:Vector2,margin:=0.0):
 	resource_bonus.layout(view)
 	radar.layout(view,margin)
 	top_functions.layout(view,margin)
+	top_functions.covered = layers.opened.size()>0 or message_box.visible or client_dialog.visible or offline.visible
 	servers.layout(view)
 	access.layout(view)
 	board.layout(view)
