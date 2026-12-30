@@ -296,12 +296,16 @@ def watch(browser, server, dashboard, assets, evidence):
         errors.append("unexpected request " + url.split("?")[0])
         request.abort()
 
+    plates = [False]
+
     def log(entry):
-        # A content tree from before the ASTC packs (#361) or the name plates has neither file. The client goes on without them.
-        if "WARNING: NAME_PLATES" in entry.text or "404" in entry.text and ".astc4x4.json" in entry.location["url"]:
+        # A content tree from before the ASTC packs (#361) or the UI pack with the name plates has neither file. The client goes on without them.
+        # Godot prints a warning's origin and backtrace as separate indented entries after it.
+        plates[0] = "WARNING: NAME_PLATES" in entry.text or plates[0] and entry.text.startswith("   ")
+        if plates[0] or "404" in entry.text and entry.location["url"].split("?")[0].endswith((".astc4x4.json", "/regions/ui.json")):
             return
         if "ERROR:" in entry.text or entry.type == "error":
-            errors.append("engine or browser error " + entry.text[:160])
+            errors.append("engine or browser error " + entry.text[:160] + " " + entry.location["url"].split("?")[0])
         elif entry.text.startswith(("WATCH_", "ENTER_OK", "MAP_PRESENTED")):
             logs.append(entry.text[:120])
             if entry.text.startswith("WATCH_LIVE"):

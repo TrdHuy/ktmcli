@@ -157,6 +157,13 @@ func lose():
 	field.relations.target = 0
 	field.relations.slots.clear()
 
+# Bỏ nút nói chuyện và việc đi tới NPC. Khi xem bot thì approach() không quét lại nên không tự xóa được.
+func forget_npc():
+	talk = 0
+	contact.cancel()
+	shortcut.target = {}
+	shortcut.approaching = 0
+
 # NPC hoặc điểm thu thập vừa chạm trên cảnh.
 func approach():
 	if talk:

@@ -104,6 +104,7 @@ func follow_grip(grip:Data.Watch.Grip):
 	skills.quick_events.clear()
 	revival_open = false
 	if watching:
+		targets.forget_npc()
 		input.release_all()
 		for panel in desk.surface.panels:
 			if panel not in LOCAL_PANELS:
