@@ -1951,7 +1951,60 @@ func check_offers():
 	check(ui.form.theme.has_icon("thoi_ho_tro",ui.form.form.Ink.KIND) and not ui.form.theme.has_icon("dn_google",ui.form.form.Ink.KIND),"thiếu một hình thì ẩn đúng nhóm đó")
 	ui.free()
 
+# Thẻ Tài khoản nhanh qua chính các cửa của ui: bấm, chờ, lỗi, thiếu mật khẩu, thêm và xóa.
+func check_quick():
+	var ops := func(list): return list.map(func(row): return [row.op,row.get("user","")])
+	for extent in [Vector2i(1280,800),Vector2i(1600,720),Vector2i(1104,920)]:
+		root.size = extent
+		var ui = entry(main_art("",EntryDress.FRAME+EntryDress.SIDE))
+		var guest := {"phase":"guest","role":0,"name":"","enabled":true}
+		var quick = ui.quick
+		ui.show_session(guest)
+		ui.layout(Vector2(extent))
+		check(not quick.visible,"máy không nhớ được tài khoản thì không có thẻ nhanh")
+		ui.remembers = true
+		var rows := []
+		for i in 7:
+			rows.append({"user":"nguoichoi%d"%i,"ready":i!=1,"server":"S1 - Biên Kinh Phủ","sex":i%2})
+		ui.show_session(guest)
+		quick.show_accounts(rows,{})
+		ui.layout(Vector2(extent))
+		await process_frame
+		var found := areas(quick).filter(func(row): return row[0]!="ScrollContainer")
+		var window:Rect2 = quick.scroll.get_global_rect()
+		check(quick.is_visible_in_tree() and found.size()==15,"thẻ nhanh có %d chỗ bấm, cần 15"%found.size())
+		check(Rect2(Vector2.ZERO,extent).encloses(quick.frame.get_global_rect()),"thẻ nhanh ra ngoài màn ở cỡ %s"%extent)
+		check(not quick.more.get_global_rect().intersects(window) and window.size.y>0,"nút thêm tài khoản đè danh sách")
+		var paper:Rect2 = ui.form.form.user.get_global_rect()
+		check(not quick.frame.get_global_rect().intersects(paper),"thẻ nhanh đè ô nhập")
+		ui.drain()
+		quick.lines["nguoichoi0"].pressed.emit()
+		check(ops.call(ui.drain())==[["login_saved","nguoichoi0"]] and quick.waiting=="","bấm một dòng thì chỉ sinh một lần đăng nhập")
+		ui.show_session(guest.merged({"phase":"authenticating"},true))
+		ui.layout(Vector2(extent))
+		check(quick.is_visible_in_tree() and quick.waiting=="nguoichoi0" and quick.more.disabled and quick.lines.values().all(func(line): return line.disabled),"đang đăng nhập thì có vòng chờ và khóa mọi dòng")
+		check(quick.lines["nguoichoi0"].modulate.a==1 and quick.lines["nguoichoi2"].modulate.a<1,"chỉ dòng đang chờ còn rõ")
+		ui.show_session(guest)
+		check(quick.waiting=="" and not quick.more.disabled and quick.lines.values().all(func(line): return not line.disabled),"lỗi thì tắt vòng chờ, bấm lại được")
+		quick.lines["nguoichoi1"].pressed.emit()
+		check(ui.drain().is_empty() and ui.form.form.user.text=="nguoichoi1" and ui.form.form.password.text=="","thiếu mật khẩu thì điền tên, chưa đăng nhập")
+		quick.more.pressed.emit()
+		check(ui.drain().is_empty() and ui.form.form.user.text=="","thêm tài khoản thì ô để trống")
+		quick.lines["nguoichoi2"].get_child(0).pressed.emit()
+		check(ui.drain().is_empty() and ui.client_dialog.visible,"xóa phải hỏi lại")
+		ui.client_dialog.reply(false)
+		check(ui.drain().is_empty(),"không đồng ý thì không xóa")
+		quick.lines["nguoichoi2"].get_child(0).pressed.emit()
+		ui.drain()
+		ui.client_dialog.reply(true)
+		check(ops.call(ui.drain())==[["forget_account","nguoichoi2"]],"đồng ý thì xóa đúng tài khoản")
+		ui.access.open("register")
+		ui.layout(Vector2(extent))
+		check(not quick.visible,"trang Đăng ký không có thẻ nhanh")
+		ui.free()
+
 func check_entry():
+	await check_quick()
 	check_eye()
 	await check_offers()
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:

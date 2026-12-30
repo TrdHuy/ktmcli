@@ -12,3 +12,6 @@ static func make_servers() -> Servers:
 
 static func make_access() -> Access:
 	return preload("access.gd").new()
+
+static func make_quick() -> Quick:
+	return preload("quick.gd").new()

@@ -33,6 +33,7 @@ static func apply(view,kit,textures:Dictionary):
 		theme.get_stylebox("khung_tai_khoan",kit.KIND).ratio = 0.55
 	theme.get_stylebox("tab_doc_chon",kit.KIND).sides = [110,95,110,95]   # lề gốc dài hơn cả thẻ thì hở một vạch ở giữa
 	view.form.theme = theme
+	view.quick.theme = theme
 	view.access.theme = theme
 	view.servers.theme = theme
 	kit.caption(view.build,18)

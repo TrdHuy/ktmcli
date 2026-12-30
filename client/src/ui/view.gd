@@ -32,6 +32,9 @@ var npc_talk = preload("npc_talk.gd").new()
 var npc_preview := false
 var dialogue = preload("conversation.gd").new()
 var access = Account.make_access()
+var quick = Account.make_quick()
+var remembers := false                                   # máy không nhớ được tài khoản thì không có thẻ nhanh
+var signing_user := ""                                   # tài khoản đang đăng nhập, để thẻ nhanh hiện vòng chờ
 var board = preload("event_board.gd").new()
 var submission = preload("submission.gd").new()
 var rounds = preload("rounds.gd").new()
@@ -135,7 +138,7 @@ func _ready():
 	build.add_theme_color_override("font_outline_color",Color.BLACK)
 	build.add_theme_constant_override("outline_size",5)
 	build.hide()
-	for child in [login_scene,build,form,hint,button,network]:
+	for child in [login_scene,build,quick,form,hint,button,network]:
 		layers.add_ui(child)
 	spectator.hide()
 	spectator.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -326,6 +329,7 @@ func layout(view:Vector2,margin:=0.0):
 	top_functions.layout(view,margin)
 	servers.layout(view)
 	access.layout(view)
+	quick.layout(view)
 	board.layout(view)
 	settings.layout(view)
 	quick_items.layout(view)
@@ -380,6 +384,7 @@ func layout(view:Vector2,margin:=0.0):
 	var covered:bool = access.visible and access.covering()
 	form.modulate.a = 0.0 if covered else 1.0
 	hint.modulate.a = 0.0 if covered and hint.text else 1.0
+	quick.visible = remembers and quick.theme!=null and form.visible and access.visible and not covered
 	login_scene.size = view
 	build.size = build.get_minimum_size()
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
@@ -517,7 +522,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -703,9 +708,10 @@ func show_session(data:Dictionary):
 			chat.reset()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
 	# Đang đăng nhập thì hai thẻ nằm trong khung giấy vẫn hiện, chỉ khóa lại.
-	var signing:bool = data.phase=="authenticating" and access.theme!=null
-	access.visible = data.enabled and (signing or data.phase in ["guest","lost"])
-	access.set_busy(signing)
+	var busy:bool = data.phase=="authenticating" and access.theme!=null
+	access.visible = data.enabled and (busy or data.phase in ["guest","lost"])
+	access.set_busy(busy)
+	quick.set_waiting(signing_user if busy else "")
 	if data.phase!="playing":
 		message_box.dismiss()
 		pin_box.dismiss()
@@ -766,6 +772,29 @@ func show_spectator(data:Dictionary,viewing:=true):
 	spectator.size.y = 64 if ended else 32
 	# A quiet gap while the bot enters the game again. Hidden once frames return.
 	spectator_note.visible = data.get("rejoining",false) and ended.is_empty() and not watch_bar.note.is_visible_in_tree()
+
+# Thẻ Tài khoản nhanh (KiemTheMobile#433). Chọn thì chờ, thiếu mật khẩu thì điền tên, xóa thì hỏi lại.
+func choose_account() -> Array:
+	var result := []
+	for event in quick.drain():
+		match event.op:
+			"login_saved":
+				signing_user = event.user
+				result.append(event)
+			"type_password":
+				form.prefill(event.user,"")
+			"add_account":
+				form.prefill("","")
+			"forget_account":
+				client_dialog.present({"title":"Xóa tài khoản","content":"Xóa %s khỏi máy này? Mật khẩu đã nhớ cũng bị xóa."%event.user,
+					"ok":event,"cancel":{},"welcome":false})
+	return result
+
+func signing(rows:Array) -> Array:
+	for row in rows:
+		if row.op=="login":
+			signing_user = row.user
+	return rows
 
 func notice(message:String):
 	if settings.visible and message:

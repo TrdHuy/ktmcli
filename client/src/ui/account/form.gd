@@ -164,6 +164,9 @@ func prefill(fields:Dictionary):
 	if fields.has("user") and fields.has("password"):
 		user.text = fields.user
 		Ink.blind(password,fields.password)
+		# Người chơi vừa chọn tài khoản phải gõ mật khẩu, hoặc muốn thêm tài khoản: đặt con trỏ sẵn.
+		if fields.password.is_empty():
+			(user if fields.user.is_empty() else password).grab_focus()
 	fields.clear()
 
 func clear_credentials():

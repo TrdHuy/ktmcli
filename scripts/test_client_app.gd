@@ -914,8 +914,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
 	left.erase(views[0].rewards)
 	right.erase(views[1].rewards)
-	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
+	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])

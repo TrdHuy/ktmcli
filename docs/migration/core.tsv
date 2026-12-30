@@ -549,6 +549,7 @@ client/src/ui/account/controls.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/creation.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/CreateRole/UICreateRole.cs
 client/src/ui/account/form.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs
 client/src/ui/account/offers.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/account/quick.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/remember.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/role_choices.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoToggle.cs
 client/src/ui/account/role_frame.gd	M10	ktmcli/ui	TODO	-	-
