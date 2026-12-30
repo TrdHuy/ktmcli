@@ -111,7 +111,7 @@ func check(ok:bool,text:String):
 
 func names(group:="chung") -> Array:
 	var result := {}
-	for key in Bag.ART+Box.ART+Talk.ART+Details.ART+Dialog.ART+Offline.ART+Revival.ART+Notices.ART+Hint.ART:
+	for key in Bag.ART+Box.ART+Talk.ART+Details.ART+Dialog.ART+Offline.ART+Revival.ART+Notices.ART:
 		if key.get_slice("/",0)==group:
 			result[key.get_slice("/",1)] = true
 	return result.keys()
@@ -334,7 +334,7 @@ func check_screen_art():
 			["thiếu dong_ds",read(art("dong_ds")),["chi tiết","hộp hệ thống","dòng báo","vừa nhận"]],
 			["thiếu sao_trong",read(art("sao_trong")),["hội thoại","hộp hệ thống","dòng báo","vừa nhận"]],
 			["thiếu khung_hop_thoai",read(art("khung_hop_thoai")),["hội thoại","chi tiết","dòng báo","vừa nhận"]],
-			["hỏng toast",read(art("","toast")),["hội thoại","chi tiết","hộp hệ thống"]],["không có gói",{},[]]]:
+			["hỏng toast",read(art("","toast")),["hội thoại","chi tiết","hộp hệ thống","vừa nhận"]],["không có gói",{},[]]]:
 		var ui = window(case[1])
 		var found := screens(ui)
 		check(found.keys().filter(func(key): return found[key].kit!=null)==case[2],"%s: %s"%[case[0],found.keys().filter(func(key): return found[key].kit!=null)])
@@ -439,6 +439,15 @@ func check_notices():
 	ui.rewards.push({"id":7,"name":"Đá","count":2,"color":Color.GOLD,"icon":[]})
 	ui.rewards._process(0.5)
 	check(ui.rewards.get_child(0).kit!=null and ui.rewards.get_child(0).get_child(3).text=="SL: 2","dòng vật phẩm vừa nhận")
+	# Không có nền nên chữ phải tách khỏi viền của chính nó, cảnh sáng hay tối đều đọc được.
+	for tint in preload("res://src/game/rating.gd").COLORS.values()+["ffffff","001eff"]:
+		var hint = Hint.new()
+		hint.kit = ui.rewards.kit
+		hint.present({"name":"Đá","count":2,"color":Color(tint),"icon":[]},{},Vector2(root.size))
+		for label in hint.get_children().filter(func(node): return node is Label):
+			check(label.get_theme_constant("outline_size")>=8 and label.get_theme_color("font_outline_color")==Kit.EDGE,"món vừa nhận mất viền chữ")
+			check(Kit.contrast(label.get_theme_color("font_color"),Kit.EDGE)>=Kit.CONTRAST,"món vừa nhận khó đọc: "+tint)
+		hint.free()
 	ui.free()
 
 # Chữ đang thấy trong một cửa sổ và chỗ của từng chữ, bỏ phần bị cuộn khuất.
@@ -594,6 +603,49 @@ func check_notice_tick():
 	root.size = before
 
 # Bảng báo đứng yên thì không đi hết các cửa sổ và không đo lại chữ ở mỗi khung. Mở cửa sổ hay có mục tiêu thì tính lại ngay.
+# Phần có nét của một dòng chữ thưởng, kể cả viền, trên màn hình.
+func inked(label:Label) -> Rect2:
+	var face := label.get_theme_font("font")
+	var points := Vector2i(label.get_theme_font_size("font_size"),label.get_theme_constant("outline_size"))
+	var line := TextLine.new()
+	line.add_string(label.text,face,points.x)
+	var pen := Vector2((label.size.x-line.get_line_width())/2,(label.size.y-line.get_size().y)/2+line.get_line_ascent())
+	var result := Rect2(pen,Vector2.ZERO)
+	var server := TextServerManager.get_primary_interface()
+	for glyph in server.shaped_text_get_glyphs(line.get_rid()):
+		if glyph.font_rid.is_valid():
+			var from:Vector2 = pen+glyph.offset+server.font_get_glyph_offset(glyph.font_rid,points,glyph.index)
+			result = result.merge(Rect2(from,server.font_get_glyph_size(glyph.font_rid,points,glyph.index)))
+		pen.x += glyph.advance
+	return label.get_global_transform()*result
+
+# Chữ thưởng tới liên tục khi Auto Train: không đè dòng "Tự động đánh", "Tự tìm đường", các dòng không đè nhau (KiemTheMobile#422).
+func check_gain_rows():
+	var before := root.size
+	for extent in [Vector2i(1280,800),Vector2i(1560,720),Vector2i(1280,720)]:
+		root.size = extent
+		var ui = main_screen(main_art())
+		var gains = ui.gains
+		gains.set_process(false)
+		for i in 40:
+			gains.enqueue({"text":"Bạc khóa +128" if i%2 else "Kinh nghiệm +1062","money":i%2==1})
+		# Dải bật, thêm dải, rồi tắt giữa lúc chữ đang chạy.
+		for scene in [[false,false],[false,true],[true,true],[true,false],[false,false]]:
+			ui.caption.display(Vector2(extent),null,scene[0],scene[1])
+			if "avoid" in gains:
+				gains.avoid = ui.caption.shown()
+			for step in 12:
+				gains._process(0.25)
+				var rows:Array = gains.active.map(func(entry): return inked(entry.label))
+				for strip in [ui.caption.guide,ui.caption.duel]:
+					for area in [strip.get_global_rect(),strip.get_child(0).get_global_rect()]:
+						check(not strip.visible or not rows.any(func(row): return row.intersects(area)),"chữ thưởng đè dòng %s ở %s: %s %s"%[scene,extent,rows,area])
+				for i in rows.size()-1:
+					check(rows[i].end.y<=rows[i+1].position.y,"hai dòng thưởng đè nhau ở %s: %s"%[extent,rows])
+		check(gains.active.size()==4 and gains.active[-1].get("start")==340.0,"tắt Auto Train mà chữ thưởng không về chỗ cũ ở %s"%extent)
+		ui.free()
+	root.size = before
+
 func check_notice_cost():
 	var ui = window(full())
 	var box = ui.notifications
@@ -1743,6 +1795,18 @@ func main_screen(kit:Dictionary) -> CanvasLayer:
 	ui.draw_state(SCREEN.duplicate(true))
 	return ui
 
+# Server gửi tên Tinh Anh màu #001eff, Thủ Lĩnh #e100ff: đọc được trên biển mực của khung mục tiêu mà vẫn khác nhau (KiemTheMobile#419).
+func check_target_names(face):
+	var hues := []
+	for name in ["<color=#001eff>Tinh Anh - Gấu</color>","<color=#e100ff>Thủ Lĩnh - Gấu</color>","Gấu"]:
+		var id := 5000+hues.size()
+		face.display(id,{id:{1:id,2:name,4:1,5:15,9:5,10:10}},{},{},id*1000,true,true)
+		var tint:Color = face.title.get_theme_color("font_color")
+		check(Kit.contrast(tint,Kit.SLATE)>=Kit.CONTRAST,"tên mục tiêu khó đọc: %s %s"%[name,tint])
+		check(hues.all(func(other): return absf(other-tint.h)>0.1),"tên mục tiêu trùng màu: "+name)
+		hues.append(tint.h)
+	face.clear()
+
 func check_main_screen():
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
 		root.size = extent
@@ -1785,6 +1849,7 @@ func check_main_screen():
 		check(ui.caption.duel.visible and not ui.caption.fight.visible and not ui.caption.duel.get_rect().grow(-1).intersects(ui.caption.guide.get_rect().grow(-1)),"Tự động đánh")
 		ui.caption.display(Vector2(extent),null,false,false)
 		check(not ui.caption.guide.visible,"hết tự đi thì tắt")
+		check_target_names(ui.monster_face)
 		for view in views:
 			view.free()
 	for missing in ["hud/bang_muc","hud/pk_server","chung/khung_menu"]:
@@ -1929,6 +1994,7 @@ func run():
 	await check_notice_spot()
 	await check_notice_cost()
 	check_notice_tick()
+	check_gain_rows()
 	check_quest_stroke()
 	await check_quest_list()
 	await check_details()

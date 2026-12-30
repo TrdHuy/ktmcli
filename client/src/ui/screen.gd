@@ -139,6 +139,7 @@ func draw(scene:Scene) -> void:
 		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now,scene.map_props)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
+	view.gains.avoid = view.caption.shown()
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.
 	var picture:Dictionary = scene.state.duplicate()
 	picture.plaque = view.radar.plaque() if view.radar.visible else Rect2()

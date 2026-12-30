@@ -561,6 +561,9 @@ func compare(a:Node,b:Node,where:String):
 		compare(old.ui.gains,view.gains,where+"/gains")
 	left.erase(old.ui.gains)
 	right.erase(view.gains)
+	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
+	left.erase(old.ui.rewards)
+	right.erase(view.rewards)
 	if left.size()!=right.size():
 		fail("%s: main %d nút con, module %d"%[where,left.size(),right.size()])
 		return

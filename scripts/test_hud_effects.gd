@@ -5,6 +5,7 @@ const Quickbar = preload("res://src/game/quickbar.gd")
 
 class Scene extends "parts/client_scene.gd":
 	var data := {}
+	var fighting := false
 	func _init():
 		super()
 		link.driver.set_process(false)
@@ -13,6 +14,7 @@ class Scene extends "parts/client_scene.gd":
 		ui.screen().layout(Vector2(1280,720),0.0)
 		var next := Ui.Scene.new()
 		next.state = data.duplicate(true)
+		next.fighting = fighting
 		next.radar = {"focus":Vector2(640,360),"rows":[],"allowed":false,"tasks":{},"sources":{}}
 		ui.screen().draw(next)
 
@@ -57,6 +59,7 @@ func run():
 	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true})]
 	scene.paint()
 	check(bar.slots.size()==9 and bar.cells.size()==9,"thanh nút phải theo bộ mới")
+	check_gains()
 	await check_press()
 	await check_refusal()
 	await check_cooldown()
@@ -82,6 +85,19 @@ func heard() -> Array:
 func casts(rows:Array):
 	scene.link.driver.skill_events = rows.map(func(row): return {1:row[0],2:0,3:row[1],4:0,5:0,6:false})
 	scene.paint()
+
+# Chỗ của dòng "Tự động đánh" tới được chữ thưởng qua đúng đường vẽ của client (KiemTheMobile#422).
+func check_gains():
+	var gains = scene.view.gains
+	gains.play({"text":"Kinh nghiệm +1062","money":false})
+	for on in [true,false]:
+		scene.fighting = on
+		scene.paint()
+		gains._process(0.0)
+		var strip = scene.view.caption.duel
+		check(strip.visible==on,"dòng tự động đánh không theo cảnh")
+		check(not on or not gains.active[0].label.get_global_rect().intersects(scene.view.caption.shown()[0]),"chữ thưởng đè dòng tự động đánh")
+	gains.clear()
 
 func check_press():
 	var place:Vector2 = bar.cells[0][0]

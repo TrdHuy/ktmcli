@@ -98,8 +98,10 @@ func banner(kit,key:String,words:String) -> Control:
 	add_child(strip)
 	return strip
 
+# Chỗ của các dòng đang hiện, kể cả hình nhô khỏi dải mực.
 func shown() -> Array:
-	return get_children().filter(func(child): return child is Control and child.is_visible_in_tree()).map(func(child): return child.get_global_rect())
+	return get_children().filter(func(child): return child is Control and child.is_visible_in_tree()).map(func(child):
+		return child.get_children().reduce(func(sum,part): return sum.merge(part.get_global_rect()),child.get_global_rect()))
 
 func display(view:Vector2,sheet:Texture2D,finding:bool,fighting:bool):
 	if view!=size:
@@ -108,9 +110,9 @@ func display(view:Vector2,sheet:Texture2D,finding:bool,fighting:bool):
 		path.layout(view,ratio)
 		fight.layout(view,ratio)
 		if guide:
-			for strip in [guide,duel]:                       # hai việc cùng lúc thì hai dải xếp chồng
+			for strip in [guide,duel]:                       # hai việc cùng lúc thì hai dải xếp chồng, "Tự động đánh" ở dưới cho xa chữ thưởng
 				strip.scale = Vector2.ONE*ratio
-				strip.position = Vector2(view.x/2,view.y-(271.75 if strip==guide else 271.75+80)*ratio)-strip.size*ratio/2
+				strip.position = Vector2(view.x/2,view.y-(271.75 if strip==duel else 271.75+80)*ratio)-strip.size*ratio/2
 	if sheet and sheet.get_size()!=SHEET:
 		sheet = null
 	if guide:

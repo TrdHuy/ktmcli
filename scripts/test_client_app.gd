@@ -914,6 +914,9 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(views[0].gains,views[1].gains,where+"/gains",out)
 	left.erase(views[0].gains)
 	right.erase(views[1].gains)
+	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
+	left.erase(views[0].rewards)
+	right.erase(views[1].rewards)
 	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo) và hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo).
 	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values()+views[1].settings.feels.values():
 		right.erase(extra)

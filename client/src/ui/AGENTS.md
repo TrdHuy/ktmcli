@@ -105,7 +105,12 @@ Không cần port nào.
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
-- Chữ thưởng (`gains.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371). Unity vẽ chữ này trên cùng, đè lên bảng.
+- Chữ thưởng (`gains.gd`) và món vừa nhận (`rewards.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371, #412). Unity vẽ cả hai
+  trên cùng, đè lên bảng.
+- Chữ thưởng chạy phía trên dòng "Tự động đánh", "Tự tìm đường" (KiemTheMobile#422). `screen.gd` khai chỗ hai dòng này vào `gains.avoid` mỗi khung.
+  Hai dòng thưởng cách nhau `LINE`, đổi cỡ chữ thì đổi theo.
+- Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ
+  đâu, nên đồ nhặt, đồ mua, thưởng nhiệm vụ và thư đều hiện như nhau.
 
 ## Các file bọc
 
