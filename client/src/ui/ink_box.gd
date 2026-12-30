@@ -11,6 +11,7 @@ var full := 0.0                                              # bề ngang lúc �
 var flipped := false                                         # ruột đầy dần từ phải sang
 var frame:StyleBox                                           # khung chứa ruột, và đường viền đầu trái của lòng khung (kit.HOLLOWS). Đầu phải đối xứng
 var hollow := []
+var cast := []                                               # lưới của lần vẽ trước: màn chính vẽ lại mỗi khung hình mà mức máu ít khi đổi
 var whole := false                                           # hình không co giãn được, vẽ nguyên tỉ lệ giữa ô
 var ratio := 0.0                                             # tỉ lệ thu của lề. 0: hình chỉ co ngang, thu theo chiều cao ô
 
@@ -66,6 +67,12 @@ func columns(rect:Rect2) -> Array:
 func pour(item:RID,rect:Rect2):
 	if rect.size.x<=0:
 		return
+	if not cast or cast[0]!=rect or cast[1]!=full:
+		cast = [rect,full]+mesh(rect)
+	if cast[2]:
+		RenderingServer.canvas_item_add_triangle_array(item,cast[2],cast[3],cast[4],cast[5],[],[],picture.get_rid())
+
+func mesh(rect:Rect2) -> Array:
 	var origin := Vector2(rect.end.x+spread[2]-full if flipped else rect.position.x-spread[0],rect.position.y-spread[1])
 	var extent:Vector2 = picture.get_size()
 	var top:float = hollow[-1][1]*(rect.size.y+spread[1]+spread[3])
@@ -87,8 +94,7 @@ func pour(item:RID,rect:Rect2):
 			marks.append(Vector2((sides[0]+spot.x*step)/extent.x,remap(clampf(edge[0],top,bottom),top,bottom,GRAIN[0],GRAIN[1])))
 		for j in (3 if first else 0):
 			corners.append_array([first+j-4,first+j,first+j-3,first+j,first+j+1,first+j-3])
-	if corners:
-		RenderingServer.canvas_item_add_triangle_array(item,corners,points,colors,marks,[],[],picture.get_rid())
+	return [corners,points,colors,marks]
 
 # Ba mảnh trái, giữa, phải của cả hình (whole), mỗi mảnh chỉ vẽ phần nằm trong ô đang hiện (shown).
 func cut(item:RID,shown:Rect2,whole:Rect2,extent:Vector2,fit:float):
