@@ -39,6 +39,10 @@ const PLAY := {
 	"rounds": ["action"], "standings": ["event"], "specials": [], "territories": [],
 }
 
+# Điều khiển bot đang xem (KiemTheMobile#295). Gọi bằng Connection.send(); kết quả đọc ở Frame.watch.
+# control_return còn dùng để hủy lúc đang chờ bot dừng tay.
+const WATCH := {"control_take": [], "control_return": []}
+
 # Tin nhắn thoại. Gọi bằng Sound.voice().
 const VOICE := {
 	"voice_begin": [], "voice_stop": [], "voice_preview": [], "voice_release": [],

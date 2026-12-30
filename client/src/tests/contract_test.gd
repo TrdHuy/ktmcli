@@ -34,7 +34,7 @@ func run():
 	check(without(fields(Game.Snapshot.new()),fields(Root.Snapshot.new())).is_empty(),"Snapshot của gốc phải có đủ trường của game")
 
 	# Mỗi thao tác của ui có đúng một nơi nhận.
-	var sends:Dictionary = Infra.Command.PLAY.merged(Infra.Command.ENTRY).merged(Infra.Command.VOICE)
+	var sends:Dictionary = Infra.Command.PLAY.merged(Infra.Command.ENTRY).merged(Infra.Command.VOICE).merged(Infra.Command.WATCH)
 	for op in Ui.Intent.OPS:
 		var game:bool = op in Game.Controls.HANDLES
 		check(int(game)+int(op in FLOW)+int(DIRECT.has(op))+int(sends.has(op) and not game)==1,"thao tác %s không có đúng một nơi nhận"%op)

@@ -21,6 +21,7 @@ const Speech = preload("speech.gd")
 # guest, authenticating, servers, roster, creation, creating, entering, loading_region, playing, disconnected,
 # reconnecting, lost, role_error, resource_error, loading_villages.
 @abstract func phase() -> String
+# Đang ở kênh xem bot, kể cả lúc điều khiển bot. Ai giữ nhân vật nằm ở snapshot().spectator.grip.
 @abstract func spectating() -> bool
 # Bảng trạng thái của khung này. Tin trong bảng chỉ có một lần, nên mỗi khung gọi đúng một lần.
 @abstract func snapshot() -> Dictionary
@@ -28,6 +29,7 @@ const Speech = preload("speech.gd")
 @abstract func character() -> Dictionary
 
 # Một thao tác của người chơi; op và trường theo infra/contract/command.gd. Dùng await cho các bước đăng nhập.
+# control_take cần thêm ticket (vé điều khiển); nối lại thì thêm watch_ticket. Vé không ghi log.
 @abstract func perform(op: String, data: Dictionary) -> void
 # Đăng ký, quên mật khẩu, xác thực email. Dùng await; rỗng khi không gọi được.
 @abstract func account_request(action: String, fields: Dictionary) -> Dictionary

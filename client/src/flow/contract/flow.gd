@@ -13,7 +13,9 @@ const Dialog = preload("dialog.gd")
 # Một lần lúc mở game.
 @abstract func start(setup: Setup) -> Plan
 
-# Mỗi thao tác từ ui đi qua đây trước khi tới game hoặc infra. Đang xem bot thì chỉ cho thao tác xem tại chỗ (#237).
+# Mỗi thao tác từ ui đi qua đây trước khi tới game hoặc infra. Đang xem bot thì chỉ cho thao tác xem tại chỗ (#237)
+# và control_take, control_return. Frame.watch.grip là MINE thì cho mọi thao tác trong game, trừ đăng nhập, đổi nhân vật và
+# thoát game (KiemTheMobile#295).
 @abstract func decide(op: String, data: Dictionary) -> Verdict
 
 # Mỗi khung hình, sau Connection.poll(). failed_pack là số hiệu gói tải lỗi lúc đang chơi, 0 khi không có.
