@@ -11,6 +11,7 @@ const Bag = preload("bag_items.gd")
 
 var field
 var opened := false
+# Chỉ xem bot. Người xem được giao điều khiển thì false, xem game_simulation.gd.
 var watching := false
 var surface := Surface.new()
 # Mọi trường của Frame trải phẳng, khóa như bảng session() cũ mà field.gd và các hàm game đang nhận. Chỉ gán tham
@@ -56,7 +57,7 @@ func read(frame:Data.Frame):
 func playing() -> bool:
 	return session.phase=="playing"
 
-# Lệnh gửi server. Đang xem bot thì không có lệnh nào.
+# Lệnh gửi server. Đang xem bot mà không giữ quyền điều khiển thì không có lệnh nào.
 func order(op:String,data:Dictionary={}):
 	if watching:
 		return

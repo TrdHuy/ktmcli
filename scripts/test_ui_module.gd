@@ -541,6 +541,9 @@ func compare(a:Node,b:Node,where:String):
 		for property in b.get_property_list():
 			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
 				names.append(property.name)
+	# Đang xem bot thì bản mới làm mờ nút thay vì ẩn (KiemTheMobile#295), test_spectator.gd đo.
+	if view.watch_dim.dimmed(b):
+		return
 	for key in names:
 		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
 		var owner := shell if key=="visible" else b
@@ -549,7 +552,7 @@ func compare(a:Node,b:Node,where:String):
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	# Bản cũ không có: số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [view.build,view.settings.build,view.settings.plates]:
+	for extra in [view.build,view.settings.build,view.settings.plates,view.watch_bar]:
 		right.erase(extra)
 	if left.size()!=right.size():
 		fail("%s: main %d nút con, module %d"%[where,left.size(),right.size()])
@@ -572,7 +575,9 @@ func settle(name:String,extra:={}):
 	old.observe_browser()
 	check(str(ui.actions().screens())==str(old.probe.ids),"màn báo cho trang web: main %s, module %s"%[old.probe.ids,ui.actions().screens()])
 	if ui.state.watching:
-		check(ui.actions().watch_report()==old.probe.extra,"báo cáo khán giả: main %s, module %s"%[old.probe.extra,ui.actions().watch_report()])
+		var report:Dictionary = ui.actions().watch_report()
+		report.erase("spectatorControl")
+		check(report==old.probe.extra,"báo cáo khán giả: main %s, module %s"%[old.probe.extra,report])
 	check(surface.skills_shown==old.ui.bottom.showing_skills() and surface.reserve_gear==old.ui.profile.gear.reserve.button_pressed,"Surface khác")
 	if shots:
 		await shoot(name)
@@ -1072,7 +1077,7 @@ func check_watch(assets:Dictionary):
 	old.game.spectating = true
 	old.ui.read_only()
 	ui.read_only()
-	var watch := {"name":"Bot","ended":"","detail":"","rejoining":false,"loading":{},"attributes":stats(4)}
+	var watch := {"name":"Bot","ended":"","detail":"","rejoining":false,"loading":{},"attributes":stats(4),"grip":0,"note":""}
 	session = {"spectator":watch}
 	old.infra.connection.phase = "guest"
 	await enter_watch(watch)
@@ -1087,11 +1092,11 @@ func check_watch(assets:Dictionary):
 	await close_all()
 	await step({},[tap("nhân vật",["profile","launch"])])
 	await settle("xem-nhan-vat")
-	check(view.profile.panel.visible and not view.profile.swap.visible,"xem nhân vật, không đổi bộ")
+	check(view.profile.panel.visible and view.watch_dim.dimmed(view.profile.swap),"xem nhân vật, không đổi bộ")
 	await close_all()
 	await step({},[func(tree): tree.skill_tree.emit("open")])
 	await settle("xem-ky-nang")
-	check(view.skill_tree.panel.visible and not view.skill_tree.apply.visible,"xem kỹ năng, không cộng điểm")
+	check(view.skill_tree.panel.visible and view.watch_dim.dimmed(view.skill_tree.apply),"xem kỹ năng, không cộng điểm")
 	await finish()
 
 func enter_watch(watch:Dictionary):

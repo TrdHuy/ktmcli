@@ -103,7 +103,7 @@ func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:A
 
 func advert(data:Dictionary,role_name:String,row:Dictionary,now:int) -> Array:
 	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
-	return [159,Wire.payload(159,body,now)]
+	return [159,body]
 
 # The host picks rows, ktmcore decides eligibility and writes the lines.
 func core_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array,now:int) -> Array:

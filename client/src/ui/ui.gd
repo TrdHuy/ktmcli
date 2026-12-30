@@ -21,8 +21,8 @@ func actions() -> Actions:
 	return controls
 
 func read_only() -> void:
+	state.spectator = true
 	state.watching = true
-	state.view.read_only()
 
 func trace_panels() -> void:
 	preload("panel_trace.gd").connect_to(state.view)

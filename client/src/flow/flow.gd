@@ -91,7 +91,7 @@ func decide(op:String,data:Dictionary) -> Verdict:
 func judge(op:String,intent:Dictionary) -> String:
 	if outdated and op=="exit_game":
 		return op
-	if rules.spectating:
+	if rules.spectating and rules.grip!=Rules.Grip.MINE:
 		return rules.decide(intent)
 	if op in LOCAL_OPS or op in PLAY_OPS and rules.phase=="playing":
 		return op
@@ -100,6 +100,7 @@ func judge(op:String,intent:Dictionary) -> String:
 func observe(frame:Data.Frame,failed_pack:int) -> void:
 	update_phase = frame.update.phase
 	update_reason = frame.update.reason
+	rules.grip = frame.watch.grip
 	ask_update()
 	var link := frame.link
 	if previous==frame.phase:

@@ -30,7 +30,8 @@ func _init(shared,profile_panel,queue:Dialogs):
 
 func update(delta:float,frame:Data.Frame) -> void:
 	state.frame = frame
-	state.watching = state.watching or frame.watch.active
+	state.spectator = state.spectator or frame.watch.active
+	state.watching = state.spectator and frame.watch.grip!=Data.Watch.Grip.MINE
 	if not state.opened:
 		boot.advance(delta)
 		dialogs.advance()
@@ -41,7 +42,7 @@ func update(delta:float,frame:Data.Frame) -> void:
 		boards.ask()
 	boards.answer()
 	phases.update()
-	if state.watching:
+	if state.spectator:
 		show_spectator(frame.watch)
 	boards.update()
 	view.sync_admin({"phase":frame.phase,"gm_auth":frame.link.gm_auth,"gm_help":frame.link.gm_help,
@@ -94,7 +95,7 @@ func layout(size:Vector2,margin:float) -> void:
 	drawn = false
 
 func show_spectator(watch):
-	view.show_spectator({"name":watch.name,"ended":watch.ended,"rejoining":watch.rejoining})
+	view.show_spectator({"name":watch.name,"ended":watch.ended,"rejoining":watch.rejoining,"grip":watch.grip,"note":watch.note},state.watching)
 
 # Thứ tự cố định: nhãn, radar và HUD của cùng một khung.
 func draw(scene:Scene) -> void:

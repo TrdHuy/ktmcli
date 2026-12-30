@@ -138,7 +138,7 @@ func check_records() -> bool:
 	assert(link.take_record()[0]==3 and link.take_record().is_empty() and link.queued_bytes==0)
 	assert(link.write(frame(23,PackedByteArray([1])))==ERR_UNAUTHORIZED and link.refused==1)
 	assert(link.channel.puts==0 and Link.total_sent==sent)
-	for invalid in [PackedByteArray([4,0,0,0,0]),PackedByteArray([0,2,0,0,0,1,2]),PackedByteArray([3,0,4,0,0]),"text"]:
+	for invalid in [PackedByteArray([5,0,0,0,0]),PackedByteArray([4,1,4,0,0]),PackedByteArray([0,2,0,0,0,1,2]),PackedByteArray([3,0,4,0,0]),"text"]:
 		var broken := open_link()
 		broken.channel.queued = [a,invalid]
 		assert(not broken.poll(1) and broken.reason=="receive" and broken.records.size()==1)
@@ -301,7 +301,8 @@ func check_replay() -> bool:
 	assert(loaded[0][2]>0 and loaded[1][2]>0)
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
-	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","detail":"","attributes":{},"rejoining":false,"loading":{}})
+	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","detail":"","attributes":{},"rejoining":false,"loading":{},
+		"grip":0,"note":"","lost":false})
 	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
@@ -541,29 +542,29 @@ func check_panels() -> bool:
 	dashboard.listener.stop()
 	return true
 
-# #237: panels opened by a spectator show no action that changes the bot.
+# #237, KiemTheMobile#295: đang xem thì nút làm thay đổi nhân vật mờ đi và không nhận bấm; được giao điều khiển thì như cũ.
 func check_read_only() -> bool:
-	var bag = preload("res://src/ui/bag.gd").new()
-	var profile = preload("res://src/ui/profile.gd").new()
-	var tree = preload("res://src/ui/skill_tree.gd").new()
-	for node in [bag,profile,tree]:
-		root.add_child(node)
-	bag.read_only()
-	profile.read_only()
-	tree.read_only()
-	for button in [bag.sell,bag.sort_button,bag.deposits[1],bag.deposits[2],profile.swap,tree.apply,tree.keys,
-			profile.allocation.accept,profile.allocation.reset]:
-		assert(not button.visible,str(button))
+	var view = preload("res://src/ui/view.gd").new()
+	root.add_child(view)
+	var bag = view.bag
+	var profile = view.profile
+	var tree = view.skill_tree
+	tree.display({"names":["Kỹ năng"],"selected":0,"remaining":3,"changed":false,"rows":[{"icon":"","learned":true,
+		"name":"Kiếm","short":"","bonus":0,"display":"5/10","buttons":true,"more":true,"less":false}]})
+	view.watch_dim.apply(true)
+	var acting := [bag.sell,bag.sort_button,bag.deposits[1],bag.deposits[2],profile.swap,profile.face,profile.mode,profile.tabs.repair,
+		profile.titles.apply,profile.allocation.accept,profile.allocation.reset,tree.apply,tree.keys,tree.cells[0].more,
+		tree.cells[0].less,view.quick_items.bar,view.auto_panel.launch,view.mount,view.bottom.jump,view.bottom.sit]
 	for row in profile.allocation.rows:
-		assert(not row[1].visible and not row[2].visible)
-	assert(profile.face.disabled and profile.mode.disabled and not profile.tabs.repair.visible)
-	profile.tabs.reset()
-	assert(not profile.tabs.repair.visible)
-	profile.tabs.toggle()
-	profile.tabs.toggle()
-	assert(not profile.tabs.repair.visible)
-	profile.titles.update_list([1],1,{"1":{"Text":"Tân thủ","Description":""}})
-	assert(not profile.titles.apply.visible)
+		acting.append_array([row[1],row[2]])
+	for button in acting:
+		assert(is_equal_approx(button.modulate.a,view.watch_dim.FAINT) and button.mouse_filter==Control.MOUSE_FILTER_IGNORE,str(button))
+	for button in [profile.launch,tree.launch,view.book.launch,view.settings.launch,view.top_functions.buttons[4]]:
+		assert(button.modulate.a==1.0,str(button))
+	assert(tree.points.text=="3" and tree.cells[0].level.text=="5/10")
+	view.watch_dim.apply(false)
+	for button in acting:
+		assert(button.modulate.a==1.0 and button.mouse_filter!=Control.MOUSE_FILTER_IGNORE,str(button))
 	# The bot's own attributes update an open panel but never open it.
 	var stats := {}
 	for i in range(1,17):
@@ -573,13 +574,8 @@ func check_read_only() -> bool:
 	assert(not profile.panel.visible)
 	profile.receive({1:stats,2:true})
 	assert(profile.panel.visible and profile.allocation.stats==stats)
-	tree.display({"names":["Kỹ năng"],"selected":0,"remaining":3,"changed":false,"rows":[{"icon":"","learned":true,
-		"name":"Kiếm","short":"","bonus":0,"display":"5/10","buttons":true,"more":true,"less":false}]})
-	assert(tree.panel.visible and not tree.cells[0].more.visible and not tree.cells[0].less.visible)
-	assert(tree.points.text=="3" and tree.cells[0].level.text=="5/10")
-	for node in [bag,profile,tree]:
-		node.queue_free()
-	print("PASS spectator panels hide selling, sorting, swapping, allocation, titles, repair and skill buttons")
+	view.free()
+	print("PASS spectator dims selling, sorting, swapping, allocation, titles, repair and skill buttons, and gives them back")
 	return true
 
 func check_dropped() -> bool:

@@ -28,6 +28,11 @@ var scene_shown := false
 var next_region := {}
 # Bảng hồi sinh đang hiện: server mở, hoặc tự hiện khi hết máu.
 var revival_open := false
+# Mở bằng kênh xem bot. Ai đang giữ nhân vật thì theo Frame.watch.grip từng khung (KiemTheMobile#295).
+var spectator := false
+var input
+# Bảng xem tại chỗ được thì giữ lại khi trả nhân vật cho bot.
+const LOCAL_PANELS := ["bag","profile","skills","item","book","agenda","settings","local_map","world_map"]
 var progress := {}
 var wanted := Wanted.new()
 
@@ -47,6 +52,8 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	events.advance(delta)
 	answer()
 	desk.read(frame)
+	if spectator:
+		follow_grip(frame.watch.grip)
 	receive(surface)
 	if desk.phase!=desk.session.phase:
 		change_phase()
@@ -77,6 +84,30 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	move(delta,surface)
 	wanted.bare = scenery.update(wanted.bare_shown)
 	return wanted
+
+func hold(watching:bool):
+	desk.watching = watching
+	field.spectating = watching
+
+# Được giao thì chơi ngay trong khung này; mất quyền thì bỏ mọi việc đang làm dở. Không dựng lại cảnh.
+func follow_grip(grip:Data.Watch.Grip):
+	var watching:bool = grip!=Data.Watch.Grip.MINE
+	if watching==desk.watching:
+		return
+	hold(watching)
+	if not desk.opened:
+		return
+	field.interrupt_activity()
+	desk.intents.clear()
+	desk.orders.clear()
+	targets.drop()
+	skills.quick_events.clear()
+	revival_open = false
+	if watching:
+		input.release_all()
+		for panel in desk.surface.panels:
+			if panel not in LOCAL_PANELS:
+				desk.close(panel)
 
 # Thao tác của người chơi chạy trước tin mới của server.
 func answer():
