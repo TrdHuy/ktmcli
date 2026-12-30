@@ -101,7 +101,7 @@ func body(rows:Array,command:int) -> PackedByteArray:
 
 func role_with_skills() -> PackedByteArray:
 	var role:Dictionary = Proto.decode("role_data",role_data(),[1])
-	role[28] = [{1:1,2:3},{1:2,2:0}]
+	role[28] = [{1:71,2:1,3:3},{1:1,2:2,3:0}]
 	return Proto.encode("role_data",role)
 
 func snapshot_records() -> PackedByteArray:
@@ -221,8 +221,10 @@ func check_blocked() -> bool:
 	await open_page()
 	await give(state("bot",false))
 	await take_over()
-	for skill in [2,999]:
+	for skill in [2,71,999]:
 		act("cast",{"skill":skill,"direction":0,"target":0,"point":Vector2.ZERO})
+		await turn()
+		assert(view.events.casts==[{"result":4}],str(view.events.casts))
 	act("shop",{"action":"buy","id":1,"count":100000})
 	for op in ["leave","reconnect"]:
 		driver.get_parent().perform(op,{})
