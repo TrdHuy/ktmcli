@@ -59,6 +59,47 @@ func places(marks:Control,states:Array,plates,change:={}) -> Array:
 	marks.refresh(state,actors,residents,tasks,headers,plates,{"quest_badges":[badge,badge]},change.get("now",500))
 	return marks.rows
 
+# Nhịp phóng, quầng sáng và cú nảy.
+func beats(marks:Control):
+	var sizes := []
+	var glows := []
+	for t in range(100000,100000+Marker.BEAT,20):
+		var beat := Marker.pulse(t,0,0)
+		sizes.append(beat.x)
+		glows.append(beat.y)
+	check(is_equal_approx(sizes.min(),1) and sizes.max()>1.15 and sizes.max()<1.25,"một nhịp phóng từ 1 tới khoảng 1,18")
+	check(sizes.find(sizes.max())==glows.find(glows.max()) and glows.min()<0.01 and glows.max()>0.99,"quầng sáng nhất lúc huy hiệu to nhất")
+	check(Marker.pulse(100000,0.37,0)!=Marker.pulse(100000,0.74,0),"các NPC lệch pha")
+	var pop := range(0,Marker.POP*3,10).map(func(age): return Marker.pulse(5000+age,0.2,5000).x)
+	check(pop[0]<0.4 and pop.max()>1.25 and pop.max()<1.35,"vừa hiện thì nảy từ nhỏ lên khoảng 1,3")
+	var jumps := range(1,pop.size()).map(func(i): return absf(pop[i]-pop[i-1]))
+	check(jumps.slice(18).max()<0.03,"hết nảy thì vào nhịp phóng, không giật")
+	check(places(marks,[1,2],null,{"now":1000}).map(func(row): return row[4])==[1000,1000],"dấu vừa hiện")
+	check(places(marks,[1,2],null,{"now":2000}).map(func(row): return row[4])==[1000,1000],"không đổi thì không nảy lại")
+	check(places(marks,[1,3],null,{"now":3000}).map(func(row): return row[4])==[1000,3000],"dấu nào đổi thì dấu đó nảy")
+	places(marks,[],null,{"now":4000})
+	check(places(marks,[1],null,{"now":5000})[0][4]==5000,"mất rồi hiện lại thì nảy lại")
+	var lamps := Marker.lights()
+	check(lamps.size()==2 and lamps.all(func(lamp): return lamp.gradient.colors[-1].a==0),"quầng và vòng tan hết trước mép hình")
+
+# Bản đồ lớn vẽ huy hiệu ở lớp riêng, gói thiếu hình thì không có lớp này.
+func maps():
+	var map := preload("res://src/ui/local_map.gd").new()
+	root.add_child(map)
+	map.show()
+	map.sync_quests([{1:42,2:1},{1:43,2:2}],{})
+	check(not map.badges and map.states.size()==2,"gói thiếu hình thì bản đồ lớn vẽ như cũ")
+	var badge := PlaceholderTexture2D.new()
+	var images := {"quest_badges":[badge,badge],"quest_lights":Marker.lights()}
+	map.sync_quests([{1:42,2:1},{1:43,2:2}],images)
+	check(map.badges and map.badges.get_parent()==map.surface,"huy hiệu ở lớp riêng trên nền bản đồ")
+	map.surface.size = Vector2(300,200)
+	check(map.badges.size==map.surface.size,"lớp huy hiệu theo cỡ nền, cỡ 0 thì bị bỏ qua lúc vẽ")
+	map.births = {42:10,43:10}
+	map.sync_quests([{1:42,2:1},{1:43,2:3}],images)
+	check(map.births=={42:10},"dấu vừa đổi trên bản đồ lớn thì nảy lại")
+	map.free()
+
 func run():
 	var both := Marker.PIECES.map(func(path): return path.get_file())
 	for names in [[],both.slice(0,1),both.slice(1),both]:
@@ -70,7 +111,6 @@ func run():
 		check(auras(pack(names))==(0 if drawn else 1),"game phát hiệu ứng cũ khi gói có %s"%[names])
 	check(auras({})==1,"gói cũ không có nhóm nhãn")
 	check(Marker.PIECES[1].ends_with("nhan") and Marker.PIECES[0].ends_with("tra"),"số lẻ là nhận, số chẵn là trả")
-	check(not Marker.stamp(null,{},1,Vector2.ZERO,10),"thiếu hình thì báo để vẽ hình cũ")
 	var marks := Marks.new()
 	root.add_child(marks)
 	var factor := minf(root.size.x/2230.0,root.size.y/1080.0)
@@ -78,13 +118,15 @@ func run():
 	labels.boxes = {"q1":Rect2(-50,380,100,60)}
 	var rows := places(marks,[1,2,3,4,5,6,0,7],labels)
 	check(rows.map(func(row): return row[0])==[1,2,3,4,5,6],"sáu trạng thái có huy hiệu, 0 và số lạ thì không")
-	var half := (Marks.SIDE/2+Marks.SWAY)*factor
-	check(rows[0][1].y+half<380 and rows[0][1].x==0,"huy hiệu ở trên nhãn mới kể cả lúc nhấp nhô xuống")
+	var half := Marks.SIDE/2*factor
+	check(rows[0][1].y+half<380 and rows[0][1].x==0,"huy hiệu ở trên nhãn mới")
 	check(rows[1][1].y+half<450 and rows[1][1].x==200,"chưa có nhãn thì ở trên đầu")
 	var bare:float = places(marks,[1],null,{"display":PackedInt32Array([0,0,0,1])})[0][1].y
 	check(bare>places(marks,[1],null)[0][1].y,"nhãn cũ: tắt tên thì huy hiệu xuống sát đầu")
 	check(places(marks,[1],null,{"now":50}).is_empty(),"nhãn chưa tới lúc hiện thì huy hiệu cũng chưa")
 	check(places(marks,[1],null,{"trial":{"actors":[1]}}).is_empty(),"cảnh giới thiệu không có huy hiệu")
+	beats(marks)
+	maps()
 	marks.free()
 	print("PASS quest badges replace the old aura only when both pictures are in the pack" if failures==0 else "FAILED %d"%failures)
 	quit(mini(failures,1))

@@ -176,6 +176,7 @@ func render():
 		var box:Rect2 = prop[1]
 		surface.draw_texture_rect(prop[0],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
 	var font := ThemeDB.fallback_font
+	var marks := []
 	for row in rows:
 		var point:Vector2 = size/2+row.offset*SCALE
 		if row.sprite:
@@ -187,12 +188,15 @@ func render():
 		if row.name:
 			Spans.draw(surface,font,Spans.read(row.name,row.color),point-Vector2(0,50*SCALE),20,5,Color.BLACK)
 		if row.task:
-			var life = active[row.key].animation
-			if Marker.stamp(surface,textures,row.task,point+Vector2(0,life.sway()*2),BADGE):
+			var life:Dictionary = active[row.key]
+			if textures.has("quest_badges"):
+				marks.append([row.task,point,BADGE,hash(row.key)%100/100.0,maxi(life.change,life.start+100)])
 				continue
-			var image = textures.get(life.sprite(row.task))
+			var image = textures.get(life.animation.sprite(row.task))
 			if image:
 				var span:Vector2 = image.get_size()*10*SCALE
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)
+	if marks:
+		Marker.paint(surface,textures,marks,clock_ms)
 	if not kit:
 		surface.draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)
