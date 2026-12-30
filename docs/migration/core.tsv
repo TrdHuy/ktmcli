@@ -333,6 +333,7 @@ client/src/infra/network/server_history.gd	M4	ktmcore/session	INTEGRATED	scripts
 client/src/infra/network/server_switch.gd	M4	ktmcore/session	INTEGRATED	docs/migration/core-m3.md · d8387ed | QA: server_switch · docs/migration/core-runtime.md	-
 client/src/infra/network/driver.gd	M4	ktmcore/session	INTEGRATED	KtmIngest, KtmAccounts, KtmLifecycle · scripts/test_core_session.gd scripts/test_access.py | 6df97c13 · phần HTTP, socket và gọi driver gameplay giữ ở client · native/check_runtime.sh session	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
 client/src/infra/network/spectator_link.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/network/spectator_control.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/shells.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md | native/check_runtime.sh welfare · ktmcore 9ae95acd	-
 client/src/infra/network/shop.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_shop.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh shop	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs
 client/src/infra/network/sign_in.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
@@ -360,6 +361,7 @@ client/src/infra/saved_account.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPl
 client/src/infra/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/services.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/connection.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/control_page.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/device.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/infra.gd	M10	ktmcli/infra	TODO	-	-
@@ -586,6 +588,8 @@ client/src/ui/decoration_text.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/Kiem
 client/src/ui/diagnostic_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Debug.cs|Assets/Scripts/FSPlay/KiemVu/UI/DebugConsole/UIDebugConsole.cs
 client/src/ui/dialog_frame.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/MessageBox/UIMessageBox.cs
 client/src/ui/disconnected.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Disconnect/UIDisconnected.cs
+client/src/ui/watch_dim.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/watch_bar.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/download_notice.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/draw_cell.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIAnimatedSprite.cs
 client/src/ui/element_pool.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTUIElementPoolManager.cs
@@ -1008,6 +1012,7 @@ scripts/test_scene_packages.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_pools.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_transfer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spectator.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_spectator_control.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spectator_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spectator_running.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_updates.gd	M10	ktmcli/tests	TODO	-	-

@@ -153,6 +153,7 @@ func _ready():
 	spectator_note.add_theme_constant_override("outline_size",4)
 	spectator_note.text = "Bot đang vào lại game…"
 	layers.add_ui(spectator_note)
+	layers.add_ui(watch_bar)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
 	layers.add_ui(servers)
@@ -739,9 +740,6 @@ func show_session(data:Dictionary):
 var exits := []
 
 func show_spectator(data:Dictionary,viewing:=true):
-	# Client thường không có thanh này.
-	if not watch_bar.is_inside_tree():
-		layers.add_ui(watch_bar)
 	watch_dim.apply(viewing)
 	# Phiên là của bot: không thoát hay đổi nhân vật được.
 	if viewing:
