@@ -79,6 +79,8 @@ Không cần port nào.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo, và đổ kín lòng khung
   tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
+- Thanh máu lúc vừa đổi (KiemTheMobile#430): góc trái là `thanh_tre.gd` phủ lên ruột thanh, ruột và số vẽ theo `hien` của nó; trên đầu mình là
+  `life_trail.gd`. Cả hai ẩn khi máu đứng yên. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.

@@ -11,6 +11,11 @@ var skill_bar = preload("skill_bar.gd").new()
 var pad:Node2D                                                # stick.gd, chỉ có khi đủ bộ hình mới
 var state := {}
 var meters = preload("meters.gd").new()
+const Trail = preload("thanh_tre.gd")
+# Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
+const RHYTHM := {"chung":{"giam_chuyen_dong":false,"do_sang":1.0,"cuong_do":1.0},
+	"thanh":{"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}}
+var trails := []                                             # lớp phủ của thanh máu, chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
@@ -21,7 +26,9 @@ func update_state(data:Dictionary):
 	if data.get("loot") or drops.rows:
 		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
+	var running:bool = meters.connected
 	meters.refresh(data.get("vitals",{}))
+	follow_meters(running)
 	seat(get_viewport_rect().size,data.get("margin",0.0))
 	if pad:
 		pad.refresh(data.stick,textures)
@@ -58,6 +65,15 @@ func dress(next):
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
 		skins[key] = kit.filling(FILLS[key],136)
+	var trail := Trail.new()
+	trail.nap(preload("thanh.gdshader"),null,RHYTHM)
+	add_child(trail)
+	move_child(trail,0)
+	trails.append(trail)
+	trail.size = GAUGE.size
+	skins.Background_HP.full = GAUGE.size.x
+	trail.cot = skins.Background_HP.columns(Rect2(Vector2.ZERO,GAUGE.size))
+	follow_meters(false)
 
 const Fit = preload("fit_text.gd")
 var font := ThemeDB.fallback_font
@@ -170,8 +186,23 @@ func cluster() -> Rect2:
 	var box := PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu.
+func follow_meters(running:bool):
+	for j in trails.size():
+		if running and meters.connected:
+			trails[j].dat(meters.bars[j])
+		else:
+			trails[j].day = meters.bars[j]
+			trails[j].yen()
+			if meters.connected:                               # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
+				trails[j].show()
+				trails[j].set_process(true)
+
 func seat(view:Vector2,margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
+	for j in trails.size():
+		trails[j].position = (GAUGE.position+Vector2(0,STEP*j))*factor+Vector2(margin,0)
+		trails[j].scale = Vector2.ONE*factor
 	var center:Vector2 = meters.FACE.size/2
 	portrait.position = meters.FACE.position*factor+Vector2(margin,0)
 	portrait.scale = Vector2.ONE*factor
@@ -212,10 +243,11 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 		var picture = icons[j] if icons else null
 		if picture:
 			draw_texture_rect(picture,Rect2(box.position+Vector2(-50,-26),Vector2(46,46)),false)
-		gauge("Background_TheLuc",meters.FILLS[j],box,2,meters.bars[j],meters.COLORS[j])
+		var shown:float = trails[j].hien if j<trails.size() else meters.bars[j]
+		gauge("Background_TheLuc",meters.FILLS[j],box,2,shown,meters.COLORS[j])
 		write(WORDS[j],box.position+Vector2(4,-6),180,26)
 		if meters.connected:
-			write(meters.numbers[j],box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
+			write(meters.numbers[j] if shown==meters.bars[j] else meters.number(j,shown),box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
 	if kit:
 		draw_style_box(skins.level,LEVEL)
 	else:
