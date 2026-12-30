@@ -162,7 +162,7 @@ func arrange(data:Dictionary):
 func strike(skill:int):
 	for i in mini(keys.size(),slots.size()):
 		if keys[i] and keys[i].id==skill and not keys[i].timer.duration:
-			slots[i].cast()
+			slots[i].strike()
 
 func press(finger:int,point:Vector2):
 	var index := at(point)
