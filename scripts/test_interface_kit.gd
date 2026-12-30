@@ -1965,6 +1965,33 @@ func check_offers():
 	check(ui.form.theme.has_icon("thoi_ho_tro",ui.form.form.Ink.KIND) and not ui.form.theme.has_icon("dn_google",ui.form.form.Ink.KIND),"thiếu một hình thì ẩn đúng nhóm đó")
 	ui.free()
 
+# Chạm hoặc bấm chuột thật vào giữa một nút, đi qua đủ đường xử lý của Godot và của client.
+func tap(node:Control,touch:bool):
+	var point:Vector2 = root.get_final_transform()*(node.get_global_transform_with_canvas()*(node.size/2))
+	for down in [true,false]:
+		var event = InputEventScreenTouch.new() if touch else InputEventMouseButton.new()
+		event.position = point
+		event.pressed = down
+		if not touch:
+			event.global_position = point
+			event.button_index = MOUSE_BUTTON_LEFT
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+		await process_frame
+
+# Một cú chạm chỉ được làm một việc: dấu × từng vừa hỏi xóa vừa đăng nhập, vì nút trong vùng cuộn cho chạm đi tiếp (swipe_scroll.gd).
+func check_quick_tap(ui):
+	for touch in [true,false]:
+		var how := "chạm" if touch else "chuột"
+		ui.drain()
+		await tap(ui.quick.lines["nguoichoi0"],touch)
+		check(ui.drain().map(func(row): return row.op)==["login_saved"],how+" vào dòng thì đăng nhập đúng một lần")
+		await tap(ui.quick.bins["nguoichoi2"],touch)
+		check(ui.drain().is_empty() and ui.client_dialog.visible,how+" vào dấu × thì chỉ hỏi lại, không đăng nhập")
+		await tap(ui.client_dialog.accept,touch)
+		check(ui.drain().map(func(row): return [row.op,row.user])==[["forget_account","nguoichoi2"]] and not ui.client_dialog.visible,how+" Đồng ý thì xóa đúng tài khoản")
+
 # Thẻ Tài khoản nhanh qua chính các cửa của ui: bấm, chờ, lỗi, thiếu mật khẩu, thêm và xóa.
 func check_quick():
 	var ops := func(list): return list.map(func(row): return [row.op,row.get("user","")])
@@ -2006,14 +2033,15 @@ func check_quick():
 		check(ui.drain().is_empty() and ui.form.form.user.text=="nguoichoi1" and ui.form.form.password.text=="","thiếu mật khẩu thì điền tên, chưa đăng nhập")
 		quick.more.pressed.emit()
 		check(ui.drain().is_empty() and ui.form.form.user.text=="","thêm tài khoản thì ô để trống")
-		quick.lines["nguoichoi2"].get_child(0).pressed.emit()
+		quick.bins["nguoichoi2"].pressed.emit()
 		check(ui.drain().is_empty() and ui.client_dialog.visible,"xóa phải hỏi lại")
 		ui.client_dialog.reply(false)
 		check(ui.drain().is_empty(),"không đồng ý thì không xóa")
-		quick.lines["nguoichoi2"].get_child(0).pressed.emit()
+		quick.bins["nguoichoi2"].pressed.emit()
 		ui.drain()
 		ui.client_dialog.reply(true)
 		check(ops.call(ui.drain())==[["forget_account","nguoichoi2"]],"đồng ý thì xóa đúng tài khoản")
+		await check_quick_tap(ui)
 		ui.access.open("register")
 		ui.layout(Vector2(extent))
 		check(not quick.visible,"trang Đăng ký không có thẻ nhanh")

@@ -14,6 +14,7 @@ var stack := Control.new()
 var more := Button.new()
 var rows := []
 var lines := {}                                          # user -> nút của dòng
+var bins := {}                                           # user -> dấu × của dòng
 var waiting := ""
 var chosen := ""
 var turn := 0.0
@@ -69,6 +70,7 @@ func arrange():
 func show_accounts(next:Array,_factions:Dictionary) -> void:
 	rows = next
 	lines = {}
+	bins = {}
 	for node in stack.get_children():
 		node.free()
 	for i in rows.size():
@@ -88,6 +90,7 @@ func add_row(row:Dictionary,i:int):
 		events.append({"op":"login_saved" if row.ready else "type_password","user":row.user}))
 	stack.add_child(line)
 	lines[row.user] = line
+	bins[row.user] = bin(row.user,line)
 	write(line,func(): return [row.user,111,41,26])
 	write(line,func(): return ["Đang đăng nhập…" if waiting==row.user else last(row),111,69,19])
 	line.draw.connect(func():
@@ -98,18 +101,22 @@ func add_row(row:Dictionary,i:int):
 			var color:Color = line.get_theme_color("font_color")
 			line.draw_arc(Vector2(WIDE-36,TALL/2),15,0,TAU,40,Color(color,0.25),5,true)
 			line.draw_arc(Vector2(WIDE-36,TALL/2),15,turn,turn+TAU*0.3,20,color,5,true))
-	var bin := Button.new()
-	bin.focus_mode = FOCUS_NONE
-	bin.accessibility_name = "Xóa "+row.user
-	bin.position = Vector2(WIDE-72,0)
-	bin.size = Vector2(72,TALL)
+
+# Dấu × nằm cạnh nút dòng chứ không ở trong nó: nút ở vùng cuộn cho chạm đi tiếp lên cha (swipe_scroll.gd), một cú chạm sẽ vừa xóa vừa đăng nhập.
+func bin(user:String,line:Button) -> Button:
+	var node := Button.new()
+	node.focus_mode = FOCUS_NONE
+	node.accessibility_name = "Xóa "+user
+	node.position = line.position+Vector2(WIDE-72,0)
+	node.size = Vector2(72,TALL)
 	for state in Ink.STATES+["disabled"]:
-		bin.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-	bin.draw.connect(func():
+		node.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	node.draw.connect(func():
 		for arm in [Vector2(9,9),Vector2(9,-9)]:
-			bin.draw_line(bin.size/2-arm,bin.size/2+arm,Color(line.get_theme_color("font_color"),0.75),3,true))
-	bin.pressed.connect(func(): events.append({"op":"forget_account","user":row.user}))
-	line.add_child(bin)
+			node.draw_line(node.size/2-arm,node.size/2+arm,Color(line.get_theme_color("font_color"),0.75),3,true))
+	node.pressed.connect(func(): events.append({"op":"forget_account","user":user}))
+	stack.add_child(node)
+	return node
 
 # Lần chơi gần nhất. Dịch vụ chỉ có một máy chủ thì không gửi tên máy chủ (KiemTheMobile#433), khi đó hiện nhân vật.
 static func last(row:Dictionary) -> String:
@@ -135,7 +142,7 @@ func paint():
 		line.add_theme_stylebox_override("disabled",Ink.box(theme,key))
 		line.disabled = waiting!=""
 		line.modulate.a = 0.45 if waiting and waiting!=user else 1.0
-		line.get_child(0).visible = waiting==""
+		bins[user].visible = waiting==""
 		line.queue_redraw()
 	more.add_theme_stylebox_override("disabled",Ink.box(theme,"the_nv_moi"))
 	more.disabled = waiting!=""
