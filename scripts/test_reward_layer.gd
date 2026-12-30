@@ -49,5 +49,5 @@ func verify():
 	view.show_session({"phase":"guest","role":9,"enabled":false})
 	assert(flying.is_queued_for_deletion())
 	view.free()
-	print("PASS advertisements below item details, rewards on the main screen, click through and discard only queued items while loading")
+	print("PASS reward layer on the main screen, advertisements below item details, click through and discard only queued items while loading")
 	quit()
