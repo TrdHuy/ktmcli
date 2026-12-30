@@ -18,6 +18,8 @@ const LINE := 34.0
 
 # canvas.gd chứa mọi bảng, view.gd đặt.
 var layers
+# Nền của hội thoại NPC, view.gd đặt.
+var veil:Control
 var button := Button.new()
 var status := Label.new()
 var note := Label.new()
@@ -53,14 +55,13 @@ static func box(color:Color,radius:int) -> StyleBoxFlat:
 	style.set_content_margin_all(4)
 	return style
 
-# Cửa sổ như hội thoại NPC có nền mờ phủ cả màn. Nút vẫn thấy qua nền đó nên phải bấm được; bảng nằm đè lên nút thì thôi.
+# Hội thoại NPC có nền mờ phủ cả màn. Nút vẫn thấy qua nền đó nên phải bấm được.
 func _input(event:InputEvent):
 	if not (event is InputEventScreenTouch or event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
 		return
 	if not event.pressed or not button.is_visible_in_tree() or not button.get_global_rect().has_point(event.position):
 		return
-	var above:Control = layers.topmost(layers,event.position)
-	if above==button or above==null or not above.get_global_rect().grow(2).encloses(get_viewport_rect()):
+	if layers.topmost(layers,event.position)!=veil:
 		return
 	press()
 	get_viewport().set_input_as_handled()
