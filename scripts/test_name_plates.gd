@@ -322,12 +322,53 @@ func check_signs():
 	check(signs.take()==4,"tắt rồi vẫn bấm được biển")
 	view.free()
 
+# Khung thanh hai đầu nhọn: ruột phải theo hình lòng khung ở cả hai đầu, không đè lên viền vàng (KiemTheMobile#425).
+func check_fill():
+	var gold := Color("e0b04a")
+	var picture := Image.create_empty(512,64,false,Image.FORMAT_RGBA8)
+	for y in 40:
+		for x in 64:
+			var edge := minf(minf(x,63-x)-absf(y-19.5)+20-9,minf(y,39-y))     # khoảng cách tới mép khung, âm là ngoài khung
+			if edge>=0:
+				picture.set_pixel(x,y,gold if edge<5 else Color("101116"))
+	picture.fill_rect(Rect2i(70,0,16,16),Color.WHITE)
+	picture.fill_rect(Rect2i(90,0,16,16),Color(1,1,1,0.5))
+	var table := spec()
+	for name in ["thanh_hp","thanh_mp","thanh_boss"]:
+		table.khung[name] = {"o":[0,0,64,40],"le":0,"trai":26,"phai":26,"chu":[0,0],"tam":20,"cao":20,"lan":[14,6,14,34]}
+	table.khung.ruot = {"o":[70,0,16,16],"le":0}
+	table.khung.bong = {"o":[90,0,16,16],"le":0}
+	var got := await prepare(groups({"nhan.png":picture.save_png_to_buffer(),"nhan.json":JSON.stringify(table).to_utf8_buffer()}))
+	var plates = got[0]
+	plates.refresh(true,{"rows":[role(1,{"hp":100,"mp":40})],"bubbles":{}},{"rows":[]},func(_id): return -1,0,0)
+	var bars:Array = plates.layer.song.v1.thanh
+	check(bars.size()==2 and bars.all(func(bar): return bar.size()>2 and bar[2]),"ruột thanh phải cắt theo lòng khung")
+	if bars[0].size()>2 and bars[0][2]:
+		var sheet:Image = plates.layer.hinh.get_image()
+		for look in bars[0][2][0]:
+			var covered := 0
+			var missed := 0
+			for y in 40:
+				for x in 64:
+					var hollow:bool = picture.get_pixel(x,y).a>0 and picture.get_pixel(x,y).v<0.3
+					var drawn:float = sheet.get_pixel(look.o[0]+x,look.o[1]+y).a if Rect2(look.manh[0][0],look.manh[0][1],look.manh[0][2],look.manh[0][3]).has_point(Vector2(x+0.5,y+0.5)) else 0.0
+					check(hollow or drawn==0,"ruột đè lên viền ở %d,%d"%[x,y])
+					covered += int(hollow and drawn>0)
+					missed += int(hollow and drawn==0)
+			check(covered>missed*5,"ruột bỏ trống lòng khung: %d điểm có, %d điểm không"%[covered,missed])
+		var frame:Rect2 = bars[0][2][1]
+		var inside:Rect2 = bars[0][0]
+		check(is_equal_approx(inside.position.x-frame.position.x,frame.end.x-inside.end.x) and inside.position.x-frame.position.x<8*plates.layer.ty,"ruột phải tới sát hai mũi nhọn")
+	plates.free()
+
 func check_real():
 	var data:Dictionary = Pack.read({"nhan-ten":packs+"/nhan-ten.zip","font":packs+"/font.zip"})
 	var got := await prepare(data)
 	check(got[1]=="" and got[0].layer!=null,"gói thật: "+got[1])
 	if got[0].layer:
 		var layer = got[0].layer
+		for name in ["thanh_hp","thanh_mp","thanh_boss"]:
+			check(layer.bang.khung[name].has("duc"),"gói thật: không tìm được lòng của "+name)
 		check(layer.co_shader and layer.hieu.vat_lieu.size()>1,"shader của gói thật")
 		for value in [600,1000,1500,3000,6000,12000,24000,60000,120000,300000]:
 			check(layer.bac_cua("tai_phu",value).get("chu","")!="","tài phú %d"%value)
@@ -353,6 +394,7 @@ func run():
 	await check_session()
 	await check_patience()
 	await check_signs()
+	await check_fill()
 	if packs:
 		await check_real()
 	else:

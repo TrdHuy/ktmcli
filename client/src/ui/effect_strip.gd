@@ -8,9 +8,12 @@ const HEIGHT := 78
 const SPARE := 8                                             # chữ dưới ô đầu rộng hơn ô, chừa chỗ bên trái để không bị cắt
 const LEFT := 520.0
 const TOP := 227.0
+const COMPACT := Vector2(516,68)                             # trong dải thu gọn, sau nút PK (KiemTheMobile#429)
+const FOLD := 84.0                                           # chừa cho nút mở lại ở cuối dải thu gọn
 const ICONS := 933.0                                         # từ mép phải tới mép trái cột nút thứ tư của top_functions.gd
 var row := GridContainer.new()
 var slots := []
+var compact := false
 
 func _ready():
 	vertical_scroll_mode = SCROLL_MODE_DISABLED
@@ -69,11 +72,16 @@ func refresh(entries:Array,textures:Dictionary,margin:float,view:Vector2) -> Arr
 	visible = not entries.is_empty()
 	# Dải dừng trước cụm nút hoạt động. Không đủ chỗ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
 	scale = Vector2.ONE*minf(view.x/2230,view.y/1080)
-	var room := maxf(WIDTH,(view.x-margin*2)/scale.x-ICONS-LEFT)
+	var corner := COMPACT if compact else Vector2(LEFT,TOP)
+	var room := maxf(WIDTH,(view.x-margin*2)/scale.x-ICONS-corner.x-(FOLD if compact else 0.0))
 	var fit := floori(room/WIDTH)
-	row.columns = maxi(fit,ceili(entries.size()/2.0))
-	position = Vector2(LEFT-SPARE,TOP)*scale+Vector2(margin,0)
-	size = Vector2(room+SPARE,HEIGHT*(2 if entries.size()>fit else 1))
+	if compact:                                              # một hàng, dải dài theo số hiệu ứng
+		row.columns = maxi(1,entries.size())
+		room = mini(fit,entries.size())*WIDTH-(WIDTH-EDGE)/2
+	else:
+		row.columns = maxi(fit,ceili(entries.size()/2.0))
+	position = (corner-Vector2(SPARE,0))*scale+Vector2(margin,0)
+	size = Vector2(room+SPARE,HEIGHT*(2 if entries.size()>fit and not compact else 1))
 	while slots.size()>entries.size():
 		var slot:Dictionary = slots.pop_back()
 		row.remove_child(slot.box)

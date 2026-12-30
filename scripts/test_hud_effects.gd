@@ -149,23 +149,37 @@ func check_cooldown():
 	scene.paint()
 	await wait(0.6)
 
-# Chiêu không hồi: vòng lan theo đòn đánh vừa bắt đầu của nút vừa bấm.
+# Chiêu không hồi: vòng lan ở đúng ô mỗi lần server báo mình ra chiêu, không cần ngón tay bấm (KiemTheMobile#432).
 func check_swing():
-	scene.data.striking = true
-	scene.data.fraction = 0.2
-	bar.tapped = {"slot":-1,"at":-9999}
+	scene.link.driver.role_id = 300
+	for i in 3:
+		scene.data.bar[i].id = 11+i
+	scene.data.bar[2].timer = {"duration":10.0,"left":0.0}
 	scene.paint()
-	check(bar.slots[1].value("wave")==1,"đòn đánh không do bấm mà nút vẫn lan")
-	scene.data.striking = false
-	scene.paint()
-	send(bar.cells[1][0],true)
-	send(bar.cells[1][0],false)
-	scene.data.striking = true
-	scene.paint()
-	check(bar.slots[1].value("wave")<0.1 and bar.slots[0].value("wave")==1,"đánh thường mà không có vòng lan đúng nút")
-	scene.data.striking = false
-	scene.paint()
+	await wait(0.6)
+	hear(-5,11)
+	check(bar.slots[0].value("wave")==1,"người khác ra chiêu mà ô của mình lan")
+	hear(300,11)
+	check(bar.slots[0].value("wave")<0.1 and bar.slots[0].light.visible,"tự đánh bằng chiêu ở ô chính mà ô không lan")
+	check(bar.slots[0].value("glow")>0.6 and bar.slots[0].body.scale.x<0.97 and not bar.slots[0].held,"ô chính phải nháy sáng và nhún theo nhát đánh")
+	check(bar.slots[1].value("wave")==1,"ô không ra chiêu mà cũng lan")
+	hear(300,13)
+	check(bar.slots[2].value("wave")==1,"chiêu có hồi phải lan theo đồng hồ, không lan hai lần")
+	await wait(0.6)
+	check(not bar.slots[0].light.visible and bar.slots[0].body.scale==Vector2.ONE,"lan xong lớp sáng còn hiện hoặc nút chưa về cỡ cũ")
+	send(bar.cells[0][0],true)
+	await wait(0.2)
+	hear(300,11)
+	check(bar.slots[0].value("glow")==1 and bar.slots[0].body.scale.x<0.9,"đang giữ nút mà nhát đánh làm nút bật lên")
+	send(bar.cells[0][0],false)
+	await wait(0.6)
+	hear(300,11)
+	check(bar.slots[0].value("wave")<0.1,"đòn thứ hai mà ô không lan lại")
 	await wait(1.1)
+
+func hear(actor:int,skill:int):
+	scene.link.driver.skill_events.append({1:actor,2:0,3:skill})
+	scene.paint()
 
 func check_quiet():
 	var drawn := [0]
