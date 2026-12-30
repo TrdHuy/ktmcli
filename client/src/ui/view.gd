@@ -1,5 +1,6 @@
 extends CanvasLayer
 const Spans = preload("name_spans.gd")
+const Hole = preload("camera_hole.gd")
 var layers := preload("canvas.gd").new()
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
@@ -320,13 +321,16 @@ func sync_admin(data:Dictionary):
 func layout(view:Vector2,margin:=0.0):
 	if admin_visible():
 		admin_sheet.layout(view)
+	var holes := Hole.current(view)
+	bottom.holes = holes
+	team.mini.holes = holes
 	query_progress.layout(view)
 	resource_bonus.layout(view)
 	radar.layout(view,margin)
 	top_functions.layout(view,margin)
 	servers.layout(view)
 	access.layout(view)
-	board.layout(view)
+	board.layout(view,holes)
 	settings.layout(view)
 	quick_items.layout(view)
 	auto_panel.layout(view)
@@ -356,8 +360,10 @@ func layout(view:Vector2,margin:=0.0):
 	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
 	agenda.layout(view)
-	nearby.layout(view,margin)
-	monster_face.layout(view,margin)
+	# Khung mục tiêu nằm ngay bên phải bảng nhiệm vụ nên lui theo bảng.
+	var beside:float = margin+team.mini.aside(view,margin)
+	nearby.layout(view,beside,holes)
+	monster_face.layout(view,beside)
 	people.layout(view)
 	client_dialog.layout(view)
 	item_details.layout(view)

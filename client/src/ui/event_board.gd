@@ -2,6 +2,7 @@ extends Control
 
 const Markup = preload("markup.gd")
 const Duration = preload("sale_limit.gd")
+const Hole = preload("camera_hole.gd")
 const SLIDE := 0.2
 const SHRINK := 0.82                                         # vừa khoảng giữa cụm nhân vật và cần điều khiển
 var panel := Panel.new()
@@ -237,7 +238,7 @@ func enter_map(map_id:int):
 	active = map_id==304
 	panel.visible = active
 
-func layout(view:Vector2):
+func layout(view:Vector2,holes:=[]):
 	var ratio := view.y/1080.0
 	for id in buttons:
 		var box:Array = BUTTONS[id]
@@ -254,6 +255,7 @@ func layout(view:Vector2):
 	var factor := minf(ratio,view.x/2230.0)
 	panel.scale = Vector2.ONE*factor*SHRINK
 	origin = Vector2(0,294*factor)                    # chỗ của bảng nhiệm vụ, bảng đó ẩn trong lúc này
+	origin.x = Hole.from_left(Rect2(origin,panel.size*panel.scale),holes)
 	position_panel()
 	streak.scale = Vector2.ONE*factor
 	streak.position = Vector2(view.x,0)-Vector2(714,-289)*factor

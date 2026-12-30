@@ -122,7 +122,20 @@ func margin(width:float) -> float:
 		return 0.0
 	var screen := DisplayServer.screen_get_size()
 	var safe := DisplayServer.get_display_safe_area()
-	return maxf(safe.position.x,screen.x-safe.end.x)*width/screen.x if safe.size.x>0 else 0.0
+	if safe.size.x<=0 or safe.size.x>=screen.x:
+		return 0.0
+	return inset(screen,safe,DisplayServer.get_display_cutouts())*width/screen.x
+
+# Khoảng chiều cao mà các cụm ở bốn góc HUD không chạm tới. Lỗ camera nằm trọn trong đó thì HUD sát mép, vài mảnh ở giữa mép
+# tự né lỗ (ui/camera_hole.gd). scripts/test_screen_edges.gd giữ con số này khớp với HUD.
+const CLEAR := Vector2(0.28,0.7)
+
+# Lề chung cho hai bên. Tai thỏ rộng, lỗ ở góc, và iOS (không báo vị trí lỗ) vẫn thụt cả hai bên như trước.
+static func inset(screen:Vector2,safe:Rect2,holes:Array) -> float:
+	var beside := holes.filter(func(hole): return hole.position.x<safe.position.x or hole.end.x>safe.end.x)
+	if beside and beside.all(func(hole): return hole.position.y>=CLEAR.x*screen.y and hole.end.y<=CLEAR.y*screen.y):
+		return 0.0
+	return maxf(safe.position.x,screen.x-safe.end.x)
 
 func toggle_trial():
 	if trial.actors:
