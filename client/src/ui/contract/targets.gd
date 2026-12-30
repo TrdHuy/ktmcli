@@ -14,7 +14,7 @@ const NAMES := [
 	"dialogue.answers",                         # cả vùng câu trả lời
 	"dialogue.close",
 	# Trong bảng
-	"shop.goal","shop.buy",                     # món nhiệm vụ cần mua; nút mua
+	"shop.goal","shop.more","shop.buy",         # món nhiệm vụ cần mua; nút tăng số lượng; nút mua
 	"bag.goal","bag.wearable",                  # món nhiệm vụ cần dùng; món mặc được mà ô đang trống
 	"item.use","item.wear",
 	"profile.points","profile.confirm","skills.points","skills.confirm",
