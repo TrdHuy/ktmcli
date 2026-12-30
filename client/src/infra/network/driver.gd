@@ -248,6 +248,8 @@ func cast(data:Dictionary) -> bool:
 		return false
 	# Server cắt phiên của bot khi chiêu chưa học.
 	if spectating and not learned(data.skill):
+		# Trả lời thay server bằng mã "Không có kỹ năng tương ứng", để client không chờ mãi kết quả.
+		casts.append({"result":4})
 		return true
 	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
 	return write_frame(pack(45009,payload))==OK
@@ -2463,9 +2465,10 @@ func drive(now:int):
 	if talking>0 and (stale_talk(talking) or control.moving(now)):
 		close_talk()
 
+# skill_data: 2 là mã chiêu, 3 là cấp đã học.
 func learned(skill:int) -> bool:
 	var rows = character.get(28)
-	return rows is Array and rows.any(func(row): return row[1]==skill and row[2]>0)
+	return rows is Array and rows.any(func(row): return row[2]==skill and row[3]>0)
 
 func stale_talk(npc:int) -> bool:
 	return npc>0 and not population.residents.has(npc)
