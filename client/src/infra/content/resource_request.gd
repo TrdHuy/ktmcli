@@ -23,13 +23,17 @@ class Progress:
 		return received
 
 var display:Progress
+# Cỡ gói theo danh mục, 0 khi không biết trước. Bản web không bao giờ biết cỡ từ trả lời HTTP: HTTPClient của Godot luôn trả -1
+# ở đó, nên thanh tải đứng ở 0% tới lúc tải xong (KiemTheMobile#372).
+var expected := 0
 
 func sample_body():
 	var now := Time.get_ticks_msec()
 	if first_chunk<0 and get_downloaded_bytes()>0:
 		first_chunk = now
 	if display and now>=display.next_ms:
-		display.report(now,get_downloaded_bytes(),get_body_size())
+		var length := get_body_size()
+		display.report(now,get_downloaded_bytes(),length if length>0 else expected)
 
 # HTTPRequest.timeout runs on frame time. After one long frame, such as the
 # 45 s first frame of a slow phone loading the game, it fires before the
@@ -116,6 +120,7 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	max_redirects = 0
 	accept_gzip = false
 	body_size_limit = limit
+	expected = 0 if destination.is_empty() else limit
 	# In the 4.7.2 web export, HTTPRequest removes its output file before
 	# request_completed, even after a full 200 response. Stage only a bounded
 	# response, then let the existing installer verify length and SHA.

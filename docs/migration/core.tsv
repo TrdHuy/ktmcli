@@ -929,6 +929,7 @@ scripts/test_legacy_paths.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_link_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_load_perf.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_loading_panels.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_loading_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_local_scroll.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_audio.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_mark.gd	M10	ktmcli/tests	TODO	-	-
