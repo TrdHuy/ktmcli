@@ -386,10 +386,9 @@ func layout(view:Vector2,margin:=0.0):
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	spectator.size = Vector2(view.x*0.6,32)
-	# Below the target frame, above the hero.
-	spectator.position = Vector2(view.x*0.2,164)
+	spectator.position = Vector2(view.x*0.2,watch_bar.TOP)
 	spectator_note.size = Vector2(view.x*0.6,24)
-	watch_bar.arrange(view,164)
+	watch_bar.arrange(view)
 	spectator_note.position = Vector2(view.x*0.2,watch_bar.position.y+(96 if watch_bar.visible and watch_bar.button.visible else 34))
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
@@ -415,13 +414,13 @@ func survey():
 
 func signs() -> Array:
 	var result := [notifications.size,hud.visible,monster_face.visible,nearby.target.visible,top_functions.expanded,message_box.stack.size(),
-		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size()]
+		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size(),spectator.visible,watch_bar.visible,watch_bar.grip,watch_bar.note.visible]
 	for window in layers.opened:
 		if is_instance_valid(window):
 			result.append_array([window.get_instance_id(),window.visible,window.position,window.size])
 	return result
 
-# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, mọi cửa sổ và hộp đang mở.
+# Những chỗ bảng thông báo không được che: khung mục tiêu, nút chức năng, dòng xem bot, mọi cửa sổ và hộp đang mở.
 func uncovered(area:Vector2) -> Array:
 	var result := []
 	for face in [monster_face,nearby.target]:
@@ -430,6 +429,9 @@ func uncovered(area:Vector2) -> Array:
 	for icon in top_functions.buttons:
 		if icon.is_visible_in_tree():
 			result.append(icon.get_global_rect())
+	if spectator.is_visible_in_tree():
+		result.append(spectator.get_global_rect())
+	result.append_array(watch_bar.places())
 	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
 		if is_instance_valid(window) and window.is_visible_in_tree():
 			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
