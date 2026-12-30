@@ -204,6 +204,8 @@ func snapshot() -> Dictionary:
 			spectator_view(data)
 		else:
 			hand_over(data)
+			# Worker giữ nhịp 23 nên client không đo được ping.
+			data.ping = -1
 		data.spectator = watch_state()
 	return data
 

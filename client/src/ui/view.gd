@@ -153,6 +153,7 @@ func _ready():
 	spectator_note.add_theme_constant_override("outline_size",4)
 	spectator_note.text = "Bot đang vào lại game…"
 	layers.add_ui(spectator_note)
+	watch_bar.layers = layers
 	layers.add_ui(watch_bar)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
