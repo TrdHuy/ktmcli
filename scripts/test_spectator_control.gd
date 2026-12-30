@@ -182,6 +182,7 @@ func check_take_and_return() -> bool:
 	for i in 10:
 		await turn()
 		moved.append_array(view.events.steering.filter(func(e): return e.has("spectator_position")))
+	assert(view.link.ping==-1)
 	assert(moved==[{"spectator_position":Vector2(7500,3300),"limit":100.0}],str(moved))
 	assert(view.watch.grip==Grip.MINE and view.phase=="playing" and view.watch.active)
 	var first := hub.take()
@@ -273,6 +274,13 @@ func check_refusals() -> bool:
 	page.error = "Bot này chưa bật tính năng điều khiển."
 	await turn(2)
 	assert(view.watch.grip==Grip.BOT and view.watch.note==page.error and hub.take().is_empty())
+	# Câu từ chối mới hơn câu của worker thì phải thấy câu mới.
+	await give(state("bot",false,{"code":"released","text":"Đã trả nhân vật lại cho bot."}))
+	act("control_take")
+	page.state = "error"
+	page.error = "Phiên đăng nhập đã hết hạn."
+	await turn(2)
+	assert(view.watch.note==page.error)
 	# Hủy khi trang còn đang xin vé: vé tới sau thì bỏ.
 	act("control_take")
 	await turn(2)
@@ -412,6 +420,25 @@ func check_bar() -> bool:
 		assert(view.settings.quit_game.visible==(grip!=Grip.MINE))
 	view.show_spectator({"name":"Bot","grip":Grip.BOT,"note":"Người khác đang điều khiển nhân vật này."},true)
 	assert(bar.note.visible and bar.note.text.begins_with("Người khác"))
+	# Nền mờ của hội thoại phủ cả màn: nút vẫn bấm được. Bảng nằm đè lên nút thì không.
+	view.show_spectator({"name":"Bot","grip":Grip.MINE,"note":""},false)
+	var shade := ColorRect.new()
+	view.layers.add_ui(shade)
+	shade.size = root.get_visible_rect().size
+	for child in view.layers.dynamic.get_children():
+		if child not in [view.layers.main,bar,shade]:
+			child.hide()
+	bar.show()
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = bar.button.get_global_rect().get_center()
+	bar._input(touch)
+	bar._input(touch)
+	assert(bar.drain()==[{"op":"control_return"}])
+	shade.position = bar.button.global_position-Vector2(5,5)
+	shade.size = Vector2(300,300)
+	bar._input(touch)
+	assert(bar.drain().is_empty())
 	view.free()
 	print("PASS control: button, status and note for every grip")
 	return true

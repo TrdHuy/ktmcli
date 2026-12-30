@@ -111,20 +111,28 @@ func blocks_release(point:Vector2) -> bool:
 	return is_visible_in_tree() and covers(self,point)
 
 static func covers(node:Node,point:Vector2) -> bool:
+	return topmost(node,point)!=null
+
+# Nút nhận cú chạm ở điểm này, null khi không có.
+static func topmost(node:Node,point:Vector2) -> Control:
 	if node is Viewport or (node is CanvasItem and not node.visible):
-		return false
+		return null
 	if node is Control:
 		var stop:bool = node.get_mouse_filter_with_override()==MOUSE_FILTER_STOP
 		if stop or node.clip_contents:
 			var transform:Transform2D = node.get_global_transform_with_canvas()
 			if transform.determinant()==0:
-				return false
+				return null
 			var inside := Rect2(Vector2.ZERO,node.size).has_point(transform.affine_inverse()*point)
-			if inside and stop:
-				return true
 			if node.clip_contents and not inside:
-				return false
+				return null
+			for i in range(node.get_child_count()-1,-1,-1):
+				var above := topmost(node.get_child(i),point)
+				if above:
+					return above
+			return node if inside and stop else null
 	for i in range(node.get_child_count()-1,-1,-1):
-		if covers(node.get_child(i),point):
-			return true
-	return false
+		var found := topmost(node.get_child(i),point)
+		if found:
+			return found
+	return null

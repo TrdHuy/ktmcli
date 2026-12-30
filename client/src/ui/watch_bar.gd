@@ -16,6 +16,8 @@ const STATUS := Color("9c3a14")
 const BUTTON := Vector2(240,50)
 const LINE := 34.0
 
+# canvas.gd chứa mọi bảng, view.gd đặt.
+var layers
 var button := Button.new()
 var status := Label.new()
 var note := Label.new()
@@ -36,6 +38,7 @@ func _ready():
 	status.add_theme_stylebox_override("normal",box(STATUS,6))
 	note.add_theme_font_size_override("font_size",18)
 	note.add_theme_color_override("font_color",Color(1.0,0.86,0.45))
+	note.add_theme_stylebox_override("normal",box(Color(0,0,0,0.72),6))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.focus_mode = FOCUS_NONE
 	button.add_theme_font_size_override("font_size",24)
@@ -50,8 +53,21 @@ static func box(color:Color,radius:int) -> StyleBoxFlat:
 	style.set_content_margin_all(4)
 	return style
 
+# Cửa sổ như hội thoại NPC có nền mờ phủ cả màn. Nút vẫn thấy qua nền đó nên phải bấm được; bảng nằm đè lên nút thì thôi.
+func _input(event:InputEvent):
+	if not (event is InputEventScreenTouch or event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
+		return
+	if not event.pressed or not button.is_visible_in_tree() or not button.get_global_rect().has_point(event.position):
+		return
+	var above:Control = layers.topmost(layers,event.position)
+	if above==button or above==null or not above.get_global_rect().grow(2).encloses(get_viewport_rect()):
+		return
+	press()
+	get_viewport().set_input_as_handled()
+
 func press():
-	if FACES.has(grip) and FACES[grip][2]:
+	# Một lần chạm có thể tới hai lần, bằng sự kiện chạm và sự kiện chuột.
+	if events.is_empty() and FACES.has(grip) and FACES[grip][2]:
 		events.append({"op":FACES[grip][2]})
 
 func drain() -> Array:
@@ -85,5 +101,5 @@ func arrange(view:Vector2,top:float):
 	status.position = Vector2((size.x-status.size.x)/2,0)
 	button.size = BUTTON
 	button.position = Vector2((size.x-BUTTON.x)/2,LINE+6)
-	note.size = Vector2(size.x,52)
-	note.position = Vector2(0,LINE+(BUTTON.y+12 if button.visible else 4.0))
+	note.size = Vector2(440,34)
+	note.position = Vector2((size.x-440)/2,LINE+(BUTTON.y+12 if button.visible else 4.0))
