@@ -353,7 +353,7 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:Ro
 	travel_action.waiting = false
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
-	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
+	var key:String = wardrobe.select(skin,male,direction,travel_action.action(),travel_action!=posture)
 	travel_action.waiting = not key and not wardrobe.pending.is_empty()
 	travel_action.sampled_pose = wardrobe.poses.get(key,"")
 	if travel_action==posture:
@@ -1688,7 +1688,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 				continue
 		if combat_pose and combat_pose.pose and other.has("skin") and prefs[6]==0:
-			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose)
+			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose,true)
 			if combat_key:
 				other.voice_pose = wardrobe.poses.get(combat_key,"")
 				var pieces:Array = combat_pose.sample(wardrobe.cache[combat_key],combat_key)
@@ -1708,10 +1708,10 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			if not other.has("skin"):
 				continue
 			var stance := "NormalStand" if not moving else ("Walk" if walk.walking else "Run")
-			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance)
+			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance,true)
 			if outfit:
 				other.last = outfit
-			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
+			var frames:Array = wardrobe.held(other.get("last",""))
 			if not frames and wardrobe.pending and other.has("model_frame"):
 				# A peer can land before its idle set has been requested.
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
@@ -1727,10 +1727,14 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 						other.voice_pose = wardrobe.poses.get(outfit,"")
 						other.voice_cycle = loop.playback
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":frames[frame],"glow":other.get("glow",{})}))
-			continue
-		var key:String = other.pose_set+"NormalStand"
+				continue
+			# Hết chỗ cho hình trang phục thì hiện thân dựng sẵn, không để người đó vô hình (KiemTheMobile#364).
+			if not wardrobe.crowded() and (wardrobe.pending or wardrobe.unavailable(other.skin,other.male,walk.facing,stance)):
+				continue
+		var body:String = other.pose_set if other.pose_set else "Free"
+		var key:String = body+"NormalStand"
 		if moving:
-			key = other.pose_set+("Walk" if walk.walking else "Run")
+			key = body+("Walk" if walk.walking else "Run")
 		if not other.male:
 			key = "Female-"+key
 		other.action = key
