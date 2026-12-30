@@ -76,8 +76,8 @@ Không cần port nào.
 - Hình có thể chưa có trong gói (ví dụ `hud/nen_vai`, `hud/bang_chat`) không khai trong `ART`. Hỏi `kit.ready([món])` lúc `dress()`, thiếu thì dùng
   hình tạm. Gói mới có món đó thì lần mở client sau tự dùng, không phải build lại.
 - Vẽ `StyleBox` của bộ hình khi canvas đang phóng thì gán phép phóng vào `base` của nó trước, vẽ xong trả về `IDENTITY`.
-- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo, và nằm gọn trong lòng
-  khung (KiemTheMobile#425). Khung thanh mới thì đo lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
+- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo, và đổ kín lòng khung
+  tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn

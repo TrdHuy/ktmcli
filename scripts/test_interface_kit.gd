@@ -1964,13 +1964,20 @@ func check_gauge():
 	kit.gauge(bar,"hud/thanh_khung","hud/ruot_mau")
 	var fill = bar.get_theme_stylebox("fill")
 	check(fill.full==bar.size.x and fill.flipped and bar.get_theme_stylebox("background").full==0,"thanh máu cắt theo bề ngang")
-	# Ruột nằm gọn trong lòng của từng khung (KiemTheMobile#425).
+	# Ruột đổ kín lòng của từng khung, tới tận hai mũi, ở mọi mức và cả hai chiều (KiemTheMobile#425).
 	for frame in Kit.HOLLOWS:
-		kit.gauge(bar,frame,"hud/ruot_mau")
-		fill = bar.get_theme_stylebox("fill")
-		var fit:float = bar.size.y/(fill.picture.get_height()-fill.glow[1]-fill.glow[3])
-		for side in 4:
-			check(is_equal_approx(-fill.glow[side]*fit,Kit.HOLLOWS[frame][side]*bar.size.y),"%s: lề ruột ở cạnh %d"%[frame,side])
+		var hollow:Array = Kit.HOLLOWS[frame]
+		for mode in [ProgressBar.FILL_BEGIN_TO_END,ProgressBar.FILL_END_TO_BEGIN]:
+			bar.fill_mode = mode
+			kit.gauge(bar,frame,"hud/ruot_mau")
+			fill = bar.get_theme_stylebox("fill")
+			var whole:Array = fill.columns(Rect2(Vector2.ZERO,bar.size))
+			check(whole.size()==hollow.size()*2 and is_equal_approx(whole[0].x+whole[-1].x,bar.size.x),"%s: ruột đầy phải tới cả hai mũi"%frame)
+			for i in hollow.size():
+				check(is_equal_approx(whole[i].y,hollow[i][1]*bar.size.y) and is_equal_approx(whole[i].z,hollow[i][2]*bar.size.y),"%s: ruột lệch viền lòng ở cột %d"%[frame,i])
+			for level in [0.03,0.5,0.9]:
+				var part:Array = fill.columns(Rect2(0,0,bar.size.x*level,bar.size.y))
+				check(absf(part[-1].x-part[0].x-(whole[-1].x-whole[0].x)*level)<0.1 and (part[-1]==whole[-1] if fill.flipped else part[0]==whole[0]),"%s: mức %s sai"%[frame,level])
 	bar.free()
 	var area := kit.around("hud/khung_chan_dung",Vector2(72,80),92)
 	check(area.has_point(Vector2(72,80)) and is_equal_approx(area.size.x*0.7,92),"khung tròn ôm vừa đĩa")
