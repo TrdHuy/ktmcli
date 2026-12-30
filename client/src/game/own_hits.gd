@@ -4,9 +4,10 @@ extends RefCounted
 # vẫn do hits.gd.
 const LIFE := 900
 const BEAT := 300                                            # nhiều quái cùng đánh thì cộng lại, một số cho mỗi nhịp
-const HURT := {"size":54,"color":Color("ff5a52"),"text":"-%d"}
-const CRIT := {"size":72,"color":Color("ffae3d"),"text":"Bạo kích -%d"}
-const HEAL := {"size":54,"color":Color("9dff7a"),"text":"+%d"}
+# aside: px trên khung 2230x1080. Máu mất bay bên trái, máu hồi bên phải: giữa đầu là chỗ của sát thương mình gây ra khi đánh sát người.
+const HURT := {"size":54,"color":Color("ff5a52"),"text":"-%d","aside":-170.0}
+const CRIT := {"size":72,"color":Color("ffae3d"),"text":"Bạo kích -%d","aside":-270.0}
+const HEAL := {"size":54,"color":Color("9dff7a"),"text":"+%d","aside":170.0}
 # Loại tin của server -> chữ. Nhiều quái đánh hụt cùng lúc thì mỗi nhịp một chữ mỗi loại. Các chữ thay phiên hai bên người và bay thấp hơn
 # chỗ số bắt đầu nên không chồng lên số.
 const WORDS := {1:{"size":40,"color":Color.WHITE,"text":"Né"},2:{"size":40,"color":Color.WHITE,"text":"Hóa giải"},3:{"size":40,"color":Color.WHITE,"text":"Miễn dịch"}}
@@ -107,5 +108,5 @@ func rows(now:int,origin:Vector2,hero:Vector2) -> Array:
 			return {"number":false,"text":row.text,"size":row.kind.size,"color":color,"aside":row.wing*WORD_ASIDE,
 				"screen":origin+hero*Vector2(1,-1)-Vector2(0,30+80*age)}
 		var rise := 150+100*(1-(1-age)*(1-age))
-		return {"number":true,"text":row.text,"size":row.kind.size,"color":color,"scale":1+0.35*pow(maxf(0,1-age*6),2),
+		return {"number":true,"text":row.text,"size":row.kind.size,"color":color,"scale":1+0.35*pow(maxf(0,1-age*6),2),"aside":row.kind.aside,
 			"screen":origin+hero*Vector2(1,-1)+Vector2(row.side*26,-rise)})

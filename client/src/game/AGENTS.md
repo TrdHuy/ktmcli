@@ -78,6 +78,7 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
 - Số bay của chính nhân vật (KiemTheMobile#430) do `own_hits.gd` làm, không qua hàng đợi của ktmcore: nhiều quái cùng đánh thì cộng thành một số
   mỗi 300 ms. Server không gửi tin hồi máu, nên lượng hồi suy ra từ máu hiện tại; ngưỡng và lý do ghi ngay trong file. Vòng sáng ở `heal_ring.gd`
   theo tùy chọn ẩn hiệu ứng, số thì không.
+  Máu mất bay bên trái, máu hồi bên phải; cột giữa đầu để cho sát thương mình gây ra khi đánh sát người.
 - Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
   Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 

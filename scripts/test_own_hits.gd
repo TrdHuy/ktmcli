@@ -58,6 +58,8 @@ func run():
 	var rows := own.rows(100,Vector2(10,20),Vector2(5,5))
 	check(rows.size()==1 and rows[0].has_all(["number","text","size","color","screen"]) and rows[0].size>60,"đủ khóa cho lớp vẽ, bạo kích to hơn")
 	check(own.rows(800,Vector2.ZERO,Vector2.ZERO)[0].color.a<0.5,"mờ dần")
+	for kind in [OwnHits.HURT,OwnHits.CRIT,OwnHits.HEAL]:
+		check(absf(kind.aside)>=170 and (kind.aside>0)==(kind==OwnHits.HEAL),"số của mình bay lệch bên, giữa đầu dành cho sát thương mình gây ra")
 	for other in [hit(0,9,1,{"leader":false}),hit(0,9,2,{"leader":false,"monster":true}),hit(9,9,4,{"leader":false}),hit(9,9,4,{"taken":false})]:
 		check(not OwnHits.owns(other),"chữ trên quái, trên người khác và sát thương mình gây ra vẫn đi đường cũ")
 	words()
