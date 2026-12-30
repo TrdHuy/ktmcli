@@ -1,5 +1,7 @@
 extends Control
 
+signal began                                                  # món đầu của một đợt, các món tới khi đợt còn chạy thì không báo nữa
+
 const EACH := 0.3                                            # giây giữa hai món, đủ để tên món trước đã nhấc lên
 var queue := []
 var pending := {}
@@ -28,6 +30,8 @@ func clear_pending():
 func push(item:Dictionary,fallback:Array=[]):
 	if item.count<=0:
 		return
+	if queue.is_empty() and get_child_count()==0:
+		began.emit()
 	if pending.has(item.id):
 		pending[item.id].count += item.count
 	else:

@@ -41,9 +41,7 @@ func update(delta:float,frame:Data.Frame) -> void:
 	if state.playing():
 		boards.ask()
 		if not state.watching:
-			for row in frame.events.skill_events:
-				if row[1]==frame.hero.local_id:
-					view.hud.skill_bar.accept(row[3])
+			hear(frame.events,frame.hero.local_id)
 	boards.answer()
 	phases.update()
 	if state.spectator:
@@ -56,6 +54,21 @@ func update(delta:float,frame:Data.Frame) -> void:
 		view.set_riding(riding)
 	view.network_info(frame.link.ping if state.playing() else -1,frame.link.responses,frame.link.rate,frame.link.charge)
 	dialogs.advance()
+
+# Tiếng theo việc server vừa báo. Tin 125 là nhận nhiệm vụ. Tin 139 với tiến độ -2 là trả xong, -1 là hủy nên im.
+func hear(events,hero:int):
+	for row in events.skill_events:
+		if row[1]==hero:
+			view.hud.skill_bar.accept(row[3])
+	for event in events.tasks:
+		var shown:Dictionary = view.clicks.table.hien
+		if event.command==125 and event.data[1]>=0:
+			view.clicks.say(shown.thong_bao.am)
+		elif event.command==139 and event.data[2]==-2:
+			if view.team.mini.sealable():                    # tiếng kêu lúc dấu chạm giấy
+				view.clicks.bloom.stamp(view.team.mini.seal,view.team.mini.frame)
+			else:
+				view.clicks.say(shown.con_dau.am)
 
 func holding() -> bool:
 	return not state.opened and boot.holding()

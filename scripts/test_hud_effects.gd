@@ -39,23 +39,35 @@ func value(index:int,key:String) -> float:
 func wait(seconds:float):
 	await create_timer(seconds).timeout
 
-func run():
+# Màn chính đã mặc bộ hình mới và đang chơi.
+func begin(art:Dictionary,sounds:Array):
 	root.size = Vector2i(1280,720)
-	DirAccess.make_dir_recursive_absolute(base)
 	scene = Scene.new()
 	root.add_child(scene)
 	var look := old_art()
 	for key in ["Avarta_Class","Background_Level","Joytick","Joytick_Click"]:
 		look[key] = look.Male_1
-	scene.view.open(look,{},main_art())
+	scene.view.open(look,{},art)
 	scene.view.startup.hide()
 	scene.link.driver.character = {5:87,9:300,12:6,16:640,17:800,18:120,19:300,20:50,21:100,44:1000}
 	scene.enter_phase("playing")
 	scene.view.cover.hide()
 	bar = scene.view.hud.skill_bar
-	for sound in ["antique_metal","wooden_knock","qi_release","energy_recharge"]:
+	for sound in sounds:
 		scene.view.clicks.voices[sound] = {}
 	scene.data = SCREEN.duplicate(true)
+
+func finish(name:String,parts:String):
+	scene.free()
+	for file in DirAccess.get_files_at(base):
+		DirAccess.remove_absolute(base+"/"+file)
+	DirAccess.remove_absolute(base)
+	print("FAIL %s %d"%[name,failures] if failures else "PASS %s: %s"%[name,parts])
+	quit(int(failures>0))
+
+func run():
+	DirAccess.make_dir_recursive_absolute(base)
+	begin(main_art(),["antique_metal","wooden_knock","qi_release","energy_recharge"])
 	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true})]
 	scene.paint()
 	check(bar.slots.size()==9 and bar.cells.size()==9,"thanh nút phải theo bộ mới")
@@ -70,12 +82,7 @@ func run():
 	await check_quiet()
 	await check_stick()
 	check_judge()
-	scene.free()
-	for name in DirAccess.get_files_at(base):
-		DirAccess.remove_absolute(base+"/"+name)
-	DirAccess.remove_absolute(base)
-	print("FAIL hud effects %d"%failures if failures else "PASS hud effects: press, second finger, refusal, cooldown, cast sounds, cast wave, calm, health trail, idle, joystick, mana")
-	quit(int(failures>0))
+	finish("hud effects","press, second finger, refusal, cooldown, cast sounds, cast wave, calm, health trail, idle, joystick, mana")
 
 # Tiếng và nhịp rung từ lúc hỏi lần trước.
 func heard() -> Array:
