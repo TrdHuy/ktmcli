@@ -999,8 +999,10 @@ func check_corner():
 	for extent in [Vector2i(1280,800),Vector2i(1280,720),Vector2i(1600,720),Vector2i(1280,1066)]:
 		root.size = extent
 		for margin in [0.0,42.0]:
-			for art in [{},main_art()]:
-				var ui = main_screen(art)
+			for look in [[{},false],[main_art(),false],[main_art(),true]]:
+				var ui = main_screen(look[0])
+				if look[1]:                                  # cụm nhân vật thu gọn (KiemTheMobile#429)
+					ui.fold_role(true)
 				var data:Dictionary = SCREEN.duplicate(true)
 				data.margin = margin
 				data.effects = range(12).map(func(i): return {"icon":TILES.buff,"timer":"1:00","id":i})
@@ -1056,13 +1058,23 @@ func around_edges(ui,margin:float) -> Dictionary:
 	var factor:float = ui.team.launcher.scale.x
 	var place := func(box:Rect2): return Rect2(box.position*factor+Vector2(margin,0),box.size*factor)
 	var bottom = ui.bottom
-	var pieces := {"chân dung":place.call(hud.meters.FACE),"cấp":place.call(hud.LEVEL),"tên":place.call(hud.NAME),
-		"ba thanh":place.call(hud.GAUGE.expand(hud.GAUGE.end+Vector2(0,hud.STEP*2))),"đội ngũ":ui.team.launcher.get_global_rect().grow(-12*factor),    # hình thấp hơn vùng chạm
-		"chế độ PK":ui.profile.mode.get_global_rect(),"tu luyện":bottom.sit.get_global_rect(),"hảo hữu":bottom.quick.friends.get_global_rect(),
+	var role := {"chân dung":hud.meters.FACE,"cấp":hud.LEVEL,"tên":hud.NAME}
+	if hud.compact:
+		role = {"chân dung":hud.meters.SMALL,"tên và cấp":hud.SMALL_NAME.grow_individual(0,0,hud.SMALL_LEVEL.x+14,0)}
+	role["ba thanh"] = hud.gauge_box(0).merge(hud.gauge_box(2))
+	var pieces := {}
+	for key in role:
+		pieces[key] = place.call(role[key])
+	if ui.team.launcher.visible:
+		pieces["đội ngũ"] = ui.team.launcher.get_global_rect().grow(-12*factor)    # hình thấp hơn vùng chạm
+	if ui.profile.fold.visible:
+		pieces["thu gọn nhân vật"] = Rect2(ui.profile.fold.global_position,ui.profile.fold.size*factor)
+		check(hud.cluster().grow(1).encloses(ui.profile.arrow.get_global_rect()) or not hud.compact,"nút mở lại nằm ngoài dải")
+	pieces.merge({"chế độ PK":ui.profile.mode.get_global_rect(),"tu luyện":bottom.sit.get_global_rect(),"hảo hữu":bottom.quick.friends.get_global_rect(),
 		"bang hội":bottom.quick.guild.get_global_rect(),"lân cận":bottom.nearby,"khóa":bottom.lock_move.get_global_rect(),
 		"nút chat":ui.chat.preview.launcher.get_global_rect(),"khung chat":ui.chat.preview.background.get_global_rect(),
 		"vật phẩm nhanh":ui.quick_items.bar.get_global_rect(),"tự đánh":bottom.config_area,"lên ngựa":bottom.mount_area,
-		"khinh công":bottom.jump.get_global_rect(),"menu":bottom.toggle.get_global_rect()}
+		"khinh công":bottom.jump.get_global_rect(),"menu":bottom.toggle.get_global_rect()})
 	for cell in hud.skill_bar.cells:
 		if cell.size()>2:
 			pieces["cột nút %d"%pieces.size()] = cell[2]
@@ -1826,6 +1838,8 @@ func check_main_screen():
 			await process_frame
 			var found := []
 			for ui in views:
+				check(ui.profile.fold.visible==(ui.hud.kit!=null),"nút thu gọn nhân vật chỉ có khi đủ bộ hình mới")
+				ui.profile.fold.hide()                       # nút của riêng bộ mới (KiemTheMobile#429)
 				found.append(areas(ui.layers)+[ui.hud.skill_bar.cells])
 			check(found[0]==found[1] and found[0].size()>20,"vùng bấm màn chính đổi ở cỡ %s, menu %s"%[extent,menu])
 		var sign:Button = views[1].stall_labels.active[2].sign
@@ -1964,6 +1978,28 @@ func check_gauge():
 	kit.gauge(bar,"hud/thanh_khung","hud/ruot_mau")
 	var fill = bar.get_theme_stylebox("fill")
 	check(fill.full==bar.size.x and fill.flipped and bar.get_theme_stylebox("background").full==0,"thanh máu cắt theo bề ngang")
+	# Ruột đổ kín lòng của từng khung, tới tận hai mũi, ở mọi mức và cả hai chiều (KiemTheMobile#425).
+	for frame in Kit.HOLLOWS:
+		var hollow:Array = Kit.HOLLOWS[frame]
+		for mode in [ProgressBar.FILL_BEGIN_TO_END,ProgressBar.FILL_END_TO_BEGIN]:
+			bar.fill_mode = mode
+			kit.gauge(bar,frame,"hud/ruot_mau")
+			fill = bar.get_theme_stylebox("fill")
+			var whole:Array = fill.columns(Rect2(Vector2.ZERO,bar.size))
+			check(whole.size()==hollow.size()*2 and is_equal_approx(whole[0].x+whole[-1].x,bar.size.x),"%s: ruột đầy phải tới cả hai mũi"%frame)
+			for i in hollow.size():
+				check(is_equal_approx(whole[i].y,hollow[i][1]*bar.size.y) and is_equal_approx(whole[i].z,hollow[i][2]*bar.size.y),"%s: ruột lệch viền lòng ở cột %d"%[frame,i])
+			for level in [0.03,0.5,0.9]:
+				var part:Array = fill.columns(Rect2(0,0,bar.size.x*level,bar.size.y))
+				check(absf(part[-1].x-part[0].x-(whole[-1].x-whole[0].x)*level)<0.1 and (part[-1]==whole[-1] if fill.flipped else part[0]==whole[0]),"%s: mức %s sai"%[frame,level])
+	# Mức không đổi thì dùng lại lưới, đổi thì dựng lại.
+	var paper := RenderingServer.canvas_item_create()
+	var kept := []
+	for width in [300.0,300.0,150.0]:
+		fill.draw(paper,Rect2(0,0,width,30))
+		kept.append(fill.cast)
+	RenderingServer.free_rid(paper)
+	check(is_same(kept[0],kept[1]) and not is_same(kept[1],kept[2]) and kept[2][3]!=kept[0][3],"lưới ruột thanh phải giữ lại khi mức không đổi")
 	bar.free()
 	var area := kit.around("hud/khung_chan_dung",Vector2(72,80),92)
 	check(area.has_point(Vector2(72,80)) and is_equal_approx(area.size.x*0.7,92),"khung tròn ôm vừa đĩa")

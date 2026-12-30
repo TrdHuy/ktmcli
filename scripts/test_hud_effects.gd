@@ -249,29 +249,39 @@ func check_casts():
 	scene.paint()
 	await wait(0.8)
 
-# Chiêu không hồi: vòng khí theo đòn đánh vừa bắt đầu của nút vừa bấm.
+# Chiêu không hồi: vòng khí ở đúng ô mỗi lần server báo mình ra chiêu, không cần ngón tay bấm (KiemTheMobile#432).
 func check_swing():
-	scene.data.striking = true
-	scene.data.fraction = 0.2
-	bar.tapped = {"slot":-1,"at":-9999,"heard":true}
+	var slot = bar.slots[0]
+	for i in 3:
+		scene.data.bar[i].id = 11+i
+	scene.data.bar[2].timer = {"duration":10.0,"left":0.0}
 	scene.paint()
-	check(value(1,"khi")==1,"đòn đánh không do bấm mà nút vẫn lan")
-	scene.data.striking = false
-	scene.paint()
-	send(bar.cells[1][0],true)
-	send(bar.cells[1][0],false)
-	scene.data.striking = true
-	scene.paint()
-	check(value(1,"khi")<0.1 and value(0,"khi")==1,"đánh thường mà không có vòng khí đúng nút")
-	scene.data.striking = false
-	scene.paint()
+	await wait(0.6)
+	casts([[5,11]])
+	check(value(0,"khi")==1,"người khác ra chiêu mà ô của mình lan")
+	casts([[1,11]])
+	check(value(0,"khi")<0.1 and slot.light.visible,"tự đánh bằng chiêu ở ô chính mà ô không lan")
+	check(value(0,"chem")<0.1 and value(1,"khi")==1,"vệt kiếm và vòng khí chỉ có ở ô ra chiêu")
+	slot.light._process(0.0)
+	check(value(0,"giu")>0.6 and slot.body.scale.x<0.97 and not slot.held,"ô chính phải nháy sáng và nhún theo nhát đánh")
+	casts([[1,13]])
+	check(value(2,"khi")==1,"chiêu có hồi phải lan theo đồng hồ, không lan hai lần")
+	await wait(0.6)
+	check(not slot.light.visible and slot.body.scale==Vector2.ONE,"lan xong lớp sáng còn hiện hoặc nút chưa về cỡ cũ")
+	casts([[1,12]])
+	check(value(1,"khi")<0.1 and value(1,"chem")==1,"ô phụ có vòng khí, không có vệt kiếm")
 	send(bar.cells[0][0],true)
+	await wait(0.2)
+	casts([[1,11]])
+	await process_frame
+	check(value(0,"giu")==1 and is_equal_approx(slot.body.scale.x,0.9),"đang giữ nút mà nhát đánh làm nút bật lên")
 	send(bar.cells[0][0],false)
-	scene.data.striking = true
-	scene.paint()
-	check(value(0,"chem")<0.1 and value(1,"chem")==1,"vệt kiếm chỉ có ở nút đánh")
-	scene.data.striking = false
-	scene.paint()
+	await wait(0.6)
+	heard()
+	scene.ui.state.spectator = true
+	casts([[1,11]])
+	check(value(0,"khi")<0.1 and heard()==[[],0],"xem bot đánh thì ô phải lan và im")
+	scene.ui.state.spectator = false
 	await wait(1.1)
 
 func check_calm():
@@ -289,7 +299,11 @@ func check_calm():
 	check(not bar.slots[5].pulse.is_valid() and not bar.slots[8].plate.material,"giảm chuyển động mà nút đang bật còn nhịp hoặc viền chạy")
 	send(bar.cells[1][0],false)
 	send(bar.cells[3][0],false,1)
+	var view = scene.view
+	var moving := [view.top_functions,view.radar,view.local_map,view.quest_layer()]
+	check(moving.all(func(piece): return piece.calm),"giảm chuyển động mà vệt sáng hoặc huy hiệu nhiệm vụ còn chạy")
 	scene.ui.feel(true,false)
+	check(not moving.any(func(piece): return piece.calm),"bật lại chuyển động mà vệt sáng hoặc huy hiệu còn đứng yên")
 	check(bar.slots[5].pulse.is_valid() and bar.slots[8].plate.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
 	scene.data.aura.active = false
 	scene.data.skill_mode = 0
@@ -312,8 +326,9 @@ func check_bars():
 	hurt(90)
 	await wait(0.1)
 	check(not blood.visible and not mana.visible,"vừa vào game mà thanh đã báo mất hoặc hồi máu")
-	var drawn := Rect2(hud.GAUGE.position,hud.GAUGE.size).grow(0.5)
-	check(drawn.encloses(Rect2(hud.FILLED.position,hud.FILLED.size)),"lớp phủ tràn khỏi thanh máu")
+	for j in 2:
+		var box:Rect2 = hud.gauge_box(j)
+		check(hud.trails[j].size.is_equal_approx(box.size) and hud.trails[j].cot[-1].x<=box.size.x and is_equal_approx(hud.trails[j].position.y,box.position.y*hud.trails[j].scale.y),"lớp phủ lệch thanh %d"%j)
 	hurt(60)
 	await process_frame
 	check(blood.visible and blood.tre>0.85 and is_equal_approx(blood.day,0.6) and not mana.visible,"mất máu mà không có vệt trễ")

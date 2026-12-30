@@ -67,7 +67,11 @@ Không cần port nào.
   và `role_headers.gd` vẫn quyết định ai có nhãn và khi nào; bật thì hai node này ẩn đi chứ không ngừng tính. `nhan_lop.gd` và `hieu_ung.gd`
   chép từ `UI/cong-cu/nhan-ten` của repo Sketch, sửa ở đó trước rồi chép lại. Gói lỗi phần nào cũng bỏ cả bộ.
   Biển bày bán và tên đồ rơi cũng do lớp này vẽ. `stall_labels.gd` vẫn giữ nút (trong suốt), thời gian chờ và việc bấm; `settle()` đặt nút
-  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC vẫn do `game` vẽ bằng hiệu ứng.
+  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC do `quest_marks.gd` vẽ bằng hai huy hiệu của gói nhan-ten; gói thiếu hình thì `game` phát hiệu
+  ứng cũ. Hai bên cùng nhìn bộ hình của gói để quyết định, sửa một bên phải sửa cả bên kia.
+- Nhịp phóng, quầng sáng, vòng lan và cú nảy của huy hiệu nằm hết trong `quest_marker.gd`; ba chỗ dùng (trên đầu NPC, `radar.gd`, `local_map.gd`)
+  chỉ đưa danh sách dấu cho `Marker.paint()`. Vẽ theo từng hình chứ không theo từng NPC để GPU gộp lệnh vẽ. Bản đồ lớn có lớp `badges` riêng
+  nên mỗi khung không phải vẽ lại nền; dấu của mình và đường đi cũng vẽ ở lớp đó để nằm trên huy hiệu.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
 - Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm
@@ -82,19 +86,27 @@ Không cần port nào.
 - Phản hồi của nút kỹ năng và cần điều khiển (KiemTheMobile#409): `skill_slot.gd` và `stick.gd` chỉ có khi màn đã mặc bộ hình mới. Chúng đổi `scale`,
   vị trí và tham số shader chứ không vẽ lại, đứng yên thì lớp sáng ẩn. `actions.gd` báo ngón tay chạm và nhấc cho `skill_bar.press()`, `release()`.
   Game ghi sẵn `short` (thiếu nội lực), `blocked` (sai vũ khí, môn phái) và `quiet` (chiêu không có tiếng riêng) vào từng nút của `state.bar`; ui không tự tính.
-- Lớp phủ của nút kỹ năng và thanh máu (KiemTheMobile#416): `o_ky_nang.gd`, `thanh_tre.gd`, `ky-nang.gdshader`, `thanh.gdshader` chép nguyên từ
-  `UI/` của repo Sketch, sửa ở đó trước rồi chép lại. Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
+- Lớp phủ của nút kỹ năng (KiemTheMobile#416): `o_ky_nang.gd`, `ky-nang.gdshader` chép nguyên từ `UI/` của repo Sketch, sửa ở đó trước rồi
+  chép lại. Ô không có hồi chiêu nháy theo từng tin ra chiêu của server ở `skill_bar.strike()`, kể cả tự đánh và xem bot (KiemTheMobile#432). Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
   vừa bấm, một lần cho mỗi cú bấm và chỉ với chiêu `quiet`. Tự đánh, giữ nút và xem bot thì im.
+- Lớp phủ thanh máu, nội lực góc trái là `thanh_tre.gd`: ruột và số vẽ theo `hien` của nó, nhịp ở `RHYTHM` của `overlay.gd`.
+- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động lúc đứng yên thì khai `calm` và thêm vào đó.
 - Tiếng của kết quả (KiemTheMobile#416) phát theo tin server, không theo cú bấm: ra chiêu, nhận và trả nhiệm vụ ở `screen.hear()`, đủ điều kiện
   trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
   câu báo và tin chat mới thì im.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
+  `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
+- Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở
+  hai trạng thái là hai hằng số cạnh nhau (`FACE`, `SMALL`, `MODE`, `SMALL_MODE`...), chỗ của ba thanh hỏi `hud.gauge_box()`. Dải dài theo số
+  hiệu ứng; `hud.fold_spot()` là tâm nút. Bảng nhiệm vụ, tổ đội và bảng sự kiện dời lên cùng `LIFT`. Chưa đủ bộ hình mới thì không có nút này.
 - Hình có thể chưa có trong gói (ví dụ `hud/nen_vai`, `hud/bang_chat`) không khai trong `ART`. Hỏi `kit.ready([món])` lúc `dress()`, thiếu thì dùng
   hình tạm. Gói mới có món đó thì lần mở client sau tự dùng, không phải build lại.
 - Vẽ `StyleBox` của bộ hình khi canvas đang phóng thì gán phép phóng vào `base` của nó trước, vẽ xong trả về `IDENTITY`.
-- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
+- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo, và đổ kín lòng khung
+  tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
+  `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.
@@ -104,6 +116,9 @@ Không cần port nào.
   thì vẫn là hai câu.
 - Tìm chỗ cho bảng phải đi hết các cửa sổ, nên `view.survey()` chỉ chạy khi có câu đang hiện và `signs()` đổi, hoặc mỗi 0,25 giây.
   Cửa sổ hay khung mới không khai qua `add_window()` thì thêm cờ ẩn hiện của nó vào `signs()`.
+- Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
+  duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
+  (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

@@ -14,6 +14,12 @@ const Marker = preload("quest_marker.gd")
 var states := {}
 var quest_icons := {}
 var animation := Marker.new()
+const BADGE := 64.0
+# Lớp huy hiệu riêng: mỗi khung chỉ vẽ lại lớp này, nền bản đồ và tên giữ nguyên. Chỉ có khi gói có huy hiệu.
+var badges = null
+var births := {}                                             # NPC -> lúc dấu hiện
+var clock_ms := 0
+var calm := false                                            # giảm chuyển động: huy hiệu đứng yên
 var special := []
 var poll := 0.0
 var title := Label.new()
@@ -268,7 +274,17 @@ func sync_quests(records,images:Dictionary):
 			if record[2]>=1 and record[2]<=6:
 				fresh[record[1]] = record[2]
 	quest_icons = images
+	if not badges and images.has("quest_badges"):
+		badges = Control.new()
+		badges.mouse_filter = MOUSE_FILTER_IGNORE
+		badges.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		badges.set_anchors_preset(PRESET_FULL_RECT)         # Control cỡ 0 bị bỏ qua lúc vẽ khi góc của nó nằm ngoài vùng cắt
+		badges.draw.connect(draw_badges)
+		surface.add_child(badges)
 	if states!=fresh:
+		for id in states:
+			if fresh.get(id)!=states[id]:
+				births.erase(id)
 		states = fresh
 		animation.restart()
 		surface.queue_redraw()
@@ -281,7 +297,10 @@ func replace_specials(items:Array):
 func _process(dt:float):
 	if not visible or world_map.visible:
 		return
-	if states and animation.advance(dt):
+	clock_ms = Time.get_ticks_msec()
+	if badges:
+		badges.queue_redraw()
+	elif states and animation.advance(dt):
 		surface.queue_redraw()
 	if scroll.advance(dt):
 		surface.position = bounds.position-clipper.position
@@ -293,6 +312,7 @@ func _process(dt:float):
 func dismiss():
 	scroll.cancel()
 	states.clear()
+	births.clear()
 	npc_positions = {}
 	labels.clear()
 	teammates.clear()
@@ -414,7 +434,7 @@ func draw_map():
 	for marker in special:
 		draw_marker(marker)
 	for id in states:
-		if not npc_positions.has(id):
+		if badges or not npc_positions.has(id):
 			continue
 		var where := project(npc_positions[id])
 		if not bounds.has_point(where):
@@ -423,21 +443,38 @@ func draw_map():
 		if image:
 			var span:Vector2 = image.get_size()*2*scroll.factor
 			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)
+	if not badges:
+		draw_hero(surface)
+
+# Dấu của mình và đường đi nằm trên huy hiệu.
+func draw_badges():
+	badges.draw_set_transform(-bounds.position)
+	if not art:
+		return
+	var marks := []
+	for id in states:
+		if npc_positions.has(id) and bounds.has_point(project(npc_positions[id])):
+			marks.append([states[id],project(npc_positions[id]),BADGE*scroll.factor,id*0.37,births.get_or_add(id,clock_ms)])
+	if marks:
+		Marker.paint(badges,quest_icons,marks,clock_ms,calm)
+	draw_hero(badges)
+
+func draw_hero(board:Control):
 	var center := project(hero)
 	if window:
-		draw_route(center)
+		draw_route(board,center)
 		return
 	if goal.x>=0 and bounds.has_point(project(goal)):
-		surface.draw_line(center,center+guide_offset(),Color("f2c357"),2*scroll.factor)
-		surface.draw_circle(project(goal),9,Color("f35454"))
-	surface.draw_circle(center,10,Color("122334"))
-	surface.draw_circle(center,7,Color("67edff"))
+		board.draw_line(center,center+guide_offset(),Color("f2c357"),2*scroll.factor)
+		board.draw_circle(project(goal),9,Color("f35454"))
+	board.draw_circle(center,10,Color("122334"))
+	board.draw_circle(center,7,Color("67edff"))
 
-func draw_route(center:Vector2):
+func draw_route(board:Control,center:Vector2):
 	if goal.x>=0 and bounds.has_point(project(goal)):
-		surface.draw_line(center,center+guide_offset(),window.shade(window.specs[window.PATH].image.color),2*scroll.factor)
-		window.pin(surface,window.FLAG,project(goal),scroll.factor)
-	window.pin(surface,window.LEADER,center,scroll.factor)
+		board.draw_line(center,center+guide_offset(),window.shade(window.specs[window.PATH].image.color),2*scroll.factor)
+		window.pin(board,window.FLAG,project(goal),scroll.factor)
+	window.pin(board,window.LEADER,center,scroll.factor)
 
 func draw_marker(marker:Dictionary):
 	var where := project(marker.point)

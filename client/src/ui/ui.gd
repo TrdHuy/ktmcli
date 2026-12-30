@@ -39,7 +39,7 @@ func read_only() -> void:
 func feel(vibration:bool,calm:bool) -> void:
 	state.vibration = vibration
 	state.calm = calm
-	state.view.clicks.calm(calm)
+	state.view.calm(calm)
 	state.view.settings.feel(vibration,calm)
 
 func trace_panels() -> void:

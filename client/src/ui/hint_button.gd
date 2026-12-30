@@ -31,6 +31,11 @@ func set_art(image:Texture2D,indicator:Texture2D,title:String,fallback:String):
 			remove_theme_stylebox_override(key)
 	queue_redraw()
 
+# Chỗ của hình mới trong nút.
+func frame() -> Rect2:
+	var extent := picture.get_size()*(size.y-24)/picture.get_height()
+	return Rect2(Vector2((size.x-extent.x)/2,0),extent)
+
 func _draw():
 	if picture:
 		var tint := Color.WHITE
@@ -39,8 +44,7 @@ func _draw():
 		elif button_pressed:
 			tint = Color("c8c8c8")
 		if kit:                                              # hình mới không vuông hẳn và chừa chỗ cho chữ ở dưới
-			var extent := picture.get_size()*(size.y-24)/picture.get_height()
-			draw_texture_rect(picture,Rect2(Vector2((size.x-extent.x)/2,0),extent),false,tint)
+			draw_texture_rect(picture,frame(),false,tint)
 			draw_texture_rect(brush,Rect2(-8,size.y-38,size.x+16,38),false)
 			kit.inscribe(self,caption[0],Vector2(-10,size.y-9),size.x+20,27,Color(kit.CREAM,tint.a))
 		else:

@@ -23,7 +23,6 @@ const TABLE := {
   "mau": "#9ff2d2", "mau_danh": "#ffcf9a", "dam_danh": 0.3, "kim": "#ffde8c",
   "am_ra_chieu": "qi_release", "am_danh": "sword_whoosh", "am_hoi_xong": "energy_recharge", "am_loi": "wooden_knock"
  },
- "thanh": {"cho_ms": 260, "tut_ms": 420, "hoi_ms": 500, "nguy": 0.3, "nhip_ms": 1150},
  "hien": {
   "thong_bao": {"ms": 420, "quet": 1, "tan_ms": 320, "am": "brush_stroke"},
   "cua_so":    {"ms": 380, "quet": 0, "tan_ms": 200, "am": "silk_whoosh", "am_dong": "silk_whoosh"},
