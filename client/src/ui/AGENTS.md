@@ -41,7 +41,7 @@ Không cần port nào.
   còn tiếng cửa sổ. Gói chưa có âm thì nút kêu `click`, thứ khác im. Chỉ cú chạm thật mới rung, code tự phát `pressed` thì không kêu, không rung.
 - Mọi thời gian, màu, tên tiếng nằm ở `motion_table.gd`. `nut_phan_hoi.gd`, `nut.gdshader`, `muc-loang.gdshader` chép nguyên từ `UI/cong-cu/chuyen-dong`
   và `UI/ThuyMac/asset/chuyen-dong` của repo Sketch, sửa ở đó trước rồi chép lại. Phần riêng của client ở `press_motion.gd` và `ink_bloom.gd`.
-  Hai file này dùng lại số vật liệu cố định, không tạo node hay Tween. Vệt mực là món `hud/vet_muc`, gói chưa có thì mép loang trơn.
+  Hai file này dùng lại số vật liệu cố định, không tạo node hay Tween. Vệt mực là món `chuyen-dong/vet_muc`, gói chưa có thì mép loang trơn.
 - Cửa sổ đang tan (`ink_bloom.gd`) đã ẩn thật: `visible` là false và không nhận chạm. Chỉ tầng vẽ giữ hình cũ thêm `tan_ms`.
 - `ui` chỉ báo tên âm và số mili giây rung, không giữ loa và không gọi thiết bị (KiemTheMobile#416). Âm báo kết quả (ra chiêu, xong nhiệm
   vụ, nhận thưởng) đi theo dữ liệu thật trong `Frame`, không đi theo lúc bấm.

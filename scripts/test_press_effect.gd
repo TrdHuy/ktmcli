@@ -2,9 +2,16 @@ extends SceneTree
 # Tiếng, rung và hiệu ứng nhấn của mọi nút, hiệu ứng mở đóng cửa sổ (KiemTheMobile#300, #416), chạm qua đúng đường của client.
 const Kit = preload("res://src/ui/kit.gd")
 const Table = preload("res://src/ui/motion_table.gd")
+const Pack = preload("res://src/infra/content/interface_kit.gd")
 const SOUNDS := ["jade_click","paper_touch","antique_metal","wooden_knock","silk_whoosh"]
 var failures := 0
 var ui
+
+class Ink:
+	func bytes(_entry:String) -> PackedByteArray:
+		var picture := Image.create(128,128,false,Image.FORMAT_RGBA8)
+		picture.fill(Color.RED)
+		return picture.save_webp_to_buffer()
 
 func _initialize():
 	run.call_deferred()
@@ -76,6 +83,12 @@ func run():
 		names[sound] = {}
 	ui.clicks.dress(Kit.new({"am":names}))                   # gói chưa có vệt mực
 	check(ui.clicks.voices==names and ui.clicks.grain.get_width()==1 and ui.clicks.spots.size()==2,"mở bộ hình: sai bảng âm, vệt mực hoặc không vẽ sẵn")
+	ui.clicks.cool()
+	check("chuyen-dong" in Pack.EXTRAS,"gói chuyển động phải được tải")
+	var kit := Kit.new({"am":names,"chuyen-dong":{"vet_muc":{"pack":Ink.new(),"rong":128,"cao":128}}})
+	ui.clicks.dress(kit)
+	kit.settle(["chuyen-dong/vet_muc"])
+	check(ui.clicks.grain.get_width()==128 and ui.clicks.motion.khuon.get_shader_parameter("vet")==ui.clicks.grain,"có gói mà chưa dùng vệt mực")
 	ui.clicks.cool()
 	var page := Control.new()
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE

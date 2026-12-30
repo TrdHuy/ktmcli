@@ -32,8 +32,8 @@ func _ready():
 # Bộ hình vừa mở. Gói chưa có vệt mực thì mép loang trơn.
 func dress(kit):
 	voices = kit.groups.get("am",{})
-	if kit.piece("hud/vet_muc"):
-		grain = kit.image("hud/vet_muc")
+	if kit.piece("chuyen-dong/vet_muc"):
+		grain = kit.image("chuyen-dong/vet_muc")
 		motion.ink(grain)
 		bloom.ink(grain)
 	warm()
