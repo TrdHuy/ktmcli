@@ -10,7 +10,7 @@ const LIFT := 150.0                                          # nhãn đầu chư
 var rows := []
 var anchor := Vector2.ZERO
 var zoom := 1.0
-var hero := Vector2.ZERO
+var hero = null                                              # chân mình trên bản đồ, chưa có khung nào thì null
 var crown = null                                             # giữa đỉnh nhãn đầu của mình trên màn
 var figures:Font                                             # số của mình, gói chưa có font riêng thì dùng font nội dung
 var digits := FontVariation.new()
@@ -37,7 +37,7 @@ func display(data:Dictionary,top=null):
 	if visible:
 		anchor = data.get("focus",Vector2.ZERO)
 		zoom = data.get("zoom",1.0)
-		hero = data.get("hero",Vector2.ZERO)
+		hero = data.get("hero")
 		crown = top
 		queue_redraw()
 
@@ -48,7 +48,7 @@ func project(position_in_view:Vector2) -> Vector2:
 func aside(row:Dictionary,at:Vector2,ratio:float) -> float:
 	if row.has("aside"):
 		return row.aside*ratio
-	if not row.has("point") or row.get("leader",false):
+	if hero==null or not row.has("point") or row.get("leader",false):
 		return 0.0
 	var up:float = (row.point.y-hero.y)*zoom
 	var near := clampf(inverse_lerp(REACH[0],REACH[1],up),0,1)*clampf(inverse_lerp(REACH[3],REACH[2],up),0,1)
