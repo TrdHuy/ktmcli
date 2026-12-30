@@ -6,6 +6,7 @@ const Member = preload("team_member.gd")
 const SpriteButton = preload("sprite_button.gd")
 var mini = preload("mini_team.gd").new()
 var launcher := Button.new()
+var available := true                                        # không có cửa sổ nào che màn chính
 const SEAT := Rect2(266,219,166,80)                          # nút Đội ngũ, khung 2230x1080. Hình thấp hơn vùng chạm, xem hud_dress.gd
 var panel := Panel.new()
 var list := GridContainer.new()
@@ -221,7 +222,7 @@ func choose(op:String,id:int):
 
 func mini_active(margin:float,board_active:bool) -> bool:
 	launcher.position.x = margin+SEAT.position.x*launcher.scale.x
-	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible,size)
+	return mini.layout(margin,visible and available and not board_active and not panel.visible and not dialog.visible,size)
 
 func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={},maps:Dictionary={},looks:Dictionary={}):
 	var decorate := not is_same(images,textures)

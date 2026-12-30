@@ -18,6 +18,7 @@ var streak := preload("streak.gd").new()
 var folded := false
 var elapsed := SLIDE
 var detail := ""
+var lift := 0.0
 var origin := Vector2.ZERO
 var chart = preload("standings.gd").new()
 # Prefab upper-right pivots and sizes in the 1080p reference canvas.
@@ -253,7 +254,7 @@ func layout(view:Vector2):
 	size = view
 	var factor := minf(ratio,view.x/2230.0)
 	panel.scale = Vector2.ONE*factor*SHRINK
-	origin = Vector2(0,294*factor)                    # chỗ của bảng nhiệm vụ, bảng đó ẩn trong lúc này
+	origin = Vector2(0,(294-lift)*factor)             # chỗ của bảng nhiệm vụ, bảng đó ẩn trong lúc này
 	position_panel()
 	streak.scale = Vector2.ONE*factor
 	streak.position = Vector2(view.x,0)-Vector2(714,-289)*factor

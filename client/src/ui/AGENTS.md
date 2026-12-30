@@ -73,6 +73,9 @@ Không cần port nào.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
+- Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở
+  hai trạng thái là hai hằng số cạnh nhau (`FACE`, `SMALL`, `MODE`, `SMALL_MODE`...), chỗ của ba thanh hỏi `hud.gauge_box()`. Dải dài theo số
+  hiệu ứng; `hud.fold_spot()` là tâm nút. Bảng nhiệm vụ, tổ đội và bảng sự kiện dời lên cùng `LIFT`. Chưa đủ bộ hình mới thì không có nút này.
 - Hình có thể chưa có trong gói (ví dụ `hud/nen_vai`, `hud/bang_chat`) không khai trong `ART`. Hỏi `kit.ready([món])` lúc `dress()`, thiếu thì dùng
   hình tạm. Gói mới có món đó thì lần mở client sau tự dùng, không phải build lại.
 - Vẽ `StyleBox` của bộ hình khi canvas đang phóng thì gán phép phóng vào `base` của nó trước, vẽ xong trả về `IDENTITY`.
