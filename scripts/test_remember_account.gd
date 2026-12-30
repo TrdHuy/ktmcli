@@ -167,6 +167,24 @@ func verify():
 	services.session()
 	assert(store.read()=={"user":"e","password":"f"} and services.gateway.link.driver.take_login().is_empty())
 	assert(services.session().saved==[{"user":"e","ready":true}])
+	# Dịch vụ chỉ có một máy chủ: không có bước chọn máy chủ, vẫn phải nhớ nhân vật (KiemTheMobile#433).
+	services.signed_in = "e"
+	var link = services.gateway.link
+	assert(link.driver.directory.groups.is_empty())
+	link.phase = "roster"
+	link.driver.roster = [{"id":7,"name":"Kiếm Khách","level":35,"faction":2,"sex":1}]
+	services.perform("select",{"index":0})
+	assert(services.accounts.rows()[0].name=="Kiếm Khách" and services.accounts.rows()[0].level==35 and not services.accounts.rows()[0].has("server"))
+	# Tạo nhân vật: bị từ chối thì không ghi, vào được thì ghi.
+	for step in [["creation","Kiếm Khách"],["loading_region","Tân Thủ"]]:
+		link.phase = step[0]
+		services.note_play("create",{"nickname":"Tân Thủ","sex":0,"village":1})
+		assert(services.accounts.rows()[0].name==step[1])
+	link.phase = "guest"
+	assert(services.session().saved[0].name=="Tân Thủ")
+	services.accounts.erase()
+	services.accounts.wanted = true
+	services.accounts.accepted("e","f")
 	# Không mở được mật khẩu thì báo lỗi ngay, không đứng chờ; xóa thì mất hẳn.
 	await services.perform("login_saved",{"user":"lạ"})
 	assert(services.session().phase=="guest" and services.session().failure!="")

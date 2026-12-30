@@ -89,7 +89,7 @@ func add_row(row:Dictionary,i:int):
 	stack.add_child(line)
 	lines[row.user] = line
 	write(line,func(): return [row.user,111,41,26])
-	write(line,func(): return ["Đang đăng nhập…" if waiting==row.user else row.get("server","Chưa vào game"),111,69,19])
+	write(line,func(): return ["Đang đăng nhập…" if waiting==row.user else last(row),111,69,19])
 	line.draw.connect(func():
 		if not theme:
 			return
@@ -110,6 +110,12 @@ func add_row(row:Dictionary,i:int):
 			bin.draw_line(bin.size/2-arm,bin.size/2+arm,Color(line.get_theme_color("font_color"),0.75),3,true))
 	bin.pressed.connect(func(): events.append({"op":"forget_account","user":row.user}))
 	line.add_child(bin)
+
+# Lần chơi gần nhất. Dịch vụ chỉ có một máy chủ thì không gửi tên máy chủ (KiemTheMobile#433), khi đó hiện nhân vật.
+static func last(row:Dictionary) -> String:
+	if row.get("server",""):
+		return row.server
+	return "%s · Cấp %d"%[row.name,row.get("level",1)] if row.get("name","") else "Chưa vào game"
 
 # Một dòng chữ trong nút, dài quá thì cắt. what trả [chữ, x, chân chữ, cỡ].
 func write(node:Button,what):

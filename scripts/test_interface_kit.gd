@@ -1963,6 +1963,8 @@ func check_quick():
 		ui.layout(Vector2(extent))
 		check(not quick.visible,"máy không nhớ được tài khoản thì không có thẻ nhanh")
 		ui.remembers = true
+		check(quick.last({"user":"a","server":"S1","name":"Kiếm","level":9})=="S1" and quick.last({"user":"a","name":"Kiếm","level":9})=="Kiếm · Cấp 9"
+			and quick.last({"user":"a","server":"","name":""})=="Chưa vào game","dòng lần chơi gần nhất, kể cả khi chỉ có một máy chủ")
 		var rows := []
 		for i in 7:
 			rows.append({"user":"nguoichoi%d"%i,"ready":i!=1,"server":"S1 - Biên Kinh Phủ","sex":i%2})

@@ -47,6 +47,10 @@ func note_play(op:String,data:Dictionary):
 				if row.id==data.id:
 					accounts.played(signed_in,{"server":row.name})
 					return
+	elif op=="create":
+		# Chỉ ghi khi server đã nhận nhân vật mới.
+		if now.phase in ["entering","loading_region","playing"]:
+			accounts.played(signed_in,{"name":data.nickname,"level":1,"faction":0,"sex":data.sex})
 	elif data.index in range(now.choices.size()):
 		accounts.played(signed_in,now.choices[data.index])
 
@@ -319,6 +323,8 @@ func perform(op:String,data:Dictionary):
 			"select","create","reconnect": trace.ensure_enter()
 	await gateway.perform(op,data)
 	remember_login()
+	if op=="create":
+		note_play(op,data)
 	if trace.journey() and op in ["login","server","select","create","reconnect"]:
 		match gateway.phase():
 			"servers": trace.finish("server_select_ui")
