@@ -38,7 +38,7 @@ func _draw():
 	for row in rows:
 		var font := digits if row.number else words
 		var points := maxi(1,roundi(row.size*ratio))
-		var at := project(row.screen).round()
+		var at := (project(row.screen)+Vector2(row.get("aside",0)*ratio,0)).round()
 		draw_set_transform(at,0,Vector2.ONE*row.get("scale",1.0))
 		var foot := Vector2(-WIDTH/2,-font.get_descent(points))
 		draw_string_outline(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,maxi(1,roundi(5*ratio)),Color(EDGE,row.color.a))

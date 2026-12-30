@@ -58,8 +58,9 @@ func run():
 	var rows := own.rows(100,Vector2(10,20),Vector2(5,5))
 	check(rows.size()==1 and rows[0].has_all(["number","text","size","color","screen"]) and rows[0].size>60,"đủ khóa cho lớp vẽ, bạo kích to hơn")
 	check(own.rows(800,Vector2.ZERO,Vector2.ZERO)[0].color.a<0.5,"mờ dần")
-	for other in [hit(9,9,1),hit(9,9,4,{"leader":false}),hit(9,9,4,{"taken":false})]:
-		check(not OwnHits.owns(other),"né và sát thương mình gây ra vẫn đi đường cũ")
+	for other in [hit(0,9,1,{"leader":false}),hit(0,9,2,{"leader":false,"monster":true}),hit(9,9,4,{"leader":false}),hit(9,9,4,{"taken":false})]:
+		check(not OwnHits.owns(other),"chữ trên quái, trên người khác và sát thương mình gây ra vẫn đi đường cũ")
+	words()
 	edge()
 	var field = Field.new()
 	root.add_child(field)
@@ -69,9 +70,37 @@ func run():
 	check(field.heal_ring!=null and field.heal_ring.visible and field.heal_ring.get_index()<field.stage.get_index(),"vòng sáng nằm dưới chân nhân vật")
 	field.receive_casts({"hits":[hit(700,13800)],"vitals":vitals(13800),"casts":[],"rate":60,"now":0})
 	check(field.hits.waiting().is_empty() and field.own_hits.rows(Time.get_ticks_msec(),Vector2.ZERO,Vector2.ZERO).size()==2,"mỗi đòn chỉ hiện một số")
+	var dodges := range(8).map(func(_i): return hit(0,13800,1))
+	field.receive_casts({"hits":dodges+[hit(0,1,1,{"target":80,"leader":false,"monster":true,"taken":false,"point":Vector2.ZERO})],"vitals":vitals(13800),"casts":[],"rate":60,"now":0})
+	check(field.hits.waiting()==[80],"chữ của mình không vào hàng đợi cũ, chữ trên quái vẫn vào")
 	field.free()
 	print("PASS own hits: sát thương, bạo kích, hồi máu, gộp nhịp, rìa màn" if failures==0 else "FAILED %d"%failures)
 	quit(mini(failures,1))
+
+# Mười quái đánh hụt mỗi 50 ms một lần, đủ ba loại chữ, lẫn bạo kích.
+func words():
+	var own := OwnHits.new()
+	var shown := {}
+	for t in range(0,3000,10):
+		var before := own.flying.duplicate()
+		var hits := [hit(0,9000,1),hit(0,9000,2),hit(0,9000,3)] if t%50==0 else []
+		if t%500==0:
+			hits.append(hit(900,9000,5))
+		own.advance(t,hits,vitals(9000))
+		for row in own.flying:
+			if row not in before:
+				shown.get_or_add(row.text,[]).append(t)
+		var rows := own.rows(t,Vector2.ZERO,Vector2.ZERO)
+		var numbers := rows.filter(func(row): return row.number).map(func(row): return row.screen.y)
+		for row in rows.filter(func(row): return not row.number):
+			check(numbers.is_empty() or row.screen.y>numbers.max()+35,"chữ luôn thấp hơn số")
+			for other in rows:
+				check(other==row or other.number or other.aside!=row.aside or absf(other.screen.y-row.screen.y)>25,"hai chữ cùng bên không chồng nhau")
+	for text in ["Né","Hóa giải","Miễn dịch"]:
+		var times:Array = shown.get(text,[])
+		check(times.size()>=6 and range(1,times.size()).all(func(i): return times[i]-times[i-1]>=OwnHits.BEAT),"mỗi nhịp nhiều nhất một chữ \"%s\": %s"%[text,times])
+	check(texts([[0,[],9000],[10,[hit(0,9000,1),hit(0,9000,1),hit(0,9000,1)],9000],[400,[],9000],[900,[],9000]])==["Né"],"nhiều chữ cùng nhịp gộp làm một, không hiện trễ")
+	check(texts([[0,[],9000],[10,[hit(0,0,1)],9000]])==["Né"],"né không thành hồi máu")
 
 func edge():
 	var rim := Edge.new()
