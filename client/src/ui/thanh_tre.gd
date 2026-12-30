@@ -67,6 +67,7 @@ func _process(delta:float):
 		if tre<=day and hoi<=0 and hien==day:
 			return yen()
 	material.set_shader_parameter("co",size)
+	material.set_shader_parameter("long",Vector2(cot[0].x,cot[-1].x) if cot else Vector2(0,size.x))      # như ruột thanh, xem ink_box.gd columns()
 	material.set_shader_parameter("day",hien)
 	material.set_shader_parameter("tre",tre)
 	material.set_shader_parameter("hoi",(1-pow(1-hoi,3))*minf(1.0,so.chung.do_sang))

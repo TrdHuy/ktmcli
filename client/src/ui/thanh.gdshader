@@ -7,13 +7,15 @@ uniform float tre = 1.0;                                 // cuối đoạn kem: 
 uniform float hoi = 0.0;                                 // 1 là vừa hồi
 uniform float nguy = 0.0;                                // 0..1, độ đỏ của viền lúc máu thấp
 uniform vec2 co = vec2(400.0,20.0);
+uniform vec2 long = vec2(0.0,400.0);                     // mép trái và phải của lòng thanh khi đầy
 uniform float nhoe = 0.0;                                // độ nhòe mực ở mép đoạn kem
 
 void fragment() {
 	vec2 p = UV*co;
 	float so = (texture(vet,p/90.0).r-0.5)*co.y*nhoe;
-	float kem = step(day*co.x,p.x)*smoothstep(-0.5,0.5,tre*co.x-p.x+so*step(0.001,tre-day));
-	vec4 ngoc = vec4(mix(vec3(0.45,0.82,0.62),vec3(0.86,1.0,0.92),smoothstep(max(0.0,day-0.2),day,UV.x)),hoi*step(p.x,day*co.x));
+	float mep = mix(long.x,long.y,day);                  // kem lấn vào ruột 1 điểm cho kín chỗ làm tròn
+	float kem = step(mep-1.0,p.x)*smoothstep(-0.5,0.5,mix(long.x,long.y,tre)-p.x+so*step(0.001,tre-day));
+	vec4 ngoc = vec4(mix(vec3(0.45,0.82,0.62),vec3(0.86,1.0,0.92),smoothstep(mep-0.2*co.x,mep,p.x)),hoi*step(p.x,mep));
 	vec4 ra = mix(ngoc,vec4(1.0,0.81,0.58,1.0),kem);
 	ra.a *= 0.92;
 	COLOR = mix(ra,vec4(0.93,0.24,0.14,nguy),step(0.5,COLOR.r));
