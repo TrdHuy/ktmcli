@@ -16,6 +16,9 @@ const Actions = preload("actions.gd")
 # ra thao tác nào (#237). Theo Frame.watch.grip, ui hiện nút Điều khiển, Hủy hoặc Trả lại cho bot kèm câu trạng thái; grip là
 # MINE thì mọi nút dùng được trừ thoát game và đổi nhân vật (KiemTheMobile#295).
 @abstract func read_only() -> void
+# Rung và giảm chuyển động đã nhớ trên máy, gọi một lần trước khung đầu tiên. Người chơi đổi trong Thiết Lập thì ui áp dụng ngay
+# và phát thao tác save_feel.
+@abstract func feel(vibration: bool, calm: bool) -> void
 # In QA_CHAT_*, QA_PROFILE_*, QA_PICKER_* cho QA, gọi trước khung đầu tiên khi Launch.trace_panels là true.
 # Chỉ ghi việc đóng mở, không ghi nội dung chat hay người nhận.
 @abstract func trace_panels() -> void

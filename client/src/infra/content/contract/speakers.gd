@@ -1,13 +1,17 @@
-# Loa: tiếng nhân vật chính, tiếng người và quái, tiếng chiêu, tiếng bấm và nhạc nền. Mức âm 0–100.
+# Loa: tiếng nhân vật chính, tiếng người và quái, tiếng chiêu, âm giao diện và nhạc nền. Mức âm 0–100.
 # Là Node vì giữ các AudioStreamPlayer. infra add_child đúng một lần, và chỉ infra gọi.
 @abstract
 extends Node
 
 # Bảng tên -> AudioStreamWAV từ Library.take(). Đổi bảng thì tiếng nhân vật đang phát dừng.
-@abstract func bind(sounds: Dictionary) -> void
+# rules: phần "am" của am.json trong gói âm giao diện, tên gốc -> tep (khóa của từng biến thể trong
+# sounds), gain_db, toi_da, cach_ms, lech_cao_do. Rỗng khi máy chưa có gói âm, lúc đó play() tìm thẳng tên trong sounds.
+@abstract func bind(sounds: Dictionary, rules := {}) -> void
 @abstract func has(sound: String) -> bool
 @abstract func clip(sound: String) -> AudioStreamWAV
-@abstract func click(level: int) -> void
+# Một âm giao diện. sound là tên gốc: loa tự chọn biến thể, giới hạn số tiếng cùng lúc và khoảng cách giữa hai tiếng cùng
+# tên theo rules. Không có tên đó thì im.
+@abstract func play(sound: String, level: int) -> void
 
 # Tiếng nhân vật chính: owner đổi thì phát lại từ đầu; cùng pose và cycle thì không phát lại; cue rỗng là im.
 @abstract func set_owner_role(id: int) -> void

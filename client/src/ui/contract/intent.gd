@@ -41,6 +41,8 @@ const OPS := {
 	"control_take": [], "control_return": [],
 	# Thiết lập
 	"settings": [], "save_settings": ["values"], "outfit": [],
+	# Chỉ nhớ trên máy, không gửi server
+	"save_feel": ["vibration","calm"],
 }
 
 var op := ""

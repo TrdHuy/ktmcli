@@ -11,7 +11,7 @@ Gói nội dung trên máy (kiểm, tải, mở, đọc ảnh, map và âm thanh
 | Kiểu | Việc |
 |---|---|
 | `Library` | Kiểm và tải nội dung, ảnh theo màn, map và ô nền, hình và tiếng theo yêu cầu, quà tải bản đồ |
-| `Speakers` | Mọi tiếng phát ra loa, gồm nhạc |
+| `Speakers` | Mọi tiếng phát ra loa, gồm nhạc và âm giao diện. Biến thể, giới hạn số tiếng, độ to từng âm theo `am.json` nằm ở đây |
 | `Recorder` | Micro, nghe lại, phát tin nhắn thoại |
 | `MapLayers` | Lớp tách rời của map (`layers.zip`): ô nền đã bỏ cây, vật lay, nước, chỗ đặt khói, đèn, hoa |
 
