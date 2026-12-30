@@ -10,8 +10,9 @@ const Command = preload("command.gd")
 # Đối tượng trả về dùng lại được ở khung sau (xem libs/gamedata/src/contract/frame.gd).
 @abstract func poll() -> Data.Frame
 
-# Gửi một lệnh trong game (Command.PLAY). Không chờ; lỗi hiện ở Frame của khung sau. Không ở trong game, hoặc đang
-# xem bot, thì bỏ qua.
+# Gửi một lệnh trong game (Command.PLAY) hoặc lệnh điều khiển bot (Command.WATCH). Không chờ; lỗi hiện ở Frame của khung
+# sau. Không ở trong game thì bỏ qua. Đang xem bot thì chỉ gửi Command.PLAY khi Frame.watch.grip là MINE, và bỏ những lệnh
+# làm server cắt phiên của bot (chiêu chưa học, trả lời NPC đã biến mất, số lượng mua quá lớn).
 @abstract func send(command: Command) -> void
 
 # Một bước đăng nhập hoặc chọn nhân vật (Command.ENTRY). Dùng await; trả phase khi bước đó xong.
@@ -20,6 +21,7 @@ const Command = preload("command.gd")
 # Đăng ký, quên mật khẩu, xác thực email. Dùng await; trả bảng trả lời của SDK, rỗng khi không gọi được.
 @abstract func account(action: String, fields: Dictionary) -> Dictionary
 
-# Vào chế độ khán giả. Chỉ gọi khi phase là guest. Sau lệnh này send, enter, account không gửi gì nữa.
+# Vào chế độ khán giả. Chỉ gọi khi phase là guest. Sau lệnh này enter, account không gửi gì nữa,
+# send chỉ gửi khi đang điều khiển bot. Mất kết nối lúc đang điều khiển thì infra tự nối lại kênh xem.
 # Vé chỉ đi vào giao thức con của WebSocket; không ghi log.
 @abstract func watch(route: String, ticket: String) -> void

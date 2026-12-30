@@ -9,16 +9,13 @@ class Sender:
 	var chat := PackedByteArray()
 	func submit(service,data:Dictionary) -> bool:
 		var packet:Array = service.request(data,character,role_id,role_name,tips)
-		return not packet or (write_frame(packet[1])==OK if packet[0]==159 else send_text(packet[0],packet[1]))
+		if packet and packet[0]==159:
+			chat = packet[1]
+			return true
+		return not packet or send_text(packet[0],packet[1])
 	func send_text(command:int,body:String) -> bool:
 		frames.append([command,body])
 		return true
-	func write_frame(packet:PackedByteArray) -> Error:
-		for i in packet.size():
-			packet[i] ^= 0x8c
-		assert(packet.decode_u16(4)==159)
-		chat = packet.slice(11)
-		return OK
 
 class Field:
 	var alive := true

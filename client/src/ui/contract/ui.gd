@@ -12,7 +12,9 @@ const Actions = preload("actions.gd")
 @abstract func panels() -> Panels
 @abstract func actions() -> Actions
 
-# Chế độ khán giả, gọi trước khi mở nội dung: Túi đồ, Nhân vật, Kỹ năng ẩn mọi nút thao tác lên nhân vật (#237).
+# Chế độ khán giả, gọi trước khi mở nội dung: đủ nút và bảng như lúc chơi, nút làm thay đổi nhân vật thì mờ đi và bấm không
+# ra thao tác nào (#237). Theo Frame.watch.grip, ui hiện nút Điều khiển, Hủy hoặc Trả lại cho bot kèm câu trạng thái; grip là
+# MINE thì mọi nút dùng được trừ thoát game và đổi nhân vật (KiemTheMobile#295).
 @abstract func read_only() -> void
 # Rung và giảm chuyển động đã nhớ trên máy, gọi một lần trước khung đầu tiên. Người chơi đổi trong Thiết Lập thì ui áp dụng ngay
 # và phát thao tác save_feel.

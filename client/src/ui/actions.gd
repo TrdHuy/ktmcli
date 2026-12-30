@@ -261,13 +261,14 @@ func screens() -> Array:
 	return ids
 
 func watch_report() -> Dictionary:
-	if not state.watching:
+	if not state.spectator:
 		return {}
 	var loading:bool = state.frame.phase=="entering" and state.frame.watch.loading and state.frame.watch.ended.is_empty()
 	return {"spectator":view.spectator.text if view.spectator.visible else "",
 		"spectatorNote":view.spectator_note.text if view.spectator_note.visible else "",
 		"spectatorProgress":view.client_dialog.current.get("content","") if loading else "",
-		"spectatorPanels":watch_panels(),"spectatorTargets":watch_targets()}
+		"spectatorPanels":watch_panels(),"spectatorTargets":watch_targets(),
+		"spectatorControl":{"grip":state.Data.Watch.Grip.find_key(state.frame.watch.grip),"note":state.frame.watch.note}}
 
 func watch_panels() -> Array:
 	var open := []
@@ -279,7 +280,7 @@ func watch_panels() -> Array:
 
 # Tâm các nút theo pixel của cửa sổ, để bài kiểm trên web bấm như người xem.
 func watch_targets() -> Dictionary:
-	var controls := {"toggle":view.bottom.toggle,"bag":view.bottom.bag,"skills":view.skill_tree.launch}
+	var controls := {"toggle":view.bottom.toggle,"bag":view.bottom.bag,"skills":view.skill_tree.launch,"control":view.watch_bar.button}
 	controls.merge(profile.buttons())
 	var targets := {}
 	for key in controls:

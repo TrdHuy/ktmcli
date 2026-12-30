@@ -37,6 +37,8 @@ const OPS := {
 	# Câu hỏi của server, quản trị
 	"message_reply": ["id","kind","accepted","value"], "second_password": ["value"], "challenge": ["answer"],
 	"submit_editor": ["text","role"],
+	# Điều khiển bot đang xem; control_return còn dùng để hủy lúc đang chờ
+	"control_take": [], "control_return": [],
 	# Thiết lập
 	"settings": [], "save_settings": ["values"], "outfit": [],
 	# Chỉ nhớ trên máy, không gửi server
