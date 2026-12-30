@@ -2,6 +2,7 @@
 const Entry = preload("contract/entry.gd")
 const Servers = preload("contract/servers.gd")
 const Access = preload("contract/access.gd")
+const Quick = preload("contract/quick.gd")
 
 static func make() -> Entry:
 	return preload("entry.gd").new()
