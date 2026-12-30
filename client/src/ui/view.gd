@@ -479,6 +479,7 @@ func own_figure() -> Rect2:
 	return result
 
 # Hoạt ảnh thanh máu trên đầu mình và trên đầu quái, xem life_trail.gd. Server chỉ báo chí mạng của đòn mình đánh ra hoặc nhận vào.
+# Máu tối đa của mình đổi (lên ngựa, thay đồ) thì thanh bắt đầu lại từ mức mới, không coi là mất máu.
 func track_life(hits:Array,now:int):
 	var struck := {}
 	for hit in hits:
@@ -488,7 +489,7 @@ func track_life(hits:Array,now:int):
 	if hud.visible:
 		for row in role_headers.rows:
 			if row.leader:
-				if row.hp>=0 and life_trail.touch(row.id,null,row.hp,struck.has(row.id),now):
+				if row.hp>=0 and life_trail.touch(row.id,hud.meters.limits[0],row.hp,struck.has(row.id),now):
 					life_trail.place(row.id,plates.life_box("v%d"%row.id) if neat else role_headers.life_box(row),now)
 				break
 	for row in headers.rows:

@@ -14,8 +14,8 @@ func check(ok:bool,text:String):
 		failures += 1
 		push_error("FAIL "+text)
 
-func vitals(hp:int) -> Dictionary:
-	return {"level":180,"values":[hp,1,1,1],"limits":[20000,1,1,1]}
+func vitals(hp:int,top:=20000) -> Dictionary:
+	return {"level":180,"values":[hp,1,1,1],"limits":[top,1,1,1]}
 
 func run():
 	trail()
@@ -30,9 +30,9 @@ func gauge():
 	root.add_child(bar)
 	bar.set_process(false)
 	hud.trails.append(bar)
-	var feed := func(hp:int):
+	var feed := func(hp:int,top:=20000):
 		var running:bool = hud.meters.connected
-		hud.meters.refresh(vitals(hp))
+		hud.meters.refresh(vitals(hp,top))
 		hud.follow_meters(running)
 	var pass_time := func(ms:int):
 		for i in ms/10:
@@ -62,6 +62,13 @@ func gauge():
 	feed.call(5400)
 	pass_time.call(10)
 	check(bar.material.get_shader_parameter("nguy")==0.0,"hồi qua ngưỡng thì viền tắt ngay")
+	feed.call(20000)
+	pass_time.call(2000)
+	feed.call(20000,25000)
+	check(not bar.visible or bar.hien==0.8 and bar.tre==0.8,"lên ngựa, máu tối đa tăng: không phải mất máu")
+	pass_time.call(20)
+	check(not bar.visible and hud.meters.numbers[0]=="20.000 / 25.000","thanh đứng ngay ở mức mới")
+	feed.call(20000)
 	feed.call(3000)
 	feed.call(0)
 	pass_time.call(1000)
@@ -109,6 +116,9 @@ func trail():
 	check(frame.call([[7,null,71.0,true]],16)==[7],"bị chí mạng thì viền lóe")
 	mine.call(71,16,9)
 	check(line.rows.is_empty(),"viền tắt sau khoảng bốn khung")
+	frame.call([[7,20000,80.0]],16)
+	check(frame.call([[7,25000,64.0]],16)==[] and line.tracks[7].trail==64,"máu tối đa của mình đổi thì không có đoạn kem")
+	check(frame.call([[7,25000,50.0]],16)==[7],"mất máu thật thì vẫn chạy")
 	# Quái: chỉ con vừa mất máu chạy, con khác dùng lại khóa cũ thì bắt đầu từ máu của nó.
 	var owners := range(40).map(func(i): return {"i":i})
 	var pack := func(lost:float) -> Array:
