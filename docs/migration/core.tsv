@@ -1170,3 +1170,6 @@ scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/content/cue_players.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/interface_sounds.gd	M10	ktmcli/infra	TODO	-	-
+scripts/test_interface_sounds.gd	M10	ktmcli/tests	TODO	-	-
