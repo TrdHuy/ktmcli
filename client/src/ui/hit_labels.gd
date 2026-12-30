@@ -69,5 +69,5 @@ func _draw():
 			at.x += aside(row,at,ratio)
 		draw_set_transform(at.round(),0,Vector2.ONE*row.get("scale",1.0))
 		var foot := Vector2(-WIDTH/2,0.0 if mine else -font.get_descent(points))
-		draw_string_outline(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,maxi(1,roundi(5*ratio)),Color(EDGE,row.color.a))
+		draw_string_outline(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,maxi(1,roundi((8 if mine else 5)*ratio)),Color(EDGE,row.color.a))
 		draw_string(font,foot,row.text,HORIZONTAL_ALIGNMENT_CENTER,WIDTH,points,row.color)
