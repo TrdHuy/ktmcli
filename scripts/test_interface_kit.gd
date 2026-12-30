@@ -611,6 +611,72 @@ func check_quest_stroke():
 		check(card.get_child(0).draw.get_connections().size()==1,"tên nhiệm vụ không có nét mực")
 	ui.free()
 
+# Danh sách dài hơn khung: thả tay ở mức nào cũng không có dòng chữ nào hiện một phần, và có mũi tên khi bên dưới còn chữ (KiemTheMobile#374).
+func check_quest_list():
+	var ui = main_screen(main_art())
+	var mini = ui.team.mini
+	mini.quests.button_pressed = true
+	ui.team.mini_active(0,false)
+	var arrow := func(): return mini.get("more")!=null and mini.more.visible
+	var row := {"db":1,"id":1,"title":"[Phụ] Truy Tìm Tung Tích Truy Binh","detail":"Tiêu diệt Hải Tặc ở ngoài thành Phượng Tường rồi quay về gặp Bất Động để nhận thưởng","progress":"12/80","done":false,"goal":null}
+	mini.update_tasks([row,row.merged({"db":2,"title":"Ngắn","done":true},true),row.merged({"db":3,"detail":"Gặp Bất Động"},true)])
+	for i in 3:
+		await process_frame
+	var bar:ScrollBar = mini.tasks.get_v_scroll_bar()
+	check(bar.max_value>bar.page+100,"danh sách thử chưa dài hơn khung")
+	for level in range(0,int(bar.max_value-bar.page)+30,3):
+		mini.tasks.scroll_started.emit()
+		mini.tasks.scroll_vertical = level
+		check(absf(shown(mini.tasks).size.y-237*mini.scale.y)<1,"đang kéo mà khung bị thu lại")
+		mini.tasks.scroll_ended.emit()
+		if mini.get("glide"):
+			mini.glide.custom_step(1)
+		await process_frame                                      # ScrollContainer dời nội dung ở cuối khung hình
+		ui.team.mini_active(0,false)
+		var seen := shown(mini.entries)
+		var cut := []
+		var below := false
+		var tall := 0.0
+		for card in mini.entries.get_children():
+			for field in card.get_children().filter(func(node): return node is RichTextLabel):
+				for i in field.get_line_count():
+					var line:Rect2 = field.get_global_transform()*Rect2(0,field.get_line_offset(i)+7,10,field.get_line_height(i)-7)
+					if line.position.y<seen.end.y-0.5 and line.end.y>seen.position.y+0.5:
+						tall += line.size.y
+						if line.position.y<seen.position.y-0.5 or line.end.y>seen.end.y+0.5:
+							cut.append("%s dòng %d"%[field.get_parsed_text().left(12),i])
+					below = below or line.end.y>seen.end.y+0.5
+		check(cut.is_empty(),"cuộn %d điểm thì cắt ngang chữ: %s"%[level,cut])
+		check(tall>90*mini.scale.y,"cuộn %d điểm thì khung gần như trống"%level)
+		check(absf(seen.position.y-mini.frame.global_position.y-31*mini.scale.y)<1,"cuộn %d điểm thì đầu khung hở %s"%[level,seen])
+		check(arrow.call()==below,"cuộn %d điểm: mũi tên báo còn nhiệm vụ sai"%level)
+		# Chỗ khung bỏ trống vẫn kéo được, như chỗ có chữ.
+		check(mini.tasks.is_ancestor_of(under(mini.tasks,Vector2(180,235))) or under(mini.tasks,Vector2(180,235))==mini.tasks,"cuộn %d điểm: đáy khung không nhận chạm"%level)
+	mini.update_tasks([row.merged({"title":"Ngắn","detail":"Việc"},true)])
+	for i in 3:
+		await process_frame
+	ui.team.mini_active(0,false)
+	check(not arrow.call() and shown(mini.entries).encloses(mini.entries.get_child(0).get_child(1).get_global_rect()),"một nhiệm vụ ngắn mà bị che hoặc có mũi tên")
+	ui.free()
+
+# Node nhận chạm ở một điểm tính theo node cho trước.
+func under(node:Control,point:Vector2) -> Control:
+	var move := InputEventMouseMotion.new()
+	move.position = node.get_global_transform()*point
+	move.global_position = move.position
+	root.push_input(move,true)
+	return root.gui_get_hovered_control()
+
+# Phần của node còn lại sau khi mọi khung cha cắt.
+func shown(node:Control) -> Rect2:
+	var rect := node.get_global_rect()
+	var parent := node.get_parent()
+	while parent is Control:
+		if parent.clip_contents:
+			rect = rect.intersection(parent.get_global_rect())
+		parent = parent.get_parent()
+	return rect
+
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
 
@@ -1838,6 +1904,7 @@ func run():
 	await check_notice_spot()
 	await check_notice_cost()
 	check_quest_stroke()
+	await check_quest_list()
 	await check_details()
 	check_missing()
 	check_replacements()
