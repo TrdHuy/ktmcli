@@ -1,7 +1,7 @@
 # Những gì hướng dẫn cần biết ở khung này. game điền từ Frame, Surface và phần mô phỏng của mình.
 var elapsed := 0.0              # giây kể từ khung trước
 var ready := false              # đã vào game, cảnh đã mở, còn sống. false thì không bước nào hiện và "idle" không đếm
-var quest := {}                 # nhiệm vụ chính đang làm: id, type, ready; rỗng khi không có
+var quest := {}                 # nhiệm vụ chính trong bảng nhiệm vụ: id, type, state (offered, taken, ready); rỗng khi không có
 var completed := {}             # mã nhiệm vụ đã trả -> true
 var level := 0
 var joined := false

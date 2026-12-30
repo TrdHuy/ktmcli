@@ -21,11 +21,11 @@ const STEP := ["id","when","done","times","speaker","text","targets","gesture","
 
 # Điều kiện là một Dictionary có "is" là tên loại, kèm các trường dưới đây. Thêm "not": true để đảo.
 const CONDITIONS := {
-	# Nhiệm vụ chính đang theo: chưa nhận, đang làm, đủ để trả, hoặc đã trả xong
+	# Nhiệm vụ chính, theo mã
 	"quest": ["id","state"],                    # state: một trong QUEST_STATES
 	"quest_type": ["type"],                     # TargetType của nhiệm vụ chính đang làm mà chưa đủ
 	"quest_ready": [],                          # nhiệm vụ chính đang làm đã đủ để trả
-	"quest_any": [],                            # đang có nhiệm vụ chính
+	"quest_any": [],                            # có nhiệm vụ chính, kể cả mới chờ nhận
 	# Nhân vật
 	"level": ["min"],
 	"joined": [],                               # đã có môn phái
@@ -45,4 +45,5 @@ const CONDITIONS := {
 	"idle": ["seconds"],                        # không chạm màn hình và không đi, đánh trong từng này giây
 	"read": [],                                 # chỉ dùng trong done: người chơi bấm "Tiếp"
 }
-const QUEST_STATES := ["taken","ready","done"]
+# offered: bảng nhiệm vụ ghi "Tiếp theo", phải tới NPC để nhận. taken: đang làm. ready: đủ để trả. done: đã trả.
+const QUEST_STATES := ["offered","taken","ready","done"]

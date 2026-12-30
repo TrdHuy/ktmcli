@@ -83,7 +83,8 @@ func run():
 	tutorial.open(scenario)
 	var sight := Tutorial.Sight.new()
 	sight.ready = true
-	sight.quest = {"id":100,"type":0,"ready":true}
+	sight.quest = {"id":100,"type":0,"state":"ready"}
+	check(sight.quest.state in Tutorial.Scenario.QUEST_STATES,"trạng thái nhiệm vụ mẫu phải nằm trong QUEST_STATES")
 	check(tutorial.step(sight)==null,"chưa resume thì không chỉ gì")
 	tutorial.resume({})
 	var cue := tutorial.step(sight)
