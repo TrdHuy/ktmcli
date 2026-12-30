@@ -1,13 +1,17 @@
 extends "link.gd"
 
-# Chế độ khán giả. Trang host cấp route ws:// hoặc wss:// và vé xem. Link
-# chỉ nhận: mỗi bản ghi là [u8 loại][u32 LE độ dài][nội dung]. Mọi lệnh ghi
-# trả lỗi trước khi chạm socket. Vé chỉ nằm trong bộ nhớ, không vào URL hay log.
+# Chế độ khán giả. Trang host cấp route ws:// hoặc wss:// và vé xem. Mỗi bản
+# ghi là [u8 loại][u32 LE độ dài][nội dung]. write() của link game luôn trả lỗi
+# trước khi chạm socket; chỉ post() gửi được, và chỉ spectator_control.gd gọi nó.
+# Vé chỉ nằm trong bộ nhớ, không vào URL hay log.
 const PROTOCOL := "ktm-watch"
-enum Record { SERVER, BOT, LIVE, END }
+enum Record { SERVER, BOT, LIVE, END, CONTROL }
+# Bản ghi gửi đi (KiemTheMobile#295).
+enum Out { HELLO = 16, TAKE, PACKET, RETURN }
 # Khung game dài tối đa 4+131071 byte. Lý do kết thúc là một dòng ngắn.
 const FRAME_LIMIT := 131075
 const REASON_LIMIT := 512
+const CONTROL_LIMIT := 1024
 # Byte chưa xử lý, kể cả lúc client đang tải bản đồ. Ảnh chụp của hub tối đa
 # 4 MiB cộng 1 MiB hàng đợi mỗi người xem.
 const LIMIT := 8388608
@@ -129,7 +133,8 @@ func receive(packet:PackedByteArray) -> bool:
 	while pending.size()-offset>=5:
 		var kind:int = pending[offset]
 		var size:int = pending.decode_u32(offset+1)
-		if kind>Record.END or size>(REASON_LIMIT if kind==Record.END else FRAME_LIMIT) or (kind<=Record.BOT and size<6):
+		var most:int = {Record.END:REASON_LIMIT,Record.CONTROL:CONTROL_LIMIT}.get(kind,FRAME_LIMIT)
+		if kind>Record.CONTROL or size>most or (kind<=Record.BOT and size<6):
 			close("receive")
 			return false
 		if pending.size()-offset<5+size:
@@ -175,6 +180,18 @@ func read() -> PackedByteArray:
 func write(_bytes:PackedByteArray) -> Error:
 	refused += 1
 	return ERR_UNAUTHORIZED
+
+# Một bản ghi trong đúng một message nhị phân.
+func post(kind:Out,content:=PackedByteArray()) -> bool:
+	if state!=State.OPEN:
+		return false
+	var packet := PackedByteArray([kind,0,0,0,0])
+	packet.encode_u32(1,content.size())
+	packet.append_array(content)
+	if channel.put_packet(packet)!=OK:
+		return false
+	total_sent += packet.size()
+	return true
 
 # Bản ghi đã nhận vẫn được xử lý sau khi đóng từ xa. Chủ link bỏ chúng bằng
 # discard() khi tự dừng xem.

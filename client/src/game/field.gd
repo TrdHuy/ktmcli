@@ -1516,7 +1516,7 @@ func apply_motion(events:Array,data:Dictionary={}):
 			pad.octant = posmod(event.direction,8)
 		elif event.has("spectator_position"):
 			# The watched bot reports where it stands. Pull back only on a large drift.
-			if not motion.path and hero.distance_to(event.spectator_position)>=SPECTATOR_DRIFT:
+			if not motion.path and hero.distance_to(event.spectator_position)>=event.get("limit",SPECTATOR_DRIFT):
 				hero = event.spectator_position
 		elif event.has("continue_from"):
 			# The page opened while the bot was on its way (#245).

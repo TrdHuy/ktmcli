@@ -26,10 +26,13 @@ func poll() -> Data.Frame:
 	return frame
 
 func send(command:Command) -> void:
+	if Command.WATCH.has(command.op):
+		services.control(command.op)
+		return
 	if not Command.PLAY.has(command.op):
 		push_error("infra: %s không phải lệnh trong game"%command.op)
 		return
-	if not services.gateway.spectating() and services.gateway.phase()=="playing":
+	if services.gateway.phase()=="playing" and (not services.gateway.spectating() or frame.watch.grip==Data.Watch.Grip.MINE):
 		services.perform(command.op,command.data)
 
 func enter(command:Command) -> String:
@@ -223,3 +226,5 @@ func fill_watch(data:Dictionary):
 	watch.rejoining = spectator.rejoining
 	watch.loading = spectator.loading
 	watch.attributes = spectator.attributes
+	watch.grip = spectator.grip
+	watch.note = spectator.note

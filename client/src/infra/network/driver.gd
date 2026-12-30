@@ -71,7 +71,7 @@ func send_editor(data:Dictionary) -> bool:
 		bytes = Envelope.encrypt(text.to_utf8_buffer(),prefix,local_envelope)
 		if bytes.is_empty():
 			return false
-	var packet := Wire.payload(50000,bytes,Time.get_ticks_msec())
+	var packet := pack(50000,bytes)
 	return not packet.is_empty() and write_frame(packet)==OK
 
 const PROTOCOL := 20140624
@@ -241,13 +241,18 @@ func sit(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var body := Posture.sit(data.point,data.direction,local_ms()+pulse.delta)
-	return write_frame(Wire.payload(50008,body,Time.get_ticks_msec()))==OK
+	return write_frame(pack(50008,body))==OK
 
 func cast(data:Dictionary) -> bool:
 	if not active:
 		return false
+	# Server cắt phiên của bot khi chiêu chưa học.
+	if spectating and not learned(data.skill):
+		# Trả lời thay server bằng mã "Không có kỹ năng tương ứng", để client không chờ mãi kết quả.
+		casts.append({"result":4})
+		return true
 	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
-	return write_frame(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
+	return write_frame(pack(45009,payload))==OK
 var status_events := []
 var aura_events := []
 var skill_events := []
@@ -409,7 +414,7 @@ static func report(text:String) -> Dictionary:
 
 func send_chat(data:Dictionary) -> bool:
 	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel})
-	return write_frame(Wire.payload(159,body,Time.get_ticks_msec()))==OK
+	return write_frame(pack(159,body))==OK
 
 var prompts := []
 var tips := []
@@ -473,7 +478,7 @@ func request_revival(method:int) -> bool:
 	if method not in [1,2,3]:
 		return false
 	var payload := Proto.encode("c2_g_client_revive",{1:method})
-	return write_frame(Wire.payload(50011,payload,Time.get_ticks_msec()))==OK
+	return write_frame(pack(50011,payload))==OK
 
 var challenge = null
 
@@ -535,7 +540,8 @@ func dispatch(frames:Array,expected:=-1):
 			if decision[0]==Target.SWITCH:
 				if resume_state.has_all(["ticket","user","adult"]) and route.receive(frame[1],role_id,settings):
 					return reply
-				tips.append(ServerSwitch.BLOCKED)
+				if not spectating:
+					tips.append(ServerSwitch.BLOCKED)
 			continue
 		if decision[2]:
 			gate.acknowledge(Time.get_ticks_msec())
@@ -580,7 +586,7 @@ func dispatch(frames:Array,expected:=-1):
 				if window:
 					if window[1]=="UIFamilyList":
 						var listing:Array = family.list_packet(role_id)
-						if not spectating and not send_text(listing[0],listing[1]):
+						if not viewing() and not send_text(listing[0],listing[1]):
 							interrupted()
 						continue
 					if window[1]=="UICreateGuild":
@@ -656,7 +662,7 @@ func dispatch(frames:Array,expected:=-1):
 				if frame[0]==50017 and team.id!=-1 and team.leader==role_id and not character.is_empty():
 					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
 						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
-				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts() and not spectating:
+				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts() and not viewing():
 					send_team("accept",team.invite.from)
 				if not character.is_empty():
 					character[34] = team.id
@@ -804,7 +810,7 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0] in [175,176]:
 				var reply_order:Array = stalls.receive(frame[0],frame[1],role_id,character.get(54,false),tips)
-				if reply_order and not spectating and not send_text(reply_order[0],reply_order[1]):
+				if reply_order and not viewing() and not send_text(reply_order[0],reply_order[1]):
 					interrupted()
 				continue
 			if frame[0] in [128,129,50032,50043]:
@@ -818,7 +824,7 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0] in [50100,50101,50102,50103,50104,50105,50106,50107,50115,50108,50109,50110,50111,50113,50114,50120]:
 				var query:Array = guild.receive(frame[0],frame[1],character,tips)
-				if query and not spectating and not send_text(query[0],query[1]):
+				if query and not viewing() and not send_text(query[0],query[1]):
 					interrupted()
 				continue
 			if frame[0] in [50082,50084,50085,50087,50089,50090,50092]:
@@ -897,7 +903,7 @@ func dispatch(frames:Array,expected:=-1):
 				receive_motion(frame[0],frame[1])
 				continue
 			if frame[0]==162:
-				if (active or expected==106) and not transfer and not spectating and not forced_change(frame[1]):
+				if (active or expected==106) and not transfer and not viewing() and not forced_change(frame[1]):
 					interrupted()
 					break
 				continue
@@ -912,6 +918,7 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0]==831:
 				timing.clock_reply(role_id,frame[1],protocol_ms()*10000)
+				adopt_clock()
 				continue
 			if frame[0]==23:
 				pulse.sync(role_id,frame[1],local_ms())
@@ -948,7 +955,7 @@ func dispatch(frames:Array,expected:=-1):
 func request(command: int, body: String) -> PackedByteArray:
 	stage = "GS "+str(command)
 	perf.send(command)
-	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
+	if write_frame(pack(command,body.to_utf8_buffer())) != OK:
 		return []
 	# The version report follows time sync on the same socket and has no
 	# required reply. Continue to wait for the original sync command.
@@ -1091,7 +1098,7 @@ func check_role_connection() -> bool:
 		"ping":
 			var body := Proto.encode("scclient_heart",{1:role_id if gate.waiting else -1,2:pulse.token,4:local_ms()*10000})
 			var now := Time.get_ticks_msec()
-			if write_frame(Wire.payload(23,body,now))!=OK:
+			if write_frame(pack(23,body))!=OK:
 				return false
 			timing.sent(23,now)
 	return true
@@ -1462,16 +1469,29 @@ func begin_play() -> bool:
 	print("KTM_ENTRY native 106 READY")
 	return true
 
+# Gói cho server. Khi điều khiển bot thì worker tự đóng gói, client chỉ đưa command và body.
+func pack(command:int,body:PackedByteArray) -> PackedByteArray:
+	if not spectating:
+		return Wire.payload(command,body,Time.get_ticks_msec())
+	var packet := PackedByteArray([0,0])
+	packet.encode_u16(0,command)
+	packet.append_array(body)
+	return packet
+
 func write_frame(packet:PackedByteArray) -> Error:
 	if packet.is_empty():
 		return ERR_INVALID_DATA
+	# Kênh xem đóng hay từ chối gói không phải là mất phiên game: spectate_step() lo việc đó.
+	if spectating:
+		control.post(socket,packet,Time.get_ticks_msec())
+		return OK
 	return socket.write(packet)
 
 func send_test(message:String) -> bool:
 	return send_text(Diagnostics.TEST,Diagnostics.ascii(message))
 
 func send_text(command:int,body:String) -> bool:
-	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
+	if write_frame(pack(command,body.to_utf8_buffer()))!=OK:
 		return false
 	if OS.is_debug_build():
 		print("SESSION sent=",command)
@@ -1481,7 +1501,7 @@ func advance_monsters(frame:int):
 	var id:int = population.stage.advance(frame)
 	if id:
 		population.changed = true
-		if not spectating:
+		if not viewing():
 			send_text(211,"%d:%d"%[role_id,id])
 
 func drain_population() -> Dictionary:
@@ -1544,7 +1564,7 @@ func move(data:Dictionary) -> bool:
 		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+pulse.delta,6:data.direction})
 	else:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
-	var ok := write_frame(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+	var ok := write_frame(pack(413 if stop else 107,body))==OK
 	if ok and not stop:
 		timing.sent(107,Time.get_ticks_msec())
 	return ok
@@ -1553,9 +1573,12 @@ func use_items(ids:Array) -> bool:
 	if not active or ids.is_empty():
 		return false
 	var packet := Proto.encode("cs_spr_use_goods",{1:role_id,2:ids})
-	return write_frame(Wire.payload(160,packet,Time.get_ticks_msec()))==OK
+	return write_frame(pack(160,packet))==OK
 
 func open_recharge():
+	if spectating:
+		tips.append("Không nạp tiền được khi đang điều khiển bot.")
+		return
 	if Portal.page(settings.get("recharge_url")).is_empty():
 		tips.append(Portal.MISSING)
 		return
@@ -1569,7 +1592,7 @@ func heartbeat(now:int) -> bool:
 	var beat := pulse.due(role_id,local_ms())
 	if beat.is_empty():
 		return true
-	if write_frame(Wire.payload(23,beat,now))!=OK:
+	if write_frame(pack(23,beat))!=OK:
 		return false
 	timing.sent(23,now)
 	return true
@@ -1579,7 +1602,7 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 		return true
 	if timing.position_due(now):
 		var data := Proto.encode("sprite_position_data",{1:role_id,2:map_id,3:int(point.x),4:int(point.y),5:peers.keys()})
-		if write_frame(Wire.payload(112,data,now))!=OK:
+		if write_frame(pack(112,data))!=OK:
 			return false
 		timing.sent(112,now)
 	if not timing.ready(613,now):
@@ -1603,7 +1626,7 @@ func transfer_to(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var body := Proto.encode("c2_g_auto_path_change_map",{1:data.goal,2:data.item,3:data.use_npc})
-	return write_frame(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
+	return write_frame(pack(50038,body))==OK
 
 func forced_change(payload:PackedByteArray) -> bool:
 	var target := conversion.target(payload,role_id,character)
@@ -1623,7 +1646,7 @@ func send_conversion(data:Dictionary) -> bool:
 	if perf.enabled:
 		perf.portal(data.map,data.key,data.get("attempt",0),data,map_id)
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
-	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
+	return write_frame(pack(123,body))==OK
 
 func map_change(payload:PackedByteArray):
 	var reply := Conversion.reply(payload,role_id)
@@ -1664,6 +1687,8 @@ func map_change(payload:PackedByteArray):
 # Everything that belongs to the previous world, kept apart from the live role.
 func leave_scene():
 	lua_dialog.reset()
+	bot_talk = {}
+	talking = 0
 	rejection = {}
 	portal_error = ""
 	conversion.leave(role_id,trade,stalls,team)
@@ -1743,7 +1768,7 @@ const PEER_FIELDS := {1:37,2:1,3:2,4:3,5:4,6:45,7:5,8:13,9:14,10:15,11:16,12:17,
 func advance_people(frame:int):
 	for queue in [player_stage,bot_stage]:
 		var id:int = queue.advance(frame,steering)
-		if id and active and not spectating:
+		if id and active and not viewing():
 			send_text(211,"%d:%d"%[role_id,id])
 
 func receive_player(command:int,payload:PackedByteArray):
@@ -1803,14 +1828,32 @@ func dialog_frame(command:int,body:PackedByteArray):
 	lua_dialog.receive(command,body)
 
 func take_dialog() -> Dictionary:
-	return lua_dialog.take(population.residents)
+	if viewing():
+		var seen := lua_dialog.take(population.residents)
+		if seen:
+			bot_talk = {} if seen.has("close") or not spectator_live else seen
+		return {}
+	if bot_talk:
+		var kept := bot_talk
+		bot_talk = {}
+		if not lua_dialog.pending and not stale_talk(kept.npc):
+			talking = kept.npc
+			return kept
+	var view := lua_dialog.take(population.residents)
+	if view:
+		talking = 0 if view.has("close") else view.npc
+	return view
 
 func reply_bytes(data:Dictionary) -> PackedByteArray:
 	return lua_dialog.reply(data).get("body",PackedByteArray())
 
 func reply_dialog(data:Dictionary) -> bool:
+	# Server cắt phiên của bot khi trả lời NPC không còn trên bản đồ.
+	if spectating and stale_talk(data.get("npc",-1)):
+		close_talk()
+		return true
 	var answer := lua_dialog.reply(data)
-	return answer.is_empty() or write_frame(Wire.payload(answer.command,answer.body,Time.get_ticks_msec()))==OK
+	return answer.is_empty() or write_frame(pack(answer.command,answer.body))==OK
 
 var accounts := KtmAccounts.new()
 
@@ -1892,7 +1935,7 @@ func allocation_bytes(points:Array) -> PackedByteArray:
 	return bytes
 
 func allocate(points:Array) -> bool:
-	return active and write_frame(Wire.payload(516,allocation_bytes(points),Time.get_ticks_msec()))==OK
+	return active and write_frame(pack(516,allocation_bytes(points)))==OK
 
 func profile_request() -> String:
 	var keys := str(character.get(30,"")).split("|")
@@ -1907,14 +1950,14 @@ func forge(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var payload := bag_updates.order(data)
-	return not payload.is_empty() and write_frame(Wire.payload(data.command,payload,Time.get_ticks_msec()))==OK
+	return not payload.is_empty() and write_frame(pack(data.command,payload))==OK
 
 func submit(order:Dictionary) -> bool:
 	if order.command==252:
 		return send_text(252,"%d:%s"%[role_id,order.code])
 	if order.command not in [50078,50079]:
 		return false
-	return write_frame(Wire.payload(order.command,bag_updates.order(order),Time.get_ticks_msec()))==OK
+	return write_frame(pack(order.command,bag_updates.order(order)))==OK
 
 func send_family(data:Dictionary) -> bool:
 	var packet:Array
@@ -1925,7 +1968,7 @@ func send_family(data:Dictionary) -> bool:
 	if not packet:
 		return true
 	if packet[1] is PackedByteArray:
-		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
+		return write_frame(pack(packet[0],packet[1]))==OK
 	return send_text(packet[0],packet[1])
 
 var marks := preload("scene_marks.gd").new()
@@ -1992,18 +2035,20 @@ func send_guild(intent:Dictionary) -> bool:
 	if not packet:
 		return true
 	if packet[1] is PackedByteArray:
-		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
+		return write_frame(pack(packet[0],packet[1]))==OK
 	return send_text(packet[0],packet[1])
 
 func distribute(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var payload := Proto.encode("c2_g_distribute_skill_point",{1:data.route,2:data.changes})
-	return not payload.is_empty() and write_frame(Wire.payload(45001,payload,Time.get_ticks_msec()))==OK
+	return not payload.is_empty() and write_frame(pack(45001,payload))==OK
 
 # Chế độ khán giả (#228). Trang host cấp route và vé, link chỉ nhận bản ghi
 # từ dashboard. Driver dựng thế giới từ khung server gửi bot và vẽ chuyển động
-# của chính bot từ khung bot gửi lên. Không có đường gửi gói game hay HTTP.
+# của chính bot từ khung bot gửi lên. Gói game chỉ đi khi control.driving(),
+# qua control.post(); không có đường HTTP nào.
+const SpectatorControl = preload("spectator_control.gd")
 const SpectatorLink = preload("spectator_link.gd")
 const SPECTATOR_BUDGET := 512
 # Ảnh chụp có thể dài cả trăm nghìn khung. Áp theo thời gian, không theo số khung.
@@ -2014,6 +2059,14 @@ const CATCH_UP_IDLE_MS := 2000
 # the viewer and sends a new 104 after a quiet gap.
 const REJOIN_GAP_MS := 3000
 var spectating := false
+var control := SpectatorControl.new()
+var watch_route = ""
+# Tăng mỗi lần được giao hoặc mất quyền, để session.gd dọn các bảng.
+var grants := 0
+# NPC của hội thoại đang mở trên màn hình, 0 khi không có.
+var talking := 0
+# Hội thoại bot đang mở, để người được giao trả lời tiếp. Bot trả lời hoặc đi chỗ khác thì bỏ.
+var bot_talk := {}
 var spectator_end := ""
 # Lý do, mã đóng, byte/khung đã nhận và thời gian kết nối khi kênh đóng (#240).
 var spectator_detail := ""
@@ -2040,7 +2093,13 @@ var spectator_walk := {}
 var spectator_point_ms := 0
 var settling := false
 
-func spectate(route,ticket) -> bool:
+func spectate(route,ticket,offered:=false) -> bool:
+	control = SpectatorControl.new()
+	control.offered = offered
+	watch_route = route
+	return open_watch(ticket)
+
+func open_watch(ticket) -> bool:
 	drop()
 	spectating = true
 	spectator_end = ""
@@ -2055,10 +2114,12 @@ func spectate(route,ticket) -> bool:
 	socket = link
 	parser = Wire.new()
 	bot_parser = Wire.new()
-	if not link.configure(route,ticket):
+	if not link.configure(watch_route,ticket):
 		spectator_end = "Đường dẫn xem không hợp lệ"
 		return false
 	if not link.open(0,Time.get_ticks_msec()):
+		if control.lost_ms>=0:
+			return false
 		end_watch(SpectatorLink.end_text(link.reason))
 		return false
 	print("WATCH_OPEN")
@@ -2072,6 +2133,10 @@ func spectate_step():
 	var link = socket
 	var now := Time.get_ticks_msec()
 	link.poll(now)
+	if link.state==Link.State.OPEN:
+		control.greet(link)
+		if control.driving() and active:
+			drive(now)
 	var budget := SPECTATOR_BUDGET
 	var until := Time.get_ticks_usec()+CATCH_UP_USEC
 	while spectator_end.is_empty() and link==socket and (character.is_empty() or active):
@@ -2112,7 +2177,9 @@ func spectate_step():
 			catch_up_idle = now
 		elif now-catch_up_idle>=CATCH_UP_IDLE_MS or link.state==Link.State.CLOSED:
 			finish_catch_up()
-	if spectator_end.is_empty() and link.state==Link.State.CLOSED and link.backlog()==0 and spectator_frames.is_empty():
+	if spectator_end.is_empty() and link==socket and link.state==Link.State.CLOSED and link.backlog()==0 and spectator_frames.is_empty():
+		if control.lose(now):
+			return
 		end_watch(SpectatorLink.end_text(link.reason))
 
 # Trang ghi lý do kết thúc kèm chẩn đoán của link, console in cùng một dòng.
@@ -2125,6 +2192,9 @@ func unpack_record(kind:int,content:PackedByteArray):
 	if kind==SpectatorLink.Record.LIVE:
 		spectator_live = true
 		finish_catch_up()
+		return
+	if kind==SpectatorLink.Record.CONTROL:
+		take_control(content)
 		return
 	if kind==SpectatorLink.Record.END:
 		finish_catch_up()
@@ -2150,8 +2220,10 @@ func spectate_server(command:int,body:PackedByteArray):
 		spectate_enter(body)
 		return
 	# 105 và 106 là phản hồi cho lượt vào game của bot. Bot tự trả lời 162.
-	if character.is_empty() or command in [105,106,162]:
+	if character.is_empty() or command in [105,106] or command==162 and not control.driving():
 		return
+	if command==123:
+		control.moving_until = 0
 	dispatch([[command,body]])
 
 func flush_life():
@@ -2255,6 +2327,8 @@ func spectate_bot(command:int,body:PackedByteArray,received:int):
 	if character.is_empty():
 		return
 	var data := Proto.unwrap(body)
+	if command in [107,123,50004,50006,50031]:
+		bot_talk = {}
 	match command:
 		107:
 			var move = Proto.decode("sprite_move_data",data,[1])
@@ -2301,7 +2375,7 @@ func halt_walk(point:Vector2,direction:int):
 # Live, no message for a while and no end yet: the bot is probably entering again.
 func spectator_waiting(now:int) -> bool:
 	var link = socket
-	return spectating and spectator_live and spectator_end.is_empty() and not character.is_empty() \
+	return viewing() and control.lost_ms<0 and spectator_live and spectator_end.is_empty() and not character.is_empty() \
 		and link.state==Link.State.OPEN and link.received_ms>=0 and now-link.received_ms>REJOIN_GAP_MS
 
 # Tiến độ nạp ảnh chụp cho màn chờ: số khung đã áp và byte đã nhận.
@@ -2316,4 +2390,95 @@ func resume_spectating() -> bool:
 	transfer = false
 	active = true
 	settling = true
+	conversion.waiting = false
+	timing.enter(Time.get_ticks_msec())
+	var cancel := conversion.take_cancel()
+	if cancel:
+		send_text(cancel[0],cancel[1])
 	return true
+
+# --- Điều khiển bot (KiemTheMobile#295) ---
+
+# Chỉ xem: không gói nào của client được đi.
+func viewing() -> bool:
+	return spectating and not control.driving()
+
+# Bản ghi loại 4 nằm đúng thứ tự trong hàng đợi, nên mọi việc bot làm trước đó đã được áp.
+func take_control(content:PackedByteArray):
+	var held:bool = control.driving()
+	var now := Time.get_ticks_msec()
+	var data:Dictionary = control.receive(content,now)
+	if control.driving()!=held:
+		if held:
+			end_control()
+		else:
+			begin_control(data,now)
+
+func begin_control(data:Dictionary,now:int):
+	grants += 1
+	timing.enter(now)
+	timing.waiting = 0
+	conversion.waiting = false
+	settling = false
+	spectator_walk.clear()
+	if int(data.get("map",0))==map_id:
+		spectator_point = Vector2(data.get("x",spectator_point.x),data.get("y",spectator_point.y))
+		steering.append({"spectator_position":spectator_point,"limit":100.0})
+	print("WATCH_CONTROL state=human map=",map_id)
+	send_text(831,"%d:%d"%[role_id,protocol_ms()*10000])
+	if team.id>0:
+		send_text(50020,"")
+
+func end_control():
+	grants += 1
+	timing.clear()
+	conversion.waiting = false
+	conversion.take_cancel()
+	close_talk()
+	print("WATCH_CONTROL state=",control.state)
+
+# Bấm trả hoặc hủy. Từ đây không gói nào đi nữa.
+func return_control():
+	if control.grip() not in [SpectatorControl.Grip.ASKING,SpectatorControl.Grip.MINE]:
+		return
+	var held:bool = control.driving()
+	control.give_back(socket)
+	if held:
+		end_control()
+
+# Xin quyền trên kết nối đang xem. Khi vừa mất kết nối thì mở kênh xem mới và gửi vé ngay lúc nó mở.
+func request_control(ticket,watch_ticket) -> bool:
+	if not SpectatorControl.valid_ticket(ticket):
+		return false
+	if control.lost_ms<0:
+		if control.grip()==SpectatorControl.Grip.BOT:
+			control.take(socket,ticket)
+		return false
+	control.ticket = ticket
+	open_watch(watch_ticket)
+	return true
+
+# Việc tự động mỗi khung của client thường, trừ nhịp 23 do worker gửi.
+func drive(now:int):
+	for packet in hotkeys.due(character,now):
+		send_text(packet[0],packet[1])
+	if talking>0 and (stale_talk(talking) or control.moving(now)):
+		close_talk()
+
+# skill_data: 2 là mã chiêu, 3 là cấp đã học.
+func learned(skill:int) -> bool:
+	var rows = character.get(28)
+	return rows is Array and rows.any(func(row): return row[2]==skill and row[3]>0)
+
+func stale_talk(npc:int) -> bool:
+	return npc>0 and not population.residents.has(npc)
+
+func close_talk():
+	if talking:
+		talking = 0
+		lua_dialog.receive(50033,PackedByteArray())
+
+# Client thường lấy giờ server từ trả lời 23. Worker giữ nhịp đó, nên ở đây lấy từ 831.
+func adopt_clock():
+	if spectating:
+		pulse.delta = protocol_ms()-int(timing.local_minus_server/10000.0)-local_ms()

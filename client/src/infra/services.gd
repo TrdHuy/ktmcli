@@ -194,6 +194,8 @@ func session() -> Dictionary:
 		if gm_help==null:
 			gm_help = AdminCommands.rows()
 		data.gm_help = gm_help
+	if data.has("spectator"):
+		follow_control(data.spectator)
 	if data.transfer:
 		load_pending()
 	if data.phase in ["entering","loading_region"]:
@@ -221,9 +223,51 @@ func loading_status() -> Dictionary:
 		status.retry_title = loading.map_title
 	return status
 
-func perform(op:String,data:Dictionary):
-	if gateway.spectating() and op!="watch":
+const LOGIN_OPS := ["login","server","select","create","reconnect"]
+const Grip = preload("../../libs/gamedata/src/module.gd").Watch.Grip
+# Câu lỗi khi trang không cấp được vé điều khiển, hiện thay câu của kênh xem.
+var control_page = preload("control_page.gd").new()
+var refusal := ""
+var refusal_until := 0
+
+# Người chơi bấm Điều khiển, Hủy hoặc Trả lại cho bot.
+func control(op:String):
+	if op=="control_return":
+		control_page.cancel()
+		gateway.perform(op,{})
+	elif control_page.available():
+		refusal = ""
+		control_page.ask()
+
+# Đưa vé trang vừa cấp vào kênh xem, và ghép trạng thái của trang vào quyền.
+func follow_control(watch:Dictionary):
+	var now := Time.get_ticks_msec()
+	if not control_page.available():
+		watch.grip = Grip.NONE
 		return
+	if watch.lost:
+		control_page.reask(now)
+	var answer:Dictionary = control_page.poll()
+	if answer.has("ticket"):
+		gateway.perform("control_take",answer)
+	elif answer.has("error") and not watch.lost:
+		refusal = answer.error
+		refusal_until = now+REFUSAL_MS
+	if control_page.asking() and watch.grip==Grip.BOT:
+		watch.grip = Grip.ASKING
+		# Câu báo của lượt trước. Vé tới thì spectator_control.gd tự xóa.
+		watch.note = ""
+	# Câu này mới hơn mọi câu của worker, vì mỗi lần xin lại đều xóa nó.
+	if refusal and now<refusal_until:
+		watch.note = refusal
+
+const REFUSAL_MS := 6000
+
+func perform(op:String,data:Dictionary):
+	if gateway.spectating() and op in LOGIN_OPS:
+		return
+	if op=="watch":
+		data.control = control_page.available()
 	if op=="login":
 		accounts.wanted = data.get("remember",false)
 	if op in ["select","create","reconnect"]:
