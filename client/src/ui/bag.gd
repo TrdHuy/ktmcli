@@ -56,7 +56,7 @@ func _ready():
 	close.pressed.connect(hide)
 	add_child(scroll)
 	scroll.position = Vector2(70,216.2467)
-	scroll.size = Vector2(950,544.5568)
+	scroll.size = Vector2(960,544.5568)                      # vừa đủ bảy cột ô, hẹp hơn thì khung cột cuối bị cắt
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.add_child(grid)

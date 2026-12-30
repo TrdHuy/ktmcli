@@ -1299,6 +1299,8 @@ func release_actor(group:Dictionary,id:int):
 
 const MonsterAction = preload("monster_action.gd")
 
+const BADGES := ["nv_nhan","nv_tra"]
+
 func sync_residents(session_data:Dictionary):
 	residents = session_data.get("residents",{})
 	if not session_data.has("residents"):
@@ -1312,8 +1314,10 @@ func sync_residents(session_data:Dictionary):
 		for id in sprite_index.retired:
 			stage.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
 			resident_opacity.active.erase(id-sprite_index.NPC_BASE)
-	for mark in changes:
-		magic.aura(mark,0,session_data.rate)
+	# Gói đã có huy hiệu thì ui vẽ trên nhãn NPC (quest_marks.gd), ở đây không phát hiệu ứng cũ nữa.
+	if not visuals.get("kit",{}).get("nhan-ten",{}).has_all(BADGES):
+		for mark in changes:
+			magic.aura(mark,0,session_data.rate)
 
 func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})

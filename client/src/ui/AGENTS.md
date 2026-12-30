@@ -55,7 +55,11 @@ Không cần port nào.
   và `role_headers.gd` vẫn quyết định ai có nhãn và khi nào; bật thì hai node này ẩn đi chứ không ngừng tính. `nhan_lop.gd` và `hieu_ung.gd`
   chép từ `UI/cong-cu/nhan-ten` của repo Sketch, sửa ở đó trước rồi chép lại. Gói lỗi phần nào cũng bỏ cả bộ.
   Biển bày bán và tên đồ rơi cũng do lớp này vẽ. `stall_labels.gd` vẫn giữ nút (trong suốt), thời gian chờ và việc bấm; `settle()` đặt nút
-  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC vẫn do `game` vẽ bằng hiệu ứng.
+  đúng vùng vừa vẽ. Dấu nhiệm vụ trên đầu NPC do `quest_marks.gd` vẽ bằng hai huy hiệu của gói nhan-ten; gói thiếu hình thì `game` phát hiệu
+  ứng cũ. Hai bên cùng nhìn bộ hình của gói để quyết định, sửa một bên phải sửa cả bên kia.
+- Nhịp phóng, quầng sáng, vòng lan và cú nảy của huy hiệu nằm hết trong `quest_marker.gd`; ba chỗ dùng (trên đầu NPC, `radar.gd`, `local_map.gd`)
+  chỉ đưa danh sách dấu cho `Marker.paint()`. Vẽ theo từng hình chứ không theo từng NPC để GPU gộp lệnh vẽ. Bản đồ lớn có lớp `badges` riêng
+  nên mỗi khung không phải vẽ lại nền; dấu của mình và đường đi cũng vẽ ở lớp đó để nằm trên huy hiệu.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
 - Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm
@@ -72,6 +76,7 @@ Không cần port nào.
   Game ghi sẵn `short` (thiếu nội lực) và `blocked` (sai vũ khí, môn phái) vào từng nút của `state.bar`; ui không tự tính.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
+  `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
 - Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở
   hai trạng thái là hai hằng số cạnh nhau (`FACE`, `SMALL`, `MODE`, `SMALL_MODE`...), chỗ của ba thanh hỏi `hud.gauge_box()`. Dải dài theo số
@@ -91,6 +96,9 @@ Không cần port nào.
   thì vẫn là hai câu.
 - Tìm chỗ cho bảng phải đi hết các cửa sổ, nên `view.survey()` chỉ chạy khi có câu đang hiện và `signs()` đổi, hoặc mỗi 0,25 giây.
   Cửa sổ hay khung mới không khai qua `add_window()` thì thêm cờ ẩn hiện của nó vào `signs()`.
+- Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
+  duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
+  (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
