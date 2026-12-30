@@ -882,6 +882,9 @@ func differences(a:Node,b:Node,where:String,out:Array):
 			return
 	if out.size()>=6 or a is CanvasItem and not a.visible and not shell.visible:
 		return
+	# Đang xem bot thì bản mới làm mờ nút thay vì ẩn (KiemTheMobile#295), test_spectator.gd đo.
+	if views[1].watch_dim.dimmed(b):
+		return
 	var names := []
 	if a is CanvasItem:
 		names.append_array(["visible","modulate"])
@@ -909,7 +912,7 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	left.erase(views[0].gains)
 	right.erase(views[1].gains)
 	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail]+views[1].bottom.quick.values():
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
@@ -919,8 +922,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(left[i],right[i],where+"/"+(script.resource_path.get_file().get_basename() if script else right[i].get_class())+"[%d]"%i,out)
 
 # Mở Hành Trang thì bản mới ẩn nút lên ngựa, bản cũ để nút đè lên túi (KiemTheMobile#348).
-func settle_bag(name:String):
-	await settle(name,["/settings[0]/Button[2].visible"])
+func settle_bag(name:String,apart:=[]):
+	await settle(name,["/settings[0]/Button[2].visible"]+apart)
 	check(views[1].bag.visible,"mở túi")
 	check(views[0].mount.visible and not views[1].mount.visible,"nút lên ngựa đè Hành Trang")
 
@@ -1548,7 +1551,7 @@ func check_lost():
 func check_watch():
 	await begin("khán giả",func(feed): feed.request = {"route":"/bot","ticket":"ve"})
 	await open_content()
-	var watch := {"name":"Bot","ended":"","detail":"","rejoining":false,"loading":{},"attributes":{}}
+	var watch := {"name":"Bot","ended":"","detail":"","rejoining":false,"loading":{},"attributes":{},"grip":0,"note":""}
 	for i in range(1,17):
 		watch.attributes[i] = 4+i
 	watch.attributes[17] = {}
@@ -1568,17 +1571,19 @@ func check_watch():
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(2)
 	both(func(_feed,view): view.bottom.request_bag())
-	await settle_bag("khan-gia-tui-do")
+	# Nút nạp bạc và nút đổi bộ nay mờ đi thay vì ẩn nên dòng tiền chừa chỗ cho nút (KiemTheMobile#295).
+	await settle_bag("khan-gia-tui-do",["/HBoxContainer[8]","/HBoxContainer[9]"])
 	await hide_all()
 	for row in [{"op":"profile"},{"op":"tree","action":"open","index":0},{"op":"settings"},{"op":"mount"},{"op":"chat","channel":1,"to":0,"content":"x"}]:
 		await each_event([row])
-		await settle("khan-gia-"+row.op)
+		await settle("khan-gia-"+row.op,["/role_window[0]/TextureRect[1]/Control[3]/Control[0]/TextureRect[0].visible"])
 		await hide_all()
 	extra({"spectator":watch.merged({"ended":"Bot đã dừng","detail":"Bảo trì"},true)})
 	await settle("khan-gia-ket-thuc")
 	check(views[1].client_dialog.visible,"kết thúc thì báo")
 	answer(true)
 	await run(3)
+	now.probe.rows.back()[4].erase("spectatorControl")
 	check(old.probe.rows.back()[4]==now.probe.rows.back()[4],"báo cáo khán giả: cũ %s, mới %s"%[old.probe.rows.back()[4],now.probe.rows.back()[4]])
 	check(feeds[1].log.get("lệnh",[]).size()==1,"khán giả không gửi lệnh nào: %s"%[feeds[1].log.get("lệnh",[])])
 	await finish()

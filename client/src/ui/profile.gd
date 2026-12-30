@@ -26,7 +26,6 @@ var swap := Button.new()
 var window:Control
 var page := "info"
 var veil:ColorRect
-var viewing := false
 var plain := []                         # nút và chữ chỉ có ở bảng vẽ bằng code
 
 func _ready():
@@ -179,8 +178,6 @@ func dress(layout:Dictionary,points_layout:={},kit=null):
 	home()
 	if size:                       # bố cục tới sau khi đã biết kích thước màn hình
 		layout(size)
-	if viewing:
-		read_only()
 
 func home():
 	page = "info"
@@ -212,21 +209,6 @@ func layout(view:Vector2):
 	panel.size = view
 	window.layout(view)
 	allocation.layout(view)
-
-# Chế độ khán giả: xem trang bị, chỉ số, tiềm năng, danh hiệu, danh vọng; không đổi gì.
-func read_only():
-	viewing = true
-	if window:
-		window.at(window.CHANGE).hide()
-		window.press(window.FACE).disabled = true
-	swap.hide()
-	face.disabled = true
-	mode.disabled = true
-	titles.locked = true
-	titles.describe()
-	allocation.read_only()
-	tabs.locked = true
-	tabs.repair.hide()
 
 func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
 	avatar.bind(id,picture,portraits)

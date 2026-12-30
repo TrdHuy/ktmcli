@@ -34,6 +34,8 @@ func report_flags(directory=null):
 		driver.login_wait=="role_list_sent")
 
 func interrupt_play():
+	if spectating:
+		return
 	life.interrupted()
 	state = "disconnected"
 	settle("send")
@@ -87,6 +89,9 @@ func take_switch() -> bool:
 func snapshot() -> Dictionary:
 	# A spectator receives the bot's 104 instead of answering one itself.
 	# Its first map loads like the region after a transfer.
+	if grants!=driver.grants:
+		grants = driver.grants
+		forget_windows()
 	var spectator_entered := false
 	if spectating and phase=="entering" and driver.role_id>0 and driver.map_id>0 and not driver.catching_up:
 		spectator_entered = life.entered(true,driver.map_id,int(driver.spawn.x),int(driver.spawn.y))
@@ -195,8 +200,42 @@ func snapshot() -> Dictionary:
 		"role_error":driver.gate.message,"role_title":driver.gate.title,
 		"failure":driver.failure,"failure_title":driver.failure_title,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 	if spectating:
-		spectator_view(data)
+		if driver.viewing():
+			spectator_view(data)
+		else:
+			hand_over(data)
+			# Worker giữ nhịp 23 nên client không đo được ping.
+			data.ping = -1
+		data.spectator = watch_state()
 	return data
+
+var grants := 0
+# Bảng hồi sinh server đang mở cho bot.
+var bot_revival := {}
+
+# Vừa được giao: nhân vật đang chết thì hiện bảng hồi sinh mà server đã mở cho bot.
+func hand_over(data:Dictionary):
+	if bot_revival and not data.revival and driver.character.get(16,0)<=0:
+		data.revival = bot_revival
+	bot_revival = {}
+
+# Bảng của lượt trước không được hiện lại ở lượt sau.
+func forget_windows():
+	driver.shop.clear()
+	driver.trade.clear()
+	driver.stalls.clear()
+	driver.guild.pending = {}
+	driver.family.pending = {}
+	driver.prompts.clear()
+
+func watch_state() -> Dictionary:
+	var now := Time.get_ticks_msec()
+	var control = driver.control
+	var ended:bool = not driver.spectator_end.is_empty()
+	return {"name":driver.role_name,"ended":driver.spectator_end,"detail":driver.spectator_detail,
+		"attributes":spectator_attributes,"rejoining":driver.spectator_waiting(now),"loading":driver.spectator_loading(),
+		"grip":control.Grip.NONE if ended else control.grip(),"note":"" if ended else control.current_note(now),
+		"lost":control.lost_ms>=0 and not ended and driver.socket.state==driver.Link.State.CLOSED}
 
 # Panels and prompts opened for the bot itself stay closed for a spectator.
 const SPECTATOR_HIDDEN := ["windows","forge_results","production","people","tokens","shop","trade",
@@ -214,6 +253,8 @@ func spectator_view(data:Dictionary):
 			spectator_attributes = row[1]
 			rows.append({1:row[1],2:false})
 	data.profiles = rows
+	if data.revival:
+		bot_revival = {} if data.revival.has("close") else data.revival
 	for key in SPECTATOR_HIDDEN:
 		match typeof(data[key]):
 			TYPE_ARRAY:
@@ -228,13 +269,27 @@ func spectator_view(data:Dictionary):
 	data.editor_ready = false
 	# No heartbeat goes out, so there is no ping to show.
 	data.ping = -1
-	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,"detail":driver.spectator_detail,
-		"attributes":spectator_attributes,
-		"rejoining":driver.spectator_waiting(Time.get_ticks_msec()),"loading":driver.spectator_loading()}
+
+# Bước đăng nhập và rời game không thuộc về người điều khiển bot.
+const ENTRY_OPS := ["login","server","back_login","role_back","role_exit","new_role","select","create","reconnect","leave","watch"]
+const MOST_BOUGHT := 9999
 
 func perform(op:String,data:Dictionary):
 	if spectating:
-		return
+		match op:
+			"control_take":
+				if driver.request_control(data.get("ticket"),data.get("watch_ticket")):
+					phase = "entering"
+				return
+			"control_return":
+				driver.return_control()
+				return
+		if driver.viewing() or op in ENTRY_OPS:
+			return
+		# Server cắt phiên của bot khi số lượng mua không hợp lệ.
+		if op=="shop" and data.has("count") and (data.count<1 or data.count>MOST_BOUGHT):
+			driver.tips.append("Số lượng mua phải từ 1 đến %d."%MOST_BOUGHT)
+			return
 	const Modify = preload("bag_modify.gd")
 	if op in ["use_items","warehouse"] and data.has("item") and not Modify.current(data.item,driver.character):
 		return
@@ -313,7 +368,7 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing":
 				var packet:Array = driver.warehouse.request(data,driver.character,driver.role_id,driver.role_name,driver.tips)
 				if packet:
-					var ok:bool = driver.write_frame(packet[1])==OK if packet[0]==159 else driver.send_text(packet[0],packet[1])
+					var ok:bool = driver.write_frame(driver.pack(159,packet[1]))==OK if packet[0]==159 else driver.send_text(packet[0],packet[1])
 					if not ok:
 						driver.interrupted()
 						interrupt_play()
@@ -641,7 +696,7 @@ func perform(op:String,data:Dictionary):
 				return
 			phase = "entering"
 			spectating = true
-			driver.spectate(data.get("route"),data.get("ticket"))
+			driver.spectate(data.get("route"),data.get("ticket"),data.get("control",false))
 		"leave":
 			life.leave()
 			driver.drop()
