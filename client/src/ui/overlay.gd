@@ -11,6 +11,9 @@ var skill_bar = preload("skill_bar.gd").new()
 var pad:Node2D                                                # stick.gd, chỉ có khi đủ bộ hình mới
 var state := {}
 var meters = preload("meters.gd").new()
+const Trail = preload("thanh_tre.gd")
+var clicks = null                                            # button_audio.gd: bảng thông số và vệt mực
+var trails := []                                             # lớp phủ của thanh máu, nội lực; chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
@@ -21,7 +24,9 @@ func update_state(data:Dictionary):
 	if data.get("loot") or drops.rows:
 		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
+	var running:bool = meters.connected
 	meters.refresh(data.get("vitals",{}))
+	follow_meters(running)
 	seat(get_viewport_rect().size,data.get("margin",0.0))
 	if pad:
 		pad.refresh(data.stick,textures)
@@ -52,6 +57,14 @@ func dress(next):
 	skins.brush = kit.image("hud/bang_muc_chat")
 	skins.stroke = kit.image("chung/dau_muc")
 	skins.level = kit.box("chung/nhan_nho")
+	for j in 2:
+		var trail := Trail.new()
+		trail.nap(preload("thanh.gdshader"),clicks.grain,clicks.table,j==0)
+		clicks.stain(trail.material)
+		add_child(trail)
+		move_child(trail,0)
+		trails.append(trail)
+	follow_meters(false)
 	for key in ICONS:
 		icons.append(kit.image(key))
 	for key in PLATES:
@@ -139,6 +152,7 @@ const PAPER := Rect2(186,16,634,254)
 const NAME := Rect2(272,22,380,60)
 const LEVEL := Rect2(70,231,184,56)
 const GAUGE := Rect2(338,111,398,18)                         # thanh thứ nhất, hai thanh sau cách nhau STEP
+const FILLED := Rect2(341,113,392,15)                        # ruột của thanh thứ nhất, bên trong viền
 const STEP := 48.0
 const ZOOMED := ["Background_TheLuc","Background_HP","Background_MP","Background_Physical","level"]     # khung 9 mảnh vẽ trong cụm này
 const WORDS := ["Sinh lực","Nội lực","Thể lực"]
@@ -170,8 +184,25 @@ func cluster() -> Rect2:
 	var box := PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu.
+func follow_meters(running:bool):
+	for j in trails.size():
+		if running and meters.connected:
+			trails[j].dat(meters.bars[j])
+		else:
+			trails[j].day = meters.bars[j]
+			trails[j].yen()
+			if meters.connected:                               # máu đang thấp sẵn thì nhịp đỏ chạy luôn, không thì tự ẩn
+				trails[j].show()
+				trails[j].set_process(true)
+
 func seat(view:Vector2,margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
+	for j in trails.size():
+		var box := FILLED if not j else Rect2(FILLED.position+Vector2(0,STEP),FILLED.size)
+		trails[j].position = box.position*factor+Vector2(margin,0)
+		trails[j].scale = Vector2.ONE*factor
+		trails[j].size = box.size
 	var center:Vector2 = meters.FACE.size/2
 	portrait.position = meters.FACE.position*factor+Vector2(margin,0)
 	portrait.scale = Vector2.ONE*factor

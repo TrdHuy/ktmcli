@@ -25,6 +25,8 @@ static func apply(view,kit,textures:Dictionary):
 		return
 	for key in SWAPS:
 		textures[key] = kit.image(SWAPS[key])
+	for piece in [view.hud,view.hud.skill_bar]:
+		piece.clicks = view.clicks
 	for piece in parts(view)+[view.bottom,view.hud.strip]:         # hai mảnh này không có món riêng
 		piece.dress(kit)
 	var bar = view.bottom

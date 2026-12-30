@@ -5,6 +5,8 @@ extends Node
 const Table = preload("motion_table.gd")
 const PressMotion = preload("press_motion.gd")
 const InkBloom = preload("ink_bloom.gd")
+signal calmed
+
 const PLAIN := "click"                                       # tiếng bấm cũ, dùng khi gói chưa có âm này
 const WARM_SECONDS := 1.0
 const PATIENCE := 2                                          # số khung chờ xem cửa sổ có đóng theo cú bấm không
@@ -21,6 +23,7 @@ var held := []
 var tapped := []                                             # [nút, chỗ chạm] của cú chạm thật vừa tới
 var refused:BaseButton = null
 var spots := []                                              # các điểm đang vẽ sẵn, xem warm()
+var inked := []                                              # vật liệu của ô kỹ năng và thanh máu, cũng dùng vệt mực
 var lit := {}                                                # nút bật tắt -> đang bật
 
 func _ready():
@@ -36,12 +39,24 @@ func dress(kit):
 		grain = kit.image("chuyen-dong/vet_muc")
 		motion.ink(grain)
 		bloom.ink(grain)
-	warm()
+		for material in inked:
+			material.set_shader_parameter("vet",grain)
+	warm([motion.khuon,bloom.spare[0]])
+
+# Vật liệu của mảnh khác trên màn chính: đổi sang vệt mực thật khi gói tới. warm() cho mỗi shader một lần.
+func stain(material:ShaderMaterial):
+	if not inked.any(func(old): return old.shader==material.shader):
+		warm([material])
+	inked.append(material)
 
 # Shader biên dịch ở lần vẽ đầu. Vẽ sẵn một điểm gần như trong suốt lúc còn màn tải để cú bấm đầu tiên không khựng.
-func warm():
+func warm(materials:Array):
+	if not is_inside_tree():
+		return
 	var faint := Color(1,1,1,0.01)
-	for material in [motion.khuon,bloom.spare[0]]:
+	if not spots:
+		get_tree().create_timer(WARM_SECONDS).timeout.connect(cool)
+	for material in materials:
 		var spot := RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(spot,get_viewport().find_world_2d().canvas)
 		RenderingServer.canvas_item_set_material(spot,material.get_rid())
@@ -49,7 +64,6 @@ func warm():
 		RenderingServer.canvas_item_add_nine_patch(spot,Rect2(0,0,1,1),Rect2(0,0,1,1),grain.get_rid(),Vector2.ZERO,Vector2.ZERO,
 			RenderingServer.NINE_PATCH_STRETCH,RenderingServer.NINE_PATCH_STRETCH,true,faint)
 		spots.append(spot)
-	get_tree().create_timer(WARM_SECONDS).timeout.connect(cool)
 
 func cool():
 	for spot in spots:
@@ -63,6 +77,7 @@ func calm(on:bool):
 	table.chung.giam_chuyen_dong = on
 	for button in lit:
 		glow(button,lit[button])
+	calmed.emit()
 
 # Nút đang bật có viền sáng chạy chậm. Giảm chuyển động thì không có, nút vẫn đổi màu.
 func glow(button:BaseButton,on:bool):

@@ -752,12 +752,13 @@ class Pair:
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
 
-	# short, blocked chỉ bản mới có (KiemTheMobile#409), test_hud_effects.gd kiểm hai trường này.
+	# short, blocked, quiet chỉ bản mới có (KiemTheMobile#409, #416), test_hud_effects.gd kiểm ba trường này.
 	func plain_bar(bar):
 		var result = bar.duplicate(true) if bar is Array else bar
 		for slot in (result if result is Array else []):
 			slot.erase("short")
 			slot.erase("blocked")
+			slot.erase("quiet")
 		return result
 
 	# Radar chỉ hỏi một chấm có còn là con quái cũ không, nên so số lần con quái ở mỗi chấm đổi sang con khác.
