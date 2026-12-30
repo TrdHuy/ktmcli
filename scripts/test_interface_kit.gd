@@ -1923,8 +1923,32 @@ func check_eye():
 	check(not ui.form.form.password.has_meta("eye"),"gói cũ chưa có hình thì không có con mắt")
 	ui.free()
 
+# Nút chưa có chức năng: đủ hình thì hiện, bấm thì báo rồi tự tắt, không sinh thao tác nào. Thiếu một hình thì ẩn cả nhóm.
+func check_offers():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var ui = entry(main_art("",EntryDress.FRAME+EntryDress.EYES+EntryDress.SOCIAL+EntryDress.SIDE))
+		entry_steps()["đăng nhập"].call(ui)
+		ui.layout(Vector2(extent))
+		await process_frame
+		check_card(areas(ui.form)+areas(ui.access),"đăng nhập đủ nút",Rect2(Vector2.ZERO,extent),15)
+		var offers = ui.form.form.login.find_children("*","Control",true,false).filter(func(node): return node.has_method("tell"))[0]
+		ui.form.drain()
+		var presses:Array = offers.get_children().filter(func(node): return node is Button)
+		for press in presses:
+			press.pressed.emit()
+			check(offers.note.visible and press.accessibility_name in offers.note.text,"bấm %s phải báo sắp có"%press.accessibility_name)
+		check(presses.size()==7 and ui.form.drain().is_empty(),"nút chưa có chức năng không được sinh thao tác")
+		offers._process(2.1)
+		check(not offers.note.visible,"câu báo phải tự tắt")
+		ui.free()
+	var ui = entry(main_art("vao-game/dn_apple",EntryDress.SOCIAL+EntryDress.SIDE))
+	check(ui.form.theme.has_icon("thoi_ho_tro",ui.form.form.Ink.KIND) and not ui.form.theme.has_icon("dn_google",ui.form.form.Ink.KIND),"thiếu một hình thì ẩn đúng nhóm đó")
+	ui.free()
+
 func check_entry():
 	check_eye()
+	await check_offers()
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
 		root.size = extent
 		var views := [entry({}),entry(main_art())]

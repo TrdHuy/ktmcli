@@ -97,7 +97,6 @@ func decorate(texture:Texture2D,letters:Texture2D) -> void:
 func dress():
 	paper = Panel.new()
 	paper.mouse_filter = MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
 	panel.add_child(paper)
 	panel.move_child(paper,0)
 	Ink.button(submit,theme,"nut_chinh",Ink.cream(theme))
@@ -229,8 +228,7 @@ func render(result:Dictionary) -> void:
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
 	if paper:
 		paper.visible = not challenge
-		paper.position = Vector2(-382,-292)
-		paper.size = Vector2(764,806 if mode=="register" else 580)
+		Ink.card(paper,theme,842 if mode=="register" else 614)
 		if not challenge:
 			submit.size = Vector2(434,108)
 			submit.position = Vector2(-217,376 if mode=="register" else 146)

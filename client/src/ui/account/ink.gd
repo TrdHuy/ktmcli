@@ -35,7 +35,17 @@ static func tab(node:Button,theme:Theme,active:bool):
 
 # Thẻ nằm ngang ở đầu khung giấy: đang chọn là nền giấy viền vàng, còn lại là nền mực (KiemTheMobile#433).
 static func top_tab(node:Button,theme:Theme,active:bool):
-	button(node,theme,"nut_phu" if active else "nhan_nho",ink(theme) if active else cream(theme))
+	var key := "the_ngang" if theme.has_stylebox("the_ngang",KIND) else "nhan_nho"
+	if active:
+		key = "the_ngang_chon" if key=="the_ngang" else "nut_phu"
+	button(node,theme,key,ink(theme) if active else cream(theme))
+
+# Khung giấy của ba thẻ. Khung góc ngọc có viền rộng hơn nên lấy thêm chỗ quanh cùng phần ruột.
+static func card(node:Panel,theme:Theme,high:float):
+	var jade := theme.has_stylebox("khung_dang_nhap",KIND)
+	node.add_theme_stylebox_override("panel",box(theme,"khung_dang_nhap" if jade else "khung_hop_thoai"))
+	node.position = Vector2(-430,-330) if jade else Vector2(-392,-318)
+	node.size = Vector2(860,high+24) if jade else Vector2(784,high)
 
 # Nút chỉ có chữ gạch chân, đặt trên giấy.
 static func link(node:Button,theme:Theme):

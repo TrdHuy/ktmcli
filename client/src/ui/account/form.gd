@@ -85,13 +85,10 @@ func dress(theme:Theme):
 	login.theme = theme
 	var paper := Panel.new()
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
-	paper.position = Vector2(-382,-292)
-	paper.size = Vector2(764,556)
 	login.add_child(paper)
 	login.move_child(paper,0)
 	login_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	login_logo.position = Vector2(-330,-506)
+	login_logo.position = Vector2(-330,-526)
 	login_logo.size = Vector2(660,196)
 	Ink.button(sign_in,theme,"nut_chinh",Ink.cream(theme))
 	Ink.field(user,theme,"tai_khoan")
@@ -104,6 +101,9 @@ func dress(theme:Theme):
 	sign_in.size = Vector2(434,108)
 	sign_in.position = Vector2(-217,112)
 	Ink.eye(password,theme)
+	var offers := preload("offers.gd").new()
+	login.add_child(offers)
+	Ink.card(paper,theme,730 if offers.dress(theme) else 588)
 	remember.dress(theme)
 	frame.dress(theme)
 	picker.dress(theme)
