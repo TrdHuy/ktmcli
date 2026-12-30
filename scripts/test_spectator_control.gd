@@ -443,12 +443,15 @@ func check_bar() -> bool:
 	assert(bar.note.visible and bar.note.text.begins_with("Người khác"))
 	view.show_spectator({"name":"Bot","grip":Grip.ASKING,"note":"Mất kết nối, đang nối lại để điều khiển tiếp…"},true)
 	assert(bar.status.text=="Đang nối lại…" and bar.note.visible and bar.button.text=="Hủy")
+	# Nằm sát mép trên, cách xa nhân vật ở giữa màn, và bảng thông báo phải tránh.
+	bar.arrange(Vector2(1280,720))
+	assert(bar.button.get_global_rect().end.y<=120 and bar.button.get_global_rect().get_center().x==640,str(bar.button.get_global_rect()))
+	assert(bar.button.get_global_rect() in view.uncovered(Vector2(1280,720)))
 	# Nền mờ của hội thoại phủ cả màn: nút vẫn bấm được. Bảng khác che nút thì không.
 	view.show_spectator({"name":"Bot","grip":Grip.MINE,"note":""},false)
 	view.dialogue.show()
-	view.dialogue.size = root.get_visible_rect().size
+	view.dialogue.layout(Vector2(1280,720))
 	view.layers.arrange()
-	bar.position = Vector2(950,300)
 	var touch := InputEventScreenTouch.new()
 	touch.pressed = true
 	touch.position = bar.button.get_global_rect().get_center()
