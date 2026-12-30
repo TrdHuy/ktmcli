@@ -134,6 +134,7 @@ func skin_of(path:String,key:String):
 # Vẽ món thay: piece là món, ratio, spread và whole như ink_box.gd, alpha là độ mờ, text và tint là chữ hình cũ in sẵn.
 # Rỗng thì không vẽ gì.
 func wear(node:Panel,skin:Dictionary):
+	kit.Motion.mark(node,skin.get("piece",""))
 	var look:StyleBox = kit.box(skin.piece,skin.get("ratio",0.0)) if skin else StyleBoxEmpty.new()
 	if skin.has("spread"):
 		look.spread = skin.spread

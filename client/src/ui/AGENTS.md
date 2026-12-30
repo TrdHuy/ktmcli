@@ -34,8 +34,15 @@ Không cần port nào.
 
 - `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
   tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
-- `button_audio.gd` lo tiếng và hiệu ứng nhấn của mọi nút (KiemTheMobile#300). Bảng mới không cần khai báo gì và không tự
-  thêm hiệu ứng co, sáng.
+- `button_audio.gd` lo tiếng, rung và hiệu ứng nhấn của mọi nút, và hiệu ứng mở, đóng cửa sổ (KiemTheMobile#300, #416). Bảng mới không cần
+  khai báo gì và không tự thêm hiệu ứng co, sáng. Loại nút lấy theo hình nút đang mặc (`PIECES` trong `motion_table.gd`, do `kit.gd` ghi lên nút).
+  Hình lạ thì đoán: nút trong nhóm là `tab`, nút bật tắt là `bat`, còn lại là `menu`. Muốn khác thì đặt meta `loai`, `dang` như `hud_dress.gd`.
+- Tiếng kêu ngay lúc chạm. Nút đóng, hủy (`muon`) và nút trong danh sách cuộn được thì kêu lúc bấm xong. Cửa sổ đóng theo cú bấm đó thì chỉ
+  còn tiếng cửa sổ. Gói chưa có âm thì nút kêu `click`, thứ khác im. Chỉ cú chạm thật mới rung, code tự phát `pressed` thì không kêu, không rung.
+- Mọi thời gian, màu, tên tiếng nằm ở `motion_table.gd`. `nut_phan_hoi.gd`, `nut.gdshader`, `muc-loang.gdshader` chép nguyên từ `UI/cong-cu/chuyen-dong`
+  và `UI/ThuyMac/asset/chuyen-dong` của repo Sketch, sửa ở đó trước rồi chép lại. Phần riêng của client ở `press_motion.gd` và `ink_bloom.gd`.
+  Hai file này dùng lại số vật liệu cố định, không tạo node hay Tween. Vệt mực là món `chuyen-dong/vet_muc`, gói chưa có thì mép loang trơn.
+- Cửa sổ đang tan (`ink_bloom.gd`) đã ẩn thật: `visible` là false và không nhận chạm. Chỉ tầng vẽ giữ hình cũ thêm `tan_ms`.
 - `ui` chỉ báo tên âm và số mili giây rung, không giữ loa và không gọi thiết bị (KiemTheMobile#416). Âm báo kết quả (ra chiêu, xong nhiệm
   vụ, nhận thưởng) đi theo dữ liệu thật trong `Frame`, không đi theo lúc bấm.
 - Rung và giảm chuyển động nhận ở `Ui.feel()`, đổi thì phát `save_feel`. Không ghép vào 15 số của `save_settings`: chuỗi khác 15 phần làm

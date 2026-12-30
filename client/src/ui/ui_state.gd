@@ -18,10 +18,9 @@ var spectator := false
 var watching := false
 var size := Vector2.ZERO
 var margin := 0.0
-# Cài đặt nhớ trên máy (KiemTheMobile#416). buzz là số mili giây cần rung trong khung này.
+# Cài đặt nhớ trên máy (KiemTheMobile#416).
 var vibration := true
 var calm := false
-var buzz := 0
 
 var textures := {}
 var icons := {}

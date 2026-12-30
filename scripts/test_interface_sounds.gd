@@ -188,10 +188,10 @@ func check_feel():
 	# ui giữ nhịp rung, tắt rung thì bỏ.
 	var ui = load("res://src/ui/ui.gd").new()
 	root.add_child(ui)
-	ui.state.buzz = 12
+	ui.state.view.clicks.buzz = 12
 	check(ui.actions().take_vibration()==12 and ui.actions().take_vibration()==0,"mỗi nhịp rung lấy một lần")
 	ui.feel(false,true)
-	ui.state.buzz = 12
+	ui.state.view.clicks.buzz = 12
 	check(ui.actions().take_vibration()==0 and ui.state.calm,"tắt rung thì không báo rung")
 	ui.feel(true,false)
 	check(ui.actions().take_vibration()==0,"nhịp bỏ lúc tắt không dồn lại")

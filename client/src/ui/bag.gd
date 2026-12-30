@@ -114,6 +114,7 @@ func dress(next):
 	kit.button(sort_button,"chung/nut_chinh",31)
 	kit.button(sell,"chung/nut_phu",31,kit.INK)
 	kit.symbol(close.graphic,"chung/nut_dong",74)
+	close.set_meta("picture",close.graphic)
 	for i in deposits:
 		kit.symbol(deposits[i],"chung/nut_cong",56)
 	for i in balances.size():

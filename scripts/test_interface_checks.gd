@@ -173,7 +173,7 @@ func check_clicks():
 	button.pressed.connect(func(): received.append(1))
 	await process_frame
 	button.pressed.emit()
-	assert(clicks.take()==0 and received.size()==1)
+	assert(clicks.take().is_empty() and received.size()==1)
 	var move := InputEventMouseMotion.new()
 	move.position = Vector2(20,20)
 	root.push_input(move,true)
@@ -185,7 +185,7 @@ func check_clicks():
 			event.pressed = down
 			event.canceled = cancelled and not down
 			root.push_input(event,true)
-		assert(clicks.take()==int(not cancelled))
+		assert(clicks.take().size()==1)
 	for cancelled in [true,false]:
 		for down in [true,false]:
 			var tap := InputEventScreenTouch.new()
@@ -193,18 +193,18 @@ func check_clicks():
 			tap.pressed = down
 			tap.canceled = cancelled and not down
 			root.push_input(tap,true)
-		assert(clicks.take()==int(not cancelled))
+		assert(clicks.take().size()==1)
 	for down in [true,false]:
 		button.grab_focus()
 		var submit := InputEventAction.new()
 		submit.action = "ui_accept"
 		submit.pressed = down
 		root.push_input(submit,true)
-	assert(clicks.take()==1)
+	assert(clicks.take().size()==1)
 	assert(received.size()==4)
 	button.disabled = true
 	button.pressed.emit()
-	assert(clicks.take()==0)
+	assert(clicks.take().is_empty())
 	clicks.free()
 	button.free()
 

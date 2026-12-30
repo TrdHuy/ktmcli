@@ -83,6 +83,7 @@ func check_press():
 	var view := built()
 	var picture:Control = view.nodes["Frame/Close"]
 	view.buttons["Frame/Close"].button_down.emit()
+	clicks.motion._process(0.1)
 	check(picture.offset_transform_enabled and picture.offset_transform_scale.x<1,"hình của nút không co")
 	view.free()
 	clicks.free()
