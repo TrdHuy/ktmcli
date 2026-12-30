@@ -842,6 +842,9 @@ static func moved_map(node:Node) -> bool:
 const RELAID := ["/top_functions[","/overlay[","/event_board[","/mini_team[","/mini_chat[","/bottom_bar[","/quick_items[","/ping[","/target_face["]
 func relaid(node:Node,where:String) -> bool:
 	var ui = views[1]
+	# Hai thanh âm lượng ngắn lại để chừa chỗ cho hai ô Rung, Giảm chuyển động (KiemTheMobile#416), test_settings_layout.gd đo.
+	if node in [ui.settings.controls[0],ui.settings.controls[1],ui.settings.readouts[0],ui.settings.readouts[1]]:
+		return true
 	return RELAID.any(func(part): return part in where) or ui.nearby.launch.is_ancestor_of(node) or node in [ui.mount,ui.auto_panel.launch,ui.team.launcher,ui.nearby.launch,
 		ui.profile.mode,ui.profile.portrait_hit,ui.profile.modes,ui.resource_bonus.launch,ui.monster_face]
 
@@ -911,8 +914,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(views[0].gains,views[1].gains,where+"/gains",out)
 	left.erase(views[0].gains)
 	right.erase(views[1].gains)
-	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
+	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo) và hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo).
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values()+views[1].settings.feels.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])

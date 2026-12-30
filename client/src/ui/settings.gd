@@ -151,7 +151,7 @@ func add_slider(index:int):
 		area = Rect2(404,y-26,405,52)
 	if index!=2:
 		label(panel,TITLES[index],Rect2(82 if index==14 else 163,y-24,317,48))
-	var value := label(panel,"",Rect2({2:1324,14:839}.get(index,960),y-24,290 if index==14 else 120,48))
+	var value := label(panel,"",Rect2({2:1324,14:839}.get(index,960),y-24,120 if index<2 else 290,48))
 	var slider := HSlider.new()
 	panel.add_child(slider)
 	slider.position = area.position
