@@ -50,7 +50,7 @@ func dress():
 	title.add_theme_font_size_override("font_size",32)
 	title.add_theme_color_override("font_color",Ink.cream(theme))
 	Ink.button(more,theme,"the_nv_moi",Ink.cream(theme))
-	write(more,func(): return [more.accessibility_name,104,45,25])
+	write(more,func(): return [more.accessibility_name,111,45,25])
 	arrange()
 
 func arrange():
@@ -88,8 +88,8 @@ func add_row(row:Dictionary,i:int):
 		events.append({"op":"login_saved" if row.ready else "type_password","user":row.user}))
 	stack.add_child(line)
 	lines[row.user] = line
-	write(line,func(): return [row.user,102,41,26])
-	write(line,func(): return ["Đang đăng nhập…" if waiting==row.user else row.get("server","Chưa vào game"),102,69,19])
+	write(line,func(): return [row.user,111,41,26])
+	write(line,func(): return ["Đang đăng nhập…" if waiting==row.user else row.get("server","Chưa vào game"),111,69,19])
 	line.draw.connect(func():
 		if not theme:
 			return

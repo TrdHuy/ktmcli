@@ -61,11 +61,12 @@ func press(theme:Theme,key:String,text:String,area:Rect2) -> Button:
 	add_child(node)
 	return node
 
-# Đang đăng nhập thì mờ và không bấm được.
+# Đang đăng nhập thì không bấm được: trên giấy thì mờ, nút thoi nằm trên tranh nên tối đi thay vì trong suốt.
 func lock(value:bool):
 	for node in get_children():
 		if node!=note:
-			node.modulate.a = 0.45 if value else 1.0
+			var idle := Color(0.55,0.55,0.55) if node.position.x>400 else Color(1,1,1,0.45)
+			node.modulate = idle if value else Color.WHITE
 		if node is Button:
 			node.disabled = value
 
