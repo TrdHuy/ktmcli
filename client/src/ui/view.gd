@@ -40,6 +40,7 @@ var shop = preload("shop.gd").new()
 var trade = preload("trade.gd").new()
 var warehouse = preload("warehouse.gd").new()
 var stalls = preload("stalls.gd").new()
+var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
 var role_headers = preload("role_headers.gd").new()
@@ -875,6 +876,14 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for row in [[local_map,"local_map"],[tokens,"token_shop"],[book,"quest_book"],[mail,"mail_box"],[friends,"friend_box"],[chat,"chat_box"],[welfare,"welfare"]]:
 		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
 	return result
+
+# Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
+func quest_layer() -> Control:
+	if not quest_marks:
+		quest_marks = preload("quest_marks.gd").new()
+		layers.underlay.add_child(quest_marks)
+		layers.underlay.move_child(quest_marks,0)
+	return quest_marks
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress_boxes(kit:Kit):
