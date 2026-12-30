@@ -5,6 +5,7 @@ const Quickbar = preload("res://src/game/quickbar.gd")
 
 class Scene extends "parts/client_scene.gd":
 	var data := {}
+	var fighting := false
 	func _init():
 		super()
 		link.driver.set_process(false)
@@ -13,6 +14,7 @@ class Scene extends "parts/client_scene.gd":
 		ui.screen().layout(Vector2(1280,720),0.0)
 		var next := Ui.Scene.new()
 		next.state = data.duplicate(true)
+		next.fighting = fighting
 		next.radar = {"focus":Vector2(640,360),"rows":[],"allowed":false,"tasks":{},"sources":{}}
 		ui.screen().draw(next)
 
@@ -37,26 +39,39 @@ func value(index:int,key:String) -> float:
 func wait(seconds:float):
 	await create_timer(seconds).timeout
 
-func run():
+# Màn chính đã mặc bộ hình mới và đang chơi.
+func begin(art:Dictionary,sounds:Array):
 	root.size = Vector2i(1280,720)
-	DirAccess.make_dir_recursive_absolute(base)
 	scene = Scene.new()
 	root.add_child(scene)
 	var look := old_art()
 	for key in ["Avarta_Class","Background_Level","Joytick","Joytick_Click"]:
 		look[key] = look.Male_1
-	scene.view.open(look,{},main_art())
+	scene.view.open(look,{},art)
 	scene.view.startup.hide()
 	scene.link.driver.character = {5:87,9:300,12:6,16:640,17:800,18:120,19:300,20:50,21:100,44:1000}
 	scene.enter_phase("playing")
 	scene.view.cover.hide()
 	bar = scene.view.hud.skill_bar
-	for sound in ["antique_metal","wooden_knock","qi_release","energy_recharge"]:
+	for sound in sounds:
 		scene.view.clicks.voices[sound] = {}
 	scene.data = SCREEN.duplicate(true)
+
+func finish(name:String,parts:String):
+	scene.free()
+	for file in DirAccess.get_files_at(base):
+		DirAccess.remove_absolute(base+"/"+file)
+	DirAccess.remove_absolute(base)
+	print("FAIL %s %d"%[name,failures] if failures else "PASS %s: %s"%[name,parts])
+	quit(int(failures>0))
+
+func run():
+	DirAccess.make_dir_recursive_absolute(base)
+	begin(main_art(),["antique_metal","wooden_knock","qi_release","energy_recharge"])
 	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true})]
 	scene.paint()
 	check(bar.slots.size()==9 and bar.cells.size()==9,"thanh nút phải theo bộ mới")
+	check_gains()
 	await check_press()
 	await check_refusal()
 	await check_cooldown()
@@ -67,12 +82,7 @@ func run():
 	await check_quiet()
 	await check_stick()
 	check_judge()
-	scene.free()
-	for name in DirAccess.get_files_at(base):
-		DirAccess.remove_absolute(base+"/"+name)
-	DirAccess.remove_absolute(base)
-	print("FAIL hud effects %d"%failures if failures else "PASS hud effects: press, second finger, refusal, cooldown, cast sounds, cast wave, calm, health trail, idle, joystick, mana")
-	quit(int(failures>0))
+	finish("hud effects","press, second finger, refusal, cooldown, cast sounds, cast wave, calm, health trail, idle, joystick, mana")
 
 # Tiếng và nhịp rung từ lúc hỏi lần trước.
 func heard() -> Array:
@@ -82,6 +92,19 @@ func heard() -> Array:
 func casts(rows:Array):
 	scene.link.driver.skill_events = rows.map(func(row): return {1:row[0],2:0,3:row[1],4:0,5:0,6:false})
 	scene.paint()
+
+# Chỗ của dòng "Tự động đánh" tới được chữ thưởng qua đúng đường vẽ của client (KiemTheMobile#422).
+func check_gains():
+	var gains = scene.view.gains
+	gains.play({"text":"Kinh nghiệm +1062","money":false})
+	for on in [true,false]:
+		scene.fighting = on
+		scene.paint()
+		gains._process(0.0)
+		var strip = scene.view.caption.duel
+		check(strip.visible==on,"dòng tự động đánh không theo cảnh")
+		check(not on or not gains.active[0].label.get_global_rect().intersects(scene.view.caption.shown()[0]),"chữ thưởng đè dòng tự động đánh")
+	gains.clear()
 
 func check_press():
 	var place:Vector2 = bar.cells[0][0]
@@ -226,29 +249,39 @@ func check_casts():
 	scene.paint()
 	await wait(0.8)
 
-# Chiêu không hồi: vòng khí theo đòn đánh vừa bắt đầu của nút vừa bấm.
+# Chiêu không hồi: vòng khí ở đúng ô mỗi lần server báo mình ra chiêu, không cần ngón tay bấm (KiemTheMobile#432).
 func check_swing():
-	scene.data.striking = true
-	scene.data.fraction = 0.2
-	bar.tapped = {"slot":-1,"at":-9999,"heard":true}
+	var slot = bar.slots[0]
+	for i in 3:
+		scene.data.bar[i].id = 11+i
+	scene.data.bar[2].timer = {"duration":10.0,"left":0.0}
 	scene.paint()
-	check(value(1,"khi")==1,"đòn đánh không do bấm mà nút vẫn lan")
-	scene.data.striking = false
-	scene.paint()
-	send(bar.cells[1][0],true)
-	send(bar.cells[1][0],false)
-	scene.data.striking = true
-	scene.paint()
-	check(value(1,"khi")<0.1 and value(0,"khi")==1,"đánh thường mà không có vòng khí đúng nút")
-	scene.data.striking = false
-	scene.paint()
+	await wait(0.6)
+	casts([[5,11]])
+	check(value(0,"khi")==1,"người khác ra chiêu mà ô của mình lan")
+	casts([[1,11]])
+	check(value(0,"khi")<0.1 and slot.light.visible,"tự đánh bằng chiêu ở ô chính mà ô không lan")
+	check(value(0,"chem")<0.1 and value(1,"khi")==1,"vệt kiếm và vòng khí chỉ có ở ô ra chiêu")
+	slot.light._process(0.0)
+	check(value(0,"giu")>0.6 and slot.body.scale.x<0.97 and not slot.held,"ô chính phải nháy sáng và nhún theo nhát đánh")
+	casts([[1,13]])
+	check(value(2,"khi")==1,"chiêu có hồi phải lan theo đồng hồ, không lan hai lần")
+	await wait(0.6)
+	check(not slot.light.visible and slot.body.scale==Vector2.ONE,"lan xong lớp sáng còn hiện hoặc nút chưa về cỡ cũ")
+	casts([[1,12]])
+	check(value(1,"khi")<0.1 and value(1,"chem")==1,"ô phụ có vòng khí, không có vệt kiếm")
 	send(bar.cells[0][0],true)
+	await wait(0.2)
+	casts([[1,11]])
+	await process_frame
+	check(value(0,"giu")==1 and is_equal_approx(slot.body.scale.x,0.9),"đang giữ nút mà nhát đánh làm nút bật lên")
 	send(bar.cells[0][0],false)
-	scene.data.striking = true
-	scene.paint()
-	check(value(0,"chem")<0.1 and value(1,"chem")==1,"vệt kiếm chỉ có ở nút đánh")
-	scene.data.striking = false
-	scene.paint()
+	await wait(0.6)
+	heard()
+	scene.ui.state.spectator = true
+	casts([[1,11]])
+	check(value(0,"khi")<0.1 and heard()==[[],0],"xem bot đánh thì ô phải lan và im")
+	scene.ui.state.spectator = false
 	await wait(1.1)
 
 func check_calm():
@@ -266,7 +299,11 @@ func check_calm():
 	check(not bar.slots[5].pulse.is_valid() and not bar.slots[8].plate.material,"giảm chuyển động mà nút đang bật còn nhịp hoặc viền chạy")
 	send(bar.cells[1][0],false)
 	send(bar.cells[3][0],false,1)
+	var view = scene.view
+	var moving := [view.top_functions,view.radar,view.local_map,view.quest_layer()]
+	check(moving.all(func(piece): return piece.calm),"giảm chuyển động mà vệt sáng hoặc huy hiệu nhiệm vụ còn chạy")
 	scene.ui.feel(true,false)
+	check(not moving.any(func(piece): return piece.calm),"bật lại chuyển động mà vệt sáng hoặc huy hiệu còn đứng yên")
 	check(bar.slots[5].pulse.is_valid() and bar.slots[8].plate.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
 	scene.data.aura.active = false
 	scene.data.skill_mode = 0
@@ -289,8 +326,9 @@ func check_bars():
 	hurt(90)
 	await wait(0.1)
 	check(not blood.visible and not mana.visible,"vừa vào game mà thanh đã báo mất hoặc hồi máu")
-	var drawn := Rect2(hud.GAUGE.position,hud.GAUGE.size).grow(0.5)
-	check(drawn.encloses(Rect2(hud.FILLED.position,hud.FILLED.size)),"lớp phủ tràn khỏi thanh máu")
+	for j in 2:
+		var box:Rect2 = hud.gauge_box(j)
+		check(hud.trails[j].size.is_equal_approx(box.size) and hud.trails[j].cot[-1].x<=box.size.x and is_equal_approx(hud.trails[j].position.y,box.position.y*hud.trails[j].scale.y),"lớp phủ lệch thanh %d"%j)
 	hurt(60)
 	await process_frame
 	check(blood.visible and blood.tre>0.85 and is_equal_approx(blood.day,0.6) and not mana.visible,"mất máu mà không có vệt trễ")
@@ -313,6 +351,12 @@ func check_bars():
 	hurt(100)
 	await wait(0.8)
 	check(not blood.visible,"đầy máu mà lớp phủ còn hiện")
+	scene.data.vitals = {"level":87,"values":[100,100,100,0],"limits":[125,125,100,1]}
+	scene.paint()
+	for bar in hud.trails:
+		check(is_equal_approx(bar.hien,0.8) and is_equal_approx(bar.tre,0.8),"mức tối đa đổi mà thanh chạy như vừa mất")
+	await wait(0.1)
+	check(not blood.visible and not mana.visible,"mức tối đa đổi mà lớp phủ còn hiện")
 
 func check_quiet():
 	var drawn := [0]

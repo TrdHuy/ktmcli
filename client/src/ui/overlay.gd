@@ -12,7 +12,10 @@ var pad:Node2D                                                # stick.gd, chỉ 
 var state := {}
 var meters = preload("meters.gd").new()
 const Trail = preload("thanh_tre.gd")
-var clicks = null                                            # button_audio.gd: bảng thông số và vệt mực
+# Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
+const RHYTHM := {"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}
+var clicks = null                                            # button_audio.gd: phần "chung" của bảng thông số
+var tops := [0,0,0]                                         # máu, nội lực, thể lực tối đa của lần đặt thanh trước
 var trails := []                                             # lớp phủ của thanh máu, nội lực; chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
@@ -49,6 +52,10 @@ func dress(next):
 	pad = preload("stick.gd").new()
 	add_child(pad)
 	move_child(pad,0)
+	band = kit.panel("hud/bien_ban_do",Rect2(),BAND.size.y/160)
+	band.show_behind_parent = true
+	add_child(band)
+	move_child(band,0)
 	paper = sheet(kit,"hud/nen_vai",Rect2(0.42,0.0,0.58,0.27))
 	add_child(paper)
 	move_child(paper,0)
@@ -57,20 +64,21 @@ func dress(next):
 	skins.brush = kit.image("hud/bang_muc_chat")
 	skins.stroke = kit.image("chung/dau_muc")
 	skins.level = kit.box("chung/nhan_nho")
-	for j in 2:
-		var trail := Trail.new()
-		trail.nap(preload("thanh.gdshader"),clicks.grain,clicks.table,j==0)
-		clicks.stain(trail.material)
-		add_child(trail)
-		move_child(trail,0)
-		trails.append(trail)
-	follow_meters(false)
 	for key in ICONS:
 		icons.append(kit.image(key))
 	for key in PLATES:
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
 		skins[key] = kit.filling(FILLS[key],136)
+	for j in 2:
+		var trail := Trail.new()
+		trail.nap(preload("thanh.gdshader"),null,{"chung":clicks.table.chung,"thanh":RHYTHM},j==0)
+		add_child(trail)
+		move_child(trail,0)
+		trails.append(trail)
+		fit_trail(j)
+	clicks.warm([trails[0].material])
+	follow_meters(false)
 
 const Fit = preload("fit_text.gd")
 var font := ThemeDB.fallback_font
@@ -152,8 +160,13 @@ const PAPER := Rect2(186,16,634,254)
 const NAME := Rect2(272,22,380,60)
 const LEVEL := Rect2(70,231,184,56)
 const GAUGE := Rect2(338,111,398,18)                         # thanh thứ nhất, hai thanh sau cách nhau STEP
-const FILLED := Rect2(341,113,392,15)                        # ruột của thanh thứ nhất, bên trong viền
 const STEP := 48.0
+# Lúc thu gọn: một dải mực thấp, tên và cấp ở mép trên, ba thanh không có số. Bề ngang của dải theo số hiệu ứng, xem fold_spot().
+const BAND := Rect2(110,54,0,106)
+const SMALL_NAME := Rect2(204,12,300,48)
+const SMALL_LEVEL := Vector2(98,48)
+const SMALL_GAUGE := Rect2(196,73,226,19)
+const SMALL_STEP := 26.0
 const ZOOMED := ["Background_TheLuc","Background_HP","Background_MP","Background_Physical","level"]     # khung 9 mảnh vẽ trong cụm này
 const WORDS := ["Sinh lực","Nội lực","Thể lực"]
 const ICONS := ["hud/bt_mau","hud/bt_noi","hud/bt_the"]      # có trong gói thì hiện, không thì chỉ có chữ
@@ -164,6 +177,8 @@ var portrait := Control.new()                                # một node riêng
 var face := TextureRect.new()
 var ring := TextureRect.new()
 var name_fit := {}
+var compact := false
+var band:Panel
 
 # Tờ giấy mép loang sau một cụm chữ. Gói có hình vẽ riêng thì dùng hình đó, chưa có thì cắt một mảnh của tờ giấy chung.
 static func sheet(kit,key:String,part:Rect2) -> TextureRect:
@@ -181,31 +196,58 @@ static func sheet(kit,key:String,part:Rect2) -> TextureRect:
 func cluster() -> Rect2:
 	var view := get_viewport_rect().size
 	var factor := minf(view.x/2230,view.y/1080)
-	var box := PAPER.merge(meters.FACE)
+	var box := Rect2(BAND.position,Vector2(band_width(),BAND.size.y)).merge(SMALL_NAME).merge(meters.SMALL) if compact else PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
-# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu.
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu. Mức tối đa đổi (lên ngựa, thay đồ) cũng vậy.
 func follow_meters(running:bool):
 	for j in trails.size():
-		if running and meters.connected:
+		var rescaled:bool = tops[j]!=meters.limits[j]
+		tops[j] = meters.limits[j]
+		if running and meters.connected and not rescaled:
 			trails[j].dat(meters.bars[j])
 		else:
 			trails[j].day = meters.bars[j]
 			trails[j].yen()
-			if meters.connected:                               # máu đang thấp sẵn thì nhịp đỏ chạy luôn, không thì tự ẩn
+			if meters.connected:                               # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
 				trails[j].show()
 				trails[j].set_process(true)
+
+func shrink() -> float:
+	return meters.SMALL.size.x/meters.FACE.size.x if compact else 1.0
+
+# Nút mở lại nằm gọn trong mép phải của dải, sau hiệu ứng cuối.
+func band_width() -> float:
+	return strip.COMPACT.x-BAND.position.x+(strip.size.x-strip.SPARE if strip.visible else 0.0)+strip.FOLD
+
+# Tâm nút thu gọn hoặc mở lại, theo điểm của màn.
+func fold_spot() -> Vector2:
+	var view := get_viewport_rect().size
+	var spot := BAND.position+Vector2(band_width()-38,BAND.size.y/2) if compact else Vector2(800,143)
+	return spot*minf(view.x/2230,view.y/1080)+Vector2(state.get("margin",0.0),0)
+
+# Khung của thanh thứ j.
+func gauge_box(j:int) -> Rect2:
+	var first := SMALL_GAUGE if compact else GAUGE
+	return Rect2(first.position+Vector2(0,(SMALL_STEP if compact else STEP)*j),first.size)
+
+# Lớp phủ theo cỡ thanh: lúc thu gọn thanh ngắn hơn (KiemTheMobile#429).
+func fit_trail(j:int):
+	var extent := gauge_box(j).size
+	if not trails[j].size.is_equal_approx(extent):               # Control tính cỡ từ hai mép nên lệch vài phần triệu
+		trails[j].size = extent
+		skins.Background_HP.full = extent.x
+		trails[j].cot = skins.Background_HP.columns(Rect2(Vector2.ZERO,extent))
 
 func seat(view:Vector2,margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
 	for j in trails.size():
-		var box := FILLED if not j else Rect2(FILLED.position+Vector2(0,STEP),FILLED.size)
-		trails[j].position = box.position*factor+Vector2(margin,0)
+		fit_trail(j)
+		trails[j].position = gauge_box(j).position*factor+Vector2(margin,0)
 		trails[j].scale = Vector2.ONE*factor
-		trails[j].size = box.size
 	var center:Vector2 = meters.FACE.size/2
-	portrait.position = meters.FACE.position*factor+Vector2(margin,0)
-	portrait.scale = Vector2.ONE*factor
+	portrait.position = (meters.SMALL if compact else meters.FACE).position*factor+Vector2(margin,0)
+	portrait.scale = Vector2.ONE*factor*shrink()
 	face.texture = textures.get(state.get("portrait","Male_1"))
 	ring.texture = textures.get("Avarta_Class")
 	if kit:
@@ -214,6 +256,11 @@ func seat(view:Vector2,margin:float):
 		ring.size = box.size
 		paper.position = PAPER.position*factor+Vector2(margin,0)
 		paper.size = PAPER.size*factor
+		paper.visible = not compact
+		band.visible = compact
+		band.scale = Vector2.ONE*factor
+		band.position = BAND.position*factor+Vector2(margin,0)
+		band.size = Vector2(band_width(),BAND.size.y)
 
 # Chữ trên giấy màu mực. Màn chưa mặc bộ mới thì không có giấy, chữ trắng viền tối.
 func write(text:String,left:Vector2,width:float,points:int,align:=HORIZONTAL_ALIGNMENT_LEFT):
@@ -229,32 +276,37 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 	draw_set_transform_matrix(zoom)
 	for key in ZOOMED if kit else []:
 		skins[key].base = zoom
-	if name_fit.get("title")!=title:
+	var place := SMALL_NAME if compact else NAME
+	if name_fit.get("title")!=title or name_fit.compact!=compact:
 		var text := Spans.plain(title)
-		name_fit = {"title":title,"text":text,"points":Fit.points(font,text,NAME.size-Vector2(20,0),40,18,false)}
+		name_fit = {"title":title,"text":text,"compact":compact,"points":Fit.points(font,text,place.size-Vector2(20,0),32 if compact else 40,18,false)}
 		name_fit.width = font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points).x
-	var line := NAME.position+Vector2(0,NAME.size.y/2+name_fit.points*0.36)
+	var line := place.position+Vector2(0,place.size.y/2+name_fit.points*0.36)
 	if kit:
-		draw_texture_rect(skins.stroke,Rect2(NAME.position-Vector2(52,0),Vector2(maxf(240,name_fit.width)+150,NAME.size.y)),false)
+		draw_texture_rect(skins.stroke,Rect2(place.position-Vector2(52,0),Vector2(maxf(120 if compact else 240,name_fit.width)+150,place.size.y)),false)
 	draw_string_outline(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points,6,Color("16120f"))
 	draw_string(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points)
 	for j in (3 if meters.connected else 2):
-		var box := Rect2(GAUGE.position+Vector2(0,STEP*j),GAUGE.size)
-		var picture = icons[j] if icons else null
+		var box := gauge_box(j)
+		var picture = icons[j] if icons and not compact else null
 		if picture:
 			draw_texture_rect(picture,Rect2(box.position+Vector2(-50,-26),Vector2(46,46)),false)
-		gauge("Background_TheLuc",meters.FILLS[j],box,2,meters.bars[j],meters.COLORS[j])
+		var shown:float = trails[j].hien if j<trails.size() else meters.bars[j]
+		gauge("Background_TheLuc",meters.FILLS[j],box,2,shown,meters.COLORS[j])
+		if compact:
+			continue
 		write(WORDS[j],box.position+Vector2(4,-6),180,26)
 		if meters.connected:
-			write(meters.numbers[j],box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
+			write(meters.numbers[j] if shown==meters.bars[j] else meters.number(j,shown),box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
+	var badge := Rect2(line.x+name_fit.width+14,place.position.y+2,SMALL_LEVEL.x,SMALL_LEVEL.y) if compact else LEVEL
 	if kit:
-		draw_style_box(skins.level,LEVEL)
+		draw_style_box(skins.level,badge)
 	else:
-		draw_rect(LEVEL,INK)
-	label("Cấp %d"%meters.level,LEVEL.get_center()+Vector2(0,11),28,GOLD)
+		draw_rect(badge,INK)
+	label(("%d" if compact else "Cấp %d")%meters.level,badge.get_center()+Vector2(0,11),28,GOLD)
 	var element:String = state.get("element_icon","")
 	if element and textures.has(element):
-		sprite(element,Vector2(82,66),52)
+		sprite(element,Vector2(76,50) if compact else Vector2(82,66),34 if compact else 52)
 	draw_set_transform(Vector2.ZERO)
 	for key in ZOOMED if kit else []:
 		skins[key].base = Transform2D.IDENTITY

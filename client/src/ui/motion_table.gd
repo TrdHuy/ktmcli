@@ -15,18 +15,22 @@ const TABLE := {
   "tab":   {"mau": "#1f2b30", "dam": 0.62, "cong": 0, "anh": "#ffe6b4", "sang": 0.60, "than": 0.12, "am": "paper_touch"},
   "bat":   {"mau": "#7fd8b4", "dam": 0.60, "cong": 1, "anh": "#ffd98c", "sang": 1.00, "than": 0.25, "am": "antique_metal"},
   "o":     {"mau": "#ffe2a0", "dam": 0.45, "cong": 1, "anh": "#ffe6ae", "sang": 1.00, "than": 0.30, "am": "antique_metal"},
-  "loi":   {"mau": "#a3241c", "dam": 0.80, "cong": 0, "anh": "#000000", "sang": 0.00, "than": 0.00, "am": "wooden_knock"}
+  "loi":   {"mau": "#a3241c", "dam": 0.80, "cong": 0, "anh": "#000000", "sang": 0.00, "than": 0.00, "am": "wooden_knock"},
+  "thuong":{"mau": "#ffdf96", "dam": 0.70, "cong": 1, "anh": "#fff0c4", "sang": 1.30, "than": 0.70, "am": "golden_shimmer"}
  },
  "ky_nang": {
   "co": 0.10, "khi_ms": 480, "chem_ms": 300, "loe_ms": 620, "loi_ms": 420,
   "mau": "#9ff2d2", "mau_danh": "#ffcf9a", "dam_danh": 0.3, "kim": "#ffde8c",
   "am_ra_chieu": "qi_release", "am_danh": "sword_whoosh", "am_hoi_xong": "energy_recharge", "am_loi": "wooden_knock"
  },
- "thanh": {"cho_ms": 260, "tut_ms": 420, "hoi_ms": 500, "nguy": 0.3, "nhip_ms": 1150},
  "hien": {
-  "cua_so":    {"ms": 380, "quet": 0, "tan_ms": 200, "am": "silk_whoosh", "am_dong": "silk_whoosh"}
+  "thong_bao": {"ms": 420, "quet": 1, "tan_ms": 320, "am": "brush_stroke"},
+  "cua_so":    {"ms": 380, "quet": 0, "tan_ms": 200, "am": "silk_whoosh", "am_dong": "silk_whoosh"},
+  "con_dau":   {"ms": 230, "dung_ms": 1500, "tan_ms": 380, "am": "seal_impact"}
  }
 }
+# Nhiệm vụ vừa đủ điều kiện trả. Trang thử không có ca này.
+const FULFILLED := "jade_chime"
 # Món của bộ hình -> loại nút, dáng, và "muon": nút đóng, hủy kêu lúc bấm xong chứ không kêu lúc chạm.
 # Món không có ở đây thì button_audio.gd đoán: nút trong nhóm là tab, nút bật tắt là bat, còn lại là menu.
 const PLAIN := {"loai":"menu","dang":"vuong","muon":false}

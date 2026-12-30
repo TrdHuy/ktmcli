@@ -40,10 +40,7 @@ func update(delta:float,frame:Data.Frame) -> void:
 	view.fit()
 	if state.playing():
 		boards.ask()
-		if not state.watching:
-			for row in frame.events.skill_events:
-				if row[1]==frame.hero.local_id:
-					view.hud.skill_bar.accept(row[3])
+		hear(frame.events,frame.hero.local_id)
 	boards.answer()
 	phases.update()
 	if state.spectator:
@@ -56,6 +53,25 @@ func update(delta:float,frame:Data.Frame) -> void:
 		view.set_riding(riding)
 	view.network_info(frame.link.ping if state.playing() else -1,frame.link.responses,frame.link.rate,frame.link.charge)
 	dialogs.advance()
+
+# Ô kỹ năng nháy theo từng nhát của nhân vật đang hiện, kể cả khi xem bot. Tiếng thì chỉ cho việc của chính mình. Tin 125 là nhận nhiệm vụ. Tin 139 với tiến độ -2 là trả xong, -1 là hủy nên im.
+func hear(events,hero:int):
+	for row in events.skill_events:
+		if row[1]==hero:
+			view.hud.skill_bar.strike(row[3])
+			if not state.watching:
+				view.hud.skill_bar.accept(row[3])
+	if state.watching:
+		return
+	for event in events.tasks:
+		var shown:Dictionary = view.clicks.table.hien
+		if event.command==125 and event.data[1]>=0:
+			view.clicks.say(shown.thong_bao.am)
+		elif event.command==139 and event.data[2]==-2:
+			if view.team.mini.sealable():                    # tiếng kêu lúc dấu chạm giấy
+				view.clicks.bloom.stamp(view.team.mini.seal,view.team.mini.frame)
+			else:
+				view.clicks.say(shown.con_dau.am)
 
 func holding() -> bool:
 	return not state.opened and boot.holding()
@@ -135,10 +151,13 @@ func draw(scene:Scene) -> void:
 	if view.plates:
 		view.hud.drops.visible = view.plates.refresh(moved,view.role_headers,view.headers,state.title_code,scene.target_role,scene.target_monster,
 			view.stall_labels,scene.state.get("loot",[]))
+	if textures.has("quest_badges"):
+		view.quest_layer().refresh(scene.state,scene.actors,frame.world.residents,frame.hero.npc_states,view.headers.active,view.plates,textures,now)
 	if not lost:
 		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now,scene.map_props)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
+	view.gains.avoid = view.caption.shown()
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.
 	var picture:Dictionary = scene.state.duplicate()
 	picture.plaque = view.radar.plaque() if view.radar.visible else Rect2()

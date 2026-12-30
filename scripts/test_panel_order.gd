@@ -40,7 +40,7 @@ func reaches(panel:Control,point:Vector2) -> bool:
 	probe.free()
 	return hit
 
-# Chữ thưởng nằm trên màn chính và dưới mọi cửa sổ, ngay từ khung hình cửa sổ hiện ra (KiemTheMobile#371).
+# Chữ thưởng và món vừa nhận nằm trên màn chính và dưới mọi cửa sổ, ngay từ khung hình cửa sổ hiện ra (KiemTheMobile#371, #412).
 func verify_gains():
 	var gains = ui.gains
 	gains.play({"text":"Kinh nghiệm +40","money":false})
@@ -51,16 +51,16 @@ func verify_gains():
 	for window in windows:
 		var shown:bool = window.visible
 		window.show()
-		assert(window.is_greater_than(gains),"gains cover %s"%ui.get_path_to(window))
+		assert(window.is_greater_than(gains) and window.is_greater_than(ui.rewards),"gains or rewards cover %s"%ui.get_path_to(window))
 		await process_frame
 		await process_frame
-		assert(window.is_greater_than(gains),"gains cover %s once it settles"%ui.get_path_to(window))
+		assert(window.is_greater_than(gains) and window.is_greater_than(ui.rewards),"gains or rewards cover %s once it settles"%ui.get_path_to(window))
 		window.visible = shown
 	await frames()
 	gains.play({"text":"Bạc +5","money":true})
 	await process_frame
 	for piece in [ui.hud,ui.radar,ui.bottom,ui.top_functions]:
-		assert(gains.is_greater_than(piece),"the main screen covers gains")
+		assert(gains.is_greater_than(piece) and ui.rewards.is_greater_than(piece),"the main screen covers gains or rewards")
 	assert(gains.is_visible_in_tree() and gains.active.back().label.is_visible_in_tree(),"gains stay hidden after the windows closed")
 	gains.clear()
 
@@ -109,5 +109,5 @@ func verify():
 			await frames()
 			assert(ui.layers.dynamic.get_children()==home,key+" left the layers in another order")
 		ui.free()
-	print("PASS the newest window is on top and closing it returns to the NPC dialogue, gains stay below every window")
+	print("PASS the newest window is on top and closing it returns to the NPC dialogue, gains and rewards stay below every window")
 	quit()

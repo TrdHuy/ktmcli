@@ -48,7 +48,7 @@ func verify():
 	assert(gains.active.size()==1)
 	gains._process(0.25)
 	assert(gains.active.back().label.text=="Hoạt lực +20")
-	assert((first.position+first.size*scale/2).is_equal_approx(start-Vector2(0,25*scale)))
+	assert((first.position+first.size*scale/2).is_equal_approx(start-Vector2(0,gains.LINE*scale)))
 	for i in range(2,6):
 		gains._process(0.75)
 		var label:Label = gains.active.back().label

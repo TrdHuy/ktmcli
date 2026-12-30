@@ -7,6 +7,9 @@ var portrait_hit := Button.new()
 var avatar = preload("role_avatar.gd").new()
 var mode := Button.new()
 var modes := PK.new()
+var fold := Button.new()                                     # thu gọn hoặc mở lại cụm nhân vật (KiemTheMobile#429), chỉ có khi đủ bộ hình mới
+var arrow := TextureRect.new()
+var compact := false
 var pk_value := Label.new()
 var current_mode := -1
 var allocation = preload("allocation.gd").new()
@@ -82,6 +85,17 @@ func _ready():
 	mode.focus_mode = Control.FOCUS_NONE
 	mode.pressed.connect(func(): modes.visible = not modes.visible)
 	mode.hidden.connect(modes.hide)
+	fold.size = Vector2(84,84)
+	fold.pivot_offset = fold.size/2
+	fold.flat = true
+	fold.focus_mode = Control.FOCUS_NONE
+	fold.hide()
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arrow.position = Vector2(8,8)
+	arrow.size = Vector2(68,68)
+	fold.add_child(arrow)
+	add_child(fold)
 	add_child(modes)
 	for i in modes.options.size():
 		modes.options[i].pressed.connect(choose_mode.bind(PK.OPTIONS.keys()[i]))
@@ -217,13 +231,16 @@ func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
 		window.show_face(face.texture_normal)
 
 const MODE := Rect2(436,226,72,72)                           # nút chế độ PK, khung 2230x1080
+const SMALL_MODE := Rect2(436,71,72,72)
 func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
 	var view := get_viewport_rect().size
 	var factor := minf(view.x/2230,view.y/1080)
-	portrait_hit.position = RolePart.FACE.position*factor+Vector2(margin,0)
-	portrait_hit.size = RolePart.FACE.size*factor
-	mode.position = MODE.position*factor+Vector2(margin,0)
-	mode.size = MODE.size*factor
+	var face_box:Rect2 = RolePart.SMALL if compact else RolePart.FACE
+	var mode_box := SMALL_MODE if compact else MODE
+	portrait_hit.position = face_box.position*factor+Vector2(margin,0)
+	portrait_hit.size = face_box.size*factor
+	mode.position = mode_box.position*factor+Vector2(margin,0)
+	mode.size = mode_box.size*factor
 	modes.position = Vector2(mode.position.x,mode.get_rect().end.y+4)
 	modes.skin(textures)
 	var selected := id if id>=0 and id<PK.ICONS.size() else 0

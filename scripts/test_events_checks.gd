@@ -341,15 +341,15 @@ func check_rewards():
 	var rewards = preload("res://src/ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
-	assert(rewards.take(0.25).is_empty())
-	assert(rewards.take(0.25).count==5)
+	assert(rewards.take(0.15).is_empty())
+	assert(rewards.take(0.15).count==5)
 	rewards.push({"id":1,"count":7})
-	assert(rewards.take(0.5).id==2)
-	assert(rewards.take(0.5).count==7)
-	assert(rewards.take(0.5).is_empty())
+	assert(rewards.take(0.3).id==2)
+	assert(rewards.take(0.3).count==7)
+	assert(rewards.take(0.3).is_empty())
 	rewards.push({"id":2,"count":2})
 	rewards.clear()
-	assert(rewards.take(0.5).is_empty())
+	assert(rewards.take(0.3).is_empty())
 	rewards.free()
 
 func check_reward_hint():

@@ -1,4 +1,7 @@
 extends Node
+
+signal landed                                                # con dấu vừa chạm giấy
+
 # Cửa sổ hiện và tan như mực thấm giấy (KiemTheMobile#416). Cả cửa sổ dùng chung một vật liệu nên không thêm lần vẽ nào.
 # Lúc tan thì cửa sổ đã đóng thật: `visible` là false và không nhận chạm. Chỉ có hình cũ được giữ trên màn thêm tan_ms.
 const PressMotion = preload("press_motion.gd")
@@ -6,10 +9,12 @@ const SHADER = preload("muc-loang.gdshader")
 const POOL := 4
 const RISE := Vector2(0,18)                                  # cửa sổ mở thì trồi lên và nở ra từng này, như trang thử
 const SHRUNK := 0.965
+const TILT := -0.16                                          # dấu đóng hơi nghiêng
 const FADE_MS := 160                                         # giảm chuyển động hoặc hết vật liệu thì chỉ mờ dần
 var table:Dictionary
 var spare:Array[ShaderMaterial] = []
 var running:Array[Dictionary] = []
+var pressing:Tween                                           # con dấu đang đóng
 
 func _init(values:Dictionary,grain:Texture2D):
 	table = values
@@ -30,11 +35,12 @@ func hold(window:Control):
 	stop(window)
 	dim(window,0.0)
 
-func turn(window:Control,closing:bool):
+# kind: khóa trong bảng hien.
+func turn(window:Control,closing:bool,kind:="cua_so"):
 	stop(window)
-	var row := {"window":window,"material":null,"nodes":[],"seen":[],"closing":closing,"ms":0.0,"span":float(FADE_MS)}
+	var row := {"window":window,"material":null,"nodes":[],"seen":[],"closing":closing,"rises":kind=="cua_so" and not closing,"ms":0.0,"span":float(FADE_MS)}
 	if not table.chung.giam_chuyen_dong and spare and not window.material and not window.use_parent_material:
-		var values:Dictionary = table.hien.cua_so
+		var values:Dictionary = table.hien[kind]
 		row.material = spare.pop_back()
 		row.span = float(values.tan_ms if closing else values.ms)
 		row.material.set_shader_parameter("quet",values.quet)
@@ -72,7 +78,7 @@ func paint(row:Dictionary):
 		var place := window.get_global_transform()*Rect2(Vector2.ZERO,window.size)
 		row.material.set_shader_parameter("o",Vector4(place.position.x,place.position.y,place.size.x,place.size.y))
 		row.material.set_shader_parameter("hien",shown)
-		if not row.closing:
+		if row.rises:
 			window.offset_transform_enabled = true
 			window.offset_transform_visual_only = true
 			window.offset_transform_pivot_ratio = Vector2(0.5,0.5)
@@ -101,7 +107,36 @@ func finish(row:Dictionary):
 	if is_instance_valid(row.window):
 		if row.material:
 			row.window.material = null
+		if row.rises:
 			row.window.offset_transform_enabled = false
 		dim(row.window,1.0)
 	if not running:
 		set_process(false)
+
+# Đóng dấu mark lên bảng paper như trang thử: dấu rơi xuống, bảng nảy nhẹ, dấu ở lại dung_ms rồi mờ đi.
+func stamp(mark:Control,paper:Control):
+	if pressing:
+		pressing.kill()
+	var values:Dictionary = table.hien.con_dau
+	var calm:bool = table.chung.giam_chuyen_dong
+	var fall:float = values.ms/1000.0
+	for node in [mark,paper]:
+		node.offset_transform_enabled = true
+		node.offset_transform_visual_only = true
+		node.offset_transform_pivot_ratio = Vector2(0.5,0.5)
+	mark.offset_transform_rotation = TILT
+	mark.offset_transform_scale = Vector2.ONE*(1.0 if calm else 1.7)
+	mark.modulate.a = 0.0
+	mark.show()
+	pressing = mark.create_tween()
+	pressing.tween_property(mark,"offset_transform_scale",Vector2.ONE*0.95,fall*0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	pressing.parallel().tween_property(mark,"modulate:a",1.0,fall*0.4)
+	pressing.tween_callback(func():
+		landed.emit()
+		paper.offset_transform_position = Vector2(0,0 if calm else 5))
+	pressing.tween_property(mark,"offset_transform_scale",Vector2.ONE,fall*0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pressing.parallel().tween_property(paper,"offset_transform_position",Vector2.ZERO,fall*0.6)
+	pressing.tween_callback(func(): paper.offset_transform_enabled = false)
+	pressing.tween_interval(values.dung_ms/1000.0)
+	pressing.tween_property(mark,"modulate:a",0.0,values.tan_ms/1000.0)
+	pressing.tween_callback(mark.hide)

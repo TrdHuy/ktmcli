@@ -541,7 +541,7 @@ func compare(a:Node,b:Node,where:String):
 			names.append(key)
 	if a.get_script():
 		for property in b.get_property_list():
-			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
+			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE and property.name in a:   # biến client cũ chưa có thì không có gì để so
 				names.append(property.name)
 	# Đang xem bot thì bản mới làm mờ nút thay vì ẩn (KiemTheMobile#295), test_spectator.gd đo.
 	if view.watch_dim.dimmed(b):
@@ -553,14 +553,17 @@ func compare(a:Node,b:Node,where:String):
 			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
-	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo) và hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo).
-	for extra in [view.build,view.settings.build,view.settings.plates,view.team.mini.tail,view.watch_bar]+view.settings.feels.values():
+	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo) và hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo).
+	for extra in [view.build,view.settings.build,view.settings.plates,view.profile.fold,view.team.mini.tail,view.watch_bar]+view.settings.feels.values():
 		right.erase(extra)
 	# Chữ thưởng đã dời xuống dưới các cửa sổ (KiemTheMobile#371), test_panel_order.gd đo thứ tự.
 	if old.ui.gains in left:
 		compare(old.ui.gains,view.gains,where+"/gains")
 	left.erase(old.ui.gains)
 	right.erase(view.gains)
+	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
+	left.erase(old.ui.rewards)
+	right.erase(view.rewards)
 	if left.size()!=right.size():
 		fail("%s: main %d nút con, module %d"%[where,left.size(),right.size()])
 		return

@@ -117,12 +117,33 @@ func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -
 static func tile_error(id:int,layer:int) -> String:
 	return "Không thể đọc ảnh %d của bản đồ %d. Hãy kiểm tra gói tài nguyên."%[layer,id]
 
+# Phần bề ngang mỗi bên phải chừa. Hỏi vùng an toàn là gọi sang hệ điều hành, mà hàm này chạy hai lần mỗi khung: hỏi lại mỗi giây
+# hoặc khi đổi cỡ màn. ui/camera_hole.gd dùng cùng nhịp giây nên lề và lỗ camera đổi trong cùng một khung khi lật máy.
+var edge := 0.0
+var edge_asked := []
+
 func margin(width:float) -> float:
 	if not OS.has_feature("mobile"):
 		return 0.0
 	var screen := DisplayServer.screen_get_size()
-	var safe := DisplayServer.get_display_safe_area()
-	return maxf(safe.position.x,screen.x-safe.end.x)*width/screen.x if safe.size.x>0 else 0.0
+	@warning_ignore("integer_division")
+	var asking := [Time.get_ticks_msec()/1000,screen]
+	if edge_asked!=asking:
+		edge_asked = asking
+		var safe := DisplayServer.get_display_safe_area()
+		edge = 0.0 if safe.size.x<=0 or safe.size.x>=screen.x else inset(screen,safe,DisplayServer.get_display_cutouts())/screen.x
+	return edge*width
+
+# Khoảng chiều cao mà các cụm ở bốn góc HUD không chạm tới. Lỗ camera nằm trọn trong đó thì HUD sát mép, vài mảnh ở giữa mép
+# tự né lỗ (ui/camera_hole.gd). scripts/test_screen_edges.gd giữ con số này khớp với HUD.
+const CLEAR := Vector2(0.28,0.7)
+
+# Lề chung cho hai bên. Tai thỏ rộng, lỗ ở góc, và iOS (không báo vị trí lỗ) vẫn thụt cả hai bên như trước.
+static func inset(screen:Vector2,safe:Rect2,holes:Array) -> float:
+	var beside := holes.filter(func(hole): return hole.position.x<safe.position.x or hole.end.x>safe.end.x)
+	if beside and beside.all(func(hole): return hole.position.y>=CLEAR.x*screen.y and hole.end.y<=CLEAR.y*screen.y):
+		return 0.0
+	return maxf(safe.position.x,screen.x-safe.end.x)
 
 func toggle_trial():
 	if trial.actors:

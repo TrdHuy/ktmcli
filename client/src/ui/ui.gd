@@ -12,10 +12,19 @@ func _init():
 	add_child(state.view)
 	state.view.clicks.follow(state.view.layers)
 	state.view.bottom.lit.connect(state.view.clicks.glow)
+	state.view.notifications.appeared.connect(state.view.clicks.bloom.turn.bind(false,"thong_bao"))
+	state.view.clicks.bloom.landed.connect(result.bind(state.view.clicks.table.hien.con_dau.am))
+	state.view.rewards.began.connect(result.bind(state.view.clicks.table.nut.thuong.am))
+	state.view.team.mini.fulfilled.connect(result.bind(preload("motion_table.gd").FULFILLED))
 	state.view.settings.felt.connect(feel)
 
 func screen() -> Screen:
 	return window
+
+# Tiếng của một kết quả. Đang xem bot thì im: đó là việc của bot.
+func result(sound:String):
+	if not state.watching:
+		state.view.clicks.say(sound)
 
 func panels() -> Panels:
 	return boards
@@ -30,7 +39,7 @@ func read_only() -> void:
 func feel(vibration:bool,calm:bool) -> void:
 	state.vibration = vibration
 	state.calm = calm
-	state.view.clicks.calm(calm)
+	state.view.calm(calm)
 	state.view.settings.feel(vibration,calm)
 
 func trace_panels() -> void:

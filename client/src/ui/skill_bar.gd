@@ -101,18 +101,17 @@ const ART := ["hud/vong_ky_nang","hud/vong_dang_chon","hud/nen_ky_nang_trong","h
 	"chung/nut_nho","chung/nut_chinh"]
 const Slot = preload("skill_slot.gd")
 const PATIENCE := 1.0                                        # chiêu còn hồi lâu hơn mức này (giây) mới báo là chưa dùng được
-const ECHO := 900                                            # chiêu không hồi: đòn đánh ra trong khoảng này sau khi bấm là của nút vừa bấm
 var kit = null
 var clicks = null                                            # button_audio.gd: báo tên tiếng, xin rung, hiệu ứng của nút chữ nhật
 var slots := []                                              # cùng thứ tự với cells
 var fingers := {}                                            # ngón tay -> nút đang giữ
+const ECHO := 900                                            # tin ra chiêu tới trong khoảng này sau khi bấm là của nút vừa bấm
 var tapped := {"slot":-1,"at":-ECHO,"heard":true}          # heard: cú bấm này đã có tiếng ra chiêu, giữ tiếp thì im
 var atlas:Texture2D
 var pictures := {}                                           # ô trong ảnh ghép -> hình
 var plates := []                                             # nền nút chữ nhật lúc tắt và lúc bật
 var badges := []                                             # hình trên nút mục tiêu, Auto Train, Auto PK
 var ring := "hud/vong_ky_nang"                               # vòng của các nút nhỏ
-var swing := -1.0                                            # phần đã đi của đòn đang đánh, -1 khi không đánh
 
 func dress(next):
 	kit = next
@@ -161,16 +160,14 @@ func arrange(data:Dictionary):
 		var chosen:bool = mode==after+1+i
 		slots[after+1+i].show_look({"picture":kit.image("hud/nut_doi_muc_tieu") if i==0 and directional else badges[i],"extent":PLATE.y,
 			"plate":plates[int(chosen)],"chosen":chosen,"badge":88.0 if i==0 else 54.0,"words":["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")})
-	watch_swing(data)
-
-# Chiêu có hồi thì thấy ngay ở đồng hồ. Chiêu không hồi chỉ biết qua đòn đánh vừa bắt đầu, tính cho nút vừa bấm.
-func watch_swing(data:Dictionary):
-	var next:float = data.get("fraction",0.0) if data.get("striking",false) else -1.0
-	if next>=0 and (swing<0 or next<swing) and clock-tapped.at<ECHO and tapped.slot<keys.size() and keys[tapped.slot] and not keys[tapped.slot].timer.duration:
-		slots[tapped.slot].cast()
-	swing = next
-	if fingers.values().has(tapped.slot):
+	if fingers.values().has(tapped.slot):                    # còn giữ thì vẫn là cú bấm đó
 		tapped.at = clock
+
+# Mình vừa ra chiêu này: bấm tay, giữ nút, tự đánh hay bot đánh đều qua đây (KiemTheMobile#432). Chiêu có hồi thì đồng hồ đã báo.
+func strike(skill:int):
+	for i in mini(keys.size(),slots.size()):
+		if keys[i] and keys[i].id==skill and not keys[i].timer.duration:
+			slots[i].strike()
 
 func press(finger:int,point:Vector2):
 	var index := at(point)
@@ -212,7 +209,6 @@ func rest():
 	for finger in fingers.keys():
 		release(finger)
 	tapped.heard = true
-	swing = -1.0
 	for slot in slots:
 		slot.reset()
 

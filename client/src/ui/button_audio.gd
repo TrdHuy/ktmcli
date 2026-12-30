@@ -23,7 +23,7 @@ var held := []
 var tapped := []                                             # [nút, chỗ chạm] của cú chạm thật vừa tới
 var refused:BaseButton = null
 var spots := []                                              # các điểm đang vẽ sẵn, xem warm()
-var inked := []                                              # vật liệu của ô kỹ năng và thanh máu, cũng dùng vệt mực
+var inked := []                                              # vật liệu của ô kỹ năng, cũng dùng vệt mực
 var lit := {}                                                # nút bật tắt -> đang bật
 
 func _ready():

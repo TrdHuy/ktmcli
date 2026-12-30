@@ -1,13 +1,16 @@
 extends Control
 
+signal began                                                  # món đầu của một đợt, các món tới khi đợt còn chạy thì không báo nữa
+
+const EACH := 0.3                                            # giây giữa hai món, đủ để tên món trước đã nhấc lên
 var queue := []
 var pending := {}
-var next := 0.5
+var next := EACH
 var textures := {}
 var kit = null
 
 func dress(next):
-	if next.ready(preload("reward_hint.gd").ART):
+	if next.ready([]):
 		kit = next
 
 func _ready():
@@ -18,7 +21,7 @@ func clear():
 	for child in get_children():
 		child.queue_free()
 	clear_pending()
-	next = 0.5
+	next = EACH
 
 func clear_pending():
 	queue.clear()
@@ -27,6 +30,8 @@ func clear_pending():
 func push(item:Dictionary,fallback:Array=[]):
 	if item.count<=0:
 		return
+	if queue.is_empty() and get_child_count()==0:
+		began.emit()
 	if pending.has(item.id):
 		pending[item.id].count += item.count
 	else:
@@ -39,7 +44,7 @@ func take(dt:float) -> Dictionary:
 	next -= dt
 	if next>0:
 		return {}
-	next = 0.5
+	next = EACH
 	if queue.is_empty():
 		return {}
 	var id:int = queue.pop_front()

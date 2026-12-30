@@ -3,6 +3,7 @@ extends Node2D
 # Hình chỉ vẽ lại khi nội dung đổi. Nút tròn có lớp phủ o_ky_nang.gd, nút chữ nhật dùng hiệu ứng nút chung. Đứng yên thì lớp phủ ẩn hẳn.
 const Effect = preload("o_ky_nang.gd")
 const LONG := 2.0                                            # hồi chiêu ngắn hơn mức này (giây) thì không hiện số, không kêu, kẻo nháy liên tục
+const FLASH := 0.85                                          # nhát đánh làm ô sáng và lún bằng từng này so với lúc giữ
 const SCARCE := Color(0.42,0.46,0.56)                        # hình lúc thiếu nội lực
 const WIDE := 146.0                                          # bề rộng nút chữ nhật
 var kit
@@ -124,6 +125,14 @@ func release(inside:bool):
 
 func cast():
 	light.ra_chieu(primary,false)
+
+# Một nhát của chiêu không hồi: vòng khí, ô nháy sáng và nhún (KiemTheMobile#432). Đang giữ nút thì nút đã lún và sáng sẵn.
+func strike():
+	cast()
+	if not held:
+		light.ung = true
+		light.lun = maxf(light.lun,FLASH)
+		light.thuc()
 
 # Đổi sang chiêu khác thì đồng hồ đang chạy là của chiêu mới, không phải vừa ra chiêu hay vừa hồi xong.
 func know(id:int):

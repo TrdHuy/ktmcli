@@ -2,6 +2,9 @@ extends Control
 
 const INTERVAL := 0.75
 const DURATION := 3.0
+const START := 340.0                                         # tâm dòng mới, tính từ đáy khung 2230x1080
+const LINE := 44.0                                           # khoảng cách hai dòng liền nhau, vừa hơn chiều cao nét chữ kể cả viền
+const GAP := 8.0                                             # khoảng hở giữa dòng thấp nhất và dải ở dưới
 const COINS := Color("ffff4d")
 const POINTS := Color("ff4de4")
 
@@ -9,6 +12,7 @@ var queue := []
 var active := []
 var pool := preload("element_pool.gd").new(500)
 var remaining := 0.0
+var avoid := []                                              # chỗ của "Tự tìm đường", "Tự động đánh": chữ chạy ở phía trên
 var face:Font                                                # font của bộ Thủy Mặc, null thì font cũ
 
 func _ready():
@@ -75,7 +79,7 @@ func play(notice:Dictionary):
 	label.text = notice.text
 	label.add_theme_color_override("font_color",COINS if notice.money else POINTS)
 	label.reset_size()
-	active.append({"label":label,"age":0.0,"token":pool.busy[label]})
+	active.append({"label":label,"age":0.0,"start":START,"token":pool.busy[label]})
 
 func _process(delta:float):
 	for i in range(active.size()-1,-1,-1):
@@ -95,8 +99,13 @@ func _process(delta:float):
 		return
 	var view := get_viewport_rect().size
 	var factor := minf(view.x/2230,view.y/1080)
+	# Dải hiện ra thì mọi dòng nhường ngay. Dải tắt thì chỉ dòng mới xuống thấp, dòng đang chạy không giật.
+	var ground := START
+	for area in avoid:
+		ground = maxf(ground,(view.y-area.position.y)/factor+active[0].label.size.y/2+GAP)
 	for entry in active:
 		var label:Label = entry.label
 		label.scale = Vector2.ONE*factor
-		var height:float = 340+100*entry.age/DURATION
+		entry.start = maxf(entry.start,ground)
+		var height:float = entry.start+LINE*entry.age/INTERVAL
 		label.position = Vector2(view.x*0.5,view.y-height*factor)-label.size*factor*0.5
