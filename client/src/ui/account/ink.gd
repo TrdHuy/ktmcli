@@ -35,7 +35,7 @@ static func tab(node:Button,theme:Theme,active:bool):
 
 # Thẻ nằm ngang ở đầu khung giấy: đang chọn là nền giấy viền vàng, còn lại là nền mực (KiemTheMobile#433).
 static func top_tab(node:Button,theme:Theme,active:bool):
-	button(node,theme,"nut_phu" if active else "bien_tieu_de",ink(theme) if active else cream(theme))
+	button(node,theme,"nut_phu" if active else "nhan_nho",ink(theme) if active else cream(theme))
 
 # Nút chỉ có chữ gạch chân, đặt trên giấy.
 static func link(node:Button,theme:Theme):
@@ -57,8 +57,8 @@ static func eye(node:LineEdit,theme:Theme):
 	var press := Button.new()
 	press.focus_mode = Control.FOCUS_NONE
 	press.accessibility_name = "Hiện mật khẩu"
-	press.size = Vector2(84,node.size.y)
-	press.position = Vector2(node.size.x-92,0)
+	press.size = Vector2(92,node.size.y)
+	press.position = Vector2(node.size.x-100,0)
 	for state in STATES+["disabled"]:
 		press.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	press.pressed.connect(func():
@@ -66,12 +66,12 @@ static func eye(node:LineEdit,theme:Theme):
 		press.queue_redraw())
 	press.draw.connect(func():
 		var picture := image(theme,"mat_an" if node.secret else "mat_hien")
-		var extent := picture.get_size()*50/maxf(picture.get_width(),picture.get_height())
+		var extent := picture.get_size()*60/maxf(picture.get_width(),picture.get_height())
 		press.draw_texture_rect(picture,Rect2(press.size/2-extent/2,extent),false))
 	node.text_changed.connect(func(text:String): press.visible = press.visible or text.is_empty())
 	node.set_meta("eye",press)
 	node.add_child(press)
-	node.get_theme_stylebox("normal").content_margin_right = 96
+	node.get_theme_stylebox("normal").content_margin_right = 104
 
 # Điền chữ và che lại mật khẩu. Mật khẩu máy đã nhớ thì không cho xem, tới khi người chơi xóa hết để gõ lại.
 static func blind(node:LineEdit,text:=""):

@@ -16,6 +16,7 @@ var feedback := Label.new()
 var submit := Button.new()
 var close := Button.new()
 var refresh := Button.new()
+const WRONG := Color("a02a25")                              # chữ báo lỗi trên giấy
 const ChallengeTime = preload("challenge_time.gd")
 var glyphs := preload("challenge_art.gd").new()
 var scroll := ScrollContainer.new()
@@ -119,8 +120,6 @@ func dress():
 	forgot.size = Vector2(270,50)
 	forgot.position = Vector2(44,40)
 	Ink.link(forgot,theme)
-	for label in [title,feedback]:
-		label.add_theme_font_size_override("font_size",37)
 
 func select_tab(page:String):
 	active_tab = page
@@ -201,7 +200,7 @@ func cancel():
 
 func render(result:Dictionary) -> void:
 	feedback.text = "" if result.has("dialog") else result.get("error","")
-	feedback.add_theme_stylebox_override("normal",(Ink.box(theme,"khung_menu") if paper else Art.plate()) if feedback.text else StyleBoxEmpty.new())
+	feedback.add_theme_stylebox_override("normal",(Ink.box(theme,"khung_menu") if paper else Art.plate()) if feedback.text and not card(result.get("back",result.get("page",mode))) else StyleBoxEmpty.new())
 	if not result.has("page"):
 		return
 	var refreshing:bool = mode=="local" and result.page=="local"
@@ -230,21 +229,24 @@ func render(result:Dictionary) -> void:
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
 	if paper:
 		paper.visible = not challenge
-		feedback.position.y = 378 if challenge else -424         # thẻ Đăng ký dài tới đáy màn, báo lỗi nằm trên đầu thẻ
 		paper.position = Vector2(-382,-292)
-		paper.size = Vector2(764,806 if mode=="register" else 520)
+		paper.size = Vector2(764,806 if mode=="register" else 580)
 		if not challenge:
 			submit.size = Vector2(434,108)
-			submit.position = Vector2(-217,366 if mode=="register" else 76)
+			submit.position = Vector2(-217,376 if mode=="register" else 146)
 	scroll.visible = not shown.is_empty()
 	scroll.position = Vector2(-314,34 if challenge else (-169 if mode=="register" else -243))
 	scroll.size = Vector2(660,110 if challenge else (405 if mode=="register" else 240))
 	scroll.scroll_vertical = 0
-	var stride := 100 if paper else 124
-	stack.custom_minimum_size = Vector2(628,maxi(0,stride*shown.size()-(16 if paper else 25)))
+	var stride := 96 if paper else 124
+	stack.custom_minimum_size = Vector2(628,maxi(0,stride*shown.size()-(12 if paper else 25)))
 	if paper and not challenge:                              # đủ chỗ cho mọi ô, không phải cuộn
-		scroll.position.y = -160
+		scroll.position.y = -160 if mode=="register" else -100
 		scroll.size.y = stack.custom_minimum_size.y
+		title.visible = mode!="register"
+		title.text = {"recover":"Quên mật khẩu","replace":"Đặt mật khẩu mới"}.get(mode,"")
+	if paper:
+		place_words()
 	for key in entries:
 		entries[key].visible = key in shown
 		if entries[key].visible:
@@ -259,6 +261,22 @@ func render(result:Dictionary) -> void:
 		submit.text = "Xác nhận "+ChallengeTime.display(seconds)
 	if OS.is_debug_build():
 		print("ACCOUNT_FORM ",mode)
+
+# Đang ở thẻ giấy, không phải trang mã kiểm tra.
+func card(page:String) -> bool:
+	return paper!=null and page in ["register","recover","replace"]
+
+# Trên thẻ giấy, tiêu đề nằm dưới hai thẻ ngang và câu báo lỗi nằm giữa ô cuối với nút. Trang mã kiểm tra giữ chỗ cũ.
+func place_words():
+	var on_card := card(mode)
+	title.position = Vector2(-314,-168) if on_card else Vector2(-420,-300)
+	title.size = Vector2(628,60) if on_card else Vector2(840,152)
+	feedback.position = Vector2(-314,scroll.position.y+scroll.size.y) if on_card else Vector2(-530,378)
+	feedback.size = Vector2(628,submit.position.y-feedback.position.y) if on_card else Vector2(1060,116)
+	title.add_theme_font_size_override("font_size",37)
+	title.add_theme_color_override("font_color",Ink.ink(theme) if on_card else Color.WHITE)
+	feedback.add_theme_font_size_override("font_size",27 if on_card else 37)
+	feedback.add_theme_color_override("font_color",WRONG if on_card else Color("f8c575"))
 
 func _process(dt:float):
 	if busy or seconds<=0:
