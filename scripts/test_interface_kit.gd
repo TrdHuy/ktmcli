@@ -1752,6 +1752,18 @@ func main_screen(kit:Dictionary) -> CanvasLayer:
 	ui.draw_state(SCREEN.duplicate(true))
 	return ui
 
+# Server gửi tên Tinh Anh màu #001eff, Thủ Lĩnh #e100ff: đọc được trên biển mực của khung mục tiêu mà vẫn khác nhau (KiemTheMobile#419).
+func check_target_names(face):
+	var hues := []
+	for name in ["<color=#001eff>Tinh Anh - Gấu</color>","<color=#e100ff>Thủ Lĩnh - Gấu</color>","Gấu"]:
+		var id := 5000+hues.size()
+		face.display(id,{id:{1:id,2:name,4:1,5:15,9:5,10:10}},{},{},id*1000,true,true)
+		var tint:Color = face.title.get_theme_color("font_color")
+		check(Kit.contrast(tint,Kit.SLATE)>=Kit.CONTRAST,"tên mục tiêu khó đọc: %s %s"%[name,tint])
+		check(hues.all(func(other): return absf(other-tint.h)>0.1),"tên mục tiêu trùng màu: "+name)
+		hues.append(tint.h)
+	face.clear()
+
 func check_main_screen():
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
 		root.size = extent
@@ -1794,6 +1806,7 @@ func check_main_screen():
 		check(ui.caption.duel.visible and not ui.caption.fight.visible and not ui.caption.duel.get_rect().grow(-1).intersects(ui.caption.guide.get_rect().grow(-1)),"Tự động đánh")
 		ui.caption.display(Vector2(extent),null,false,false)
 		check(not ui.caption.guide.visible,"hết tự đi thì tắt")
+		check_target_names(ui.monster_face)
 		for view in views:
 			view.free()
 	for missing in ["hud/bang_muc","hud/pk_server","chung/khung_menu"]:

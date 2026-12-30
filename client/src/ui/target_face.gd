@@ -103,7 +103,8 @@ func vitals(data:Dictionary,hp_key:int):
 		raw_title = label
 		var parts := Spans.read(label,NAME)
 		Fit.fit(title,"".join(parts.map(func(part): return part[0])),points)
-		title.add_theme_color_override("font_color",parts[0][1] if parts else NAME)
+		var tint:Color = parts[0][1] if parts else NAME
+		title.add_theme_color_override("font_color",kit.lift(tint) if kit else tint)   # server chọn màu cho nền khác, biển tên là nền mực
 	if level.text.is_empty() or last_level!=data[5]:
 		last_level = data[5]
 		Fit.fit(level,str(last_level),points)
