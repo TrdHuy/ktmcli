@@ -422,23 +422,21 @@ func check_bar() -> bool:
 		assert(view.settings.quit_game.visible==(grip!=Grip.MINE))
 	view.show_spectator({"name":"Bot","grip":Grip.BOT,"note":"Người khác đang điều khiển nhân vật này."},true)
 	assert(bar.note.visible and bar.note.text.begins_with("Người khác"))
-	# Nền mờ của hội thoại phủ cả màn: nút vẫn bấm được. Bảng nằm đè lên nút thì không.
+	# Nền mờ của hội thoại phủ cả màn: nút vẫn bấm được. Bảng khác che nút thì không.
 	view.show_spectator({"name":"Bot","grip":Grip.MINE,"note":""},false)
-	var shade := ColorRect.new()
-	view.layers.add_ui(shade)
-	shade.size = root.get_visible_rect().size
-	for child in view.layers.dynamic.get_children():
-		if child not in [view.layers.main,bar,shade]:
-			child.hide()
-	bar.show()
+	view.dialogue.show()
+	view.dialogue.size = root.get_visible_rect().size
+	view.layers.arrange()
+	bar.position = Vector2(950,300)
 	var touch := InputEventScreenTouch.new()
 	touch.pressed = true
 	touch.position = bar.button.get_global_rect().get_center()
 	bar._input(touch)
 	bar._input(touch)
 	assert(bar.drain()==[{"op":"control_return"}])
-	shade.position = bar.button.global_position-Vector2(5,5)
-	shade.size = Vector2(300,300)
+	var cover := ColorRect.new()
+	view.layers.add_static(cover)
+	cover.size = root.get_visible_rect().size
 	bar._input(touch)
 	assert(bar.drain().is_empty())
 	view.free()

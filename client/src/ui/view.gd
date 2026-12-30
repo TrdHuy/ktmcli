@@ -154,6 +154,7 @@ func _ready():
 	spectator_note.text = "Bot đang vào lại game…"
 	layers.add_ui(spectator_note)
 	watch_bar.layers = layers
+	watch_bar.veil = dialogue
 	layers.add_ui(watch_bar)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
