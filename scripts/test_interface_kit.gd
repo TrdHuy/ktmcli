@@ -1889,7 +1889,42 @@ func entry(kit:Dictionary) -> CanvasLayer:
 	ui.form.offer_remember(true)
 	return ui
 
+# Ba thẻ này có bố cục riêng khi đủ bộ hình (#433): đủ nút, nút nào cũng nằm trọn trong màn và không đè nhau.
+func check_card(found:Array,step:String,screen:Rect2,least:int):
+	found = found.filter(func(row): return row[0]!="ScrollContainer")
+	check(found.size()==least,"màn %s có %d chỗ bấm, cần %d"%[step,found.size(),least])
+	for i in found.size():
+		var area := Rect2(found[i][1],found[i][2])
+		check(screen.encloses(area),"màn %s, cỡ %s: %s ra ngoài màn"%[step,screen.size,found[i]])
+		for j in i:
+			var other := Rect2(found[j][1],found[j][2])
+			# Con mắt nằm trong ô mật khẩu của nó.
+			check(not area.intersects(other) or area.encloses(other) or other.encloses(area),"màn %s, cỡ %s: %s đè %s"%[step,screen.size,found[i],found[j]])
+
+# Con mắt: hiện rồi che lại, không cho xem mật khẩu máy đã nhớ, và thiếu hình thì không có.
+func check_eye():
+	var ui = entry(main_art("",EntryDress.EYES))
+	var field:LineEdit = ui.form.form.password
+	var eye:Button = field.get_node("Eye")
+	field.text = "abc"
+	eye.pressed.emit()
+	check(not field.secret,"bấm con mắt phải hiện mật khẩu")
+	eye.pressed.emit()
+	check(field.secret,"bấm lần nữa phải che lại")
+	eye.pressed.emit()
+	ui.form.prefill("a","da-nho")
+	check(field.secret and field.text=="da-nho" and not eye.visible,"mật khẩu máy đã nhớ không được cho xem")
+	field.text_changed.emit("da-nh")
+	check(not eye.visible,"xóa một chữ vẫn chưa được cho xem")
+	field.text_changed.emit("")
+	check(eye.visible,"xóa hết thì có lại con mắt")
+	ui.free()
+	ui = entry(main_art())
+	check(not ui.form.form.password.has_node("Eye"),"gói cũ chưa có hình thì không có con mắt")
+	ui.free()
+
 func check_entry():
+	check_eye()
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
 		root.size = extent
 		var views := [entry({}),entry(main_art())]
@@ -1916,7 +1951,11 @@ func check_entry():
 			await process_frame
 			await process_frame
 			for ui in views:
-				found.append(areas(ui.form)+areas(ui.access)+areas(ui.servers))
+				# Thẻ đăng nhập nằm ẩn dưới màn mã email và có bố cục riêng (#433).
+				found.append((areas(ui.form) if step!="mã email" else [])+areas(ui.access)+areas(ui.servers))
+			if step in ["đăng nhập","đăng ký","quên mật khẩu"]:
+				check_card(areas(views[1].form if step=="đăng nhập" else views[1].access)+(areas(views[1].access) if step=="đăng nhập" else []),step,Rect2(Vector2.ZERO,extent),{"đăng nhập":7,"đăng ký":8,"quên mật khẩu":5}[step])
+				continue
 			check(found[0]==found[1] and found[0].size()>1,"vùng bấm đổi ở màn %s, cỡ %s"%[step,extent])
 		for ui in views:
 			ui.free()

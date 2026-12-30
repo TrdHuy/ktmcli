@@ -104,8 +104,21 @@ func dress():
 		Ink.button(button,theme,"nut_phu",Ink.ink(theme))
 	for key in entries:
 		Ink.field(entries[key],theme,PICTURES[key])
-	for link in links.get_children():
-		link.add_theme_font_size_override("font_size",33)
+		if key!="answer":
+			entries[key].size.y = 84
+	for key in ["password","repeat_password"]:
+		Ink.eye(entries[key],theme)
+	for i in 2:
+		var tab:Button = links.get_child(i)
+		tab.position = Vector2(-304+306*i,-254)
+		tab.size = Vector2(302,72)
+		tab.add_theme_font_size_override("font_size",35)
+	var forgot:Button = links.get_child(2)
+	forgot.text = "Quên mật khẩu?"
+	forgot.add_theme_font_size_override("font_size",34)
+	forgot.size = Vector2(270,50)
+	forgot.position = Vector2(44,40)
+	Ink.link(forgot,theme)
 	for label in [title,feedback]:
 		label.add_theme_font_size_override("font_size",37)
 
@@ -115,7 +128,10 @@ func select_tab(page:String):
 		var button:Button = links.get_child(i)
 		var active:bool = TABS[i]==page
 		if paper:
-			Ink.tab(button,theme,active)
+			if i==2:
+				button.visible = page=="login"               # nằm cạnh ô ghi nhớ của thẻ Đăng nhập
+			else:
+				Ink.top_tab(button,theme,active)
 			continue
 		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
 		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)
@@ -176,6 +192,8 @@ func cancel():
 	select_tab("login")
 	for entry in entries.values():
 		entry.clear()
+	for key in ["password","repeat_password"]:
+		Ink.blind(entries[key])
 	seconds = 0
 	glyphs.clear()
 	mode = ""
@@ -212,17 +230,25 @@ func render(result:Dictionary) -> void:
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
 	if paper:
 		paper.visible = not challenge
-		paper.position = Vector2(-372,-222 if mode=="register" else -296)
-		paper.size = Vector2(744,640 if mode=="register" else 530)
+		feedback.position.y = 378 if challenge else -424         # thẻ Đăng ký dài tới đáy màn, báo lỗi nằm trên đầu thẻ
+		paper.position = Vector2(-382,-292)
+		paper.size = Vector2(764,806 if mode=="register" else 520)
+		if not challenge:
+			submit.size = Vector2(434,108)
+			submit.position = Vector2(-217,366 if mode=="register" else 76)
 	scroll.visible = not shown.is_empty()
 	scroll.position = Vector2(-314,34 if challenge else (-169 if mode=="register" else -243))
 	scroll.size = Vector2(660,110 if challenge else (405 if mode=="register" else 240))
 	scroll.scroll_vertical = 0
-	stack.custom_minimum_size = Vector2(628,maxi(0,124*shown.size()-25))
+	var stride := 100 if paper else 124
+	stack.custom_minimum_size = Vector2(628,maxi(0,stride*shown.size()-(16 if paper else 25)))
+	if paper and not challenge:                              # đủ chỗ cho mọi ô, không phải cuộn
+		scroll.position.y = -160
+		scroll.size.y = stack.custom_minimum_size.y
 	for key in entries:
 		entries[key].visible = key in shown
 		if entries[key].visible:
-			entries[key].position = Vector2(0,124*shown.find(key))
+			entries[key].position = Vector2(0,stride*shown.find(key))
 			stack.move_child(entries[key],shown.find(key))
 	if mode=="local":
 		glyphs.draw_code(result)
