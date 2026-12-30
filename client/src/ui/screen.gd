@@ -40,6 +40,9 @@ func update(delta:float,frame:Data.Frame) -> void:
 	view.fit()
 	if state.playing():
 		boards.ask()
+		for row in frame.events.skill_events:
+			if row[1]==frame.hero.local_id:
+				view.hud.skill_bar.strike(row[3])
 	boards.answer()
 	phases.update()
 	if state.spectator:
@@ -130,6 +133,8 @@ func draw(scene:Scene) -> void:
 	if view.plates:
 		view.hud.drops.visible = view.plates.refresh(moved,view.role_headers,view.headers,state.title_code,scene.target_role,scene.target_monster,
 			view.stall_labels,scene.state.get("loot",[]))
+	if textures.has("quest_badges"):
+		view.quest_layer().refresh(scene.state,scene.actors,frame.world.residents,frame.hero.npc_states,view.headers.active,view.plates,textures,now)
 	if not lost:
 		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now,scene.map_props)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)

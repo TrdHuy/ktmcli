@@ -1,4 +1,4 @@
-# Dòng trạng thái và nút điều khiển bot trên trang xem (KiemTheMobile#295), nằm giữa màn, dưới khung mục tiêu.
+# Dòng trạng thái và nút điều khiển bot trên trang xem (KiemTheMobile#295), nằm giữa mép trên để không che nhân vật.
 extends Control
 
 const Watch = preload("../../libs/gamedata/src/module.gd").Watch
@@ -17,6 +17,8 @@ const COLORS := {Grip.BOT:Color("2f9e55"),Grip.ASKING:Color("5b6470"),Grip.MINE:
 const STATUS := Color("9c3a14")
 const BUTTON := Vector2(240,50)
 const LINE := 34.0
+# Chừa chỗ cho nhãn mã bản client mà trang xem bot vẽ ở mép trên cùng.
+const TOP := 24.0
 
 # canvas.gd chứa mọi bảng, view.gd đặt.
 var layers
@@ -97,12 +99,16 @@ func display(next:int,text:String):
 			button.add_theme_stylebox_override(state,style)
 
 # Dòng trạng thái thay chỗ dòng "Đang xem", nút ở dưới, câu báo dưới cùng.
-func arrange(view:Vector2,top:float):
+func arrange(view:Vector2):
 	size = Vector2(view.x*0.6,0)
-	position = Vector2(view.x*0.2,top)
+	position = Vector2(view.x*0.2,TOP)
 	status.size = Vector2(320,LINE)
 	status.position = Vector2((size.x-status.size.x)/2,0)
 	button.size = BUTTON
 	button.position = Vector2((size.x-BUTTON.x)/2,LINE+6)
 	note.size = Vector2(440,34)
 	note.position = Vector2((size.x-440)/2,LINE+(BUTTON.y+12 if button.visible else 4.0))
+
+# Những chỗ đang có chữ hoặc nút, để bảng thông báo tránh.
+func places() -> Array:
+	return [status,button,note].filter(func(part): return part.is_visible_in_tree()).map(func(part): return part.get_global_rect())

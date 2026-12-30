@@ -8,6 +8,7 @@ const PANEL := Vector2(833.8078,487.9756)
 const INSIDE := Vector2(-19,-9)
 const OUTSIDE := Vector2(0,650)
 const SkillBar = preload("skill_bar.gd")
+const Hole = preload("camera_hole.gd")
 const Face = preload("bottom_skin.gd")
 const OUTER := 380.0
 const OUTER_FROM := 0.05
@@ -57,6 +58,7 @@ var emblem := TextureRect.new()
 var controls := false
 var elapsed := DURATION
 var skill_shift := Vector2.ZERO
+var holes := []                                                # lỗ camera, xem camera_hole.gd
 var cells := {}
 var nearby := Rect2()
 var available := true
@@ -243,6 +245,9 @@ func layout(view:Vector2,margin:float,delta:float):
 	var side := Vector2.ONE*100*factor
 	var right := Vector2(view.x-margin,view.y)
 	var corner := right+(OUTSIDE.lerp(INSIDE,ratio)-PANEL)*factor
+	# Lỗ camera nằm giữa cạnh phải che nút mở menu và cột ngoài của menu.
+	var rest := right+(INSIDE-PANEL)*factor-side*0.5
+	corner.x -= ratio*SLOTS.values().map(func(slot): return Hole.from_right(Rect2(rest+slot*factor,side),holes)).max()
 	for key in SLOTS:
 		cells[key] = Rect2(corner+SLOTS[key]*factor-side*0.5,side)
 	var places := {}
@@ -267,6 +272,7 @@ func layout(view:Vector2,margin:float,delta:float):
 	mount_area = Rect2(spots[1]-extent/2,extent)
 	toggle.position = right+Vector2(-124,-650)*factor
 	toggle.size = side
+	toggle.position.x -= Hole.from_right(toggle.get_rect(),holes)
 	skill_shift = Vector2(0,580*ratio*factor)
 	# Sit is anchored to the bottom bar, independent of the sliding skill group.
 	lock_move.visible = available

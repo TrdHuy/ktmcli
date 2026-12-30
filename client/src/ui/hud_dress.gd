@@ -27,6 +27,8 @@ static func apply(view,kit,textures:Dictionary):
 		textures[key] = kit.image(SWAPS[key])
 	for piece in parts(view)+[view.bottom,view.hud.strip]:         # hai mảnh này không có món riêng
 		piece.dress(kit)
+	kit.hush(view.profile.fold)
+	view.profile.arrow.texture = kit.image("hud/nut_thu_gon")    # mini_team.gd đã khai món này
 	kit.button(view.team.launcher,"chung/nhan_nho",30)
 	for state in kit.STATES:
 		view.team.launcher.get_theme_stylebox(state).spread = [0,-12,0,-12]

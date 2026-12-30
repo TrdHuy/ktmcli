@@ -2,6 +2,7 @@ extends Node2D
 # Một nút của thanh kỹ năng theo bộ Thủy Mặc: hình, vòng khung và phản hồi khi chạm (KiemTheMobile#409).
 # Hình chỉ vẽ lại khi nội dung đổi. Lún, sáng, quét hồi chiêu đổi scale và tham số shader nên không vẽ lại gì, đứng yên thì lớp sáng ẩn hẳn.
 const SINK := 0.88                                           # cỡ nút lúc đang giữ
+const DIP := 0.94                                            # cỡ nút lúc nhát đánh vừa ra
 const LONG := 2.0                                            # hồi chiêu ngắn hơn mức này (giây) thì không hiện số, kẻo nháy liên tục
 const LIGHT := Color(1.4,1.35,1.2)                           # nút chữ nhật lúc đang giữ
 const SCARCE := Color(0.42,0.46,0.56)                        # hình lúc thiếu nội lực
@@ -139,6 +140,14 @@ func sink(to:float,curve:Tween.TransitionType,span:float):
 
 func cast():
 	glide("wave",0.0,1.0,0.45)
+
+# Một nhát của chiêu không hồi: vòng lan, ô nháy sáng và nhún. Đang giữ nút thì nút đã lún và sáng sẵn.
+func strike():
+	cast()
+	if not held:
+		glide("glow",0.8,0.0,0.35)
+		body.scale = Vector2.ONE*DIP
+		sink(1.0,Tween.TRANS_CUBIC,0.25)
 
 # Lắc ngang hai nhịp và ửng đỏ.
 func refuse():
