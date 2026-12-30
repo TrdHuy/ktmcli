@@ -255,6 +255,8 @@ func follow_control(watch:Dictionary):
 		refusal_until = now+REFUSAL_MS
 	if control_page.asking() and watch.grip==Grip.BOT:
 		watch.grip = Grip.ASKING
+		# Câu báo của lượt trước. Vé tới thì spectator_control.gd tự xóa.
+		watch.note = ""
 	# Câu này mới hơn mọi câu của worker, vì mỗi lần xin lại đều xóa nó.
 	if refusal and now<refusal_until:
 		watch.note = refusal
