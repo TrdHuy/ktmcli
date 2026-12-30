@@ -22,5 +22,5 @@ void fragment() {
 	float r = length(UV);
 	float halo = pow(max(0.0,1.0-r),2.0);
 	float core = 1.0-smoothstep(0.02,0.26,r);
-	COLOR = vec4((vec3(0.2,0.42,0.33)*halo+vec3(0.3,0.38,0.34)*core)*shine,1.0);
+	COLOR = vec4((vec3(0.16,0.33,0.26)*halo+vec3(0.2,0.27,0.24)*core)*shine,1.0);
 }

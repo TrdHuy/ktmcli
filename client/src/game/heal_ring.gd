@@ -8,10 +8,10 @@ const PLATE := Rect2(-113,-67,226,110)                     # hình chứa vòng,
 const CLOUD := Rect2(-73,-127,146,143)                     # chỗ đốm sáng bay tới
 const SPARKS := 48
 # Đường đi của hai luồng: [mốc trong đời hiệu ứng, tâm luồng phải, độ tản, tâm luồng trái, độ tản].
-const PATH := [[0.0,Vector2(45,-28),Vector2(20,14),Vector2(0,-14),Vector2(38,7)],
-	[0.25,Vector2(40,-34),Vector2(16,13),Vector2(0,-23),Vector2(31,7)],[0.36,Vector2(37,-40),Vector2(12,11),Vector2(-5,-39),Vector2(21,8)],
-	[0.52,Vector2(18,-54),Vector2(9,16),Vector2(-10,-60),Vector2(14,10)],[0.66,Vector2(10,-72),Vector2(8,14),Vector2(-7,-77),Vector2(10,10)],
-	[0.8,Vector2(6,-83),Vector2(9,9),Vector2(2,-93),Vector2(9,9)],[1.0,Vector2(4,-96),Vector2(9,7),Vector2(2,-98),Vector2(9,8)]]
+const PATH := [[0.0,Vector2(45,-28),Vector2(20,15),Vector2(0,-14),Vector2(38,8)],
+	[0.25,Vector2(40,-34),Vector2(16,14),Vector2(0,-23),Vector2(31,8)],[0.36,Vector2(37,-40),Vector2(12,15),Vector2(-5,-39),Vector2(21,11)],
+	[0.52,Vector2(18,-54),Vector2(9,22),Vector2(-10,-60),Vector2(14,14)],[0.66,Vector2(10,-72),Vector2(8,19),Vector2(-7,-77),Vector2(10,14)],
+	[0.8,Vector2(6,-83),Vector2(9,12),Vector2(2,-93),Vector2(9,12)],[1.0,Vector2(4,-96),Vector2(9,9),Vector2(2,-98),Vector2(9,11)]]
 static var cloud_mesh:ArrayMesh
 var waves := []
 var busy := false
