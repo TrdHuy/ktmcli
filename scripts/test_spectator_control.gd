@@ -398,7 +398,9 @@ func check_bar() -> bool:
 # Phần flow: thao tác nào được phép theo quyền.
 func check_flow() -> bool:
 	var flow = preload("res://src/flow/module.gd").make()
-	flow.start(preload("res://src/flow/module.gd").Setup.new())
+	var setup = preload("res://src/flow/module.gd").Setup.new()
+	setup.origin = "http://127.0.0.1"
+	flow.start(setup)
 	flow.rules.watch({"route":"ws://h/watch/a","ticket":TICKET})
 	var now := Data.Frame.new()
 	now.phase = "playing"
