@@ -55,7 +55,6 @@ static func eye(node:LineEdit,theme:Theme):
 	if not theme.has_icon("mat_an",KIND) or not theme.has_icon("mat_hien",KIND):
 		return
 	var press := Button.new()
-	press.name = "Eye"
 	press.focus_mode = Control.FOCUS_NONE
 	press.accessibility_name = "Hiện mật khẩu"
 	press.size = Vector2(84,node.size.y)
@@ -70,6 +69,7 @@ static func eye(node:LineEdit,theme:Theme):
 		var extent := picture.get_size()*50/maxf(picture.get_width(),picture.get_height())
 		press.draw_texture_rect(picture,Rect2(press.size/2-extent/2,extent),false))
 	node.text_changed.connect(func(text:String): press.visible = press.visible or text.is_empty())
+	node.set_meta("eye",press)
 	node.add_child(press)
 	node.get_theme_stylebox("normal").content_margin_right = 96
 
@@ -77,9 +77,10 @@ static func eye(node:LineEdit,theme:Theme):
 static func blind(node:LineEdit,text:=""):
 	node.text = text
 	node.secret = true
-	if node.has_node("Eye"):
-		node.get_node("Eye").visible = text.is_empty()
-		node.get_node("Eye").queue_redraw()
+	if node.has_meta("eye"):
+		var press:Button = node.get_meta("eye")
+		press.visible = text.is_empty()
+		press.queue_redraw()
 
 # Nút hình cũ có chữ nằm sẵn trong hình. Hình mới là tấm nền trơn, chữ vẽ đè lên và to theo nút.
 static func plate(node:TextureButton,theme:Theme,key:String,text:String):

@@ -1905,7 +1905,7 @@ func check_card(found:Array,step:String,screen:Rect2,least:int):
 func check_eye():
 	var ui = entry(main_art("",EntryDress.EYES))
 	var field:LineEdit = ui.form.form.password
-	var eye:Button = field.get_node("Eye")
+	var eye:Button = field.get_meta("eye")
 	field.text = "abc"
 	eye.pressed.emit()
 	check(not field.secret,"bấm con mắt phải hiện mật khẩu")
@@ -1920,7 +1920,7 @@ func check_eye():
 	check(eye.visible,"xóa hết thì có lại con mắt")
 	ui.free()
 	ui = entry(main_art())
-	check(not ui.form.form.password.has_node("Eye"),"gói cũ chưa có hình thì không có con mắt")
+	check(not ui.form.form.password.has_meta("eye"),"gói cũ chưa có hình thì không có con mắt")
 	ui.free()
 
 func check_entry():
