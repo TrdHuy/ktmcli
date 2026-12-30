@@ -112,6 +112,7 @@ func skin(button:Button,rect:Rect2,title:String):
 const NAMES := {20:"Tống Kim",50:"Chiến công",21:"Môn phái"}
 const ART := ["hud/bang_muc","hud/nut_thu_gon","hud/cn_xep_hang","chung/nut_chinh","chung/sao_vang"]
 var kit = null
+var placed := []                                             # [cỡ màn, bộ hình] của lần xếp nút gần nhất
 
 func dress(next):
 	kit = next
@@ -240,6 +241,21 @@ func enter_map(map_id:int):
 
 func layout(view:Vector2,holes:=[]):
 	var ratio := view.y/1080.0
+	if placed!=[view,kit]:
+		placed = [view,kit]
+		place_buttons(view,ratio)
+	chart.position = (view-chart.size)/2
+	size = view
+	var factor := minf(ratio,view.x/2230.0)
+	panel.scale = Vector2.ONE*factor*SHRINK
+	origin = Vector2(0,294*factor)                    # chỗ của bảng nhiệm vụ, bảng đó ẩn trong lúc này
+	origin.x = Hole.from_left(Rect2(origin,panel.size*panel.scale),holes)
+	position_panel()
+	streak.scale = Vector2.ONE*factor
+	streak.position = Vector2(view.x,0)-Vector2(714,-289)*factor
+
+# Ghi đè phông làm chữ bị đo lại, nên chỉ chạy khi đổi cỡ màn hoặc bộ hình: layout() chạy mỗi khung.
+func place_buttons(view:Vector2,ratio:float):
 	for id in buttons:
 		var box:Array = BUTTONS[id]
 		var button:Button = buttons[id]
@@ -250,15 +266,6 @@ func layout(view:Vector2,holes:=[]):
 			title.size = Vector2(button.size.x*1.5,0)
 			title.position = Vector2(-button.size.x*0.25,button.size.y*0.82)
 			kit.caption(title,roundi(27*ratio),kit.CREAM,kit.TITLE)
-	chart.position = (view-chart.size)/2
-	size = view
-	var factor := minf(ratio,view.x/2230.0)
-	panel.scale = Vector2.ONE*factor*SHRINK
-	origin = Vector2(0,294*factor)                    # chỗ của bảng nhiệm vụ, bảng đó ẩn trong lúc này
-	origin.x = Hole.from_left(Rect2(origin,panel.size*panel.scale),holes)
-	position_panel()
-	streak.scale = Vector2.ONE*factor
-	streak.position = Vector2(view.x,0)-Vector2(714,-289)*factor
 
 func position_panel():
 	var part := elapsed/SLIDE
