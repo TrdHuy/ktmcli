@@ -370,7 +370,12 @@ func check_game() -> bool:
 	field.skill_buttons.mode = field.skill_buttons.FARM
 	field.motion.packet = {"origin":Vector2.ZERO}
 	desk.take_views()
+	game.world.targets.shortcut.target = {"id":7,"name":"Đại Lão Bạch"}
+	game.world.targets.shortcut.approaching = 7
+	game.world.targets.talk = 7
 	game.world.follow_grip(Grip.RETURNING)
+	# Khi xem không quét NPC nữa, nên nút nói chuyện còn sót sẽ treo mãi.
+	assert(game.world.targets.shortcut.target.is_empty() and game.world.targets.shortcut.approaching==0 and game.world.targets.talk==0)
 	assert(desk.watching and field.spectating and desk.take_orders().is_empty())
 	assert(field.motion.path.is_empty() and field.skill_buttons.mode==0 and field.take_movement().is_empty())
 	# Cửa hàng mở cho người chơi thì đóng, túi đồ xem tại chỗ được thì giữ.
