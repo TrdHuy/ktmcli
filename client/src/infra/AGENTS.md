@@ -44,7 +44,7 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
 ## Điều cấm
 
 - Không quyết định thao tác có được phép hay không (việc của flow); chỉ bỏ lệnh sai phase.
-- Đang xem bot thì không gửi gói game và không gọi SDK. Vé, mật khẩu, token không ghi log.
+- Đang xem bot thì không gửi gói game khi `Frame.watch.grip` khác `MINE`, và không bao giờ gọi SDK. Vé, mật khẩu, token không ghi log.
 
 Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`; `scripts/test_infra_module.gd` so `Frame`
 với `session()` trên luồng xem bot ghi sẵn (`KTM_FRAME_COST=1` in thời gian tạo Frame). Đổi `contract/` phải qua PR riêng và
