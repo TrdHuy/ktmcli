@@ -73,6 +73,7 @@ func install(textures:Dictionary,icons:Dictionary,wares:={}):
 	var badges := preload("quest_marker.gd").PIECES.map(image)
 	if null not in badges:
 		textures.quest_badges = badges
+		textures.quest_lights = preload("quest_marker.gd").lights()
 	stock(wares)
 	if skills or goods:
 		textures.kit = self

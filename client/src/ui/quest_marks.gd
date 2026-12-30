@@ -1,16 +1,15 @@
 extends Control
 # Huy hiệu nhiệm vụ trên nhãn NPC (KiemTheMobile#426), thay hiệu ứng vàng mờ của Unity. nhan_lop.gd cũng vẽ được huy hiệu nhưng chỉ khi nhãn
-# mới đang bật, không tô màu và không nhấp nhô; ở đây dùng chung cho nhãn mới lẫn nhãn cũ. Node này nằm dưới mọi nhãn nên không đè danh hiệu của ai.
+# mới đang bật, không tô màu và đứng yên; ở đây dùng chung cho nhãn mới lẫn nhãn cũ. Node này nằm dưới mọi nhãn nên không đè danh hiệu của ai.
 # Gói chưa có hình thì view.gd không tạo node này và game vẫn phát hiệu ứng cũ.
 const Marker = preload("quest_marker.gd")
 const SIDE := 52.0                                           # px trên khung 2230x1080, bằng chiều cao huy hiệu trong nhan.json
 const GAP := 6.0
-const SWAY := 4.0
-const PERIOD := 2000                                         # mili giây một vòng nhấp nhô, bằng một vòng của hiệu ứng cũ
 # Nhãn cũ: từ điểm neo tới đỉnh chữ khi chỉ có tên, và khi có thêm chức vụ. Xem monster_headers.gd.
 const NAME_TOP := 30.0
 const TITLE_TOP := 71.0
-var rows := []                                               # [trạng thái, tâm lúc đứng giữa, pha]
+var rows := []                                               # hàng của Marker.paint()
+var births := {}                                             # NPC -> [trạng thái, lúc dấu hiện]
 var textures := {}
 var clock := 0
 
@@ -21,6 +20,7 @@ func _init():
 # headers: hàng của monster_headers.gd, có chiều cao đã đo của từng NPC và thời gian chờ hiện nhãn.
 func refresh(state:Dictionary,actors:Array,residents:Dictionary,states,headers:Dictionary,plates,images:Dictionary,now:int):
 	var fresh := []
+	var seen := {}
 	if not state.trial.actors:
 		var tasks := {}
 		for row in states if states is Array else []:
@@ -39,8 +39,11 @@ func refresh(state:Dictionary,actors:Array,residents:Dictionary,states,headers:D
 			if task<1 or task>=Marker.PREFIX.size():
 				continue
 			var foot:Vector2 = state.focus+(entry.pos-Vector2(0,header.height)-state.focus)*state.zoom
-			var center := Vector2(foot.x,top(header,foot.y,plates,factor,state.display[3]==0)-(GAP+SWAY+SIDE/2)*factor)
-			fresh.append([task,center,id*0.37])
+			var center := Vector2(foot.x,top(header,foot.y,plates,factor,state.display[3]==0)-(GAP+SIDE/2)*factor)
+			var birth:Array = births.get(id,[0,0])
+			seen[id] = birth if birth[0]==task else [task,now]
+			fresh.append([task,center,SIDE*factor,id*0.37,seen[id][1]])
+	births = seen
 	if fresh or rows:
 		rows = fresh
 		textures = images
@@ -57,7 +60,5 @@ func top(header:Dictionary,foot:float,plates,factor:float,named:bool) -> float:
 	return foot-(TITLE_TOP if header.title else NAME_TOP)*factor
 
 func _draw():
-	var view := get_viewport_rect().size
-	var factor := minf(view.x/2230,view.y/1080)
-	for row in rows:
-		Marker.stamp(self,textures,row[0],row[1]+Vector2(0,sin(TAU*(float(clock%PERIOD)/PERIOD+row[2]))*SWAY*factor),SIDE*factor)
+	if rows:
+		Marker.paint(self,textures,rows,clock)
