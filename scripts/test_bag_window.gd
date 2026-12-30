@@ -63,9 +63,9 @@ func run():
 	Input.flush_buffered_events()
 	await process_frame
 	assert(bag.scroll.scroll_horizontal>0 and not ui.drain())
-	bag.scroll.scroll_horizontal = 290
+	bag.scroll.scroll_horizontal = 280                      # chín cột ô rộng 1240, khung 960
 	await process_frame
-	assert(bag.scroll.scroll_horizontal==290)
+	assert(bag.scroll.scroll_horizontal==280)
 	var point:Vector2 = bag.grid.get_child(35).get_global_rect().get_center()
 	assert(bag.scroll.get_global_rect().has_point(point))
 	tap(roundi(point.x*1.5),roundi(point.y*1.5))
@@ -73,7 +73,7 @@ func run():
 	data.slots.erase(2)
 	ui.open_bag(data)
 	await process_frame
-	assert(bag.scroll.scroll_horizontal==290)
+	assert(bag.scroll.scroll_horizontal==280)
 	press(1373,131,true)
 	await create_timer(0.15).timeout
 	assert(bag.visible and bag.close.offset_transform_scale.x<1)

@@ -6,6 +6,7 @@ const Hole = preload("camera_hole.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
 const TOP := 312.0                                            # khung 2230x1080, ngay dưới cụm nhân vật
+const LIFT := 124.0                                           # cụm nhân vật thu gọn thì bảng dời lên bấy nhiêu (KiemTheMobile#429)
 const SLIDE_TIME := 0.2
 const TASKS := Rect2(20,31,369,237)                           # chỗ dành cho danh sách nhiệm vụ, theo khung
 var rows := {}
@@ -20,6 +21,7 @@ var expand := Button.new()
 var shift := 0.0
 var holes := []                                              # lỗ camera, xem camera_hole.gd
 var folded := false
+var lift := 0.0
 var elapsed := SLIDE_TIME
 var detail := {}
 var frame := Panel.new()
@@ -178,7 +180,7 @@ func _process(dt:float):
 # Lỗ camera nằm giữa cạnh trái che đúng khung này: lui vào vừa đủ.
 func aside(view:Vector2,margin:float) -> float:
 	var ratio := minf(view.x/2230.0,view.y/1080.0)
-	return Hole.from_left(Rect2(Vector2(margin,TOP*ratio)+frame.position*ratio,frame.size*ratio),holes)
+	return Hole.from_left(Rect2(Vector2(margin,(TOP-lift)*ratio)+frame.position*ratio,frame.size*ratio),holes)
 
 func layout(margin:float,available:bool,view:Vector2) -> bool:
 	if not available and elapsed<SLIDE_TIME:
@@ -187,7 +189,7 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 	var shown := available and (not folded or moving)
 	var ratio := minf(view.x/2230.0,view.y/1080.0)
 	scale = Vector2.ONE*ratio
-	position = Vector2(margin+shift*ratio+aside(view,margin)*(1.0-shift/HIDDEN_X),TOP*ratio)
+	position = Vector2(margin+shift*ratio+aside(view,margin)*(1.0-shift/HIDDEN_X),(TOP-lift)*ratio)
 	visible = available
 	frame.visible = shown
 	tab.visible = shown

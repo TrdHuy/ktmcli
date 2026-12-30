@@ -21,14 +21,21 @@ class Reader:
 	var names:PackedStringArray
 	var files:Dictionary[String,PackedByteArray] = {}
 	var picture:Image = Image.new()
+	var spec:Variant
 
 	func run() -> void:
 		for name:String in names:
 			var bytes:PackedByteArray = pack.bytes(name)
 			files[name] = bytes
 		var sheet:PackedByteArray = files["nhan.png"]
-		if picture.load_png_from_buffer(sheet)==OK:
+		var table:PackedByteArray = files["nhan.json"]
+		spec = JSON.parse_string(table.get_string_from_utf8())
+		if picture.load_png_from_buffer(sheet)==OK and sound(spec):
+			Layer.duc_ruot(picture,spec.khung)
 			picture.generate_mipmaps()
+
+	static func sound(spec) -> bool:
+		return spec is Dictionary and PARTS.all(func(key): return spec.get(key) is Dictionary) and FRAMES.all(func(key): return spec.khung.get(key) is Dictionary)
 
 var layer:Control                                            # null khi chưa nạp xong hoặc gói không dùng được
 var loading := false
@@ -93,8 +100,8 @@ func build(kit) -> String:
 	while not WorkerThreadPool.is_task_completed(handle):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(handle)
-	var spec = JSON.parse_string(reader.files["nhan.json"].get_string_from_utf8())
-	if not sound(spec):
+	var spec = reader.spec
+	if not Reader.sound(spec):
 		return "nhan.json hỏng"
 	if reader.picture.is_empty():
 		return "nhan.png hỏng"
@@ -114,9 +121,6 @@ func build(kit) -> String:
 # Dịch shader và vẽ thử từng hiệu ứng. Hiệu ứng nào máy này không vẽ được thì hieu_ung.gd ghi vào loi.
 func warm(next:Control,files:Dictionary):
 	await next.nap_hieu_ung(files)
-
-static func sound(spec) -> bool:
-	return spec is Dictionary and PARTS.all(func(key): return spec.get(key) is Dictionary) and FRAMES.all(func(key): return spec.khung.get(key) is Dictionary)
 
 # moved: hàng của nhãn cũ vừa đổi. Cảnh đứng yên thì không dựng lại hàng nào. titles: id người chơi -> mã danh hiệu.
 # Trả lời true là tên đồ rơi để bản cũ vẽ. signs: stall_labels.gd. loot: đồ rơi trong khung hình, theo khuôn Loot.project() của game.

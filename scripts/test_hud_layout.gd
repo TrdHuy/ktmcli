@@ -36,6 +36,7 @@ func run():
 		check_art(drawn)
 		await check_touch()
 		check_links()
+		await check_fold()
 		scene.free()
 	await check_zoom()
 	for name in DirAccess.get_files_at(base):
@@ -95,6 +96,57 @@ func check_links():
 		source.pressed.connect(func(): hits.append(key))
 		ui.bottom.quick[key].pressed.emit()
 		check(hits==[key],"nút %s hàng dưới không mở gì"%key)
+
+func tap(node:Control):
+	var spot := node.get_global_rect().get_center()
+	send(spot,true)
+	await wait(0.05)
+	send(spot,false)
+	await wait(0.45)
+	scene.view.profile.update_mode(0,0,scene.view.hud.textures)
+	scene.paint()
+
+# Thu gọn cụm nhân vật (KiemTheMobile#429): bấm nút thật, mọi thứ chạm được vẫn ăn ở cả hai trạng thái, qua đổi map và đăng nhập lại thì giữ nguyên.
+func check_fold():
+	var ui = scene.view
+	var hud = ui.hud
+	if not ui.has_method("fold_role"):
+		check(false,"chưa có nút thu gọn cụm nhân vật")
+		return
+	var buffs := func(n): return range(n).map(func(i): return {"icon":TILES.buff,"timer":"1:00","id":i+1,"name":"Buff","level":1,"attributes":"Sát thương"})
+	scene.data.effects = buffs.call(1)
+	scene.paint()
+	var opened:Vector2 = hud.cluster().size
+	var mini_top:float = ui.team.mini.position.y
+	for compact in [false,true]:
+		if compact:
+			await tap(ui.profile.fold)
+		check(hud.compact==compact and hud.band.visible==compact and hud.paper.visible!=compact and ui.team.launcher.visible!=compact,"trạng thái thu gọn %s không đổi đủ mảnh"%compact)
+		check(ui.team.mini.visible,"thu gọn %s làm mất bảng nhiệm vụ"%compact)
+		check(hud.portrait.get_global_rect().is_equal_approx(ui.profile.portrait_hit.get_global_rect()),"chỗ chạm chân dung lệch hình, thu gọn %s"%compact)
+		ui.profile.events.clear()
+		await tap(ui.profile.portrait_hit)
+		check(ui.profile.events==[{"op":"profile"}],"chạm chân dung không mở bảng, thu gọn %s"%compact)
+		ui.profile.events.clear()
+		await tap(ui.profile.mode)
+		check(ui.profile.modes.visible and ui.profile.modes.position.y>=ui.profile.mode.get_rect().end.y,"nút PK không mở bảng, thu gọn %s"%compact)
+		ui.profile.modes.hide()
+		await tap(hud.strip.slots[0].button)
+		check(hud.popup.visible,"chạm hiệu ứng không hiện chi tiết, thu gọn %s"%compact)
+		hud.popup.hide()
+	check(hud.cluster().size.y<opened.y*0.7 and ui.team.mini.position.y<mini_top and hud.cluster().end.y<ui.team.mini.position.y,"bảng nhiệm vụ chưa dời lên: %s, %s"%[hud.cluster(),ui.team.mini.position])
+	check(ui.board.origin.y<200*ui.team.launcher.scale.y,"bảng sự kiện chưa dời lên")
+	var width:float = hud.band.size.x
+	scene.data.effects = buffs.call(3)
+	scene.paint()
+	check(is_equal_approx(hud.band.size.x-width,hud.strip.WIDTH*2),"dải phải dài theo số hiệu ứng")
+	for phase in ["loading_region","playing","reconnecting","playing","guest","roster","loading_region","playing"]:
+		scene.enter_phase(phase)
+	scene.view.cover.hide()
+	scene.paint()
+	check(hud.compact and hud.band.visible and ui.team.mini.lift>0,"đổi map, đăng nhập lại thì phải giữ thu gọn")
+	await tap(ui.profile.fold)
+	check(not hud.compact and hud.cluster().size.is_equal_approx(opened) and is_equal_approx(ui.team.mini.position.y,mini_top) and ui.team.launcher.visible,"mở lại không về như cũ")
 
 class Probe extends "res://src/ui/ink_box.gd":
 	var seen := []
