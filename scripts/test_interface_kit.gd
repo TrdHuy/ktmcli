@@ -1966,7 +1966,7 @@ func check_offers():
 	ui.free()
 
 # Chạm hoặc bấm chuột thật vào giữa một nút, đi qua đủ đường xử lý của Godot và của client.
-func tap(node:Control,touch:bool):
+func finger(node:Control,touch:bool):
 	var point:Vector2 = root.get_final_transform()*(node.get_global_transform_with_canvas()*(node.size/2))
 	for down in [true,false]:
 		var event = InputEventScreenTouch.new() if touch else InputEventMouseButton.new()
@@ -1985,11 +1985,11 @@ func check_quick_tap(ui):
 	for touch in [true,false]:
 		var how := "chạm" if touch else "chuột"
 		ui.drain()
-		await tap(ui.quick.lines["nguoichoi0"],touch)
+		await finger(ui.quick.lines["nguoichoi0"],touch)
 		check(ui.drain().map(func(row): return row.op)==["login_saved"],how+" vào dòng thì đăng nhập đúng một lần")
-		await tap(ui.quick.bins["nguoichoi2"],touch)
+		await finger(ui.quick.bins["nguoichoi2"],touch)
 		check(ui.drain().is_empty() and ui.client_dialog.visible,how+" vào dấu × thì chỉ hỏi lại, không đăng nhập")
-		await tap(ui.client_dialog.accept,touch)
+		await finger(ui.client_dialog.accept,touch)
 		check(ui.drain().map(func(row): return [row.op,row.user])==[["forget_account","nguoichoi2"]] and not ui.client_dialog.visible,how+" Đồng ý thì xóa đúng tài khoản")
 
 # Thẻ Tài khoản nhanh qua chính các cửa của ui: bấm, chờ, lỗi, thiếu mật khẩu, thêm và xóa.
