@@ -1964,6 +1964,28 @@ func check_gauge():
 	kit.gauge(bar,"hud/thanh_khung","hud/ruot_mau")
 	var fill = bar.get_theme_stylebox("fill")
 	check(fill.full==bar.size.x and fill.flipped and bar.get_theme_stylebox("background").full==0,"thanh máu cắt theo bề ngang")
+	# Ruột đổ kín lòng của từng khung, tới tận hai mũi, ở mọi mức và cả hai chiều (KiemTheMobile#425).
+	for frame in Kit.HOLLOWS:
+		var hollow:Array = Kit.HOLLOWS[frame]
+		for mode in [ProgressBar.FILL_BEGIN_TO_END,ProgressBar.FILL_END_TO_BEGIN]:
+			bar.fill_mode = mode
+			kit.gauge(bar,frame,"hud/ruot_mau")
+			fill = bar.get_theme_stylebox("fill")
+			var whole:Array = fill.columns(Rect2(Vector2.ZERO,bar.size))
+			check(whole.size()==hollow.size()*2 and is_equal_approx(whole[0].x+whole[-1].x,bar.size.x),"%s: ruột đầy phải tới cả hai mũi"%frame)
+			for i in hollow.size():
+				check(is_equal_approx(whole[i].y,hollow[i][1]*bar.size.y) and is_equal_approx(whole[i].z,hollow[i][2]*bar.size.y),"%s: ruột lệch viền lòng ở cột %d"%[frame,i])
+			for level in [0.03,0.5,0.9]:
+				var part:Array = fill.columns(Rect2(0,0,bar.size.x*level,bar.size.y))
+				check(absf(part[-1].x-part[0].x-(whole[-1].x-whole[0].x)*level)<0.1 and (part[-1]==whole[-1] if fill.flipped else part[0]==whole[0]),"%s: mức %s sai"%[frame,level])
+	# Mức không đổi thì dùng lại lưới, đổi thì dựng lại.
+	var paper := RenderingServer.canvas_item_create()
+	var kept := []
+	for width in [300.0,300.0,150.0]:
+		fill.draw(paper,Rect2(0,0,width,30))
+		kept.append(fill.cast)
+	RenderingServer.free_rid(paper)
+	check(is_same(kept[0],kept[1]) and not is_same(kept[1],kept[2]) and kept[2][3]!=kept[0][3],"lưới ruột thanh phải giữ lại khi mức không đổi")
 	bar.free()
 	var area := kit.around("hud/khung_chan_dung",Vector2(72,80),92)
 	check(area.has_point(Vector2(72,80)) and is_equal_approx(area.size.x*0.7,92),"khung tròn ôm vừa đĩa")

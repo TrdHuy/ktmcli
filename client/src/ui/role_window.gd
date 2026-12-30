@@ -102,7 +102,7 @@ func ink(next):
 	for pair in [["Btn_Close","chung/nut_dong"],["Btn_Plus","chung/nut_cong"],["Background_Right_Bg","hud/thanh_khung"]]:
 		skins[SHEET+pair[0]] = {"piece":pair[1]}
 	for pair in [["HP","hud/ruot_mau"],["Mana","hud/ruot_noi"],["Theluc","hud/ruot_the"]]:
-		skins[SHEET+"Background_Right_Bg_"+pair[0]] = {"piece":pair[1],"spread":[-11,-4,-11,-4]}
+		skins[SHEET+"Background_Right_Bg_"+pair[0]] = {"piece":pair[1],"frame":"hud/thanh_khung","full":527.0,"spread":[3,4.25,3,4.25]}    # prefab đặt ruột lọt trong khung, ở đây tính theo cả khung
 	for pair in [["NhanVat","Nhân\nVật"],["DanhVong","Danh\nVọng"],["DanhHieu","Danh\nHiệu"],["ThuocTinh","Thuộc\nTính"]]:
 		skins[SHEET+"Btn_"+pair[0]] = {"piece":"hud/the_muc","ratio":0.5,"text":pair[1]}
 		skins[SHEET+"Btn_%s_%sctive"%[pair[0],"Â" if pair[0]=="NhanVat" else "A"]] = {"piece":"hud/the_muc_chon","ratio":0.5,"text":pair[1],"tint":Kit.INK}
