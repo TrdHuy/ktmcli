@@ -89,7 +89,7 @@ func decide(op:String,data:Dictionary) -> Verdict:
 
 # Tên thao tác được phép, rỗng khi không, "invalid" khi người chơi nhập sai.
 func judge(op:String,intent:Dictionary) -> String:
-	if outdated and op=="exit_game":
+	if outdated and op=="exit_game" or op=="save_feel":
 		return op
 	if rules.spectating and rules.grip!=Rules.Grip.MINE:
 		return rules.decide(intent)

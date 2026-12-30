@@ -407,7 +407,7 @@ class Shelf extends "res://src/infra/content/library.gd":
 
 class Speakers extends "res://src/infra/content/speakers.gd":
 	var book
-	func click(level:int) -> void:
+	func play(_sound:String,level:int) -> void:
 		book.note("tiếng nút",[level])
 
 class NewFeed extends "res://src/infra/services.gd":

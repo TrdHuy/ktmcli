@@ -18,8 +18,8 @@ func mix(state:Dictionary,muted:bool) -> void:
 func music(delta:float,level:int) -> void:
 	services.background(delta,level,frame.phase)
 
-func click(level:int) -> void:
-	services.speakers.click(level)
+func play(sound:String,level:int) -> void:
+	services.speakers.play(sound,level)
 
 func voice(command:Command) -> String:
 	if not Command.VOICE.has(command.op):

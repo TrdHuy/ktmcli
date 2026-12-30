@@ -43,6 +43,7 @@ func run(_root:Node):
 	check(flow.decide("answer_update",{"accepted":true}).action==Action.ANSWER_UPDATE,"đồng ý tải tài nguyên")
 	check(flow.decide("select",{"index":0}).action==Action.IGNORE,"chưa có danh sách thì không chọn được nhân vật")
 	check(flow.decide("mount",{}).action==Action.IGNORE,"chưa vào game thì không cưỡi ngựa")
+	check(flow.decide("save_feel",{}).action==Action.PASS,"rung và giảm chuyển động lưu được ở mọi phase")
 	check(flow.decide("login",{"user":"a","password":"b"}).action==Action.PASS,"đăng nhập")
 	at(flow,"roster")
 	check(flow.decide("role_exit",{}).quit_after,"thoát ở màn chọn nhân vật: rời nhân vật rồi thoát")
@@ -83,7 +84,7 @@ func run(_root:Node):
 	var viewer := opened({"watch_route":"/bot","watch_ticket":"ve"})
 	check(viewer[1].spectate and viewer[1].watch_route=="/bot","trang web đặt route thì vào chế độ khán giả")
 	at(viewer[0],"playing",func(frame): frame.watch.active = true)
-	for op in ["open_bag","profile","tree","inspect_item","book","settings","preview_pose"]:
+	for op in ["open_bag","profile","tree","inspect_item","book","settings","preview_pose","save_feel"]:
 		check(viewer[0].decide(op,{}).action==Action.PASS,"khán giả được mở %s"%op)
 	for op in ["login","mount","use_items","chat","shop","talk_npc","revive"]:
 		check(viewer[0].decide(op,{}).action==Action.IGNORE,"khán giả không được %s"%op)

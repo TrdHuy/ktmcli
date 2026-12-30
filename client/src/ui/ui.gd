@@ -24,6 +24,10 @@ func read_only() -> void:
 	state.spectator = true
 	state.watching = true
 
+func feel(vibration:bool,calm:bool) -> void:
+	state.vibration = vibration
+	state.calm = calm
+
 func trace_panels() -> void:
 	preload("panel_trace.gd").connect_to(state.view)
 
