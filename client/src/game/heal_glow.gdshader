@@ -14,7 +14,7 @@ void vertex() {
 	vec2 spot = COLOR.a>0.5 ? right+at*right_spread : left+at*left_spread;
 	float begin = 0.03+COLOR.b*0.18;
 	shine = smoothstep(begin,begin+0.14,age)*(1.0-smoothstep(0.72,0.98,age));
-	VERTEX = spot+UV*mix(9.0,12.0,smoothstep(0.1,0.5,age));
+	VERTEX = spot+UV*mix(9.0,15.0,smoothstep(0.1,0.5,age));
 	COLOR = vec4(1.0);
 }
 
@@ -22,5 +22,5 @@ void fragment() {
 	float r = length(UV);
 	float halo = pow(max(0.0,1.0-r),2.0);
 	float core = 1.0-smoothstep(0.02,0.26,r);
-	COLOR = vec4((vec3(0.16,0.33,0.26)*halo+vec3(0.2,0.27,0.24)*core)*shine,1.0);
+	COLOR = vec4((vec3(0.15,0.24,0.18)*halo+vec3(0.17,0.2,0.17)*core)*shine,1.0);
 }

@@ -28,6 +28,8 @@ func play(now:int,parent:Node,stage:Node):
 		parent.add_child(wave.glow)
 		parent.move_child(wave.glow,stage.get_index()+1)
 		waves.append(wave)
+	else:
+		parent.move_child(wave.ring,stage.get_index()-1)    # vòng mới nằm trên vòng cũ, không thì bị nền vòng cũ làm mờ
 	wave.start = now
 	wave.ring.show()
 	wave.glow.show()

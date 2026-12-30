@@ -74,6 +74,8 @@ func run():
 	field.heal_ring.play(wave.start+1000,field,field.stage)
 	field.heal_ring.play(wave.start+2000,field,field.stage)
 	check(field.heal_ring.waves.size()==2 and field.get_child_count()==before+4,"uống bình liên tục dùng lại hai lượt")
+	var under:int = field.heal_ring.waves[1].ring.get_index()
+	check(wave.start>field.heal_ring.waves[1].start and wave.ring.get_index()==under+1 and wave.ring.get_index()==field.stage.get_index()-1,"vòng mới nằm trên vòng cũ, vẫn sau lưng nhân vật")
 	field.heal_ring.follow(wave.start+9000,Vector2.ZERO)
 	check(field.heal_ring.waves.all(func(row): return not row.ring.visible and not row.glow.visible) and not field.heal_ring.busy,"hết hiệu ứng thì ẩn")
 	field.receive_casts({"hits":[hit(700,13800)],"vitals":vitals(13800),"casts":[],"rate":60,"now":0})

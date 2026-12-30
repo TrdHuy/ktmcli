@@ -15,12 +15,12 @@ void fragment() {
 	float grow = 1.0-pow(1.0-min(age/0.44,1.0),3.0);
 	float wide = 105.0*mix(0.2,1.0,grow);
 	float fade = 1.0-smoothstep(0.3,1.0,age);
-	float outer = (1.0-smoothstep(0.5,1.7,away(p,wide)))*mix(0.75,1.0,exp(-age*9.0))*fade;
-	float inner = (1.0-smoothstep(1.2,2.8,away(p,wide*0.67)))*0.8*fade;
+	float outer = (1.0-smoothstep(0.9,2.1,away(p,wide)))*mix(0.75,1.0,exp(-age*5.0))*fade;
+	float inner = (1.0-smoothstep(1.2,2.8,away(p,wide*0.67)))*0.85*fade;
 	float e = length(vec2(p.x,p.y/FLAT))/(wide*0.67);
 	float pool = 0.42*(1.0-smoothstep(0.75,1.0,e))*fade;
 	float haze = 0.4*exp(-dot(p+vec2(0.0,12.0),p+vec2(0.0,12.0))/1150.0)*(1.0-smoothstep(0.0,0.3,age));
-	vec4 mixed = vec4(0.13,0.42,0.31,max(pool,haze));
-	mixed = mix(mixed,vec4(0.58,0.92,0.78,1.0),inner);
-	COLOR = mix(mixed,vec4(0.86,1.0,0.88,1.0),outer);
+	vec4 mixed = vec4(0.2,0.44,0.29,max(pool,haze));
+	mixed = mix(mixed,vec4(0.67,0.92,0.72,1.0),inner);
+	COLOR = mix(mixed,vec4(0.98,1.0,0.94,1.0),outer);
 }
