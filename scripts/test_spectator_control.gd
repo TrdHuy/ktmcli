@@ -318,6 +318,10 @@ func check_refusals() -> bool:
 		assert(view.watch.grip==Grip.BOT and view.watch.note=="Hết lượt "+code)
 		assert(driver.control.current_note(Time.get_ticks_msec()+60000)=="Hết lượt "+code)
 		assert(hub.take().filter(func(r): return r[0]!=Out.PACKET or r[1].decode_u16(0) not in [112,613]).is_empty())
+	# Xin lại: câu báo cũ mất ngay, kể cả lúc trang còn đang xin vé.
+	act("control_take")
+	await turn(2)
+	assert(view.watch.grip==Grip.ASKING and view.watch.note=="")
 	close_page()
 	print("PASS control: refused, cancelled, idle and stopped turns explain themselves and send nothing")
 	return true
