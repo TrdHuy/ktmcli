@@ -1964,6 +1964,13 @@ func check_gauge():
 	kit.gauge(bar,"hud/thanh_khung","hud/ruot_mau")
 	var fill = bar.get_theme_stylebox("fill")
 	check(fill.full==bar.size.x and fill.flipped and bar.get_theme_stylebox("background").full==0,"thanh máu cắt theo bề ngang")
+	# Ruột nằm gọn trong lòng của từng khung (KiemTheMobile#425).
+	for frame in Kit.HOLLOWS:
+		kit.gauge(bar,frame,"hud/ruot_mau")
+		fill = bar.get_theme_stylebox("fill")
+		var fit:float = bar.size.y/(fill.picture.get_height()-fill.glow[1]-fill.glow[3])
+		for side in 4:
+			check(is_equal_approx(-fill.glow[side]*fit,Kit.HOLLOWS[frame][side]*bar.size.y),"%s: lề ruột ở cạnh %d"%[frame,side])
 	bar.free()
 	var area := kit.around("hud/khung_chan_dung",Vector2(72,80),92)
 	check(area.has_point(Vector2(72,80)) and is_equal_approx(area.size.x*0.7,92),"khung tròn ôm vừa đĩa")

@@ -29,6 +29,8 @@ const PLATE_ENDS := 146.0/52                                 # hoa văn hai đ�
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
 	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512),
 	"hud/vong_phu":Vector3(0.87,0.5,0.5)}
+# Lòng của khung thanh: lề trái, trên, phải, dưới so với chiều cao khung. Ruột nằm gọn trong đó, không đè lên hoa văn hai đầu.
+const HOLLOWS := {"hud/thanh_khung":[0.4,0.167,0.4,0.211],"hud/khung_quai":[1.124,0.248,1.029,0.248]}
 const KIND := "ThuyMac"                                      # kiểu của các món trong theme()
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
@@ -300,17 +302,19 @@ func bound(key:String) -> Texture2D:
 		made[name] = result if result.coin and result.lock else result.coin
 	return made[name]
 
-# Ruột của một thanh, nằm lọt trong viền của thanh. full là bề ngang của cả thanh.
-func filling(key:String,full:float,flipped:=false) -> StyleBox:
+# Ruột của một thanh, nằm gọn trong lòng khung frame. full là bề ngang của cả thanh.
+func filling(key:String,full:float,flipped:=false,frame:="hud/thanh_khung") -> StyleBox:
 	var result := box(key)
-	result.glow = [-16,-15,-16,-15]
+	var hollow:Array = HOLLOWS[frame]
+	var tall:float = result.picture.get_height()/(1.0-hollow[1]-hollow[3])
+	result.glow = hollow.map(func(edge): return -edge*tall)
 	result.full = full
 	result.flipped = flipped
 	return result
 
 func gauge(bar:ProgressBar,frame:String,key:String):
 	bar.add_theme_stylebox_override("background",box(frame))
-	bar.add_theme_stylebox_override("fill",filling(key,bar.size.x,bar.fill_mode==ProgressBar.FILL_END_TO_BEGIN))
+	bar.add_theme_stylebox_override("fill",filling(key,bar.size.x,bar.fill_mode==ProgressBar.FILL_END_TO_BEGIN,frame))
 
 # Chỗ của khung tròn để lỗ của nó vừa khít một đĩa hình tâm center, đường kính diameter.
 func around(key:String,center:Vector2,diameter:float) -> Rect2:

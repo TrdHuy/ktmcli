@@ -22,8 +22,12 @@ func _draw(item:RID,rect:Rect2):
 		rect = Rect2(rect.position+(rect.size-kept)/2,kept)
 	var fit:float = ratio if ratio>0 else rect.size.y/(extent.y-glow[1]-glow[3])
 	if full>0:
-		var whole := Rect2(rect.end.x-full if flipped else rect.position.x,rect.position.y,full,rect.size.y)
-		return cut(item,rect,whole.grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit),extent,fit)
+		var whole := Rect2(rect.end.x-full if flipped else rect.position.x,rect.position.y,full,rect.size.y).grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit)
+		var shown := whole                                   # mức tính trong lòng khung, nên gần cạn vẫn còn thấy ruột
+		shown.size.x *= rect.size.x/full
+		if flipped:
+			shown.position.x = whole.end.x-shown.size.x
+		return cut(item,shown,whole,extent,fit)
 	rect = rect.grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit)
 	if ratio==0 and (rect.size.x/fit-sides[0]-sides[2])*SQUEEZE<extent.x-sides[0]-sides[2]:
 		return cut(item,rect,rect,extent,fit)
