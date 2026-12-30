@@ -160,6 +160,7 @@ func set_busy(value:bool) -> void:
 	busy = value
 	for button in [submit,refresh,close]+links.get_children():
 		button.disabled = value
+	links.modulate.a = 0.45 if value and paper else 1.0
 	for input in entries.values():
 		input.editable = not value
 

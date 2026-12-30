@@ -91,6 +91,7 @@ func wait(stage:String):
 	login_wait = stage
 	if stage in ["directory","server"]:
 		view.form.hide_login()
+		view.access.hide()
 	show_waiting()
 
 # Khung chọn nhân vật hiện trước, danh sách tới sau.

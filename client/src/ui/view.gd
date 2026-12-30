@@ -702,7 +702,10 @@ func show_session(data:Dictionary):
 			board.event_enabled = false
 			chat.reset()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
-	access.visible = data.enabled and data.phase in ["guest","lost"]
+	# Đang đăng nhập thì hai thẻ nằm trong khung giấy vẫn hiện, chỉ khóa lại.
+	var signing:bool = data.phase=="authenticating" and access.theme!=null
+	access.visible = data.enabled and (signing or data.phase in ["guest","lost"])
+	access.set_busy(signing)
 	if data.phase!="playing":
 		message_box.dismiss()
 		pin_box.dismiss()

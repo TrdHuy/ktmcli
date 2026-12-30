@@ -22,6 +22,7 @@ var picker := preload("role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"
+var offers:Control                                       # chỉ có khi dùng bộ hình
 var selection_error := {}
 
 func _ready():
@@ -101,7 +102,7 @@ func dress(theme:Theme):
 	sign_in.size = Vector2(434,108)
 	sign_in.position = Vector2(-217,112)
 	Ink.eye(password,theme)
-	var offers := preload("offers.gd").new()
+	offers = preload("offers.gd").new()
 	login.add_child(offers)
 	Ink.card(paper,theme,730 if offers.dress(theme) else 588)
 	remember.dress(theme)
@@ -222,6 +223,8 @@ func display(phase:String,choices:Array,options:Array=[]):
 		button.hide()
 		sign_in.disabled = button.disabled
 		sign_in.text = button.text
+		if offers:
+			offers.lock(sign_in.disabled)
 		if OS.is_debug_build():
 			print("LOGIN_VIEW ",phase)
 

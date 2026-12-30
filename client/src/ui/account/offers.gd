@@ -32,7 +32,7 @@ func dress(theme:Theme) -> bool:
 		add_child(title)
 	var side := SIDE.keys().filter(func(key): return theme.has_icon(key,Ink.KIND))
 	for i in side.size():
-		var node := press(theme,side[i],SIDE[side[i]],Rect2(462,-240+i*180,154,165))
+		var node := press(theme,side[i],SIDE[side[i]],Rect2(462,-262+i*196,154,165))
 		node.draw.connect(func():
 			var font := theme.get_font("font","Button")
 			node.draw_string(font,Vector2(0,165*PLATE+7),SIDE[side[i]],HORIZONTAL_ALIGNMENT_CENTER,154,22,Ink.cream(theme)))
@@ -60,6 +60,14 @@ func press(theme:Theme,key:String,text:String,area:Rect2) -> Button:
 	node.pressed.connect(tell.bind(text))
 	add_child(node)
 	return node
+
+# Đang đăng nhập thì mờ và không bấm được.
+func lock(value:bool):
+	for node in get_children():
+		if node!=note:
+			node.modulate.a = 0.45 if value else 1.0
+		if node is Button:
+			node.disabled = value
 
 func tell(text:String):
 	note.text = text+": sắp có"
