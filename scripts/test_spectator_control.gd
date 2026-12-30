@@ -339,6 +339,27 @@ func check_link_lost() -> bool:
 	print("PASS control: a lost link asks again, sends HELLO and TAKE together, and gives up after the grace time")
 	return true
 
+# Khung mục tiêu khi xem: đúng con bot đang đánh, chiêu hỏng không đổi sang con khác (KiemTheMobile#373).
+func check_target() -> bool:
+	var game = preload("res://src/game/module.gd").make()
+	game.watch()
+	root.add_child(game)
+	var field = game.field
+	game.desk.opened = true
+	game.desk.read(Data.Frame.new())
+	var session:Dictionary = game.desk.session.duplicate()
+	session.casts = [{"result":7}]
+	field.apply_motion([{"spectator_target":41}])
+	field.receive_casts(session)
+	assert(field.casting.selected==41)
+	# Người chơi thật vẫn tự đổi mục tiêu như trước. Ở đây không có quái nào nên thành -1.
+	field.spectating = false
+	field.receive_casts(session)
+	assert(field.casting.selected==-1)
+	game.free()
+	print("PASS spectator target: the bot's own target stays through a failed cast")
+	return true
+
 # Phần game: cùng một cảnh, đổi quyền là đổi ngay trong khung, trả quyền thì bỏ việc đang làm dở.
 func check_game() -> bool:
 	var game = preload("res://src/game/module.gd").make()
@@ -423,7 +444,7 @@ func check_flow() -> bool:
 	return true
 
 func verify():
-	var results := [check_flow(),check_game(),check_bar(),await check_viewing(),await check_take_and_return(),await check_blocked(),await check_refusals(),await check_link_lost()]
+	var results := [check_target(),check_flow(),check_game(),check_bar(),await check_viewing(),await check_take_and_return(),await check_blocked(),await check_refusals(),await check_link_lost()]
 	if results.all(func(r): return r==true):
 		print("PASS spectator control")
 		quit()
