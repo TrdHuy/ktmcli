@@ -43,8 +43,16 @@ func drain() -> Array[Intent]:
 	queue = []
 	return result
 
-func take_clicks() -> int:
-	return view.clicks.take()
+func take_sounds() -> PackedStringArray:
+	var result := PackedStringArray()
+	for i in view.clicks.take():
+		result.append("click")
+	return result
+
+func take_vibration() -> int:
+	var result:int = state.buzz if state.vibration else 0
+	state.buzz = 0
+	return result
 
 # Thao tác của một hộp thoại hoặc bảng đã đổi nội dung thì bỏ.
 func allowed(event:Dictionary) -> bool:

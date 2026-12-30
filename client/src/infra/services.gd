@@ -81,7 +81,7 @@ func start_update(config:Dictionary):
 
 func take_assets() -> Dictionary:
 	var result := library.take()
-	speakers.bind(result.get("sounds",{}))
+	speakers.bind(result.get("sounds",{}),result.get("cues",{}))
 	gateway.bind_names(result.tables.titles,result.items)
 	maps = result.tables.maps.duplicate(true)
 	return result
