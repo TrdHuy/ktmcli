@@ -40,8 +40,3 @@ const HANDLES := [
 @abstract func take_orders() -> Array[Order]
 # Bảng cần cập nhật, theo thứ tự. Lấy một lần mỗi khung hình, sau step().
 @abstract func take_views() -> Array[View]
-
-# Tiến độ hướng dẫn của nhân vật vừa vào game, src/client_app.gd đọc từ máy; {} khi chưa có. Chưa gọi thì không hiện hướng dẫn.
-@abstract func resume_guide(progress: Dictionary) -> void
-# Tiến độ cần lưu lại, {} khi không đổi. Lấy một lần mỗi khung hình, sau step().
-@abstract func take_guide_progress() -> Dictionary

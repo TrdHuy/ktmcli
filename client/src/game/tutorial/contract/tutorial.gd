@@ -8,7 +8,7 @@ const Scenario = preload("scenario.gd")
 
 # Một lần, khi nội dung sẵn sàng. scenario là Assets.guides.
 @abstract func open(scenario: Dictionary) -> void
-# Khi vào game bằng một nhân vật: tiến độ đã lưu của nhân vật đó, {} khi máy chưa có. Trước lần gọi này step() trả null.
+# Khi vào game bằng một nhân vật: Hero.guide_progress lần đầu khác null, {} khi máy chưa có. Trước lần gọi này step() trả null.
 @abstract func resume(progress: Dictionary) -> void
 # Rời game hoặc đổi nhân vật.
 @abstract func close() -> void
@@ -21,5 +21,5 @@ const Scenario = preload("scenario.gd")
 # Bật lại: quên các bước đã xem và chỉ tiếp từ nhiệm vụ đang làm. Dùng được cho cả nhân vật cũ.
 @abstract func restart() -> void
 @abstract func skipped() -> bool
-# Tiến độ mới cần lưu, {} khi chưa đổi từ lần lấy trước: {"skipped": bool, "seen": {id bước: số lần xong}}.
+# Tiến độ mới cần lưu, thành lệnh save_guide; {} khi chưa đổi từ lần lấy trước: {"skipped": bool, "seen": {id bước: số lần xong}}.
 @abstract func take_progress() -> Dictionary

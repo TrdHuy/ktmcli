@@ -43,12 +43,6 @@ class FakeControls extends Game.Controls:
 		var out := orders
 		orders = []
 		return out
-	var progress := {}
-	func resume_guide(saved: Dictionary) -> void: progress = saved
-	func take_guide_progress() -> Dictionary:
-		var out := progress
-		progress = {}
-		return out
 	func take_views() -> Array[Game.View]:
 		var out := views
 		views = []
