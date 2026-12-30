@@ -76,6 +76,7 @@ Không cần port nào.
   Game ghi sẵn `short` (thiếu nội lực) và `blocked` (sai vũ khí, môn phái) vào từng nút của `state.bar`; ui không tự tính.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
+  `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
 - Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở
   hai trạng thái là hai hằng số cạnh nhau (`FACE`, `SMALL`, `MODE`, `SMALL_MODE`...), chỗ của ba thanh hỏi `hud.gauge_box()`. Dải dài theo số
