@@ -46,7 +46,10 @@ static func disc(stops:Array) -> GradientTexture2D:
 	return image
 
 # x: cỡ so với lúc đứng yên, y: độ sáng 0..1, z: vòng lan đi được bao nhiêu 0..1. Vòng bắt đầu lúc huy hiệu to nhất.
-static func pulse(now:int,phase:float,born:int) -> Vector3:
+# calm: người chơi chọn giảm chuyển động, huy hiệu đứng yên với quầng sáng đều và không có vòng lan.
+static func pulse(now:int,phase:float,born:int,calm:=false) -> Vector3:
+	if calm:
+		return Vector3.ONE
 	var age := float(now-born)/POP
 	var turn := fposmod(float(now)/BEAT+phase,1.0)
 	var beat := 0.5-0.5*cos(TAU*turn)
@@ -60,11 +63,11 @@ static func pulse(now:int,phase:float,born:int) -> Vector3:
 
 # marks: [trạng thái, tâm lúc đứng yên, cạnh, pha, mili giây lúc dấu hiện]. Huy hiệu lớn lên từ mép dưới nên không lấn xuống nhãn tên.
 # Vẽ hết quầng, tới vòng, tới từng loại huy hiệu: cùng một hình liền nhau thì GPU gộp lại, bao nhiêu NPC cũng chỉ bốn lệnh vẽ.
-static func paint(canvas:CanvasItem,textures:Dictionary,marks:Array,now:int):
+static func paint(canvas:CanvasItem,textures:Dictionary,marks:Array,now:int,calm:=false):
 	var badges:Array = textures.quest_badges
 	var lamps:Array = textures.quest_lights
 	var shapes := marks.map(func(mark):
-		var beat := pulse(now,mark[3],mark[4])
+		var beat := pulse(now,mark[3],mark[4],calm)
 		return [mark[1]-Vector2(0,mark[2]*((beat.x-1)/2+HOP*beat.y)),mark[2]*beat.x,beat])
 	for i in marks.size():
 		@warning_ignore("integer_division")

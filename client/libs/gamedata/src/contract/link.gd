@@ -2,6 +2,10 @@
 var role := 0
 var name := ""
 var spawn := Vector2.ZERO
+# Tài khoản máy này đã nhớ, mới dùng nhất đứng đầu (KiemTheMobile#433). Chỉ có ở phase guest, authenticating, lost.
+# Mỗi dòng: user; ready là máy có giữ mật khẩu nên đăng nhập được ngay; server, name, level, faction, sex của lần chơi gần nhất,
+# thiếu khi chưa vào game lần nào. Không bao giờ có mật khẩu ở đây.
+var saved := []
 var login_wait := ""            # bước đang chờ khi phase là authenticating
 var enabled := true
 var failure := ""

@@ -1,5 +1,9 @@
 extends Control
 
+# Cửa sổ vừa hiện, nội dung còn có thể đổi trong khung này. Rồi tới lúc biết chắc cửa sổ nào mở, cửa sổ nào đóng.
+signal appearing(window:Control)
+signal settled(fresh:Array,gone:Array)
+
 # MainGame draws these branches in sibling order. The HUD belongs inside
 # Dynamic UI so a later modal always covers it, even after a HUD rebuild.
 var underlay := Control.new()
@@ -10,6 +14,7 @@ var persistent := Control.new()
 # Branches of Dynamic UI as mounted, and its open windows from oldest to newest.
 var mounted := []
 var opened := []
+var known := []                                              # opened của lần xếp trước
 
 func _init():
 	set_process(false)
@@ -59,6 +64,7 @@ func add_window(window:Control):
 func note_window(window:Control):
 	if window.visible and window not in opened:
 		opened.append(window)
+		appearing.emit(window)
 	# A refresh may hide and show a window in one go. Unity edits it in place,
 	# so wait until the frame settles before treating it as closed.
 	set_process(true)
@@ -79,6 +85,12 @@ func arrange():
 	# The HUD keeps the bottom of Dynamic UI.
 	for i in order.size():
 		dynamic.move_child(order[i],i+1)
+	var before := known.filter(func(window): return is_instance_valid(window))
+	known = opened.duplicate()
+	var fresh := known.filter(func(window): return window not in before)
+	var gone := before.filter(func(window): return window not in known)
+	if fresh or gone:
+		settled.emit(fresh,gone)
 
 func add_static(node:Node):
 	attach(persistent,node)

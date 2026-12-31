@@ -763,10 +763,19 @@ func layer_item(batch:Dictionary,action:String,folder:String,direction:int,profi
 	return group.get(str(direction)) if group is Dictionary else null
 
 # Hình của một gói, {} khi không tải hoặc không đọc được. started giữ kết quả các gói đã tải song song.
+# Giữ 48 gói dùng gần nhất. Gói cũ hơn chỉ còn tham chiếu yếu: dáng nào đang vẽ hình đó thì lần hỏi sau nhận lại đúng hình,
+# không đọc lại gói (KiemTheMobile#364); không ai vẽ nữa thì hình tự được trả.
 func layer_part(batch:Dictionary,item:Dictionary,started:Dictionary) -> Dictionary:
 	if not batch.has("components"):
 		batch.components = {}
 	var loaded:Dictionary = batch.components
+	var older:Dictionary = batch.get_or_add("older",{})
+	if older.has(item.sha256):
+		var image = older[item.sha256].get_ref()
+		older.erase(item.sha256)
+		if image:
+			make_room(batch)
+			loaded[item.sha256] = {"frames":image.get_meta("frames"),"image":image}
 	if not loaded.has(item.sha256):
 		var ready:bool = started[item.sha256] if started.has(item.sha256) else await scene_pack(batch,item)
 		if not ready or not await animation_ready(batch):
@@ -776,10 +785,30 @@ func layer_part(batch:Dictionary,item:Dictionary,started:Dictionary) -> Dictiona
 		var part := loader.component(store.path(item))
 		if not part:
 			return {}
-		if loaded.size()>=48:
-			loaded.erase(loaded.keys()[0])
+		make_room(batch)
 		loaded[item.sha256] = part
-	return loaded[item.sha256]
+	var found:Dictionary = loaded[item.sha256]
+	loaded.erase(item.sha256)
+	loaded[item.sha256] = found
+	return found
+
+static func make_room(batch:Dictionary):
+	var loaded:Dictionary = batch.components
+	var older:Dictionary = batch.older
+	if loaded.size()<48:
+		return
+	# Dọn tham chiếu đã chết mỗi khi bảng dài gấp đôi lần dọn trước, không quét cả bảng ở từng gói.
+	if older.size()>=batch.get("sweep_at",256):
+		for key in older.keys():
+			if not older[key].get_ref():
+				older.erase(key)
+		batch.sweep_at = maxi(256,older.size()*2)
+	var oldest:String = loaded.keys()[0]
+	var part:Dictionary = loaded[oldest]
+	loaded.erase(oldest)
+	if part.get("image") is Texture2D:
+		part.image.set_meta("frames",part.frames)
+		older[oldest] = weakref(part.image)
 
 func start_pack(batch:Dictionary,item:Dictionary,done:Dictionary):
 	done[item.sha256] = await scene_pack(batch,item)

@@ -6,6 +6,7 @@ const Region = preload("recharge_card.gd")
 const Fit = preload("fit_text.gd")
 const Markup = preload("markup.gd")
 const BoundCoin = preload("bound_coin.gd")
+const Motion = preload("motion_table.gd")
 const FACES := "chan-dung"
 const SKILLS := "ky-nang"
 const GOODS := ["trang-bi","vat-pham"]
@@ -483,6 +484,7 @@ func ground(window:Control,caption:String,area:Rect2,plate:=460.0) -> Label:
 
 # Dòng chọn được của một danh sách. Mọi dòng dùng chung hai khung, danh sách dài không tạo thêm.
 func row(node:Button):
+	Motion.mark(node,"chung/dong_ds")
 	for state in STATES+["disabled"]:
 		var key := "chung/dong_ds_chon" if "pressed" in state else "chung/dong_ds"
 		if not made.has(key+"#box"):
@@ -505,6 +507,7 @@ func entry(node:LineEdit,points:int):
 
 # Nút có chữ. Co và sáng khi nhấn do button_audio.gd lo cho mọi nút, bị khóa thì đổi sang hình xám.
 func button(node:Button,key:String,points:int,color:=CREAM):
+	Motion.mark(node,key)
 	write(node,TITLE,points,color)
 	for state in STATES:
 		node.add_theme_stylebox_override(state,box(key))
@@ -541,6 +544,8 @@ func snug(node:Button):
 
 # Nút chỉ có hình, vẽ giữa vùng chạm với cỡ extent.
 func symbol(node:Button,key:String,extent:float):
+	Motion.mark(node,key)
+	node.set_meta("vung",Vector2(extent,0))
 	node.text = ""
 	node.flat = true
 	node.icon = image(key)
@@ -569,6 +574,7 @@ func relabel(node:Label,words:=node.text,largest:=roundi(node.get_theme_font_siz
 
 # Ô vật phẩm lẻ, không nằm trong bag_slots.gd.
 func cell(node:Button,chosen:=false):
+	Motion.mark(node,RIMS[0])
 	node.rims = RIMS.map(func(_key): return box("chung/o_dang_chon",0.36)) if chosen else rims()
 	node.add_theme_font_override("font",font(TEXT))
 

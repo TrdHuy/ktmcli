@@ -107,6 +107,8 @@ func dress(next):
 	for i in buttons.size():
 		buttons[i].kit = kit
 		buttons[i].brush = brush
+		buttons[i].set_meta("dang","tron")
+		buttons[i].set_meta("vung",Vector2(CELL.y-24,-12))    # hình nằm trên, chữ nằm dưới, xem hint_button.gd
 		buttons[i].set_art(kit.image(PICTURES[i]),kit.image("chung/cham_do"),TITLES[i],LABELS[i])
 	for id in GLINTS:
 		if not glints.has(id):

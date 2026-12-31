@@ -1,7 +1,10 @@
 extends Control
 
+signal fulfilled                                             # một nhiệm vụ đang theo vừa đủ điều kiện trả
+
 const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
+const SEAL := "chuyen-dong/dau_an"
 const Hole = preload("camera_hole.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
@@ -29,6 +32,7 @@ var allies := ScrollContainer.new()
 var tasks := ScrollContainer.new()
 var scroll_body := Control.new()                               # cả danh sách, nên kéo từ khoảng trống nào trong khung cũng cuộn được
 var pane := Control.new()                                     # phần của scroll_body đang được nhìn thấy, xem trim()
+var seal:TextureRect                                          # con dấu lúc trả xong nhiệm vụ, gói cũ chưa có hình thì null
 var more:TextureRect                                          # mũi tên báo bên dưới còn nhiệm vụ
 var below := false
 var tail := Control.new()                                     # đệm cuối danh sách, để cuộn hết vẫn dừng được ở mép một dòng
@@ -147,6 +151,10 @@ func dress(next):
 	frame.add_child(heading)
 	more = kit.picture("chung/mui_xuong",Rect2(TASKS.get_center().x-20,frame.size.y-15,40,27))
 	frame.add_child(more)
+	if kit.ready([SEAL]):
+		seal = kit.picture(SEAL,Rect2(204,72,172,172))
+		seal.hide()
+		frame.add_child(seal)
 	for pair in [[quests,"NV"],[tab,"Tổ\nĐội"]]:
 		var b:Button = pair[0]
 		b.text = pair[1]
@@ -206,6 +214,8 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 	return allies.visible or expand.visible
 
 func reset():
+	if seal:
+		seal.hide()
 	clear()
 	update_tasks([])
 	events.clear()
@@ -319,8 +329,16 @@ func rich(parent:Control,box:Rect2,text:String,color:Color,paper:=true) -> RichT
 	label.fit_content = true
 	return label
 
+# Dấu hoàn thành chỉ đóng khi bảng nhiệm vụ đang mở.
+func sealable() -> bool:
+	return seal!=null and frame.is_visible_in_tree() and quests.button_pressed
+
+func sealing() -> bool:
+	return seal!=null and seal.visible
+
+# Nhiệm vụ vừa xong còn nằm trên giấy tới khi dấu tan, không thì dấu đóng lên nhiệm vụ kế tiếp.
 func update_tasks(data:Array):
-	if is_same(tracked,data):
+	if is_same(tracked,data) or sealing():
 		return
 	tracked = data
 	var keep := {}
@@ -328,8 +346,11 @@ func update_tasks(data:Array):
 		keep[item.db] = item
 	for db in task_nodes.keys():
 		var node:Dictionary = task_nodes[db]
-		if keep.get(db)==node.item:
+		var next:Dictionary = keep.get(db,{})
+		if next==node.item:
 			continue
+		if next and next.id==node.item.id and next.done and not node.item.done:
+			fulfilled.emit()
 		entries.remove_child(node.card)
 		node.card.queue_free()
 		task_nodes.erase(db)
@@ -468,7 +489,7 @@ func settle():
 		trim())
 
 func track(item:Dictionary):
-	if tasks.visible and tracked.has(item):
+	if tasks.visible and tracked.has(item) and not sealing():
 		events.append({"op":"quest_detail","mini":true,"id":item.id,"db":item.db})
 
 func pick(id:int):

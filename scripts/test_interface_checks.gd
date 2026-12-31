@@ -173,7 +173,7 @@ func check_clicks():
 	button.pressed.connect(func(): received.append(1))
 	await process_frame
 	button.pressed.emit()
-	assert(clicks.take()==0 and received.size()==1)
+	assert(clicks.take().is_empty() and received.size()==1)
 	var move := InputEventMouseMotion.new()
 	move.position = Vector2(20,20)
 	root.push_input(move,true)
@@ -185,7 +185,7 @@ func check_clicks():
 			event.pressed = down
 			event.canceled = cancelled and not down
 			root.push_input(event,true)
-		assert(clicks.take()==int(not cancelled))
+		assert(clicks.take().size()==1)
 	for cancelled in [true,false]:
 		for down in [true,false]:
 			var tap := InputEventScreenTouch.new()
@@ -193,18 +193,18 @@ func check_clicks():
 			tap.pressed = down
 			tap.canceled = cancelled and not down
 			root.push_input(tap,true)
-		assert(clicks.take()==int(not cancelled))
+		assert(clicks.take().size()==1)
 	for down in [true,false]:
 		button.grab_focus()
 		var submit := InputEventAction.new()
 		submit.action = "ui_accept"
 		submit.pressed = down
 		root.push_input(submit,true)
-	assert(clicks.take()==1)
+	assert(clicks.take().size()==1)
 	assert(received.size()==4)
 	button.disabled = true
 	button.pressed.emit()
-	assert(clicks.take()==0)
+	assert(clicks.take().is_empty())
 	clicks.free()
 	button.free()
 
@@ -245,11 +245,12 @@ func check_audio():
 	preload("res://tests/actor_animation.gd").check_actor_cues(root,preload("res://src/game/field.gd"),preload("res://src/infra/services.gd"),sounds)
 	var services = preload("res://src/infra/services.gd").new()
 	root.add_child(services)
-	services.speakers.button.stream = sounds.click
-	services.speakers.click(0)
-	assert(not services.speakers.button.playing)
-	services.speakers.click(35)
-	assert(services.speakers.button.playing and is_equal_approx(services.speakers.button.volume_linear,0.35))
+	services.speakers.bind(sounds)
+	var button:AudioStreamPlayer = services.speakers.cues.channels[-1]
+	services.speakers.play("click",0)
+	assert(not button.playing)
+	services.speakers.play("click",35)
+	assert(button.playing and is_equal_approx(button.volume_linear,0.35))
 	var crowd = preload("res://src/game/stage/crowd.gd").new()
 	var row := {"portal":false,"key":"9/2/attack1","actor":[490,9,true],"phase":0.0}
 	crowd.clips[row.key] = {"frames":[1,2],"sound":sounds.sm001}
@@ -266,8 +267,10 @@ func check_audio():
 	assert(source.playing)
 	services.speakers.units.sync({},35)
 	assert(not services.speakers.units.live and not source.playing)
-	services.speakers.click(150)
-	assert(is_equal_approx(services.speakers.button.volume_linear,1.0))
+	button.stop()
+	services.speakers.cues.ends.fill(0)
+	services.speakers.play("click",150)
+	assert(is_equal_approx(button.volume_linear,1.0))
 	services.free()
 	var player = preload("res://src/infra/content/voice.gd").new()
 	root.add_child(player)

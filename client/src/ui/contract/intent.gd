@@ -4,6 +4,7 @@ const OPS := {
 	# Khởi động, đăng nhập, chọn nhân vật
 	"answer_network": ["accepted"], "answer_update": ["accepted"], "answer_app_update": ["accepted"], "retry": [],
 	"login": ["user","password","remember"], "access": ["action","fields"], "server": ["id"], "back_login": [],
+	"login_saved": ["user"], "forget_account": ["user"],
 	"new_role": [], "select": ["index"], "create": ["nickname","sex","village"], "role_back": [], "role_exit": [],
 	"reconnect": [], "leave": [], "exit_game": [], "confirm_quit": [], "settings_quit": [],
 	"retry_scene_pack": ["serial"],
@@ -41,6 +42,8 @@ const OPS := {
 	"control_take": [], "control_return": [],
 	# Thiết lập
 	"settings": [], "save_settings": ["values"], "outfit": [],
+	# Chỉ nhớ trên máy, không gửi server
+	"save_feel": ["vibration","calm"],
 }
 
 var op := ""

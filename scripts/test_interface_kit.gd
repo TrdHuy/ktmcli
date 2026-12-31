@@ -236,7 +236,7 @@ func goods() -> Dictionary:
 # Vùng chạm của mọi nút, ô nhập và vùng cuộn, theo thứ tự trong cây.
 func areas(node:Control) -> Array:
 	return node.find_children("*","Control",true,false).filter(func(item):
-		return item.is_visible_in_tree() and (item is BaseButton or item is LineEdit or item is ScrollContainer)
+		return item.is_visible_in_tree() and item.mouse_filter!=Control.MOUSE_FILTER_IGNORE and (item is BaseButton or item is LineEdit or item is ScrollContainer)
 		).map(func(item):
 			var area:Rect2 = item.get_global_rect()
 			return [item.get_class(),area.position.snapped(Vector2.ONE*0.01),area.size.snapped(Vector2.ONE*0.01),item.mouse_filter])
@@ -1927,7 +1927,154 @@ func entry(kit:Dictionary) -> CanvasLayer:
 	ui.form.offer_remember(true)
 	return ui
 
+# Ba thẻ này có bố cục riêng khi đủ bộ hình (#433): đủ nút, nút nào cũng nằm trọn trong màn và không đè nhau.
+func check_card(found:Array,step:String,screen:Rect2,least:int):
+	found = found.filter(func(row): return row[0]!="ScrollContainer")
+	check(found.size()==least,"màn %s có %d chỗ bấm, cần %d"%[step,found.size(),least])
+	for i in found.size():
+		var area := Rect2(found[i][1],found[i][2])
+		check(screen.encloses(area),"màn %s, cỡ %s: %s ra ngoài màn"%[step,screen.size,found[i]])
+		for j in i:
+			var other := Rect2(found[j][1],found[j][2])
+			# Con mắt nằm trong ô mật khẩu của nó.
+			check(not area.intersects(other) or area.encloses(other) or other.encloses(area),"màn %s, cỡ %s: %s đè %s"%[step,screen.size,found[i],found[j]])
+
+# Con mắt: hiện rồi che lại, không cho xem mật khẩu máy đã nhớ, và thiếu hình thì không có.
+func check_eye():
+	var ui = entry(main_art("",EntryDress.EYES))
+	var field:LineEdit = ui.form.form.password
+	var eye:Button = field.get_meta("eye")
+	field.text = "abc"
+	eye.pressed.emit()
+	check(not field.secret,"bấm con mắt phải hiện mật khẩu")
+	eye.pressed.emit()
+	check(field.secret,"bấm lần nữa phải che lại")
+	eye.pressed.emit()
+	ui.form.prefill("a","da-nho")
+	check(field.secret and field.text=="da-nho" and not eye.visible,"mật khẩu máy đã nhớ không được cho xem")
+	field.text_changed.emit("da-nh")
+	check(not eye.visible,"xóa một chữ vẫn chưa được cho xem")
+	field.text_changed.emit("")
+	check(eye.visible,"xóa hết thì có lại con mắt")
+	ui.free()
+	ui = entry(main_art())
+	check(not ui.form.form.password.has_meta("eye"),"gói cũ chưa có hình thì không có con mắt")
+	ui.free()
+
+# Nút chưa có chức năng: đủ hình thì hiện, bấm thì báo rồi tự tắt, không sinh thao tác nào. Thiếu một hình thì ẩn cả nhóm.
+func check_offers():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var ui = entry(main_art("",EntryDress.FRAME+EntryDress.EYES+EntryDress.SOCIAL+EntryDress.SIDE))
+		entry_steps()["đăng nhập"].call(ui)
+		ui.layout(Vector2(extent))
+		await process_frame
+		check_card(areas(ui.form)+areas(ui.access),"đăng nhập đủ nút",Rect2(Vector2.ZERO,extent),15)
+		var offers = ui.form.form.login.find_children("*","Control",true,false).filter(func(node): return node.has_method("tell"))[0]
+		ui.form.drain()
+		var presses:Array = offers.get_children().filter(func(node): return node is Button)
+		for press in presses:
+			press.pressed.emit()
+			check(offers.note.visible and press.accessibility_name in offers.note.text,"bấm %s phải báo sắp có"%press.accessibility_name)
+		check(presses.size()==7 and ui.form.drain().is_empty(),"nút chưa có chức năng không được sinh thao tác")
+		offers._process(2.1)
+		check(not offers.note.visible,"câu báo phải tự tắt")
+		ui.show_session({"phase":"authenticating","role":0,"name":"","enabled":true})
+		var locked:Array = presses+ui.access.links.get_children()
+		check(ui.access.is_visible_in_tree() and locked.all(func(node): return node.disabled),"đang đăng nhập thì hai thẻ vẫn hiện, mọi nút khóa")
+		ui.show_session({"phase":"guest","role":0,"name":"","enabled":true})
+		check(locked.all(func(node): return not node.disabled),"đăng nhập lỗi thì bấm lại được")
+		ui.free()
+	var ui = entry(main_art("vao-game/dn_apple",EntryDress.SOCIAL+EntryDress.SIDE))
+	check(ui.form.theme.has_icon("thoi_ho_tro",ui.form.form.Ink.KIND) and not ui.form.theme.has_icon("dn_google",ui.form.form.Ink.KIND),"thiếu một hình thì ẩn đúng nhóm đó")
+	ui.free()
+
+# Chạm hoặc bấm chuột thật vào giữa một nút, đi qua đủ đường xử lý của Godot và của client.
+func finger(node:Control,touch:bool):
+	var point:Vector2 = root.get_final_transform()*(node.get_global_transform_with_canvas()*(node.size/2))
+	for down in [true,false]:
+		var event = InputEventScreenTouch.new() if touch else InputEventMouseButton.new()
+		event.position = point
+		event.pressed = down
+		if not touch:
+			event.global_position = point
+			event.button_index = MOUSE_BUTTON_LEFT
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await process_frame
+		await process_frame
+
+# Một cú chạm chỉ được làm một việc: dấu × từng vừa hỏi xóa vừa đăng nhập, vì nút trong vùng cuộn cho chạm đi tiếp (swipe_scroll.gd).
+func check_quick_tap(ui):
+	for touch in [true,false]:
+		var how := "chạm" if touch else "chuột"
+		ui.drain()
+		await finger(ui.quick.lines["nguoichoi0"],touch)
+		check(ui.drain().map(func(row): return row.op)==["login_saved"],how+" vào dòng thì đăng nhập đúng một lần")
+		await finger(ui.quick.bins["nguoichoi2"],touch)
+		check(ui.drain().is_empty() and ui.client_dialog.visible,how+" vào dấu × thì chỉ hỏi lại, không đăng nhập")
+		await finger(ui.client_dialog.accept,touch)
+		check(ui.drain().map(func(row): return [row.op,row.user])==[["forget_account","nguoichoi2"]] and not ui.client_dialog.visible,how+" Đồng ý thì xóa đúng tài khoản")
+
+# Thẻ Tài khoản nhanh qua chính các cửa của ui: bấm, chờ, lỗi, thiếu mật khẩu, thêm và xóa.
+func check_quick():
+	var ops := func(list): return list.map(func(row): return [row.op,row.get("user","")])
+	for extent in [Vector2i(1280,800),Vector2i(1600,720),Vector2i(1104,920)]:
+		root.size = extent
+		var ui = entry(main_art("",EntryDress.FRAME+EntryDress.SIDE))
+		var guest := {"phase":"guest","role":0,"name":"","enabled":true}
+		var quick = ui.quick
+		ui.show_session(guest)
+		ui.layout(Vector2(extent))
+		check(not quick.visible,"máy không nhớ được tài khoản thì không có thẻ nhanh")
+		ui.remembers = true
+		check(quick.last({"user":"a","server":"S1","name":"Kiếm","level":9})=="S1" and quick.last({"user":"a","name":"Kiếm","level":9})=="Kiếm · Cấp 9"
+			and quick.last({"user":"a","server":"","name":""})=="Chưa vào game","dòng lần chơi gần nhất, kể cả khi chỉ có một máy chủ")
+		var rows := []
+		for i in 7:
+			rows.append({"user":"nguoichoi%d"%i,"ready":i!=1,"server":"S1 - Biên Kinh Phủ","sex":i%2})
+		ui.show_session(guest)
+		quick.show_accounts(rows,{})
+		ui.layout(Vector2(extent))
+		await process_frame
+		var found := areas(quick).filter(func(row): return row[0]!="ScrollContainer")
+		var window:Rect2 = quick.scroll.get_global_rect()
+		check(quick.is_visible_in_tree() and found.size()==15,"thẻ nhanh có %d chỗ bấm, cần 15"%found.size())
+		check(Rect2(Vector2.ZERO,extent).encloses(quick.frame.get_global_rect()),"thẻ nhanh ra ngoài màn ở cỡ %s"%extent)
+		check(not quick.more.get_global_rect().intersects(window) and window.size.y>0,"nút thêm tài khoản đè danh sách")
+		var paper:Rect2 = ui.form.form.user.get_global_rect()
+		check(not quick.frame.get_global_rect().intersects(paper),"thẻ nhanh đè ô nhập")
+		ui.drain()
+		quick.lines["nguoichoi0"].pressed.emit()
+		check(ops.call(ui.drain())==[["login_saved","nguoichoi0"]] and quick.waiting=="","bấm một dòng thì chỉ sinh một lần đăng nhập")
+		ui.show_session(guest.merged({"phase":"authenticating"},true))
+		ui.layout(Vector2(extent))
+		check(quick.is_visible_in_tree() and quick.waiting=="nguoichoi0" and quick.more.disabled and quick.lines.values().all(func(line): return line.disabled),"đang đăng nhập thì có vòng chờ và khóa mọi dòng")
+		check(quick.lines["nguoichoi0"].modulate.a==1 and quick.lines["nguoichoi2"].modulate.a<1,"chỉ dòng đang chờ còn rõ")
+		ui.show_session(guest)
+		check(quick.waiting=="" and not quick.more.disabled and quick.lines.values().all(func(line): return not line.disabled),"lỗi thì tắt vòng chờ, bấm lại được")
+		quick.lines["nguoichoi1"].pressed.emit()
+		check(ui.drain().is_empty() and ui.form.form.user.text=="nguoichoi1" and ui.form.form.password.text=="","thiếu mật khẩu thì điền tên, chưa đăng nhập")
+		quick.more.pressed.emit()
+		check(ui.drain().is_empty() and ui.form.form.user.text=="","thêm tài khoản thì ô để trống")
+		quick.bins["nguoichoi2"].pressed.emit()
+		check(ui.drain().is_empty() and ui.client_dialog.visible,"xóa phải hỏi lại")
+		ui.client_dialog.reply(false)
+		check(ui.drain().is_empty(),"không đồng ý thì không xóa")
+		quick.bins["nguoichoi2"].pressed.emit()
+		ui.drain()
+		ui.client_dialog.reply(true)
+		check(ops.call(ui.drain())==[["forget_account","nguoichoi2"]],"đồng ý thì xóa đúng tài khoản")
+		await check_quick_tap(ui)
+		ui.access.open("register")
+		ui.layout(Vector2(extent))
+		check(not quick.visible,"trang Đăng ký không có thẻ nhanh")
+		ui.free()
+
 func check_entry():
+	await check_quick()
+	check_eye()
+	await check_offers()
 	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
 		root.size = extent
 		var views := [entry({}),entry(main_art())]
@@ -1954,7 +2101,11 @@ func check_entry():
 			await process_frame
 			await process_frame
 			for ui in views:
-				found.append(areas(ui.form)+areas(ui.access)+areas(ui.servers))
+				# Thẻ đăng nhập nằm ẩn dưới màn mã email và có bố cục riêng (#433).
+				found.append((areas(ui.form) if step!="mã email" else [])+areas(ui.access)+areas(ui.servers))
+			if step in ["đăng nhập","đăng ký","quên mật khẩu"]:
+				check_card(areas(views[1].form if step=="đăng nhập" else views[1].access)+(areas(views[1].access) if step=="đăng nhập" else []),step,Rect2(Vector2.ZERO,extent),{"đăng nhập":7,"đăng ký":8,"quên mật khẩu":5}[step])
+				continue
 			check(found[0]==found[1] and found[0].size()>1,"vùng bấm đổi ở màn %s, cỡ %s"%[step,extent])
 		for ui in views:
 			ui.free()

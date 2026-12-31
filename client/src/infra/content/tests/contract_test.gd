@@ -71,10 +71,16 @@ class FakeSpeakers extends Content.Speakers:
 	var login := false
 	var request := 0
 	var track:AudioStreamWAV
-	func bind(table: Dictionary) -> void: sounds = table
+	var rules := {}
+	func bind(table: Dictionary, rules_ := {}) -> void:
+		sounds = table
+		rules = rules_
 	func has(sound: String) -> bool: return sounds.has(sound)
 	func clip(sound: String) -> AudioStreamWAV: return sounds.get(sound)
-	func click(_level: int) -> void: pass
+	var played := []
+	func play(sound: String, _level: int) -> void:
+		if rules.has(sound) or has(sound):
+			played.append(sound)
 	func set_owner_role(_id: int) -> void: pass
 	func speak(_pose: String, _cycle: int, _cue: String) -> void: pass
 	func set_voice_level(_level: int) -> void: pass
@@ -166,6 +172,13 @@ func run():
 	speakers.attach(clip)
 	speakers.login_ready(request,null)
 	check(speakers.playing_map() and speakers.track==clip,"nhạc đăng nhập tới muộn thì bỏ")
+	speakers.bind({"click":clip})
+	speakers.play("click",60)
+	speakers.play("jade_click",60)
+	check(speakers.played==["click"],"chưa có gói âm thì chỉ có tiếng bấm cũ, tên khác im")
+	speakers.bind({"click":clip,"jade_click_1.wav":clip},{"jade_click":{"tep":["jade_click_1.wav"],"toi_da":2,"cach_ms":50}})
+	speakers.play("jade_click",60)
+	check(speakers.played==["click","jade_click"],"có gói âm thì tìm theo tên gốc")
 	speakers.free()
 
 	var recorder := FakeRecorder.new()

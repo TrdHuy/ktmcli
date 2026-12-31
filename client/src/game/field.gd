@@ -11,6 +11,10 @@ var items := {}
 var symbols := {}
 const Quick = preload("quickbar.gd")
 var hits = preload("hits.gd").new()
+var own_hits := preload("own_hits.gd").new()
+var heal_ring := preload("heal_ring.gd").new()
+var flush := preload("hurt_flush.gd").new()
+var sway := Vector2.ZERO                                     # khung đang vẽ lệch bao nhiêu px vì rung
 var magic = preload("magic.gd").new()
 var offices := preload("office_marks.gd").new()
 var local_actor := -1
@@ -208,6 +212,7 @@ func session(data:Dictionary):
 	camp = preload("camp.gd").new()
 	casting.reset()
 	hits.clear()
+	own_hits.clear()
 	magic.clear()
 	offices.ranks.clear()
 	leader_action.reset()
@@ -353,7 +358,7 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:Ro
 	travel_action.waiting = false
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
-	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
+	var key:String = wardrobe.select(skin,male,direction,travel_action.action(),travel_action!=posture)
 	travel_action.waiting = not key and not wardrobe.pending.is_empty()
 	travel_action.sampled_pose = wardrobe.poses.get(key,"")
 	if travel_action==posture:
@@ -792,7 +797,11 @@ func receive_casts(session:Dictionary) -> Dictionary:
 	for row in session.get("bursts",[]):
 		magic.burst(row,magic_points(),session.rate,display[9]==1)
 	var warning := ""
+	if own_hits.advance(Time.get_ticks_msec(),session.hits,session.get("vitals",{})) and display[11]==0:
+		heal_ring.play(Time.get_ticks_msec(),self,stage)
 	for hit in session.hits:
+		if own_hits.owns(hit):
+			continue
 		if hit.leader:
 			hits.queue(hit,hero)
 		elif hit.monster:
@@ -1098,11 +1107,19 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var follow:Vector2 = camera.advance(hero,dt,online and not trial.actors and not frozen)
 	var focus := anchor+((hero-follow)*Vector2(1,-1)*zoom).round()
 	var place := region()
-	focus = camera.inside(focus,hero.round(),view,zoom,Vector2(place.get("Width",0),place.get("Height",0)))
+	var extent := Vector2(place.get("Width",0),place.get("Height",0))
+	var still:Vector2 = camera.inside(focus,hero.round(),view,zoom,extent)
+	# Rung lệch cả phép chiếu của khung này nên cảnh, người và nhãn vẫn khớp nhau. Khung nhìn dời theo để không gọi thêm ô map nào, chỗ chạm
+	# xuống đất trừ lại ở check_ground(). Vị trí nhân vật và máy quay không đổi.
+	focus = still
+	var jolt := own_hits.jolt(Time.get_ticks_msec())
+	if jolt:
+		focus = camera.inside(still+(jolt*view.x).round(),hero.round(),view,zoom,extent)
+	sway = focus-still
 	var origin := focus-hero.round()*Vector2(1,-1)
 	scale = Vector2.ONE*zoom
 	position = focus*(1-zoom)
-	var viewport := Rect2(focus-focus/zoom,view/zoom)
+	var viewport := Rect2(still-still/zoom+sway,view/zoom)
 	var area := viewport.grow(120)
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
@@ -1110,6 +1127,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones(),terrain.side(),display[1],drop_pivots,dt)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	var labels:Array = hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen,turns)
+	labels.append_array(own_hits.rows(Time.get_ticks_msec(),origin,hero))
+	heal_ring.follow(Time.get_ticks_msec(),origin+hero*Vector2(1,-1))
+	flush.follow(own_hits.flush(Time.get_ticks_msec()) if display[11]==0 else 0.0,origin+hero*Vector2(1,-1),self)
 	var visible_players := advance_players(minf(dt,0.1),origin,area,dt)
 	if other_actions:
 		tick_other_actions(turns)
@@ -1692,7 +1712,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 				continue
 		if combat_pose and combat_pose.pose and other.has("skin") and prefs[6]==0:
-			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose)
+			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose,true)
 			if combat_key:
 				other.voice_pose = wardrobe.poses.get(combat_key,"")
 				var pieces:Array = combat_pose.sample(wardrobe.cache[combat_key],combat_key)
@@ -1712,10 +1732,10 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			if not other.has("skin"):
 				continue
 			var stance := "NormalStand" if not moving else ("Walk" if walk.walking else "Run")
-			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance)
+			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance,true)
 			if outfit:
 				other.last = outfit
-			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
+			var frames:Array = wardrobe.held(other.get("last",""))
 			if not frames and wardrobe.pending and other.has("model_frame"):
 				# A peer can land before its idle set has been requested.
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
@@ -1731,10 +1751,14 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 						other.voice_pose = wardrobe.poses.get(outfit,"")
 						other.voice_cycle = loop.playback
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":frames[frame],"glow":other.get("glow",{})}))
-			continue
-		var key:String = other.pose_set+"NormalStand"
+				continue
+			# Hết chỗ cho hình trang phục thì hiện thân dựng sẵn, không để người đó vô hình (KiemTheMobile#364).
+			if not wardrobe.crowded() and (wardrobe.pending or wardrobe.unavailable(other.skin,other.male,walk.facing,stance)):
+				continue
+		var body:String = other.pose_set if other.pose_set else "Free"
+		var key:String = body+"NormalStand"
 		if moving:
-			key = other.pose_set+("Walk" if walk.walking else "Run")
+			key = body+("Walk" if walk.walking else "Run")
 		if not other.male:
 			key = "Female-"+key
 		other.action = key
@@ -2181,7 +2205,7 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 	if not ready_to_move(now) or not pad.intent.is_zero_approx():
 		return {}
 	# Subtract translation before dividing to preserve exact cell boundaries.
-	var target:Vector2 = ((screen-position)/scale-state.origin)*Vector2(1,-1)
+	var target:Vector2 = ((screen+sway-position)/scale-state.origin)*Vector2(1,-1)
 	ground.last = now
 	trip.stop()
 	camp.stop()

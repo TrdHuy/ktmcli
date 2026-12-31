@@ -48,6 +48,10 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   "Không tìm thấy rượu!" báo một lần mỗi lượt bật, Unity báo lại mỗi 5 giây. Chiêu không dùng được trên ngựa thì tự đánh xin xuống
   ngựa khi đã qua 15 giây kể từ lần đổi trước (`Field.RIDE_WAIT`, bằng `TickHorseStateChange` trong `KiemThe/KTGlobal.cs` của server), Unity xin lại mỗi 0,5 giây
   và lần nào cũng bị server từ chối kèm một câu báo.
+- `wardrobe.gd` giữ hình trang phục (KiemTheMobile#364). Dáng được hỏi trong 1 giây gần đây là đang vẽ và không bao giờ bị bỏ; cần chỗ thì bỏ
+  dáng lâu nhất không dùng. Trần tính theo byte hình: 128 MiB, máy dưới 3,5 GiB RAM và bản web 64 MiB. Mọi dáng đều đang vẽ mà đã chạm trần
+  thì không nạp thêm dáng của người khác, người đó hiện thân dựng sẵn tới khi có chỗ; nhân vật của mình không bị chặn. Hỏi hình cho người
+  khác thì truyền `other` là true, nếu không dáng đó được giữ khi sang bản đồ như của mình.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
 ## Quy ước dữ liệu ra
@@ -75,6 +79,16 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
   cao hơn mức một phần tư chiều cao hình tính từ chân cây.
 - Đang được một tán mờ che thì nhân vật mình vẽ rõ, bỏ phần làm mờ của vùng khuất; tàng hình vẫn giữ. Người, quái, NPC khác không đổi.
 - `Scene.map_props` cho bản đồ nhỏ: ô nền đã bỏ cây nên bản đồ nhỏ phải vẽ thêm vật, đứng yên.
+- Số bay của chính nhân vật (KiemTheMobile#430) do `own_hits.gd` làm, không qua hàng đợi của ktmcore: nhiều quái cùng đánh thì cộng thành một số
+  mỗi 300 ms. Server không gửi tin hồi máu, nên lượng hồi suy ra từ máu hiện tại; ngưỡng và lý do ghi ngay trong file. Vòng sáng ở `heal_ring.gd`
+  theo tùy chọn ẩn hiệu ứng, số thì không.
+  Số nằm giữa, ngay trên nhãn đầu, nhiều số thì xếp dọc: `rows()` chỉ trả độ cao `rise`, `ui/hit_labels.gd` đặt theo đỉnh nhãn. Cỡ, màu và nhịp
+  đo từ video mẫu của Owner, đừng chỉnh bằng mắt.
+- Trúng đòn thì cảnh rung vài px: `own_hits.jolt()` cộng vào `focus` trong `field.advance()`, chỉ của khung đang vẽ. Khung nhìn dời theo `sway` nên
+  không gọi thêm ô map, `check_ground()` trừ lại nên tọa độ chạm không đổi. Thứ gì tính từ chỗ chạm ra tọa độ map cũng phải trừ `sway`.
+  Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động.
+- Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
+  Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 
 ## Điều cấm
 

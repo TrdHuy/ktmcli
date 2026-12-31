@@ -23,6 +23,10 @@ func run():
 	for page in ["register","recover"]:
 		access.open(page)
 		await picture({"register":"dang-ky","recover":"quen-mat-khau"}[page])
+	access.open("register")
+	access.render({"error":"Mật khẩu phải tối thiểu 8 ký tự có chữ hoa và chữ thường"})
+	await picture("dang-ky-loi")
+	access.open("recover")
 	access.render({"error":"Tên đăng nhập không hợp lệ!"})
 	await picture("quen-mat-khau-loi")
 	access.render({"page":"email","address":"ng***@example.org","seconds":90})
