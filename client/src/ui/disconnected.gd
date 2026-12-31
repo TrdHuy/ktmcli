@@ -17,6 +17,12 @@ var last_second := -1
 var elapsed := 0.0
 var events := []
 var counting := false
+# Rời app ngắn thì tự kết nối lại (KiemTheMobile#350): Android cắt kết nối của app khoảng 5 giây sau khi app ra nền. Tính bằng giờ của máy, vì
+# đồng hồ của engine đứng lúc máy ngủ.
+const AWAY := 180.0                                          # giây, vắng lâu hơn thì hỏi như thường
+const NOTICE := 5.0                                          # giây sau khi quay lại mà mất kết nối thì coi là do rời app
+var left_at := INF
+var back_at := -INF                                          # chỉ dùng cho một lần tự nối
 
 func _ready():
 	color = Color(0,0,0,0.392)
@@ -90,6 +96,17 @@ func layout(view:Vector2):
 	frame.scale = Vector2.ONE*factor
 	frame.position = (view-frame.size*factor)/2
 
+func _notification(what:int):
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		left_at = now()
+	elif what==NOTIFICATION_APPLICATION_RESUMED:
+		var away := now()-left_at
+		back_at = now() if away>=0 and away<=AWAY else -INF
+		left_at = INF
+
+func now() -> float:
+	return Time.get_unix_time_from_system()
+
 func display(phase:String):
 	visible = phase in ["disconnected","reconnecting"]
 	counting = phase=="disconnected"
@@ -100,7 +117,11 @@ func display(phase:String):
 	timer.visible = counting
 	again.visible = counting
 	leave.visible = counting
-	if counting:
+	if counting and now()-back_at<=NOTICE:                   # nối không được thì bảng hiện lại như thường
+		back_at = -INF
+		hide()
+		choose("reconnect")
+	elif counting:
 		_process(0)
 
 func choose(op:String):
