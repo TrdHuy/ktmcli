@@ -40,6 +40,8 @@ const PLAY := {
 	# Hoạt động
 	"welfare": ["action","kind"], "bonus_claim": [], "shells": ["action"], "draw": ["action"], "prayer": ["action"],
 	"rounds": ["action"], "standings": ["event"], "specials": [], "territories": [],
+	# Hướng dẫn người chơi mới. Không gửi server: ghi vào máy theo server và nhân vật; Hero.guide_progress đổi theo
+	"save_guide": ["skipped","seen"],
 }
 
 # Điều khiển bot đang xem (KiemTheMobile#295). Gọi bằng Connection.send(); kết quả đọc ở Frame.watch.

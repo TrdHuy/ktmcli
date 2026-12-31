@@ -10,6 +10,7 @@ var library := Library.make()
 var speakers := Library.make_speakers()
 var recorder := Library.make_recorder()
 var accounts := preload("saved_account.gd").new()
+var guides := preload("guide_progress.gd").new()
 var signed_in := ""
 var login_refusal := ""                                  # tài khoản đã nhớ mà không mở được mật khẩu
 var trial = preload("trial.gd").new()
@@ -20,6 +21,7 @@ var maps := {}
 var loaded_map := 0
 var local_preview:Texture2D
 var pending := {}
+var player := 0                 # nhân vật ở khung gần nhất
 var loading := {}
 
 var frames = preload("frame_rate.gd").new()
@@ -234,8 +236,11 @@ func session() -> Dictionary:
 		if gm_help==null:
 			gm_help = AdminCommands.rows()
 		data.gm_help = gm_help
+	player = data.role
 	if data.has("spectator"):
 		follow_control(data.spectator)
+	elif data.phase=="playing":
+		data.guide_progress = guides.read(player)
 	if data.transfer:
 		load_pending()
 	if data.phase in ["guest","authenticating","lost"]:
@@ -318,6 +323,11 @@ const REFUSAL_MS := 6000
 func perform(op:String,data:Dictionary):
 	if gateway.spectating() and op in LOGIN_OPS:
 		return
+	if op=="save_guide":
+		guides.save(player,data)
+		return
+	if op=="server":
+		guides.enter(gateway.address(),data.id)
 	if op=="watch":
 		data.control = control_page.available()
 	if op=="forget_account":

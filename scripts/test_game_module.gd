@@ -1307,7 +1307,7 @@ func check_watch(assets:Dictionary) -> Pair:
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():
 	var owned := []
-	for name in ["travel","skill","target","bag","forge","hero","event"]:
+	for name in ["travel","skill","target","bag","forge","hero","event","guide"]:
 		var body := FileAccess.get_file_as_string("res://src/game/%s_desk.gd"%name).get_slice("func handle(",1).get_slice("\nfunc ",0)
 		for line in body.split("\n"):
 			if line.begins_with("\t\t\"") and line.ends_with(":"):

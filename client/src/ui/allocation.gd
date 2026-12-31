@@ -1,5 +1,6 @@
 extends Panel
 
+var close:Button
 var events := []
 var stats := {}
 var base := {}
@@ -47,7 +48,8 @@ func _ready():
 	accept.pressed.connect(ask.bind("save"))
 	reset = button("Làm mới",260,391)
 	reset.pressed.connect(ask.bind("reset"))
-	button("Đóng",50,391).pressed.connect(ask.bind("close"))
+	close = button("Đóng",50,391)
+	close.pressed.connect(ask.bind("close"))
 	hidden.connect(stop)
 	set_process(false)
 
@@ -77,7 +79,8 @@ func dress(layout:Dictionary,kit=null):
 	accept.pressed.connect(ask.bind("save"))
 	reset = window.press(window.RESET)
 	reset.pressed.connect(ask.bind("reset"))
-	window.press(window.CLOSE).pressed.connect(ask.bind("close"))
+	close = window.press(window.CLOSE)
+	close.pressed.connect(ask.bind("close"))
 
 func link(b:Button,index:int,step:int):
 	b.pressed.connect(change.bind(index,step))

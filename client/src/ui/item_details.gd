@@ -156,6 +156,7 @@ static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,h
 func button(item:Dictionary):
 	var action:Button = spare.pop_back() if spare else make_button()
 	action.text = item.label
+	action.set_meta("action",item.intent.get("action",""))
 	action.tooltip_text = item.label
 	action.pressed.connect(func():
 		if visible and action.is_inside_tree():
@@ -220,6 +221,13 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 		rail.texture = Region.region(skin,Rect2(0,0,14,759))
 		tassel.texture = Region.region(skin,Rect2(16,0,65,171))
 	layout(size)
+
+# Nút của một thao tác ("use", "equip"), null khi món này không có.
+func action(op:String) -> Button:
+	for node in actions.get_children():
+		if node.get_meta("action")==op and not node.is_queued_for_deletion():
+			return node
+	return null
 
 func layout(view:Vector2):
 	size = view

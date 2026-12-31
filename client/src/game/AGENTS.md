@@ -20,7 +20,7 @@ Không cần port nào. `Surface` là những gì game cần biết về màn h�
 
 ## Contract dùng
 
-`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`.
+`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`; `tutorial`: `Tutorial`.
 
 ## Cài đặt
 
@@ -37,6 +37,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `forge_desk.gd` | Cường hóa, chế tạo, cửa sổ nhập đồ |
 | `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
+| `guide_desk.gd` | Hướng dẫn người chơi mới: điền `Sight` cho module con `tutorial`, xin lưu tiến độ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
   `out/http/v2` để so từng lệnh, từng bảng với `main.gd` trước đợt 3b (`native/baseline.py` tách ra).
@@ -65,6 +66,9 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 - `Scene.state` dùng chung các danh sách với cảnh, chỉ lớp ngoài là bản riêng. Bên đọc không sửa và không giữ sang khung sau.
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
+
+`guide_desk.gd` đánh dấu chỗ thuộc nhiệm vụ chính vào data của bảng để lời dẫn chỉ tới: `main`, `quest`, `goal`, `wearable`.
+Ý nghĩa từng trường ghi ở `src/ui/AGENTS.md`, mục Hướng dẫn người chơi mới.
 
 ## Hiệu ứng map (KiemTheMobile#368)
 
