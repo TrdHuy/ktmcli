@@ -9,6 +9,7 @@ func verify():
 	driver.character = Codec.initial("role_data")
 	driver.character[1] = 7
 	driver.character[5] = 20
+	driver.quiet_profile.level = 20                            # điểm tiềm năng đã hỏi lúc vào game
 	await check_gift(scene,driver)
 	await check_agenda(scene)
 	await check_shells(scene,driver)
