@@ -17,6 +17,8 @@ var waves := []
 var busy := false
 
 func play(now:int,parent:Node,stage:Node):
+	if preload("res://src/ui/do_muc.gd").tat("hoi"):
+		return
 	var wave = null
 	for row in waves:
 		if not row.ring.visible or waves.size()==WAVES and (wave==null or wave.ring.visible and row.start<wave.start):

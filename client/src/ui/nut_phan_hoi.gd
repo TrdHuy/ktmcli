@@ -111,6 +111,8 @@ func anh_kim(hinh:Control,loai:="thuong",dang:="vuong"):
 
 # Viền sáng chạy chậm khi đang bật. Thời gian chạy trong shader nên không tốn CPU.
 func bat(nut:BaseButton,mo:bool):
+	if preload("do_muc.gd").tat("vien"):
+		mo = false
 	var hinh := hinh_cua(nut)
 	if mo==rieng.has(hinh):
 		return

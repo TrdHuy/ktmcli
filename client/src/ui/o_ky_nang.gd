@@ -1,6 +1,7 @@
 extends ColorRect
 # Lớp phủ của một nút kỹ năng (KiemTheMobile#416): giữ, ra chiêu, quét hồi chiêu, lóe khi hồi xong, từ chối, đang chọn.
 # Một nút một lớp, tạo cùng nút. Đứng yên thì lớp ẩn và ngừng _process nên không tốn gì. Chữ số giây do nút tự viết.
+const DoMuc = preload("do_muc.gd")
 var so:Dictionary                                            # chuyen-dong.json
 var than:Node2D                                              # phần thân nút để lún và lắc, chỗ của nút vẫn đứng yên
 var phat := func(_ten:String): pass
@@ -44,6 +45,8 @@ func chay(khoa:String,ms:float):
 	thuc()
 
 func thuc():
+	if DoMuc.tat("nut"):
+		return
 	show()
 	set_process(true)
 
@@ -74,6 +77,8 @@ func ra_chieu(danh:=false,co_tieng:=true):
 
 # con_lai: giây còn chờ trên tong. 0 là dùng được. Đổi sang chiêu khác thì gọi quen() trước để không báo hồi xong nhầm.
 func hoi(con_lai:float,tong:float):
+	if DoMuc.tat("nut"):
+		return
 	if con_lai>0 and tong>0:
 		con = con_lai
 		dat("con",clampf(con_lai/tong,0.0,1.0))

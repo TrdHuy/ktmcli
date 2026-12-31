@@ -4,6 +4,7 @@ extends RefCounted
 # Một node vẽ cho mọi thanh, chỉ gồm ô màu phẳng nên cả loạt gộp vào một lệnh vẽ, và nhãn trên đầu không phải vẽ lại. Thanh nào máu đứng yên thì chỉ
 # tốn một phép so sánh mỗi khung. Mỗi khung gọi touch() cho từng thanh, place() cho thanh touch() trả true, rồi settle(). Node vẽ chỉ tạo khi có thanh
 # chạy lần đầu, nằm ngay trên node nhãn đưa vào settle().
+const DoMuc = preload("do_muc.gd")
 const TINT := Color("ffcf9a")
 const JADE := Color("d9ffe9")
 const EDGE := Color("4dff7e")
@@ -23,6 +24,9 @@ var seen := 0                                                # số thanh đã t
 # owner: vật đang giữ thanh. Khóa cũ mà vật khác (id hay nhãn được dùng lại) thì bắt đầu từ máu hiện tại, không chạy tiếp máu của vật trước.
 # percent: phần trăm đang vẽ trên thanh. Trả true khi thanh này đang chạy và cần place().
 func touch(key,owner,percent:float,crit:bool,now:int) -> bool:
+	if DoMuc.tat("mau"):
+		tracks.erase(key)
+		return false
 	var track = tracks.get(key)
 	if track==null or not is_same(track.owner,owner):
 		tracks[key] = {"owner":owner,"life":percent,"trail":percent,"gap":0.0,"since":0,"last":now,"healed":-10000,"flash":0,"seen":turn,"box":Rect2(),"busy":false}

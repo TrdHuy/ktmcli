@@ -12,6 +12,7 @@ var pad:Node2D                                                # stick.gd, chỉ 
 var state := {}
 var meters = preload("meters.gd").new()
 const Trail = preload("thanh_tre.gd")
+const DoMuc = preload("do_muc.gd")
 # Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
 const RHYTHM := {"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}
 var clicks = null                                            # button_audio.gd: phần "chung" của bảng thông số
@@ -204,12 +205,12 @@ func follow_meters(running:bool):
 	for j in trails.size():
 		var rescaled:bool = tops[j]!=meters.limits[j]
 		tops[j] = meters.limits[j]
-		if running and meters.connected and not rescaled:
+		if running and meters.connected and not rescaled and not DoMuc.tat("mau"):
 			trails[j].dat(meters.bars[j])
 		else:
 			trails[j].day = meters.bars[j]
 			trails[j].yen()
-			if meters.connected:                               # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
+			if meters.connected and not DoMuc.tat("mau"):      # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
 				trails[j].show()
 				trails[j].set_process(true)
 

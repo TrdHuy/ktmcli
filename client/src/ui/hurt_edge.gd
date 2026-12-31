@@ -4,6 +4,7 @@ extends Control
 # từng đòn: đòn sau tới trong lúc còn đỏ sẽ giữ mức thêm một nhịp. Máu thấp thì đỏ nhẹ theo nhịp thở cho tới khi hồi qua ngưỡng, mỗi khung chỉ
 # đổi một tham số shader.
 const Meters = preload("meters.gd")
+const DoMuc = preload("do_muc.gd")
 const HIT := Vector2(0.2,0.5)                               # độ đậm của đòn nhẹ nhất và đòn từ HEAVY máu trở lên
 const HEAVY := 0.12
 const FAINT := 0.005                                         # đòn dưới 0,5% máu thì không ửng
@@ -37,6 +38,10 @@ static func hurts(hit:Dictionary,vitals:Dictionary) -> bool:
 	return hit.leader and hit.taken and hit.kind>=4 and vitals.has("limits") and hit.amount>=maxf(1,vitals.limits[0]*FAINT)
 
 func refresh(hits:Array,vitals:Dictionary,now:int):
+	if DoMuc.tat("ria"):
+		phase = 0.0
+		hide()
+		return
 	low = Meters.low(vitals)
 	if phase>0:
 		fade(now-last,now)

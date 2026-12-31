@@ -58,6 +58,7 @@ func update(delta:float,frame:Data.Frame) -> void:
 func hear(events,hero:int):
 	for row in events.skill_events:
 		if row[1]==hero:
+			preload("do_muc.gd").casts += 1
 			view.hud.skill_bar.strike(row[3])
 			if not state.watching:
 				view.hud.skill_bar.accept(row[3])
@@ -80,6 +81,9 @@ func open(assets:Data.Assets) -> void:
 	boot.finish()
 	state.open(assets)
 	view.open(state.textures,state.visuals.get("panels",{}),state.visuals.get("kit",{}),state.skill_icons,true,state.icons)
+	var measure = preload("do_muc.gd").new()
+	measure.view = view
+	view.add_child(measure)
 	view.clicks.dress(view.pictures)
 
 func decorate(kind:Art,art:Dictionary) -> void:
