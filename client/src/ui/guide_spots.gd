@@ -94,6 +94,10 @@ func seek(name:String) -> Array:
 			for row in view.skill_tree.cells:
 				if row.more.visible and not row.more.disabled:
 					return inside(row.more,view.skill_tree.list)
+			# Thẻ đầu là kỹ năng chung, không cộng được: chỉ các thẻ nhánh võ công bên cạnh.
+			var tabs:Array = view.skill_tree.tabs.get_children()
+			if view.skill_tree.selected==0 and tabs.size()>1:
+				return [view.skill_tree.tabs,tabs[1].get_global_rect().merge(tabs[-1].get_global_rect())]
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
 		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
