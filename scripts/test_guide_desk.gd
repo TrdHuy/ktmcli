@@ -90,6 +90,13 @@ func verify():
 	assert(cells[0].wearable and not cells[0].goal and cells[1].goal and not cells[1].wearable)
 	assert(not talk.has("quest"),"câu để sau không phải dòng nhiệm vụ")
 	assert(game.tracked[0].main and not game.tracked[1].has("main"))
+	rows["1"].Title = "Gặp gỡ"
+	rows["5"].Title = "Việc phụ"
+	talk.choices = {5:"[Nhiệm Vụ]Việc phụ",1:"[Nhiệm Vụ]Gặp gỡ",8888:"Kết thúc"}
+	guide.answer(talk,2)
+	assert(talk.quest==1,"server đưa nhiệm vụ chính khác thì chỉ dòng đó, không chỉ nhiệm vụ phụ")
+	talk.erase("quest")
+	talk.choices = {8888:"Kết thúc"}
 	talk.choices[2] = "[Nhiệm Vụ]Đốt pháo"
 	desk.show("dialogue",{"state":talk})
 	desk.show("dialogue",{"state":{"close":true}})

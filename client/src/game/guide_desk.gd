@@ -154,6 +154,13 @@ func answer(state:Dictionary,id:int):
 	for key in state.get("choices",{}):
 		if int(key)==id and title and (sight.quest.state=="offered" or title in state.choices[key]):
 			state.quest = key
+			return
+	# Server có thể giao nhiệm vụ khác với bảng của client (bảng còn 126, server đi thẳng 125 -> 127): lấy đúng dòng server đưa ra.
+	for key in state.get("choices",{}):
+		var row:Dictionary = field.tasks.definitions.get(str(int(key)),{})
+		if row and int(row.get("TaskClass",-1))==0 and str(row.get("Title","")).strip_edges() and str(row.Title).strip_edges() in state.choices[key]:
+			state.quest = key
+			return
 
 # Món mà nhiệm vụ chính bắt dùng (4) hoặc mua (3) -> số lượng.
 func props(id:int,kind:int) -> Dictionary:
