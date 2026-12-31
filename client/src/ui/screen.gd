@@ -69,7 +69,7 @@ func hear(events,hero:int):
 			view.clicks.say(shown.thong_bao.am)
 		elif event.command==139 and event.data[2]==-2:
 			if view.team.mini.sealable():                    # tiếng kêu lúc dấu chạm giấy
-				view.team.mini.complete(state.now())
+				view.team.mini.complete(event.data[1],state.now())
 			else:
 				view.clicks.say(shown.con_dau.am)
 
@@ -151,6 +151,7 @@ func draw(scene:Scene) -> void:
 	if view.plates:
 		view.hud.drops.visible = view.plates.refresh(moved,view.role_headers,view.headers,state.title_code,scene.target_role,scene.target_monster,
 			view.stall_labels,scene.state.get("loot",[]))
+	view.measure_labels(moved)
 	view.feel(frame.events.hits if playing else [],frame.hero.vitals if playing else {},now)
 	if textures.has("quest_badges"):
 		view.quest_layer().refresh(scene.state,scene.actors,frame.world.residents,frame.hero.npc_states,view.headers.active,view.plates,textures,now)

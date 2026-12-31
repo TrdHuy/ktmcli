@@ -34,6 +34,9 @@ class FakeEntry extends Account.Entry:
 	func offer_remember(_available: bool) -> void: pass
 	func prefill(name_: String, _password: String) -> void: user = name_
 	func clear_credentials() -> void: user = ""
+	func forget(name_: String) -> void:
+		if user==name_:
+			clear_credentials()
 	func has_error() -> bool: return not issue.is_empty()
 	func take_error() -> Dictionary:
 		var result := issue
@@ -90,6 +93,10 @@ func run():
 	entry.submit()
 	var rows := entry.drain()
 	check(rows.size()==1 and rows[0].op=="login" and rows[0].user=="a" and entry.drain().is_empty(),"thao tác chỉ lấy được một lần")
+	entry.forget("khác")
+	check(entry.user=="a","xóa tài khoản khác thì ô đăng nhập giữ nguyên")
+	entry.forget("a")
+	check(entry.user=="","xóa đúng tài khoản trong ô thì ô trống")
 	entry.hide_login()
 	check(entry.show_waiting_roster({"scene":true}) and not entry.show_waiting_roster({"scene":true}),"khung chọn nhân vật chỉ mở sớm một lần")
 	entry.show_phase("roster",[],[])

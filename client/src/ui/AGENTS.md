@@ -30,6 +30,8 @@ Không cần port nào.
 - Thao tác chỉ đổi giao diện không ra `drain()`: `top_function`, `bag_action`, `whisper`, `open_admin`, `token_remove`, xem hồ
   sơ người bên cạnh, và các dòng báo `token_notice`, `voice_notice`, `chat_warning`. Bảng tự gửi thao tác thật khi cần.
 - Chạm vào radar ra `open_map`; bấm nút nói chuyện ra `talk_npc`; bấm nhãn gian hàng ra `visit_stall`.
+- `Surface.label_heights` (KiemTheMobile#445) cho game biết nhãn trên đầu cao tới đâu. Lấy từ lớp nhãn đang vẽ (`name_plates.gd`, hoặc
+  `role_headers.gd` khi dùng nhãn cũ), không tính lại số dòng ở chỗ khác.
 - `read_only()` ẩn mọi nút thao tác của Túi đồ, Nhân vật, Kỹ năng.
 
 - `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
@@ -96,7 +98,8 @@ Không cần port nào.
   trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
   câu báo và tin chat mới thì im.
 - Dấu "Hoàn Thành" (KiemTheMobile#440) đóng ở `mini_team.press_seal()`, chỉ khi không cửa sổ nào nằm trên nó. Đang bị che thì chờ tối đa `PATIENCE`,
-  quá thì bỏ. Trong lúc chờ và lúc đóng, bảng nhiệm vụ giữ nguyên nhiệm vụ vừa xong.
+  quá thì bỏ. Trong lúc chờ và lúc đóng, bảng nhiệm vụ giữ nguyên nhiệm vụ vừa xong. Trả tiếp
+  nhiệm vụ nữa thì bảng chuyển ngay sang nhiệm vụ đó, chỉ còn một dấu cho nhiệm vụ trả sau cùng.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
@@ -111,7 +114,7 @@ Không cần port nào.
   tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
 - Thanh máu lúc vừa đổi (KiemTheMobile#430): góc trái là `thanh_tre.gd` phủ lên ruột thanh, ruột và số vẽ theo `hien` của nó; trên đầu mình là
-  `life_trail.gd`. Cả hai ẩn khi máu đứng yên. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
+  `life_trail.gd`. Cả hai ẩn khi máu đứng yên, và đặt thẳng ở mức mới khi giảm chuyển động. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.

@@ -246,6 +246,8 @@ func surface() -> Surface:
 	result.click_ready = state.click_ready()
 	result.touched = touched
 	touched = false
+	result.label_heights = view.label_heights
+	result.calm = state.calm
 	return result
 
 func screens() -> Array:

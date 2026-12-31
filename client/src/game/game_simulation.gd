@@ -124,6 +124,7 @@ func answer():
 
 func receive(surface:Surface):
 	var session := desk.session
+	field.own_hits.calm = surface.calm
 	if desk.phase=="playing" and not desk.playing():
 		forge.leave()
 	if session.phase not in ["playing","loading_region"] and desk.phase in ["playing","loading_region"]:
@@ -377,6 +378,8 @@ func draw(tiles:Dictionary) -> Scene:
 	var maps:Dictionary = field.tables.get("maps",{}).get(str(field.map_id),{})
 	scene.role_rows = RoleHeaders.project(state,session,field.tables.get("titles",{}),rules.get("AllowPK",false),
 		field.tables.get("offices",[]),field.tables.get("mantles",[]))
+	# Cảnh vẽ ở cuối khung nên vẫn kịp dời hình trong field.state.
+	field.magic.clear_labels(state.auras,scene.role_rows,desk.surface.label_heights,state.origin,state.focus,state.zoom)
 	scene.radar = Radar.project(state,session,stage.gates(),maps.get("ShowMiniMap",false),rules.get("AllowPK",false),field.creatures)
 	state.radar_debug = scene.radar.get("world_position","")
 	scene.state = state

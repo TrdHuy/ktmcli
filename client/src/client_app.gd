@@ -283,6 +283,8 @@ func surface() -> Game.Surface:
 	next.reserve_gear = shown.reserve_gear
 	next.book_quest = shown.book_quest
 	next.touched = shown.touched
+	next.label_heights = shown.label_heights
+	next.calm = shown.calm
 	next.trial = infra.device().trial()
 	return next
 

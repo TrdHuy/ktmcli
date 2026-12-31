@@ -4,10 +4,10 @@ extends Control
 const Data = preload("../../libs/gamedata/src/module.gd")
 const Spots = preload("guide_spots.gd")
 const Markup = preload("markup.gd")
-# Hai thứ đổi theo ý thích. Chân dung nằm trong tutorial.json. Mũi tên còn mẫu huong-dan/hd_mui_ten (nét bút đỏ).
+# Hai thứ đổi theo ý thích; chân dung nằm trong tutorial.json.
 const ROOMS := ["item","bag","shop","skills","profile"]      # xong việc trong bảng này thì chỉ nút đóng
-const ARROW := "huong-dan/hd_mui_ten_ngoc"
-const DIM := 0.35                                            # độ tối ngoài vùng sáng
+const ARROW := "huong-dan/hd_mui_ten"
+const DIM := 0.5                                             # độ tối ngoài vùng sáng
 
 const HANDS := {"tap":["huong-dan/hd_tay","huong-dan/hd_tay_nhan"],"hold":["huong-dan/hd_tay_mo","huong-dan/hd_tay_nhan"],
 	"drag":["huong-dan/hd_tay_nhan","huong-dan/hd_tay_keo"]}

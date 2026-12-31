@@ -15,6 +15,7 @@ const ART := Kit.RIMS+["chung/khung_chi_tiet","chung/nut_dong","chung/nut_nho","
 const QUALITY := ["","green","blue","purple","orange","yellow"]
 const HEADER := 159.0                                        # phần mực trên đầu hình khung_chi_tiet, theo điểm của hình
 const TIGHT := 10                                            # dòng của font này rộng, khít lại để hiện đủ dòng như trước
+const PAUSE := 80                                            # mili giây đứng yên thì coi như đã dừng cuộn
 const INSET := 16.0                                          # chữ lùi vào khỏi viền khung
 var kit = null
 var events := []
@@ -89,11 +90,58 @@ func create_card(current:bool) -> Dictionary:
 	price.clip_text = false
 	price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return {"box":box,"worn":worn,"icon":icon,"backing":backing,"title":title,"stars":stars,
-		"short":short,"body":body,"author":author,"price":price,"footer":footer,"line":line}
+	var card := {"box":box,"worn":worn,"icon":icon,"backing":backing,"title":title,"stars":stars,
+		"short":short,"body":body,"author":author,"price":price,"footer":footer,"line":line,
+		"room":body.size.y,"moved":0,"glide":null}           # room: chỗ dành cho chữ, moved: lúc cuộn gần nhất, 0 là đã đứng yên, glide: đang tự đưa về mép dòng
+	body.get_v_scroll_bar().value_changed.connect(func(_value): roll(card))
+	return card
+
+# Dừng cuộn thì phần chữ chỉ mở từ mép dòng này tới mép dòng kia, không dòng nào hiện nửa chữ (KiemTheMobile#431). Đang cuộn thì mở hết.
+func roll(card:Dictionary):
+	if card.glide:
+		return
+	card.moved = Time.get_ticks_msec()
+	open(card.body,card.room)
+	set_process(true)
+
+# Thanh cuộn chỉ tự biết chiều cao mới ở lượt vẽ sau, đặt luôn để không kẹp nhầm chỗ đang cuộn tới.
+static func open(body:RichTextLabel,height:float):
+	body.size.y = height
+	body.get_v_scroll_bar().page = height
+
+func _process(_dt:float):
+	var now := Time.get_ticks_msec()
+	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	for card in cards:
+		if card.moved and not held and now-card.moved>=PAUSE:
+			card.moved = 0
+			settle(card)
+	set_process(cards.any(func(card): return card.moved>0))
+
+# Mép của từng dòng trong cả đoạn chữ, từ đầu tới cuối. Dòng khít thì mép dòng cuối vượt quá phần cuộn tới được nên bỏ.
+static func edges(body:RichTextLabel) -> Array:
+	var lap := TIGHT if body.has_theme_constant_override("line_separation") else 0       # chân chữ dòng trên thò xuống bấy nhiêu
+	var inner := range(1,body.get_line_count()).map(func(i): return body.get_line_offset(i)+lap)
+	var end := body.get_v_scroll_bar().max_value
+	return [0.0]+inner.filter(func(y): return y<end)+[end]
+
+func settle(card:Dictionary):
+	var body:RichTextLabel = card.body
+	var bar := body.get_v_scroll_bar()
+	var all := edges(body)
+	var last:float = all.back()-card.room                    # cuộn hết: lấy mép dưới gần nhất để dòng cuối còn đủ
+	if last<=0:
+		return
+	var top:float = all.filter(func(y): return y>=last).min() if bar.value>=last-1 else \
+		all.reduce(func(best,y): return y if absf(y-bar.value)<absf(best-bar.value) else best,0.0)
+	open(body,all.filter(func(y): return y<=top+card.room).max()-top)
+	card.glide = create_tween()
+	card.glide.tween_property(bar,"value",top,0.12)
+	card.glide.tween_callback(func(): card.glide = null)
 
 func _ready():
 	hide()
+	set_process(false)
 	hidden.connect(clear_cards)
 	add_child(group)
 	group.mouse_filter = MOUSE_FILTER_IGNORE
@@ -203,6 +251,9 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	card.author.size.y = footer_height
 	card.price.size.y = footer_height
 	var content:RichTextLabel = card.body
+	if card.glide:
+		card.glide.kill()
+		card.glide = null
 	content.clear()
 	for row in data.lines:
 		content.push_color(tone(Color(row[1])))
@@ -220,10 +271,12 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20+descent),Vector2(0,MAX_BODY),false,true).y
 	if kit:                                                  # thẻ dài phải cuộn: đáy khung nằm giữa hai dòng, không cắt chân chữ
 		for i in range(1,content.get_line_count()):
-			if content.get_line_offset(i)+TIGHT*0.7>MAX_BODY-20:
-				height = content.get_line_offset(i-1)+TIGHT*0.7+20
+			if content.get_line_offset(i)+TIGHT>MAX_BODY-20:
+				height = content.get_line_offset(i-1)+TIGHT+20
 				break
 	content.size.y = height-20
+	card.room = content.size.y
+	card.moved = 0
 	card.footer.position.y = BODY_TOP+extra+height+50
 	card.box.size.y = card.footer.position.y+footer_height if card.footer.visible else BODY_TOP+extra+height
 

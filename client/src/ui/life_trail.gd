@@ -18,6 +18,7 @@ var tracks := {}
 var moving := []                                             # các thanh đang chạy của khung này
 var rows := []                                               # như moving, giữ lại cho paint()
 var turn := 0
+var calm := false                                            # giảm chuyển động: thanh nằm thẳng ở mức mới, không đoạn kem, không ngả ngọc, không lóe
 var seen := 0                                                # số thanh đã touch() trong khung này
 
 # owner: vật đang giữ thanh. Khóa cũ mà vật khác (id hay nhãn được dùng lại) thì bắt đầu từ máu hiện tại, không chạy tiếp máu của vật trước.
@@ -31,6 +32,9 @@ func touch(key,owner,percent:float,crit:bool,now:int) -> bool:
 	if track.seen!=turn:
 		track.seen = turn
 		seen += 1
+	if calm:
+		track.merge({"life":percent,"trail":percent,"healed":-10000,"flash":0,"busy":false},true)
+		return false
 	if percent==track.life and not crit and not track.busy:
 		return false
 	if not track.busy:

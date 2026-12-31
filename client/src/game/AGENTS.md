@@ -16,7 +16,7 @@ Hàm tạo: `static func make() -> Game`. `Game` là Node, có ba phần:
 | `Controls` | Nhận chạm và thao tác; ra hàng đợi `Order` (lệnh gửi server) và `View` (bảng) | hàng đợi lấy mỗi khung, thường rỗng |
 | `Loads` | Phiếu tải ra, dữ liệu vào | lấy mỗi khung, thường rỗng |
 
-Không cần port nào. `Surface` là những gì game cần biết về màn hình, gốc chép từ ui.
+Không cần port nào. `Surface` là những gì game cần biết về màn hình, gốc chép từ ui. `Surface.calm` là lựa chọn giảm chuyển động.
 
 ## Contract dùng
 
@@ -61,6 +61,8 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - `View` mở bảng khi có thao tác hoặc server gửi; bảng đang mở (`Surface.panels`) thì gửi lại khi dữ liệu đổi. Không gửi mỗi
   khung hình nếu dữ liệu không đổi.
+- Hiệu ứng có `PosType` là `head` nằm trên đầu nhân vật. Nhãn cao chạm tới thì nâng hình lên vừa đủ để đáy hình ở trên
+  `Surface.label_heights`, không chạm thì giữ nguyên chỗ (KiemTheMobile#445). Loại hiệu ứng lấy từ gói nội dung, không ghi mã trong code.
 - `Scene.state` dùng chung các danh sách với cảnh, chỉ lớp ngoài là bản riêng. Bên đọc không sửa và không giữ sang khung sau.
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
@@ -92,7 +94,7 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
   đo từ video mẫu của Owner, đừng chỉnh bằng mắt.
 - Trúng đòn thì cảnh rung vài px: `own_hits.jolt()` cộng vào `focus` trong `field.advance()`, chỉ của khung đang vẽ. Khung nhìn dời theo `sway` nên
   không gọi thêm ô map, `check_ground()` trừ lại nên tọa độ chạm không đổi. Thứ gì tính từ chỗ chạm ra tọa độ map cũng phải trừ `sway`.
-  Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động.
+  Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động (`Surface.calm`, `game_simulation.receive()` gán mỗi khung).
 - Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
   Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 

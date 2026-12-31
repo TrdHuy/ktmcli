@@ -503,6 +503,32 @@ func own_label() -> Rect2:
 			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
 	return Rect2()
 
+# Surface.label_heights. Một bảng dùng suốt, chỉ ghi vào mục nào đổi; hàng đứng yên và nhãn không thay thì không làm gì.
+var label_heights := {}
+var measured = null                                          # lớp nhãn của lần đo trước, null là nhãn cũ
+
+func measure_labels(moved:bool):
+	var layer = plates.layer if plates else null
+	if not moved and is_same(layer,measured):
+		return
+	measured = layer
+	var count := 0
+	for row in role_headers.rows:
+		var tall:float = -layer.song["v%d"%row.id].hop.position.y if layer else role_headers.height(row)
+		if tall>0:
+			count += 1
+			if label_heights.get(row.id)!=tall:
+				label_heights[row.id] = tall
+		else:
+			label_heights.erase(row.id)
+	if label_heights.size()>count:
+		var kept := {}
+		for row in role_headers.rows:
+			kept[row.id] = true
+		for id in label_heights.keys():
+			if not kept.has(id):
+				label_heights.erase(id)
+
 # Hoạt ảnh thanh máu trên đầu mình và trên đầu quái, xem life_trail.gd. Server chỉ báo chí mạng của đòn mình đánh ra hoặc nhận vào.
 # Máu tối đa của mình đổi (lên ngựa, thay đồ) thì thanh bắt đầu lại từ mức mới, không coi là mất máu.
 func track_life(hits:Array,now:int):
@@ -584,7 +610,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+dialogue.drain()+guide.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+forgetting(client_dialog.events)+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+guide.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -852,6 +878,13 @@ func choose_account() -> Array:
 					"ok":event,"cancel":{},"welcome":false})
 	return result
 
+# Người chơi vừa đồng ý xóa: ô đăng nhập đang giữ đúng tài khoản đó thì cũng phải trống (KiemTheMobile#443).
+func forgetting(rows:Array) -> Array:
+	for row in rows:
+		if row.op=="forget_account":
+			form.forget(row.user)
+	return rows
+
 func signing(rows:Array) -> Array:
 	for row in rows:
 		if row.op=="login":
@@ -973,7 +1006,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 # Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút, huy hiệu nhiệm vụ, rìa đỏ. Mảnh tạo muộn thì lúc tạo lấy theo radar.
 func calm(on:bool):
 	clicks.calm(on)
-	for piece in [top_functions,radar,local_map,guide,quest_marks,hurt_edge]:
+	for piece in [top_functions,radar,local_map,guide,quest_marks,hurt_edge,life_trail]:
 		if piece:
 			piece.calm = on
 
