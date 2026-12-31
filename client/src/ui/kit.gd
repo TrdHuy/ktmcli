@@ -16,6 +16,7 @@ const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, số
 const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng: phần đậm trong nội dung, tiêu đề mục
 const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị
+const TAG := "font/ChiTangBong-Nhan"                         # viên nhãn của thẻ vật phẩm, gói chưa có thì như TEXT
 const BRIGHT := "font/sang"                                  # chữ nhỏ sáng màu nằm trên hình hoặc trên cảnh: SECTION, vì chữ sáng trên nền tối trông mảnh đi
 const FORMER := "font/ChiTangBong-Text"                      # font nội dung của gói cũ, dùng khi gói chưa có ba font trên
 # Ba font trên có chữ thường cao hơn 18% và câu dài hơn 14% so với FORMER. Thu lại bấy nhiêu thì câu dài bằng cũ, chữ thường vẫn cao hơn 4%,
@@ -33,7 +34,7 @@ const EMBER := Color("a03a00")                              # chữ cam trên gi
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
-const TAILS := {TEXT:0.04,SECTION:0.04,VALUE:0.14}           # font đứng gần như không nhô
+const TAILS := {TEXT:0.04,SECTION:0.04,VALUE:0.14,TAG:0.0}          # font đứng gần như không nhô
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -274,7 +275,9 @@ func _notification(what:int):
 func font(key:String) -> Font:
 	if key==BRIGHT and cut(SECTION):
 		return cut(SECTION)
-	if key in [TEXT,BRIGHT]:
+	if key==TAG and cut(TAG):
+		return cut(TAG)
+	if key in [TEXT,BRIGHT,TAG]:
 		return cut(TEXT) if cut(TEXT) else cut(FORMER)
 	if key in [SECTION,VALUE]:
 		for role in [key,VALUE]:
@@ -300,7 +303,7 @@ func cut(key:String) -> Font:
 		var row := piece(key)
 		if row:
 			var letters := FontFile.new()
-			letters.data = shrink(row.data,BULK) if TAILS.has(key) else row.data
+			letters.data = shrink(row.data,BULK) if key in [TEXT,SECTION,VALUE] else row.data
 			letters.generate_mipmaps = true
 			if letters.get_face_count()>0:
 				letters.fallbacks = [ThemeDB.fallback_font]

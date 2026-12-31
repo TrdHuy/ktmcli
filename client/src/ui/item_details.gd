@@ -112,13 +112,12 @@ func _ready():
 	layout(Vector2(1280,720))
 
 # Hình thay trong từng thẻ. Nút giữ nguyên chỗ và cỡ.
-# face là font của các bảng (panels.json), dùng cho hàng viên nhãn. Gói không có thì null.
-func dress(next,face:Font=null):
+func dress(next):
 	if kit or not next.ready(ART):
 		return
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var skin := Card.Look.new(kit,face)                             # hai thẻ dùng chung một kho chữ và khung
+	var skin := Card.Look.new(kit)                                  # hai thẻ dùng chung một kho chữ và khung
 	skin.warm()
 	for card in cards:
 		card.dress(skin)

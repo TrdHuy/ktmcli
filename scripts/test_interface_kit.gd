@@ -770,15 +770,15 @@ func shown(node:Control) -> Rect2:
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
 
-# Ba vai trò chữ của thẻ chi tiết (KiemTheMobile#447). Gói thiếu font nào thì chỉ vai trò đó lùi về font đang có.
+# Bốn vai trò chữ của thẻ chi tiết (KiemTheMobile#447). Gói thiếu font nào thì chỉ vai trò đó lùi về font đang có.
 func check_letters():
 	var bytes:PackedByteArray = ThemeDB.fallback_font.data
 	var card := {"name":"Liên +14","title":"Liên","forge":14,"icon":"","color":Color.YELLOW,"quality":"yellow","units":18,"author":"","unmet":false,"price":"Giá bán: 1 Bạc","coin":1,
 		"tags":[{"text":"Đã khóa","is_type":false}],"sections":[{"kind":"wealth","title":"Tài phú","value":"32.1","rows":[]},
 			{"kind":"attributes","title":"Thuộc tính","value":"","rows":[{"text":"Né tránh","value":"+250 điểm","tint":"ffffff","change":0}]}]}
-	for missing in ["","TheMuc","The"]:
+	for missing in ["","TheMuc","The","Nhan"]:
 		var fonts := letters()
-		for name in ["The","TheMuc","TheDam"]:
+		for name in ["The","TheMuc","TheDam","Nhan"]:
 			if name!=missing:
 				fonts["ChiTangBong-%s.ttf"%name] = bytes
 		var ui = window(Pack.read({"font":pack("font",fonts),"chung":pack("chung",art())}))
@@ -789,7 +789,7 @@ func check_letters():
 		var plain:Font = tip.kit.font(tip.kit.TEXT if missing=="The" else "font/ChiTangBong-The")
 		var slanted:Font = tip.kit.font("font/ChiTangBong-TheDam")
 		var upright:Font = slanted if missing=="TheMuc" else tip.kit.font("font/ChiTangBong-TheMuc")
-		var wanted := {"Liên":slanted,"+14":slanted,"Giá bán: 1 Bạc":slanted,"32.1":slanted,"+250 điểm":slanted,"Tài phú":upright,"Thuộc tính":upright,"Đã khóa":plain,"Né tránh:":plain}
+		var wanted := {"Liên":slanted,"+14":slanted,"Giá bán: 1 Bạc":slanted,"32.1":slanted,"+250 điểm":slanted,"Tài phú":upright,"Thuộc tính":upright,"Đã khóa":plain if missing=="Nhan" else tip.kit.cut(Kit.TAG),"Né tránh:":plain}
 		for node in tip.cards[0].box.find_children("*","",true,false):
 			var text:String = node.text if node is Label else node.get_parsed_text() if node is RichTextLabel else ""
 			if wanted.has(text):
@@ -802,29 +802,6 @@ func check_letters():
 				wanted.erase(row.text)
 		check(wanted.is_empty(),"không thấy chữ %s"%[wanted.keys()])
 		ui.free()
-	# Viên nhãn dùng font của các bảng khi gói có, chỉ viên nhãn thôi. Gói không có thì như trên.
-	var face := FontFile.new()
-	face.data = bytes
-	var tip = preload("res://src/ui/item_details.gd").new()
-	root.add_child(tip)
-	var fonts := letters()
-	for name in ["The","TheMuc","TheDam"]:
-		fonts["ChiTangBong-%s.ttf"%name] = bytes
-	var view = window(Pack.read({"font":pack("font",fonts),"chung":pack("chung",art())}))
-	var passed := false
-	for work in view.windows(view.pictures,{},{"mail_box":{"font":face}}):
-		if work[0]==view.item_details:
-			passed = work[2]==[view.pictures,face]
-	check(passed,"khung chi tiết không nhận font của các bảng")
-	tip.dress(view.pictures,face)
-	tip.display({"main":card,"other":{},"actions":[]},{},{})
-	var count := 0
-	for row in tip.cards[0].body.pages.reduce(func(all,page): return all+page.texts,[]):
-		count += int(row.text=="Đã khóa")
-		check((tip.cards[0].skin.font(row.role)==face)==(row.text=="Đã khóa"),"font của bảng sai chỗ: \"%s\""%row.text)
-	check(count==1,"không thấy viên nhãn")
-	tip.free()
-	view.free()
 
 func check_details():
 	var row := {"name":"Long Vân Kiếm +8","icon":"món","color":Color("ff8e3d"),"quality":"orange","units":15,"author":"Người chế","unmet":true,"price":"Giá bán: 1 Bạc",

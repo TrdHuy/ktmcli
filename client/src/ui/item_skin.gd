@@ -8,13 +8,13 @@ const HEAD := "chung/the_dau"
 const HILLS := "chung/the_nui"
 const RIBBON := "chung/the_hien_tai"
 const RIM := "chung/the_vien"                                 # chỉ viền, vẽ sau nền mực để nút thắt ở góc không bị che
-# Vai trò của chữ. Ba vai trò đầu là của cả bộ, xem kit.gd.
+# Vai trò của chữ, xem kit.gd.
 const TEXT := Kit.TEXT                                       # nội dung, mô tả
 const SECTION := Kit.SECTION                                 # tiêu đề mục
 const VALUE := Kit.VALUE                                     # tên món, giá trị, tài phú, mức cường hóa, giá
-const TAG := "nhan"                                          # viên nhãn: font của các bảng, gói không có thì như TEXT
+const TAG := Kit.TAG                                         # viên nhãn
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
-# Cỡ chữ theo ba font đó, và theo font cũ khi gói chưa có. "face" là cỡ viên nhãn khi có font của các bảng.
+# Cỡ chữ theo ba font đó, và theo font cũ khi gói chưa có. "face" là cỡ viên nhãn khi gói có font của viên nhãn.
 const SIZES := {"name":[36,42],"least":[32,36],"forge":[41,42],"text":[36,34],"heading":[36,36],"wealth":[43,38],"tag":[27,34],"face":[30,30],"price":[32,34],"ribbon":[27,28]}
 const SHEET := Color("e8dcc3")                               # nền thẻ và mực khi chưa có hình
 const NAVY := Color("173a5e")
@@ -34,15 +34,13 @@ const ALPHABET := "aàảãáạăằẳẵắặâầẩẫấậbcdđeèẻẽ
 const KEEP := 600                                            # số chữ đã dựng được giữ lại
 static var spans := RegEx.create_from_string("\\[(/?)([a-z]+)(?:=([^\\]]+))?\\]")
 var kit = null
-var face:Font                                                # font của các bảng
 # Giữ lại giữa các lần mở: khung, chữ đã dựng, phần nhô của chữ.
 var plates := {}
 var made := {}
 var inks := {}
 
-func _init(pieces=null,letters:Font=null):
+func _init(pieces=null):
 	kit = pieces
-	face = letters
 
 # Gọi trước mọi hình của thẻ để kit.gd giải nén dần ở luồng nền, lần mở thẻ đầu tiên khỏi chờ.
 func warm():
@@ -77,7 +75,7 @@ func icon(kind:String) -> Texture2D:
 	return picture("chung/muc_"+ICONS[kind]) if ICONS.has(kind) else null
 
 func points(role:String) -> int:
-	if role=="tag" and face:
+	if role=="tag" and kit and kit.cut(TAG):
 		role = "face"
 	return SIZES[role][0 if kit and kit.cut(TEXT) and kit.cut(VALUE) else 1]
 
@@ -105,8 +103,6 @@ static func flat(ground:Color,edge:Color,corner:int,border:int) -> StyleBoxFlat:
 	return style
 
 func font(role:String) -> Font:
-	if role==TAG:
-		return face if face else font(TEXT)
 	return kit.font(role) if kit else ThemeDB.fallback_font
 
 func write(node:Control,role:String,points:int,color:Color):
