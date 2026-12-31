@@ -19,9 +19,6 @@ const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: 
 const TAG := "font/ChiTangBong-Nhan"                         # viên nhãn của thẻ vật phẩm, gói chưa có thì như TEXT
 const BRIGHT := "font/sang"                                  # chữ nhỏ sáng màu nằm trên hình hoặc trên cảnh: SECTION, vì chữ sáng trên nền tối trông mảnh đi
 const FORMER := "font/ChiTangBong-Text"                      # font nội dung của gói cũ, dùng khi gói chưa có ba font trên
-# Ba font trên có chữ thường cao hơn 18% và câu dài hơn 14% so với FORMER. Thu lại bấy nhiêu thì câu dài bằng cũ, chữ thường vẫn cao hơn 4%,
-# nên mọi cỡ chữ và chỗ đặt chữ của các bảng giữ nguyên.
-const BULK := 0.88
 const INK := Color("23282d")                                 # chữ trên giấy
 const CREAM := Color("f6e7c1")                               # chữ trên nền mực và nút màu
 const EDGE := Color("14191c")                                # viền chữ trên cảnh game
@@ -34,7 +31,7 @@ const EMBER := Color("a03a00")                              # chữ cam trên gi
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
-const TAILS := {TEXT:0.04,SECTION:0.04,VALUE:0.14,TAG:0.0}          # font đứng gần như không nhô
+const TAILS := {TEXT:0.035,SECTION:0.035,VALUE:0.123,TAG:0.0}       # font đứng gần như không nhô
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -303,33 +300,13 @@ func cut(key:String) -> Font:
 		var row := piece(key)
 		if row:
 			var letters := FontFile.new()
-			letters.data = shrink(row.data,BULK) if key in [TEXT,SECTION,VALUE] else row.data
+			letters.data = row.data
 			letters.generate_mipmaps = true
 			if letters.get_face_count()>0:
 				letters.fallbacks = [ThemeDB.fallback_font]
-				letters.set_meta(Fit.TAIL,TAILS[key]*BULK if TAILS.has(key) else TAIL)   # mọi phép đo của fit_text.gd tự trừ phần nhô ra
+				letters.set_meta(Fit.TAIL,TAILS.get(key,TAIL))   # mọi phép đo của fit_text.gd tự trừ phần nhô ra
 				made[key] = letters
 	return made[key]
-
-# Thu nét và bề ngang của một font TrueType, giữ nguyên chiều cao dòng: tăng số đơn vị mỗi cỡ (bảng head) và chân, đỉnh dòng (bảng hhea).
-# Godot không có tỉ lệ riêng cho từng font, còn đổi cỡ ở từng chỗ thì chỗ tự vẽ, chỗ tự đo và chỗ đặt font sẽ lệch nhau.
-static func shrink(source:PackedByteArray,ratio:float) -> PackedByteArray:
-	var number := func(at:int,bytes:int) -> int:             # số trong font xếp byte cao trước
-		return source.slice(at,at+bytes).hex_encode().hex_to_int() if at+bytes<=source.size() else 0
-	if number.call(0,4)!=0x10000:
-		return source
-	var spots := {}
-	for at in range(12,12+number.call(4,2)*16,16):
-		spots[source.slice(at,at+4).get_string_from_ascii()] = number.call(at+8,4)
-	if not spots.has_all(["head","hhea"]) or maxi(spots.head+20,spots.hhea+8)>source.size():
-		return source
-	var result := source.duplicate()
-	for at in [spots.head+18,spots.hhea+4,spots.hhea+6]:
-		var value:int = number.call(at,2)
-		value = roundi((value-0x10000 if value>0x7fff else value)/ratio)
-		result[at] = value>>8&0xff
-		result[at+1] = value&0xff
-	return result
 
 func box(key:String,ratio:=0.0) -> StyleBox:
 	var result := InkBox.new()

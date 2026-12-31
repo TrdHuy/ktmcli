@@ -2278,25 +2278,6 @@ func check_roles():
 		check(hits.digits.base_font==kit.heavy(Kit.TEXT) and (hits.digits.variation_embolden>0)==(hits.digits.base_font is FontVariation),"thiếu \"%s\": số sát thương sai nét đậm"%missing)
 		hits.free()
 
-# Thu chữ thì tăng số đơn vị mỗi cỡ, đỉnh và chân dòng tăng theo nên dòng cao như cũ. Tệp lạ hoặc cụt thì để nguyên.
-func check_shrink():
-	var source := PackedByteArray()
-	source.resize(120)
-	var put := func(at:int,digits:String):
-		for i in digits.length()/2:
-			source[at+i] = digits.substr(i*2,2).hex_to_int()
-	put.call(0,"000100000002")
-	put.call(12,"head".to_ascii_buffer().hex_encode()+"000000000000002c00000036")
-	put.call(28,"hhea".to_ascii_buffer().hex_encode()+"000000000000006400000014")
-	put.call(44+18,"03e8")                                    # 1000 đơn vị
-	put.call(100+4,"0492fedc")                                # đỉnh 1170, chân -292
-	var result := Kit.shrink(source,0.5)
-	check(result.slice(62,64).hex_encode()=="07d0" and result.slice(104,108).hex_encode()=="0924fdb8","thu chữ sai: %s %s"%[result.slice(62,64).hex_encode(),result.slice(104,108).hex_encode()])
-	var changed := range(source.size()).filter(func(i): return source[i]!=result[i])
-	check(changed.all(func(i): return i in [62,63,104,105,106,107]),"thu chữ sửa lan sang chỗ khác: %s"%[changed])
-	for broken in [PackedByteArray(),source.slice(0,3),source.slice(0,40),source.slice(0,105),"không phải font, chỉ là chữ".to_utf8_buffer()]:
-		check(Kit.shrink(broken,0.5)==broken,"tệp cụt phải giữ nguyên")
-
 # Chữ mới trong các ô chật nhất: không rộng hơn chỗ của nó, không phải thu nhỏ hơn hẳn font cũ, dòng cao như cũ.
 func check_tight(kit):
 	var fresh:Font = kit.font(Kit.TEXT)
@@ -2352,7 +2333,6 @@ func run():
 	await check_social()
 	check_tails()
 	check_roles()
-	check_shrink()
 	check_bound_coins()
 	check_medals()
 	check_leftovers()
