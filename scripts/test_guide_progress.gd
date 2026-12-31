@@ -13,6 +13,12 @@ class Entry:
 	var body:PackedByteArray
 	func bytes(_name:String) -> PackedByteArray: return body
 
+# Như localStorage: chỉ có chuỗi, chưa có thì trả null.
+class Vault:
+	var kept := {}
+	func setItem(name:String,text:String): kept[name] = text
+	func getItem(name:String): return kept.get(name)
+
 func _init():
 	call_deferred("start")
 
@@ -45,6 +51,21 @@ func start():
 		assert(store().read(7).is_empty())
 	store().save(7,SAVED)
 	assert(store().read(7)==SAVED,"file hỏng thì ghi đè được")
+
+	# Bản web: ghi thẳng vào trình duyệt, không đụng file.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	var vault := Vault.new()
+	var web := store()
+	web.vault = vault
+	assert(web.read(7).is_empty())
+	web.save(7,{"skipped":true,"seen":{"chao":2}})
+	var again := store()
+	again.vault = vault
+	assert(again.read(7)=={"skipped":true,"seen":{"chao":2}} and not FileAccess.file_exists(PATH))
+	vault.kept[PATH] = "{"
+	again = store()
+	again.vault = vault
+	assert(again.read(7).is_empty())
 
 	# Kịch bản trong gói hình.
 	assert(Content.guides({}).is_empty())

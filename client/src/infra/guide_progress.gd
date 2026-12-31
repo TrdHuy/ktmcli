@@ -10,6 +10,10 @@ var path := PATH
 var rows := {}
 var loaded := false
 
+# Bản web: user:// xuống trình duyệt trễ hàng chục giây vì phải dò lại mọi file, tải lại trang sớm là mất.
+# localStorage ghi xong ngay. Máy khác thì không có, dùng file.
+var vault = Engine.get_singleton("JavaScriptBridge").get_interface("localStorage") if OS.has_feature("web") else null
+
 # Nguồn nội dung và máy chủ đang vào: hai server có thể trùng mã nhân vật.
 var realm := ""
 
@@ -27,6 +31,9 @@ func save(role:int,progress:Dictionary):
 	rows[name] = {"skipped":progress.skipped,"seen":progress.seen.duplicate()}
 	while rows.size()>KEPT:
 		rows.erase(rows.keys()[0])
+	if vault:
+		vault.setItem(path,JSON.stringify(rows))
+		return
 	# Ghi file tạm rồi đổi tên: tắt app giữa chừng vẫn còn bản trước.
 	var file := FileAccess.open(path+".part",FileAccess.WRITE)
 	if not file:
@@ -41,11 +48,9 @@ func load_once():
 	if loaded:
 		return
 	loaded = true
-	var file := FileAccess.open(path,FileAccess.READ) if FileAccess.file_exists(path) else null
-	if not file or file.get_length()>LIMIT:
-		return
+	var text := stored()
 	var parser := JSON.new()
-	if parser.parse(file.get_as_text())!=OK or not parser.data is Dictionary:
+	if not text or parser.parse(text)!=OK or not parser.data is Dictionary:
 		return
 	for name in parser.data:
 		var row = parser.data[name]
@@ -56,3 +61,10 @@ func load_once():
 				if row.seen[id] is float:
 					seen[id] = int(row.seen[id])
 			rows[name] = {"skipped":row.skipped,"seen":seen}
+
+func stored() -> String:
+	if vault:
+		var kept = vault.getItem(path)
+		return kept if kept is String and kept.length()<=LIMIT else ""
+	var file := FileAccess.open(path,FileAccess.READ) if FileAccess.file_exists(path) else null
+	return file.get_as_text() if file and file.get_length()<=LIMIT else ""
