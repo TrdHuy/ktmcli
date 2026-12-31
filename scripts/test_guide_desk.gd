@@ -96,6 +96,13 @@ func verify():
 	guide.answer(talk,2)
 	assert(talk.quest==1,"server đưa nhiệm vụ chính khác thì chỉ dòng đó, không chỉ nhiệm vụ phụ")
 	talk.erase("quest")
+	talk.choices = {1:"Tiếp nhận",0:"Ta sẽ làm sau"}
+	var before:Dictionary = guide.sight.quest
+	guide.sight.quest = {"id":2,"type":4,"state":"offered"}
+	guide.answer(talk,2)
+	assert(talk.quest==1,"bảng Tiếp nhận của đúng nhiệm vụ đó")
+	guide.sight.quest = before
+	talk.erase("quest")
 	talk.choices = {8888:"Kết thúc"}
 	talk.choices[2] = "[Nhiệm Vụ]Đốt pháo"
 	desk.show("dialogue",{"state":talk})

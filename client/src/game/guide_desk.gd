@@ -24,6 +24,7 @@ var cue:Data.Cue = null
 var spare := 0
 # Túi đếm lại khi đổi món, cấp, phái hoặc bộ đồ.
 var bag_seen := []
+var given := -1                 # nhiệm vụ chính server vừa đưa ra mà bảng của client không ngờ tới
 
 func _init(shared:Desk):
 	desk = shared
@@ -152,7 +153,7 @@ func mark():
 func answer(state:Dictionary,id:int):
 	var title:String = field.tasks.definitions.get(str(id),{}).get("Title","")
 	for key in state.get("choices",{}):
-		if int(key)==id and title and (sight.quest.state=="offered" or title in state.choices[key]):
+		if int(key)==id and title and (sight.quest.state=="offered" or title in state.choices[key]) or int(key)==given and sight.quest.state=="offered":
 			state.quest = key
 			return
 	# Server có thể giao nhiệm vụ khác với bảng của client (bảng còn 126, server đi thẳng 125 -> 127): lấy đúng dòng server đưa ra.
@@ -160,6 +161,7 @@ func answer(state:Dictionary,id:int):
 		var row:Dictionary = field.tasks.definitions.get(str(int(key)),{})
 		if row and int(row.get("TaskClass",-1))==0 and str(row.get("Title","")).strip_edges() and str(row.Title).strip_edges() in state.choices[key]:
 			state.quest = key
+			given = int(key)                                       # bảng "Tiếp nhận" hiện sau đó chỉ có mã, không có tên
 			return
 
 # Món mà nhiệm vụ chính bắt dùng (4) hoặc mua (3) -> số lượng.
