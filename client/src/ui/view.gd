@@ -2,6 +2,8 @@ extends CanvasLayer
 const Spans = preload("name_spans.gd")
 const Hole = preload("camera_hole.gd")
 var layers := preload("canvas.gd").new()
+const HurtEdge = preload("hurt_edge.gd")
+const Meters = preload("meters.gd")
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
 var top_functions = preload("top_functions.gd").new()
@@ -44,6 +46,7 @@ var shop = preload("shop.gd").new()
 var trade = preload("trade.gd").new()
 var warehouse = preload("warehouse.gd").new()
 var stalls = preload("stalls.gd").new()
+var hurt_edge = null                                         # hurt_edge.gd, chỉ có từ lúc trúng đòn lần đầu
 var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
@@ -476,11 +479,15 @@ func own_figure() -> Rect2:
 	var zoom:float = hud.state.get("zoom",1.0)
 	var half:float = MOUNTED if own and own[0].mounted else FIGURE.x
 	var result := Rect2(feet-Vector2(half,FIGURE.y)*zoom,Vector2(half*2,FIGURE.y+20)*zoom)
-	if own:
-		var label:Rect2 = plates.layer.vung("v%s"%own[0].id) if plates and plates.layer else role_headers.area(own[0])
-		if label.has_area():
-			result = result.merge(label)
-	return result
+	var label := own_label()
+	return result.merge(label) if label.has_area() else result
+
+# Vùng nhãn trên đầu của nhân vật mình, rỗng khi nhãn chưa hiện.
+func own_label() -> Rect2:
+	for row in role_headers.rows:
+		if row.leader:
+			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
+	return Rect2()
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:
@@ -922,7 +929,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,item_details,offline,revival,notifications,rewards]:
 		result.append([window,&"dress",[kit]])
 	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
 		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
@@ -933,10 +940,20 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
 	if not quest_marks:
-		quest_marks = preload("quest_marks.gd").new()
-		layers.underlay.add_child(quest_marks)
-		layers.underlay.move_child(quest_marks,0)
+		quest_marks = under(preload("quest_marks.gd").new())
 	return quest_marks
+
+func under(layer:Control) -> Control:
+	layers.underlay.add_child(layer)
+	layers.underlay.move_child(layer,0)
+	return layer
+
+func feel(hits:Array,vitals:Dictionary,now:int):
+	if not hurt_edge and (hits.any(HurtEdge.hurts.bind(vitals)) or Meters.low(vitals)):
+		hurt_edge = HurtEdge.new()
+		layers.add_main(hurt_edge)
+	if hurt_edge:
+		hurt_edge.refresh(hits,vitals,now)
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress_boxes(kit:Kit):
@@ -1029,7 +1046,11 @@ func draw_state(data:Dictionary):
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
-	hit_labels.display(data if hud.visible else {})
+	if hud.visible and data.get("hits"):
+		var label := own_label()
+		hit_labels.display(data,Vector2(data.get("focus",Vector2.ZERO).x,label.position.y) if label.has_area() else null)
+	else:
+		hit_labels.display({})
 	hud.update_state(data)
 	profile.fold.scale = team.launcher.scale
 	profile.fold.position = hud.fold_spot()-profile.fold.size/2

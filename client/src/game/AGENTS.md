@@ -79,6 +79,16 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
   cao hơn mức một phần tư chiều cao hình tính từ chân cây.
 - Đang được một tán mờ che thì nhân vật mình vẽ rõ, bỏ phần làm mờ của vùng khuất; tàng hình vẫn giữ. Người, quái, NPC khác không đổi.
 - `Scene.map_props` cho bản đồ nhỏ: ô nền đã bỏ cây nên bản đồ nhỏ phải vẽ thêm vật, đứng yên.
+- Số bay của chính nhân vật (KiemTheMobile#430) do `own_hits.gd` làm, không qua hàng đợi của ktmcore: nhiều quái cùng đánh thì cộng thành một số
+  mỗi 300 ms. Server không gửi tin hồi máu, nên lượng hồi suy ra từ máu hiện tại; ngưỡng và lý do ghi ngay trong file. Vòng sáng ở `heal_ring.gd`
+  theo tùy chọn ẩn hiệu ứng, số thì không.
+  Số nằm giữa, ngay trên nhãn đầu, nhiều số thì xếp dọc: `rows()` chỉ trả độ cao `rise`, `ui/hit_labels.gd` đặt theo đỉnh nhãn. Cỡ, màu và nhịp
+  đo từ video mẫu của Owner, đừng chỉnh bằng mắt.
+- Trúng đòn thì cảnh rung vài px: `own_hits.jolt()` cộng vào `focus` trong `field.advance()`, chỉ của khung đang vẽ. Khung nhìn dời theo `sway` nên
+  không gọi thêm ô map, `check_ground()` trừ lại nên tọa độ chạm không đổi. Thứ gì tính từ chỗ chạm ra tọa độ map cũng phải trừ `sway`.
+  Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động.
+- Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
+  Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 
 ## Điều cấm
 
