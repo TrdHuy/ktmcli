@@ -1054,6 +1054,7 @@ func aura_clip(id:int) -> Dictionary:
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
+			result.head = row.PosType=="head"
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()

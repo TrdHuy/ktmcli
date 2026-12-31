@@ -1198,3 +1198,4 @@ client/src/ui/press_motion.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/o_ky_nang.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/thanh_tre.gd	M10	ktmcli/ui	TODO	-	-
 scripts/test_quest_feedback.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_head_marks.gd	M10	ktmcli/tests	TODO	-	-
