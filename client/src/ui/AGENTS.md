@@ -30,6 +30,8 @@ Không cần port nào.
 - Thao tác chỉ đổi giao diện không ra `drain()`: `top_function`, `bag_action`, `whisper`, `open_admin`, `token_remove`, xem hồ
   sơ người bên cạnh, và các dòng báo `token_notice`, `voice_notice`, `chat_warning`. Bảng tự gửi thao tác thật khi cần.
 - Chạm vào radar ra `open_map`; bấm nút nói chuyện ra `talk_npc`; bấm nhãn gian hàng ra `visit_stall`.
+- `Surface.label_heights` (KiemTheMobile#445) cho game biết nhãn trên đầu cao tới đâu. Lấy từ lớp nhãn đang vẽ (`name_plates.gd`, hoặc
+  `role_headers.gd` khi dùng nhãn cũ), không tính lại số dòng ở chỗ khác.
 - `read_only()` ẩn mọi nút thao tác của Túi đồ, Nhân vật, Kỹ năng.
 
 - `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần

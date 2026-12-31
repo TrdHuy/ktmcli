@@ -1043,6 +1043,8 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 		batch.index.clear()
 	return {} if batch.gate.retired else result
 
+var lows := {}                                               # SHA gói -> mép dưới nhìn thấy, mỗi hình trên đầu chỉ đọc một lần
+
 func aura_clip(id:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
@@ -1054,6 +1056,13 @@ func aura_clip(id:int) -> Dictionary:
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
+			result.head = row.PosType=="head"
+			if result.head:
+				var digest:String = result.sheet.digest
+				if not lows.has(digest):
+					lows[digest] = await preload("visible_low.gd").measure(store.path({"sha256":digest}),result.frames)
+				if lows[digest]!=null:
+					result.low = lows[digest]
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()
