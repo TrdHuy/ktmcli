@@ -5,7 +5,7 @@ extends ScrollContainer
 const Look = preload("item_skin.gd")
 const PITCH := 44.0                                          # một dòng chữ; font có dấu cao hơn thì dòng nới theo, xem skin.ink()
 const TAG := 44.0                                            # chiều cao nhãn
-const PAD := 28.0                                            # chừa hai đầu nhãn
+const PAD := [24.0,50.0]                                     # chừa hai đầu nhãn: ít nhất và nhiều nhất. Co lại để cả hàng nhãn vừa một dòng
 const HEADING := 42.0
 const INDENT := 60.0                                         # chữ của mục lùi vào ngang với tiêu đề
 const EDGE := 26.0                                           # chừa bên phải cho thanh cuộn
@@ -112,15 +112,18 @@ func tags(rows:Array):
 		return
 	turn()
 	var points := skin.points("tag")
-	var widths := rows.map(func(row): return skin.breadth(row.text,Look.TEXT,points))
+	var widths := rows.map(func(row): return skin.breadth(row.text,Look.TAG,points))
+	var room := size.x-EDGE
+	var pad:float = clampf(floorf((room-8*(rows.size()-1)-widths.reduce(func(sum,width): return sum+width,0.0))/rows.size()),PAD[0],PAD[1])
 	var at := Vector2(0,4)
+	var base := (TAG+skin.capital(Look.TAG,points))/2
 	for i in rows.size():
-		var width := minf(widths[i]+PAD,size.x-EDGE)
-		if at.x+width>size.x-EDGE+1 and at.x>0:
+		var width := minf(widths[i]+pad,room)
+		if at.x+width>room+1 and at.x>0:
 			at = Vector2(0,at.y+TAG+8)
 			stops.append(at.y-4)
 		plate("type" if rows[i].is_type else "tag",Rect2(at,Vector2(width,TAG)))
-		put([[rows[i].text,Look.Kit.CREAM if rows[i].is_type else Look.Kit.INK]],Look.TEXT,points,Vector2(at.x+(width-widths[i])/2,at.y),TAG)
+		put([[rows[i].text,Look.Kit.CREAM if rows[i].is_type else Look.Kit.INK]],Look.TAG,points,Vector2(at.x+(width-widths[i])/2,at.y),TAG,base)
 		words.append(rows[i].text)
 		at.x += width+8
 	advance(at.y+TAG+GAP)
@@ -226,11 +229,11 @@ func arrow(better:int):
 func shape(points:Array,at:Vector2,color:Color):
 	page.shapes.append([PackedVector2Array(points.map(func(point): return point+at-page.position)),color])
 
-# Một hàng chữ, phần nhìn thấy nằm giữa ô cao tall. runs là [chữ, màu] nối nhau.
-func put(runs:Array,role:String,points:int,at:Vector2,tall:float):
+# Một hàng chữ, phần nhìn thấy nằm giữa ô cao tall, hoặc chân chữ cách đầu ô một khoảng foot. runs là [chữ, màu] nối nhau.
+func put(runs:Array,role:String,points:int,at:Vector2,tall:float,foot:=-1.0):
 	at -= page.position
 	var ink := skin.ink_at(role,points)
-	var base := at.y+(tall-ink.x-ink.y)/2+ink.x
+	var base := at.y+(foot if foot>=0 else (tall-ink.x-ink.y)/2+ink.x)
 	for run in runs:
 		if run[0]=="":
 			continue

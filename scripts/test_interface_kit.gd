@@ -802,6 +802,29 @@ func check_letters():
 				wanted.erase(row.text)
 		check(wanted.is_empty(),"không thấy chữ %s"%[wanted.keys()])
 		ui.free()
+	# Viên nhãn dùng font của các bảng khi gói có, chỉ viên nhãn thôi. Gói không có thì như trên.
+	var face := FontFile.new()
+	face.data = bytes
+	var tip = preload("res://src/ui/item_details.gd").new()
+	root.add_child(tip)
+	var fonts := letters()
+	for name in ["The","TheMuc","TheDam"]:
+		fonts["ChiTangBong-%s.ttf"%name] = bytes
+	var view = window(Pack.read({"font":pack("font",fonts),"chung":pack("chung",art())}))
+	var passed := false
+	for work in view.windows(view.pictures,{},{"mail_box":{"font":face}}):
+		if work[0]==view.item_details:
+			passed = work[2]==[view.pictures,face]
+	check(passed,"khung chi tiết không nhận font của các bảng")
+	tip.dress(view.pictures,face)
+	tip.display({"main":card,"other":{},"actions":[]},{},{})
+	var count := 0
+	for row in tip.cards[0].body.pages.reduce(func(all,page): return all+page.texts,[]):
+		count += int(row.text=="Đã khóa")
+		check((tip.cards[0].skin.font(row.role)==face)==(row.text=="Đã khóa"),"font của bảng sai chỗ: \"%s\""%row.text)
+	check(count==1,"không thấy viên nhãn")
+	tip.free()
+	view.free()
 
 func check_details():
 	var row := {"name":"Long Vân Kiếm +8","icon":"món","color":Color("ff8e3d"),"quality":"orange","units":15,"author":"Người chế","unmet":true,"price":"Giá bán: 1 Bạc",
