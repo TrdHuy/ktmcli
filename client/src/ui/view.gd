@@ -1,5 +1,6 @@
 extends CanvasLayer
 const Spans = preload("name_spans.gd")
+const Hole = preload("camera_hole.gd")
 var layers := preload("canvas.gd").new()
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
@@ -40,6 +41,7 @@ var shop = preload("shop.gd").new()
 var trade = preload("trade.gd").new()
 var warehouse = preload("warehouse.gd").new()
 var stalls = preload("stalls.gd").new()
+var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
 var role_headers = preload("role_headers.gd").new()
@@ -193,6 +195,7 @@ func _ready():
 	layers.add_ui(book)
 	layers.add_ui(profile)
 	profile.portrait_hit.set_meta("picture",hud.portrait)       # nút trong suốt, chân dung mới là thứ nhúc nhích
+	profile.fold.pressed.connect(func(): fold_role(not hud.compact))
 	layers.add_ui(crafting)
 	layers.add_ui(rounds)
 	layers.add_ui(draw_panel)
@@ -255,6 +258,17 @@ func _ready():
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+# Thu gọn cụm nhân vật thành một dải, bảng nhiệm vụ, tổ đội và bảng sự kiện dời lên (KiemTheMobile#429). Giữ tới khi thoát game.
+func fold_role(compact:bool):
+	hud.compact = compact
+	hud.strip.compact = compact
+	profile.compact = compact
+	profile.arrow.flip_h = compact
+	profile.modes.hide()
+	team.mini.lift = team.mini.LIFT if compact else 0.0
+	board.lift = team.mini.lift
+	update_launchers()
+
 func update_launchers():
 	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	top_functions.visible = settings.visible and available
@@ -277,8 +291,10 @@ func update_launchers():
 	profile.launch.visible = available
 	profile.mode.visible = available
 	profile.portrait_hit.visible = available
+	profile.fold.visible = available and hud.kit!=null
 	crafting.launch.visible = available
-	team.launcher.visible = available
+	team.available = available
+	team.launcher.visible = available and not hud.compact
 	agenda.open.visible = false
 	nearby.launch.visible = available
 	board.sync_nearby(nearby.panel.visible)
@@ -320,13 +336,17 @@ func sync_admin(data:Dictionary):
 func layout(view:Vector2,margin:=0.0):
 	if admin_visible():
 		admin_sheet.layout(view)
+	var holes := Hole.current(view)
+	bottom.holes = holes
+	team.mini.holes = holes
 	query_progress.layout(view)
 	resource_bonus.layout(view)
 	radar.layout(view,margin)
 	top_functions.layout(view,margin)
+	top_functions.covered = layers.opened.size()>0 or message_box.visible or client_dialog.visible or offline.visible
 	servers.layout(view)
 	access.layout(view)
-	board.layout(view)
+	board.layout(view,holes)
 	settings.layout(view)
 	quick_items.layout(view)
 	auto_panel.layout(view)
@@ -356,8 +376,10 @@ func layout(view:Vector2,margin:=0.0):
 	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
 	agenda.layout(view)
-	nearby.layout(view,margin)
-	monster_face.layout(view,margin)
+	# Khung mục tiêu nằm ngay bên phải bảng nhiệm vụ nên lui theo bảng.
+	var beside:float = margin+team.mini.aside(view,margin)
+	nearby.layout(view,beside,holes)
+	monster_face.layout(view,beside)
 	people.layout(view)
 	client_dialog.layout(view)
 	item_details.layout(view)
@@ -460,7 +482,7 @@ func hud_pieces() -> Array:
 	if not hud.is_visible_in_tree():
 		return []
 	var result := [hud.cluster()]
-	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
+	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,profile.fold,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
 			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
 		if piece.is_visible_in_tree():
 			result.append(piece.get_global_rect())
@@ -876,6 +898,14 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
 	return result
 
+# Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
+func quest_layer() -> Control:
+	if not quest_marks:
+		quest_marks = preload("quest_marks.gd").new()
+		layers.underlay.add_child(quest_marks)
+		layers.underlay.move_child(quest_marks,0)
+	return quest_marks
+
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress_boxes(kit:Kit):
 	for box in find_children("*","ColorRect",true,false):
@@ -969,6 +999,8 @@ func draw_state(data:Dictionary):
 	team.mini.update_tasks(data.get("tasks",[]))
 	hit_labels.display(data if hud.visible else {})
 	hud.update_state(data)
+	profile.fold.scale = team.launcher.scale
+	profile.fold.position = hud.fold_spot()-profile.fold.size/2
 
 func bag_at(point:Vector2) -> bool:
 	return not cover.visible and not dialogue.visible and bottom.bag.is_visible_in_tree() and bottom.bag.get_global_rect().has_point(point)

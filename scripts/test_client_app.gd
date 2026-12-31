@@ -838,12 +838,14 @@ static func options_box(node:Node) -> bool:
 static func moved_map(node:Node) -> bool:
 	return node.get_script()!=null and node.get_script().resource_path.get_file()=="radar.gd"
 
+# Dòng xem bot sát mép trên (KiemTheMobile#295, test_spectator_control.gd đo) và lưới Túi Đồ rộng đủ viền cột phải (KiemTheMobile#300, test_bag_window.gd đo).
 # Bố cục màn chính theo KiemTheMobile#409: chỗ và cỡ khác bản cũ, đo ở test_interface_kit.gd và test_hud_layout.gd. Chữ, ẩn hiện và số nút vẫn so.
 const RELAID := ["/top_functions[","/overlay[","/event_board[","/mini_team[","/mini_chat[","/bottom_bar[","/quick_items[","/ping[","/target_face["]
 func relaid(node:Node,where:String) -> bool:
 	var ui = views[1]
 	return RELAID.any(func(part): return part in where) or ui.nearby.launch.is_ancestor_of(node) or node in [ui.mount,ui.auto_panel.launch,ui.team.launcher,ui.nearby.launch,
-		ui.profile.mode,ui.profile.portrait_hit,ui.profile.modes,ui.resource_bonus.launch,ui.monster_face]
+		ui.profile.mode,ui.profile.portrait_hit,ui.profile.modes,ui.resource_bonus.launch,ui.monster_face,
+		ui.spectator,ui.bag.scroll]
 
 # Nhân vật chuyển động ở màn chọn và tạo (#214) là node thêm vào role_intro.gd. Gói có nhân vật này thì node đó chạy thay
 # hình lật khung của bản cũ, và test_live_role.gd đo hình của nó. Gói không có thì node đó ẩn, phần còn lại so như mọi node.
@@ -914,8 +916,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
 	left.erase(views[0].rewards)
 	right.erase(views[1].rewards)
-	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
-	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
+	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo) và nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo).
+	for extra in [views[1].build,views[1].settings.build,views[1].settings.plates,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])

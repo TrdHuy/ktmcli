@@ -1,6 +1,7 @@
 extends Control
 
 const HintButton = preload("hint_button.gd")
+const Glint = preload("glint.gd")
 const LABELS := ["Kỳ trân các","Vỏ sò","Nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
 const CAPTIONS := ["CỬA\nHÀNG","QUAY\nSÒ","QUÀ\nNẠP ĐẦU","PHÚC\nLỢI","HOẠT\nĐỘNG","BẢNG\nXẾP HẠNG","CHÚC\nPHÚC"]
 const ACTIONS := ["shop","shells","first_recharge","welfare","agenda","rank","prayer"]
@@ -12,6 +13,19 @@ const HIDDEN_Y := -248.0
 const CELL := Vector2(130,140)                               # một nút: hình rồi tới nhãn
 const PITCH := Vector2(142,146)
 const EDGE := 371.0                                          # từ mép phải tới cụm nút, bên trái bản đồ nhỏ
+# Nút có vệt sáng lướt (KiemTheMobile#300) -> [nhịp, chờ lần đầu] tính bằng giây. Ba nhịp khác nhau nên các nút không sáng cùng lúc mãi.
+const GLINTS := {2:[6.1,4.9],3:[7.3,2.3],4:[5.2,1.8]}
+var glints := {}
+var calm := false:                                           # người chơi chọn giảm chuyển động
+	set(value):
+		calm = value
+		shine()
+var covered := false:                                        # có cửa sổ hoặc hộp thoại đang mở
+	set(value):
+		if covered!=value:
+			covered = value
+			shine()
+var away := false                                            # app đang ở nền
 var sheet:Texture2D
 var buttons := []
 var strip := Control.new()
@@ -34,6 +48,7 @@ func _ready():
 		buttons.append(button)
 		strip.add_child(button)
 		button.size = CELL
+	strip.visibility_changed.connect(shine)                  # cụm thu gọn, màn chính ẩn
 	for toggle in [fold,unfold]:
 		toggle.size = Vector2(84,84)
 		toggle.position = Vector2(size.x-110,size.y+4)
@@ -44,6 +59,16 @@ func _ready():
 		add_child(toggle)
 	reset()
 	paint()
+
+func shine():
+	var on:bool = kit and strip.is_visible_in_tree() and not (calm or covered or away)
+	for id in glints:
+		glints[id].play(on and buttons[id].visible and not buttons[id].disabled)
+
+func _notification(what:int):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		away = what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]
+		shine()
 
 func arrange():
 	var order := []
@@ -83,8 +108,15 @@ func dress(next):
 		buttons[i].kit = kit
 		buttons[i].brush = brush
 		buttons[i].set_art(kit.image(PICTURES[i]),kit.image("chung/cham_do"),TITLES[i],LABELS[i])
+	for id in GLINTS:
+		if not glints.has(id):
+			glints[id] = Glint.new(GLINTS[id][0],GLINTS[id][1])
+			buttons[id].add_child(glints[id])
+		glints[id].picture = buttons[id].picture
+		glints[id].area = buttons[id].frame()
 	kit.symbol(fold,"hud/nut_mo_rong",60)
 	kit.symbol(unfold,"chung/nut_mui_ten_xuong",60)
+	shine()
 
 func paint():
 	if kit:
@@ -118,6 +150,7 @@ func reset():
 	for button in buttons:
 		button.change(0)
 	arrange()
+	shine()
 
 func apply(states:Dictionary):
 	var reflow := false
@@ -128,6 +161,7 @@ func apply(states:Dictionary):
 			reflow = reflow or before!=buttons[id].visible
 	if reflow:
 		arrange()
+	shine()
 
 func select(index:int):
 	if buttons[index].is_visible_in_tree() and not buttons[index].disabled:
