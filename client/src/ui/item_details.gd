@@ -10,12 +10,14 @@ const STEP := 197.394
 const ART := Kit.RIMS+["chung/khung_chi_tiet","chung/nut_dong","chung/nut_nho","chung/nhan_nho","chung/sao_vang","chung/sao_trong",
 	"chung/duong_ke","chung/day_treo","chung/cuon_nen","chung/cuon_num"]
 const WARM := 1500                                           # micro giây mỗi khung dành cho việc dựng nét chữ trước
+const SPARE := 3
 const PAUSE := 80                                            # mili giây đứng yên thì coi như đã dừng cuộn
 var kit = null
 var events := []
 var cards := []
 var actions := Control.new()
-var spare := []                                              # nút thao tác đã dựng, chưa dùng
+var spare := []                                              # nút thao tác dựng sẵn ở các khung rảnh, mỗi nút dùng một lần
+var sheet:Texture2D                                             # tấm hình cũ của nút, dùng khi chưa có bộ hình
 var cold := []                                               # nét chữ chưa dựng, xem item_skin.glyphs()
 var close := Button.new()
 var close_icon:TextureRect
@@ -66,9 +68,11 @@ func _process(_dt:float):
 		if card.moved and not held and now-card.moved>=PAUSE:
 			card.moved = 0
 			settle(card)
-	if cold:
+	if kit and spare.size()<SPARE:
+		spare.append(make_button())
+	elif cold:
 		warm()
-	set_process(cold.size()>0 or cards.any(func(card): return card.moved>0))
+	set_process(cold.size()>0 or (kit!=null and spare.size()<SPARE) or cards.any(func(card): return card.moved>0))
 
 func warm():
 	var limit := Time.get_ticks_usec()+WARM
@@ -127,7 +131,7 @@ func dress(next):
 	tassel.size.y = 229
 	for action in spare:                                     # nút dựng trước khi có bộ hình
 		action.free()
-	spare = range(3).map(func(_i): return make_button(null))
+	spare.clear()
 	cold = skin.glyphs()
 	set_process(true)
 
@@ -149,15 +153,16 @@ static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,h
 		current.y = minf(target.y,limit.y) if limit.y>0 else target.y
 	return current
 
-# Nút dựng một lần rồi dùng lại. Việc của nút ghi ở meta, đổi theo món.
-func button(item:Dictionary,sheet:Texture2D):
-	var action:Button = spare.pop_back() if spare else make_button(sheet)
+func button(item:Dictionary):
+	var action:Button = spare.pop_back() if spare else make_button()
 	action.text = item.label
 	action.tooltip_text = item.label
-	action.set_meta("intent",item.intent)
+	action.pressed.connect(func():
+		if visible and action.get_parent()==actions:
+			choose(item.intent))
 	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
 
-func make_button(sheet:Texture2D) -> Button:
+func make_button() -> Button:
 	var action := Button.new()
 	action.clip_text = true
 	action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -168,23 +173,21 @@ func make_button(sheet:Texture2D) -> Button:
 			var plate = kit.box("chung/nut_nho",0.45)
 			plate.set_content_margin_all(8)
 			action.add_theme_stylebox_override(state,plate)
-	elif sheet:
+	elif sheet:                                              # chưa có bộ hình
 		var style := StyleBoxTexture.new()
 		style.texture = sheet
 		style.region_rect = Rect2(84,0,95,152)
 		for key in ["normal","pressed","hover"]:
 			action.add_theme_stylebox_override(key,style)
 		action.add_theme_color_override("font_color",Color.YELLOW)
-	action.pressed.connect(func():
-		if visible and action.get_parent()==actions:
-			choose(action.get_meta("intent")))
 	return action
 
-# Bấm nút là đóng thẻ ngay trong lúc nút còn đang báo, nên chỉ gỡ ra chứ không xóa.
+# Nút của món trước bỏ hẳn, để lần bấm còn treo không chạy sang món mới. Nút có thể đang báo bấm nên gỡ ra trước, xóa sau.
 func retire():
 	for action in actions.get_children():
 		actions.remove_child(action)
-		spare.append(action)
+		action.queue_free()
+	set_process(true)
 
 func _notification(what:int):
 	if what==NOTIFICATION_PREDELETE:
@@ -202,13 +205,14 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	if data.other:
 		cards[1].fill(data.other,item_icon(data.other,icons,textures),textures)
 	var skin:Texture2D = textures.get("tooltip")
+	sheet = skin
 	if not kit:
 		close_icon.texture = Region.region(skin,Rect2(182,0,42,50)) if skin else null
 		close.flat = skin!=null
 		close.text = "" if skin else "Đóng"
 	retire()
 	for item in data.actions:
-		button(item,skin)
+		button(item)
 	actions.visible = not data.actions.is_empty()
 	rail.visible = actions.visible and (skin!=null or kit!=null)
 	tassel.visible = rail.visible

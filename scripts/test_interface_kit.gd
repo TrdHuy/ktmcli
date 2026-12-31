@@ -461,6 +461,11 @@ func words_of(node:Control,clip:=Rect2(-1e4,-1e4,3e4,3e4)) -> Array:
 		if node is Label or node is RichTextLabel:                      # khung chữ thường cao hơn chữ
 			rect.size.y = minf(rect.size.y,(node.get_content_height() if node is RichTextLabel else node.get_minimum_size().y)*node.get_global_transform().get_scale().y)
 		result.append([said,rect.intersection(clip)])
+	if node.get("texts") is Array:                                       # phần chia mục tự vẽ của khung chi tiết
+		for row in node.texts:
+			var place:Rect2 = (node.get_global_transform()*Rect2(row.at,row.line.get_size())).intersection(clip)
+			if place.has_area():
+				result.append([row.text,place])
 	if node.clip_contents or node is ScrollContainer:
 		clip = clip.intersection(node.get_global_rect())
 	for child in node.get_children():
