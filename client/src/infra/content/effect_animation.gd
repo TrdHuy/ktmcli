@@ -47,12 +47,14 @@ func remember(digest:String,data:Dictionary) -> Dictionary:
 	var sheet := Sheet.new()
 	sheet.image = data.image
 	sheet.frames = data.frames
+	sheet.digest = digest
 	sheets[digest] = weakref(sheet)
 	return sheet.clip()
 
 class Sheet:
 	var image
 	var frames:Array
+	var digest:String                                        # SHA của gói
 
 	func clip() -> Dictionary:
 		return {"sheet":self,"image":image,"frames":frames}
