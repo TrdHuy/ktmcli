@@ -26,7 +26,7 @@ func run():
 func gauge():
 	var hud := Overlay.new()
 	var bar := Trail.new()
-	bar.nap(preload("res://src/ui/thanh.gdshader"),null,Overlay.RHYTHM)
+	bar.nap(preload("res://src/ui/thanh.gdshader"),null,{"chung":{"giam_chuyen_dong":false,"do_sang":1.0,"cuong_do":1.0},"thanh":Overlay.RHYTHM})
 	root.add_child(bar)
 	bar.set_process(false)
 	hud.trails.append(bar)

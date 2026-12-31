@@ -36,6 +36,13 @@ func app_version() -> int:
 func take() -> Dictionary:
 	var result:Dictionary = packs.assets
 	packs.assets = {}
+	# Âm giao diện đi cùng bộ hình. ui chỉ cần biết gói có những âm nào, nên không giữ byte WAV thêm một bản.
+	var kit:Dictionary = result.get("visuals",{}).get("kit",{})
+	if kit.has("am"):
+		var voices := preload("interface_sounds.gd").read(kit.am)
+		kit.am = voices.rules
+		result.sounds = result.get("sounds",{}).merged(voices.clips)
+		result.cues = voices.rules
 	return result
 
 func peek() -> Dictionary:

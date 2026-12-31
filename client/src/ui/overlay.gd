@@ -13,10 +13,10 @@ var state := {}
 var meters = preload("meters.gd").new()
 const Trail = preload("thanh_tre.gd")
 # Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
-const RHYTHM := {"chung":{"giam_chuyen_dong":false,"do_sang":1.0,"cuong_do":1.0},
-	"thanh":{"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}}
+const RHYTHM := {"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}
+var clicks = null                                            # button_audio.gd: phần "chung" của bảng thông số
 var tops := [0,0,0]                                         # máu, nội lực, thể lực tối đa của lần đặt thanh trước
-var trails := []                                             # lớp phủ của thanh máu, chỉ hiện khi vừa đổi hoặc máu thấp
+var trails := []                                             # lớp phủ của thanh máu, nội lực; chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
@@ -70,12 +70,14 @@ func dress(next):
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
 		skins[key] = kit.filling(FILLS[key],136)
-	var trail := Trail.new()
-	trail.nap(preload("thanh.gdshader"),null,RHYTHM)
-	add_child(trail)
-	move_child(trail,0)
-	trails.append(trail)
-	fit_trail(0)
+	for j in 2:
+		var trail := Trail.new()
+		trail.nap(preload("thanh.gdshader"),null,{"chung":clicks.table.chung,"thanh":RHYTHM},j==0)
+		add_child(trail)
+		move_child(trail,0)
+		trails.append(trail)
+		fit_trail(j)
+	clicks.warm([trails[0].material])
 	follow_meters(false)
 
 const Fit = preload("fit_text.gd")

@@ -58,6 +58,11 @@ static func strikes(skill:Dictionary) -> bool:
 		return false
 	return skill.TargetType=="enemy" or (skill.Type==5 and skill.TargetType!="self")
 
+# Chiêu không có tiếng nào của riêng nó: không vung vũ khí (CastActionID 9), không có tiếng xuất chiêu. Chiêu nhắm vào địch thì đạn hoặc cú
+# trúng đòn kêu, client không biết trước chiêu nào dùng đạn nào nên coi là có tiếng (KiemTheMobile#416).
+static func quiet(skill:Dictionary) -> bool:
+	return skill.get("CastActionID",0)!=9 and not skill.get("MaleCastSound","") and not skill.get("FemaleCastSound","") and skill.get("TargetType","")!="enemy"
+
 # Chiêu đánh trên vòng nút, theo thứ tự nút. Đòn đánh thường của vũ khí không tính.
 static func attacks(skills:Dictionary,bar:Array) -> Array:
 	return bar.slice(0,5).filter(func(id):

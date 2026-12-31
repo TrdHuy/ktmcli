@@ -1,5 +1,7 @@
 extends Control
 
+signal felt(vibration,calm)
+
 const Markup = preload("markup.gd")
 const Fit = preload("fit_text.gd")
 const BuildName = preload("build_name.gd")
@@ -16,6 +18,8 @@ const OPTION_AREA := Rect2(117,486,1363,362)
 const OPTION_ROWS := 4
 const CAPTION_AT := 84
 const COLUMN_GAP := 24
+# Hai cài đặt chỉ nhớ trên máy này: có hiệu lực ngay khi bấm, không chờ nút Lưu, không nằm trong 15 số gửi server (KiemTheMobile#416).
+const FEEL := {"vibration":["Rung",182],"calm":["Giảm chuyển động",258]}
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
@@ -26,6 +30,7 @@ var save := Button.new()
 var close := Button.new()
 var quit_game := Button.new()
 var controls := []
+var feels := {}
 var readouts := {}
 var decorations := []
 var sheet:Texture2D
@@ -60,6 +65,10 @@ func _ready():
 	controls.resize(TITLES.size())
 	for i in [0,1,2,14]:
 		add_slider(i)
+	for name in FEEL:
+		var row:Array = FEEL[name]
+		feels[name] = tick(panel,Rect2(1090,row[1]-35,390,70),row[0])
+		feels[name].toggled.connect(func(_on): change_feel())
 	add_options()
 	build = label(panel,BuildName.text(),Rect2(1040,800,440,44),24)
 	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -135,14 +144,14 @@ func label(container:Control,caption:String,area:Rect2,font_size:=30) -> Label:
 
 func add_slider(index:int):
 	var y:int = {0:182,1:258,2:389,14:880}[index]
-	var area := Rect2(382,y-26,924,52)
+	var area := Rect2(382,y-26,560,52)
 	if index==2:
 		area = Rect2(173,y-26,1133,52)
 	elif index==14:
 		area = Rect2(404,y-26,405,52)
 	if index!=2:
 		label(panel,TITLES[index],Rect2(82 if index==14 else 163,y-24,317,48))
-	var value := label(panel,"",Rect2(839 if index==14 else 1324,y-24,290,48))
+	var value := label(panel,"",Rect2({2:1324,14:839}.get(index,960),y-24,120 if index<2 else 290,48))
 	var slider := HSlider.new()
 	panel.add_child(slider)
 	slider.position = area.position
@@ -174,16 +183,31 @@ func add_options():
 		var column := floori(cell/float(OPTION_ROWS))
 		if cell and cell%OPTION_ROWS==0:
 			x += columns[column-1]+gap
-		var box := CheckBox.new()
-		contents.add_child(box)
-		box.position = Vector2(x,(cell%OPTION_ROWS)*95)
-		box.size = Vector2(columns[column],70)
-		box.accessibility_name = TITLES[index]
-		box.focus_mode = FOCUS_NONE
-		for style_name in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
-			box.add_theme_stylebox_override(style_name,StyleBoxEmpty.new())
-		label(box,TITLES[index],Rect2(CAPTION_AT,0,columns[column]-CAPTION_AT,70),font_size)
-		controls[index] = box
+		controls[index] = tick(contents,Rect2(x,(cell%OPTION_ROWS)*95,columns[column],70),TITLES[index],font_size)
+
+func tick(container:Control,area:Rect2,caption:String,font_size:=30) -> CheckBox:
+	var box := CheckBox.new()
+	container.add_child(box)
+	box.position = area.position
+	box.size = area.size
+	box.accessibility_name = caption
+	box.focus_mode = FOCUS_NONE
+	for style_name in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		box.add_theme_stylebox_override(style_name,StyleBoxEmpty.new())
+	label(box,caption,Rect2(CAPTION_AT,0,area.size.x-CAPTION_AT,area.size.y),font_size)
+	return box
+
+func ticks() -> Array:
+	return OPTIONS.map(func(index): return controls[index])+feels.values()
+
+func feel(vibration:bool,calm:bool):
+	feels.vibration.set_pressed_no_signal(vibration)
+	feels.calm.set_pressed_no_signal(calm)
+
+func change_feel():
+	var data := {"vibration":feels.vibration.button_pressed,"calm":feels.calm.button_pressed}
+	events.append({"op":"save_feel"}.merged(data))
+	felt.emit(data.vibration,data.calm)
 
 # Bề rộng từng cột: ô chọn cộng tên dài nhất của cột.
 func option_columns(font:Font,font_size:int) -> Array:
@@ -217,9 +241,9 @@ func artwork(texture:Texture2D):
 	sheet = texture
 	for icon in decorations:
 		icon[0].texture = region(icon[1])
-	for index in OPTIONS:
-		controls[index].add_theme_icon_override("checked",region(Rect2(1330,1000,70,70)))
-		controls[index].add_theme_icon_override("unchecked",region(Rect2(1250,1000,70,70)))
+	for box in ticks():
+		box.add_theme_icon_override("checked",region(Rect2(1330,1000,70,70)))
+		box.add_theme_icon_override("unchecked",region(Rect2(1250,1000,70,70)))
 	for index in readouts:
 		var slider:HSlider = controls[index]
 		var track := style(Rect2(0,1000,912,32))
@@ -268,7 +292,7 @@ func dress(next):
 			slider.add_theme_icon_override("grabber"+suffix,kit.icon("chung/truot_num",54))
 			slider.add_theme_stylebox_override("grabber_area"+suffix,bar("chung/truot_ruot",20))
 	# Cỡ chữ lớn nhất, chung cho mọi ô, mà tên dài nhất của cột vẫn nằm trên một dòng.
-	var boxes := OPTIONS.map(func(index): return controls[index])
+	var boxes := ticks()
 	var points:int = boxes.reduce(func(least,box): return mini(least,
 		Fit.points(kit.font(kit.TEXT),box.accessibility_name,Vector2(box.size.x-CAPTION_AT,INF),36,22,false)),36)
 	for box in boxes:
