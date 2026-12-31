@@ -580,7 +580,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+forgetting(client_dialog.events)+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -847,6 +847,13 @@ func choose_account() -> Array:
 				client_dialog.present({"title":"Xóa tài khoản","content":"Xóa %s khỏi máy này? Mật khẩu đã nhớ cũng bị xóa."%event.user,
 					"ok":event,"cancel":{},"welcome":false})
 	return result
+
+# Người chơi vừa đồng ý xóa: ô đăng nhập đang giữ đúng tài khoản đó thì cũng phải trống (KiemTheMobile#443).
+func forgetting(rows:Array) -> Array:
+	for row in rows:
+		if row.op=="forget_account":
+			form.forget(row.user)
+	return rows
 
 func signing(rows:Array) -> Array:
 	for row in rows:
