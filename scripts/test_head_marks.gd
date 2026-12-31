@@ -3,7 +3,7 @@ extends SceneTree
 const Magic = preload("res://src/game/magic.gd")
 const Sprites = preload("res://src/game/stage/sprites.gd")
 const Headers = preload("res://src/ui/role_headers.gd")
-const Loader = preload("res://src/infra/content/asset_loader.gd")
+const Low = preload("res://src/infra/content/visible_low.gd")
 const View = preload("res://src/ui/view.gd")
 const FOCUS := Vector2(960,644)
 const ORIGIN := Vector2(-6840,4044)
@@ -86,6 +86,7 @@ func check_low():
 	var blocks:Image = image.duplicate()
 	blocks.compress(Image.COMPRESS_ASTC,Image.COMPRESS_SOURCE_GENERIC,Image.ASTC_FORMAT_4x4)
 	var head := PackedByteArray([0x13,0xAB,0xA1,0x5C,4,4,1,16,0,0,12,0,0,1,0,0])
+	var manager := Low.Jobs.new()
 	for pack in [["clip.png",image.save_png_to_buffer()],["clip.astc",head+blocks.get_data()]]:
 		var zip := ZIPPacker.new()
 		zip.open("user://head-marks.zip")
@@ -93,10 +94,22 @@ func check_low():
 		zip.write_file(pack[1])
 		zip.close_file()
 		zip.close()
-		var low = Loader.new().visible_low("user://head-marks.zip",[[0,0,8,12,-4,-100],[8,0,8,12,-4,-102]])
+		var low = await Low.measure("user://head-marks.zip",[[0,0,8,12,-4,-100],[8,0,8,12,-4,-102]])
 		check(low==-94,"%s: đáy nhìn thấy %s, cần -94"%[pack[0],low])
+		# Nhiều hình cùng tải một lúc.
+		var works := range(40).map(func(_i):
+			var work := Low.new()
+			work.path = "user://head-marks.zip"
+			work.boxes = [Rect2i(0,0,8,12),Rect2i(8,0,8,12)] as Array[Rect2i]
+			work.tops = PackedInt32Array([-100,-102])
+			manager.submit(work)
+			return work)
+		while manager.jobs:
+			manager.update()
+			await process_frame
+		check(works.all(func(work): return work.low==-94),"40 hình cùng lúc")
 	DirAccess.remove_absolute("user://head-marks.zip")
-	check(Loader.new().visible_low("user://head-marks.zip",[])==null,"không có gói thì không đo")
+	check(await Low.measure("user://head-marks.zip",[])==null,"không có gói thì không đo")
 
 func label(id:int,extra:={}) -> Dictionary:
 	return {"id":id,"leader":id==7,"mounted":false,"point":Vector2(400,330),"bubble":Vector2(400,280),"name":"Lam","color":Color.WHITE,"hp":75,
@@ -128,7 +141,7 @@ func check_heights():
 
 func run():
 	check_marks()
-	check_low()
+	await check_low()
 	await check_heights()
 	print("PASS head marks: khỏi nhãn, cưỡi ngựa, người khác, hai hình, hình quanh thân, quầng sáng nhạt, đo nhãn" if not failures else "FAIL %d"%failures)
 	quit(int(failures>0))

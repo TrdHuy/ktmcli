@@ -960,7 +960,7 @@ func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 	ready = batch.sheets.lookup(item.sha256)
 	if ready:
 		return ready
-	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)),store.path(item))
+	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
 
 # Chỉ mục quái, kỹ năng, hiệu ứng theo loại hình của lần mở game này: bản ASTC khi có, không thì bản PNG.
 func sheet_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
@@ -1043,6 +1043,8 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 		batch.index.clear()
 	return {} if batch.gate.retired else result
 
+var lows := {}                                               # SHA gói -> mép dưới nhìn thấy, mỗi hình trên đầu chỉ đọc một lần
+
 func aura_clip(id:int) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
@@ -1056,9 +1058,11 @@ func aura_clip(id:int) -> Dictionary:
 			result.ground = row.PosType=="ground"
 			result.head = row.PosType=="head"
 			if result.head:
-				var low = loader.visible_low(result.sheet.path,result.frames)
-				if low!=null:
-					result.low = low
+				var digest:String = result.sheet.digest
+				if not lows.has(digest):
+					lows[digest] = await preload("visible_low.gd").measure(store.path({"sha256":digest}),result.frames)
+				if lows[digest]!=null:
+					result.low = lows[digest]
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()
