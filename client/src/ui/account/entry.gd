@@ -58,6 +58,10 @@ func prefill(user:String,password:String) -> void:
 func clear_credentials() -> void:
 	form.clear_credentials()
 
+# Chờ cài đặt (KiemTheMobile#443).
+func forget(_user:String) -> void:
+	pass
+
 func has_error() -> bool:
 	return not form.selection_error.is_empty()
 
