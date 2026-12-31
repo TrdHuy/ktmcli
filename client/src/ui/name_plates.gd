@@ -171,6 +171,11 @@ func drops(loot:Array) -> Array:
 			result.append({"id":"r%d"%drop.id,"kieu":"roi","point":drop.header,"name":drop.title,"color":drop.color,"quy":fine,"uu_tien":-1 if fine else -2})
 	return result
 
+# Lòng thanh máu khi đầy, rỗng khi nhãn chưa dựng. key như của nhan_lop.gd: "v" là người, "q" là quái, rồi tới id của hàng.
+func life_box(key:String) -> Rect2:
+	var plate:Dictionary = layer.song.get(key,{})
+	return Rect2(plate.goc+plate.thanh[0][0].position,plate.thanh[0][0].size) if plate.get("thanh") else Rect2()
+
 func cut(text:String) -> String:
 	if not cuts.has(text):
 		if cuts.size()>200:

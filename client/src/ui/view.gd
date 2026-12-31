@@ -49,6 +49,7 @@ var stalls = preload("stalls.gd").new()
 var hurt_edge = null                                         # hurt_edge.gd, chỉ có từ lúc trúng đòn lần đầu
 var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
+var life_trail := preload("life_trail.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
 var role_headers = preload("role_headers.gd").new()
 var plates = null                                            # name_plates.gd, chỉ có khi bật nút Nhãn mới
@@ -497,6 +498,25 @@ func own_label() -> Rect2:
 		if row.leader:
 			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
 	return Rect2()
+
+# Hoạt ảnh thanh máu trên đầu mình và trên đầu quái, xem life_trail.gd. Server chỉ báo chí mạng của đòn mình đánh ra hoặc nhận vào.
+# Máu tối đa của mình đổi (lên ngựa, thay đồ) thì thanh bắt đầu lại từ mức mới, không coi là mất máu.
+func track_life(hits:Array,now:int):
+	var struck := {}
+	for hit in hits:
+		if hit.kind==5 and (hit.taken if hit.leader else hit.monster):
+			struck[hit.target] = true
+	var neat:bool = plates!=null and plates.layer!=null
+	if hud.visible:
+		for row in role_headers.rows:
+			if row.leader:
+				if row.hp>=0 and life_trail.touch(row.id,hud.meters.limits[0],row.hp,struck.has(row.id),now):
+					life_trail.place(row.id,plates.life_box("v%d"%row.id) if neat else role_headers.life_box(row),now)
+				break
+	for row in headers.rows:
+		if row.bar and life_trail.touch(row.id,row,row.percent,struck.has(row.owner[1]),now):
+			life_trail.place(row.id,plates.life_box("q"+row.id) if neat else headers.life_box(row),now)
+	life_trail.settle(plates if plates else role_headers)
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:

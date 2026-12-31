@@ -157,6 +157,7 @@ func draw(scene:Scene) -> void:
 	if not lost:
 		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now,scene.map_props)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)
+	view.track_life(frame.events.hits if playing else [],now)
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
 	view.gains.avoid = view.caption.shown()
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.

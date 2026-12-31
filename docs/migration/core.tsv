@@ -1152,6 +1152,7 @@ client/src/ui/account/ink.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/entry_dress.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/glint.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hud_dress.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/life_trail.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/login_capture.gd	M10	ktmcli/tests	TODO	-	-
@@ -1178,6 +1179,7 @@ scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lost_hud.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_effect_strip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_glint.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_life_bars.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_stall_grid.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
