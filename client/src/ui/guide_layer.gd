@@ -189,6 +189,7 @@ func follow():
 	next_lit = Rect2(next_lit.position.round(),next_lit.size.round())
 	var pointing := next_lit.has_area()
 	circle = spot.get("round",false)
+	choice = spot.get("choice",false)
 	ring.visible = pointing and circle
 	frame.visible = pointing and not circle
 	arrow.visible = pointing
@@ -299,7 +300,7 @@ func animate(delta:float):
 		return
 	var phase := 0.6 if calm else fmod(clock,PERIOD)/PERIOD   # 0.6: ngón tay đang ở trên nút
 	var tip := lit.get_center()
-	if target=="dialogue.answers":                              # nhiều dòng để chọn: tay đứng bên phải, không che chữ
+	if choice:                                                  # nhiều nút để chọn: tay đứng bên phải, không che chữ, không chỉ vào khe giữa
 		tip.x = lit.end.x-lit.size.x*0.14
 	var key:String = HANDS[cue.gesture][1]
 	hand.modulate.a = 1.0

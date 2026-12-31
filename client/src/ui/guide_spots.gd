@@ -11,7 +11,7 @@ func _init(shared,own:Control):
 	view = shared
 	layer = own
 
-# {"rect": theo điểm của màn, "round": nút tròn}. Rỗng khi ẩn, bị khóa, ngoài màn hoặc bị bảng khác che.
+# {"rect": theo điểm của màn, "round": nút tròn, "choice": vùng có nhiều nút để tự chọn}. Rỗng khi ẩn, bị khóa, ngoài màn hoặc bị bảng khác che.
 func spot(name:String) -> Dictionary:
 	var found := seek(name)
 	if not found or not found[0] is CanvasItem or not found[0].is_visible_in_tree():
@@ -23,7 +23,7 @@ func spot(name:String) -> Dictionary:
 	var seen := whole.intersection(view.layers.get_global_rect())
 	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or covered(node,seen.get_center()):
 		return {}
-	return {"rect":seen,"round":found.size()>2}
+	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs]}
 
 func covered(node:Node,point:Vector2) -> bool:
 	var top := Canvas.topmost(view.layers,point)
