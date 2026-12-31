@@ -9,6 +9,10 @@ const EXPLOSION_SECONDS := 0.5
 const FLIGHT_LIMIT := 200
 const EXPLOSION_LIMIT := 200
 const AURA_LIMIT := 200
+# Gói xếp cả vài hiệu ứng quấn quanh thân vào loại "head". Đáy hình cao hơn chân từng này điểm mới là hình nằm trên đầu: trong gói, nhóm quanh
+# thân cao nhất là 20, nhóm trên đầu thấp nhất là 66.
+const OVERHEAD := 45.0
+const SEAT := 20.0                                           # cảnh vẽ mọi hiệu ứng cao hơn số ghi trong gói từng này (MODEL_OFFSET của stage)
 const Fx = preload("effect_state.gd")
 
 var clips := {}
@@ -56,6 +60,10 @@ func complete(job:Dictionary,clip:Dictionary):
 		var paired_key := "%d/%s/%d"%[job.id,pair.phase,job.direction]
 		if not pending.has(paired_key):
 			clips[paired_key] = pair.clip
+	if clip.get("head",false) and clip.get("frames"):
+		var bottom:float = clip.frames.reduce(func(low,box): return minf(low,-box[5]-box[3]),INF)+SEAT
+		if bottom>=OVERHEAD:
+			clip.base = SEAT-clip.low if clip.has("low") else bottom
 	clips[job.key] = clip
 
 func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
@@ -333,8 +341,28 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 			continue
 		var layer := Fx.frame(job,points.get(id.x,dead.get(id.x)),clip,frame,clip.ground)
 		layer.owner = id.x
+		if clip.has("base"):
+			layer.base = clip.base
 		result.append(layer)
 	return result
+
+# Nâng hình trên đầu lên khỏi nhãn (KiemTheMobile#445). heights: Surface.label_heights. Các hình của một người nâng cùng một khoảng nên không đè
+# lên nhau thêm. Nhãn chưa chạm hình nào thì mọi hình giữ chỗ cũ.
+static func clear_labels(layers:Array,rows:Array,heights:Dictionary,origin:Vector2,focus:Vector2,zoom:float):
+	var raised := layers.filter(func(layer): return layer.has("base") and heights.has(layer.owner))
+	if not raised:
+		return
+	var tops := {}
+	for row in rows:
+		if heights.has(row.id):
+			tops[row.id] = focus.y+(row.point.y-heights[row.id]-focus.y)/zoom
+	var rises := {}
+	for layer in raised:
+		if tops.has(layer.owner):
+			var bottom:float = origin.y-layer.point.y-layer.base
+			rises[layer.owner] = maxf(rises.get(layer.owner,0.0),bottom-tops[layer.owner])
+	for layer in raised:
+		layer.rise = rises.get(layer.owner,0.0)
 
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
 	if not skill:

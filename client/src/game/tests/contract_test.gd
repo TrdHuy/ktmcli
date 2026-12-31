@@ -114,6 +114,7 @@ func run():
 	# Dữ liệu lớp của map đi thẳng từ phiếu sang nơi vẽ, nên khóa phải khớp.
 	check(Game.Load.SCENERY.water==World.Water.KEYS,"nước của phiếu SCENERY khác khóa Water nhận")
 	check(Game.Load.SCENERY.has_all(Stage.Air.KEYS),"phiếu SCENERY thiếu khóa của Air")
+	check(Game.Surface.new().label_heights.is_empty(),"chưa có nhãn thì hiệu ứng trên đầu giữ chỗ cũ")
 	var prop := Stage.Prop.new()
 	for key in Game.Load.SCENERY.props:
 		check(key in prop,"Prop thiếu trường %s của phiếu SCENERY"%key)
