@@ -40,5 +40,19 @@ const PANELS := {
 	"bonus": ["award","missing","gear"], "bonus_progress": ["token","percent","verifying"], "bonus_result": ["token","outcome"],
 }
 
+# Khung chi tiết: bảng "item" mang card = {"main": thẻ, "other": thẻ của món đang mặc hoặc {}, "actions": nút}. Thẻ có đủ khóa của CARD.
+# - title: tên không kèm mức cường hóa. forge: mức cường hóa, 0 thì không hiện "+N". name giữ như cũ, có cả mức cường hóa.
+# - tags: chữ của hàng nhãn. Trang bị thì nhãn đầu là loại trang bị (is_type true): [{"text", "is_type"}].
+# - sections: các mục theo đúng thứ tự hiện: [{"kind", "title", "value", "rows"}]. kind là một tên trong SECTIONS. title rỗng thì mục không
+#   có tiêu đề. value là chữ nằm cùng hàng với tiêu đề, rỗng nếu không có.
+# - rows: [{"text", "value", "tint", "change"}]. value rỗng thì text là câu chạy hết bề ngang, ngược lại text là tên và value nằm bên phải.
+#   text và value có thể mang thẻ <color=...>; chữ ngoài thẻ theo màu tint (RRGGBB, tính cho nền tối).
+# - change chỉ khác 0 ở mục "compare": 1 là hơn món đang mặc, -1 là kém. Mục này chỉ có ở main, khi có other và chỉ số hai món khác nhau.
+#   Hơn hay kém do bên dựng thẻ quyết định, ui không đọc số trong chữ.
+# ui không dò chữ để biết mục. Gặp kind lạ thì vẫn hiện mục đó, không có biểu tượng.
+const CARD := ["name","title","forge","color","quality","units","icon","tags","sections","author","price"]
+const SECTIONS := ["wealth","require","suited","basic","attributes","compare","hidden","set","enhance","mount","book","skill","formation",
+	"signet","refine","expiry","intro"]
+
 var panel := ""
 var data := {}

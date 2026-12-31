@@ -52,6 +52,7 @@ func run():
 		check(Game.Order.SENDS.has(op) or Ui.Intent.OPS.has(op),"không ai gửi lệnh %s"%op)
 
 	check(Game.View.PANELS==Ui.PanelView.PANELS,"game và ui ghi khác nhau về bảng")
+	check(Game.View.CARD==Ui.PanelView.CARD and Game.View.SECTIONS==Ui.PanelView.SECTIONS,"game và ui ghi khác nhau về khung chi tiết")
 	# Cặp kiểu file lắp ráp chép từng trường. Trường chỉ một bên có thì ghi ở đây.
 	for pair in [
 			["Scene",Game.Scene.new(),Ui.Scene.new(),["muted","entry_blocker"],[]],
