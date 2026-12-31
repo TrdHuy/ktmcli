@@ -125,6 +125,8 @@ Không cần port nào.
 - Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
   duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
   (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
+- Khung chi tiết (`item_details.gd`) dựng theo `PanelView.CARD`, không dò chữ. `item_card.gd` là một thẻ, `item_sheet.gd` là phần cuộn chia mục,
+  `item_skin.gd` giữ tên hình, font, cỡ chữ và kiểu thay thế khi gói thiếu món. Thẻ chỉ có `lines` thì vẽ thành một mục không tiêu đề.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

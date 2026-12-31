@@ -29,7 +29,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	cell.icon.pressed.emit()
 	assert(panel.events.pop_front().action=="info")
 	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
-	var card:Dictionary = tip.cards[0]
+	var card = tip.cards[0]
 	assert(card.icon.texture and card.title.text==skill.Name)
 	assert(card.body.get_parsed_text().contains("Cấp học: 1/20"))
 	assert(not card.body.get_parsed_text().contains("Cấp kế tiếp"))

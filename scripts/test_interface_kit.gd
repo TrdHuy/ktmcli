@@ -779,7 +779,7 @@ func check_details():
 		found.append([tip.close.position,tip.close.size,tip.actions.position,tip.cards[0].box.size.x]+tip.actions.get_children().map(func(node): return node.get_rect()))
 		if kit:
 			check(tip.cards[0].backing.texture==tip.kit.image(Kit.RIMS[4]) and tip.cards[1].backing.texture==tip.kit.image(Kit.RIMS[0]),"viền phẩm chất ở chi tiết")
-			var shades := TONES.values().map(func(tone): return tip.tone(Color(tone)))
+			var shades := TONES.values().map(func(tone): return tip.cards[0].Look.tone(Color(tone)))
 			for i in shades.size():
 				check(Kit.contrast(shades[i])>=Kit.CONTRAST,"màu %s khó đọc"%TONES.keys()[i])
 				for j in i:
@@ -798,18 +798,18 @@ func check_details():
 		long.lines = range(40+size).map(func(i): return ["","ffffff","Dòng thứ %d "%i+"chữ ".repeat(i%7*size)])
 		tip.display({"main":long,"other":{},"actions":[]},{},{})
 		await process_frame
-		var content:RichTextLabel = tip.cards[0].body
-		var ends := range(content.get_line_count()).map(func(i): return content.get_line_offset(i))
-		var bottom := content.size.y
-		check(content.get_content_height()>content.size.y and ends.any(func(top): return absf(bottom-top-10)<=0.5),"đáy thẻ cắt ngang dòng: %s, các dòng %s"%[bottom,ends.slice(-28,-18)])
+		var content = tip.cards[0].body
+		var ends:Array = content.stops
+		var bottom:float = content.size.y
+		check(content.bottom>content.size.y and ends.any(func(top): return absf(bottom-top)<=0.5),"đáy thẻ cắt ngang dòng: %s, các dòng %s"%[bottom,ends.slice(-28,-18)])
 		# Cuộn rồi thả tay ở đâu thì cũng dừng giữa hai dòng, cả mép trên lẫn mép dưới.
-		var bar := content.get_v_scroll_bar()
+		var bar:VScrollBar = content.get_v_scroll_bar()
 		var foot:float = tip.cards[0].footer.position.y
 		for part in [0.21,0.37,0.5,0.64,0.83,1.0,0.0]:
 			bar.value = (bar.max_value-bar.page)*part
 			await create_timer(0.4).timeout
 			var both := [bar.value,bar.value+content.size.y]
-			var cut := both.filter(func(y): return y>1 and y<bar.max_value-1 and not ends.any(func(top): return absf(y-top-10)<=0.5))
+			var cut := both.filter(func(y): return y>1 and y<bar.max_value-1 and not ends.any(func(top): return absf(y-top)<=0.5))
 			check(cut.is_empty(),"cuộn tới %d%% thì cắt ngang dòng ở %s, các dòng %s"%[part*100,cut,ends.filter(func(top): return cut.any(func(y): return absf(y-top)<60))])
 			check(tip.cards[0].footer.position.y==foot and content.position.y+content.size.y<=foot,"cuộn mà chân thẻ đổi chỗ")
 			check(part<1 or absf(both[1]-bar.max_value)<=1,"cuộn hết mà chưa thấy dòng cuối")
