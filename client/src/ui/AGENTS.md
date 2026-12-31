@@ -132,6 +132,7 @@ Không cần port nào.
   `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
   dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
   (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
+  Viên nhãn dùng font của các bảng (`panels`), `view.windows()` đưa vào `item_details.dress()`; gói không có thì dùng font thường của thẻ.
 - Ánh sáng ở đầu thẻ là `item_shine.gd`, nhịp 5 giây, lúc nghỉ không vẽ. `item_details.shine()` là chỗ duy nhất bật tắt.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.

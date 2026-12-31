@@ -8,13 +8,14 @@ const HEAD := "chung/the_dau"
 const HILLS := "chung/the_nui"
 const RIBBON := "chung/the_hien_tai"
 const RIM := "chung/the_vien"                                 # chỉ viền, vẽ sau nền mực để nút thắt ở góc không bị che
-# Ba vai trò của chữ, cũng là khóa font trong gói.
+# Vai trò của chữ. Ba vai trò đầu cũng là khóa font trong gói.
 const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, mô tả, nhãn viên
 const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng thẳng: tiêu đề mục
 const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị, tài phú, mức cường hóa, giá
+const TAG := "nhan"                                          # viên nhãn: font của các bảng, gói không có thì như TEXT
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
 # Cỡ chữ theo font riêng của thẻ, và theo font cũ khi gói chưa có font đó. Font cũ có chữ thường thấp hơn nên cần cỡ lớn hơn.
-const SIZES := {"name":[32,42],"least":[28,36],"forge":[36,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[24,34],"price":[28,34],"ribbon":[24,28]}
+const SIZES := {"name":[32,42],"least":[28,36],"forge":[36,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[24,34],"face":[30,30],"price":[28,34],"ribbon":[24,28]}
 const SHEET := Color("e8dcc3")                               # nền thẻ và mực khi chưa có hình
 const NAVY := Color("173a5e")
 const BETTER := Color("17701c")
@@ -33,13 +34,15 @@ const ALPHABET := "aàảãáạăằẳẵắặâầẩẫấậbcdđeèẻẽ
 const KEEP := 600                                            # số chữ đã dựng được giữ lại
 static var spans := RegEx.create_from_string("\\[(/?)([a-z]+)(?:=([^\\]]+))?\\]")
 var kit = null
+var face:Font                                                # font của các bảng
 # Giữ lại giữa các lần mở: khung, chữ đã dựng, phần nhô của chữ.
 var plates := {}
 var made := {}
 var inks := {}
 
-func _init(pieces=null):
+func _init(pieces=null,letters:Font=null):
 	kit = pieces
+	face = letters
 
 # Gọi trước mọi hình của thẻ để kit.gd giải nén dần ở luồng nền, lần mở thẻ đầu tiên khỏi chờ.
 func warm():
@@ -57,7 +60,7 @@ func warm():
 func glyphs() -> Array:
 	var server := TextServerManager.get_primary_interface()
 	var result := []
-	for row in [[TEXT,"text"],[TEXT,"tag"],[SECTION,"heading"],[VALUE,"text"],[VALUE,"price"],[VALUE,"wealth"],[VALUE,"forge"]]:
+	for row in [[TEXT,"text"],[TAG,"tag"],[SECTION,"heading"],[VALUE,"text"],[VALUE,"price"],[VALUE,"wealth"],[VALUE,"forge"]]:
 		var size := points(row[1])
 		var alphabet:String = "+-0123456789.%() "+PROBE if row[1] in ["wealth","forge"] else ALPHABET
 		var first := true
@@ -74,6 +77,8 @@ func icon(kind:String) -> Texture2D:
 	return picture("chung/muc_"+ICONS[kind]) if ICONS.has(kind) else null
 
 func points(role:String) -> int:
+	if role=="tag" and face:
+		role = "face"
 	return SIZES[role][0 if kit and kit.font(TEXT) and kit.font(VALUE) else 1]
 
 # Khung mới tách phần mực ra hình riêng. Khung cũ có sẵn mực trên đầu.
@@ -101,6 +106,8 @@ static func flat(ground:Color,edge:Color,corner:int,border:int) -> StyleBoxFlat:
 
 # Gói chưa có font của vai trò nào thì vai trò đó dùng font đang có: tiêu đề mục lùi về kiểu nghiêng đậm, rồi mới tới font cũ của bộ.
 func font(role:String) -> Font:
+	if role==TAG:
+		return face if face else font(TEXT)
 	if not kit:
 		return ThemeDB.fallback_font
 	for key in [role,VALUE] if role==SECTION else [role]:
@@ -149,6 +156,18 @@ func ink_at(role:String,size:int) -> Vector2:
 			for point in server.font_get_glyph_contours(glyph.font_rid,glyph.font_size,glyph.index).get("points",[]):
 				extent = Vector2(maxf(extent.x,-point.y),maxf(extent.y,point.y))
 		inks[key] = extent.ceil()+Vector2.ONE if extent!=Vector2.ZERO else Vector2(font(role).get_ascent(size),font(role).get_descent(size))
+	return inks[key]
+
+# Chiều cao chữ hoa, để đặt chữ giữa viên nhãn: canh theo dấu và chân chữ thì chữ trông bị lệch.
+func capital(role:String,size:int) -> float:
+	var key := ["H",role,size]
+	if not inks.has(key):
+		var server := TextServerManager.get_primary_interface()
+		var tall := 0.0
+		for glyph in server.shaped_text_get_glyphs(shaped("H",role,size).get_rid()):
+			for point in server.font_get_glyph_contours(glyph.font_rid,glyph.font_size,glyph.index).get("points",[]):
+				tall = maxf(tall,-point.y)
+		inks[key] = tall if tall>0 else font(role).get_ascent(size)*0.7
 	return inks[key]
 
 # Phần nhô lớn nhất của một cỡ chữ. Không nêu vai trò thì tính cả chữ thường lẫn chữ giá trị, vì hai kiểu nằm chung một hàng.
