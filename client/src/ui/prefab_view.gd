@@ -581,11 +581,26 @@ func words(text:Dictionary,path:String) -> Control:
 	return node
 
 # null khi gói không kèm font, lúc đó dùng font mặc định.
-# path là node của chữ: chữ có viền tối nằm trên hình thì dùng nét đậm hơn.
+# path là node của chữ: chữ trên nút và tab dùng font của nút, chữ có viền tối nằm trên hình thì dùng nét đậm hơn.
 func font_of(style:Array,path:="") -> Font:
+	if kit and path and on_button(path):
+		return kit.font(kit.TITLE)
 	if not "bold" in style:
 		return kit.font(kit.BRIGHT) if kit and path and rim(path,100)>0 else face
 	return kit.heavy(kit.TEXT) if kit else Fit.embolden(face)
+
+# Chữ nằm trong một nút hay tab. Dòng của danh sách cũng bấm được nhưng nền là món khác, nên vẫn là nội dung.
+func on_button(path:String) -> bool:
+	var above := origin(path).get_base_dir()
+	while above and not (specs.has(above) and (specs[above].has("button") or specs[above].has("toggle"))):
+		above = above.get_base_dir()
+	return above!="" and plated(above,specs[above])
+
+func plated(path:String,spec:Dictionary) -> bool:
+	var skin = skin_of(path,spec.get("image",{}).get("sprite",""))
+	if skin and ["chung/nut_","chung/tab_"].any(func(start): return skin.get("piece","").begins_with(start)):
+		return true
+	return spec.get("children",[]).any(func(child): return not (child.has("button") or child.has("toggle")) and plated(path+"/"+child.name,child))
 
 func letter_size(text:Dictionary) -> int:
 	return roundi(text.size*((KIT_LETTERS if text.size<KIT_HEADING else 1.0) if kit else (1.0 if face else SUBSTITUTE_SCALE)))

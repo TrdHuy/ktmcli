@@ -1560,6 +1560,10 @@ func social(kit:Dictionary) -> Array:
 		part[1].panel.show()
 		await note.call(part[0],part[1].window,part[1].window.kit!=null)
 		part[1].hide()
+	var chat = ui.chat.window
+	if chat.kit:                                             # trong bảng dựng từ prefab: chữ trên nút giữ font của nút, dòng tin là nội dung
+		for row in [[chat.CHANNEL+"/Text",Kit.TITLE],[chat.CHOICE+"/Text",Kit.TEXT],[chat.DRAFT+"/Placeholder",Kit.TEXT]]:
+			check(chat.font_of([],row[0])==chat.kit.font(row[1]),"sai font: "+row[0])
 	var data := {"id":1,"leader":9,"members":{9:{"name":"Sample","level":60,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":1},
 		10:{"name":LONG,"level":61,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":2}},"requests":{11:{"name":LONG,"level":9,"faction":1,"portrait":1}},"invite":{},"tip":""}
 	ui.team.me = 9
