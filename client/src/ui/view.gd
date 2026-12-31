@@ -937,11 +937,12 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
 	return result
 
-# Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút và huy hiệu nhiệm vụ.
+# Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút, huy hiệu nhiệm vụ, rìa đỏ. Mảnh tạo muộn thì lúc tạo lấy theo radar.
 func calm(on:bool):
 	clicks.calm(on)
-	for piece in [top_functions,radar,local_map]+([quest_marks] if quest_marks else []):
-		piece.calm = on
+	for piece in [top_functions,radar,local_map,quest_marks,hurt_edge]:
+		if piece:
+			piece.calm = on
 
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
@@ -958,6 +959,7 @@ func under(layer:Control) -> Control:
 func feel(hits:Array,vitals:Dictionary,now:int):
 	if not hurt_edge and (hits.any(HurtEdge.hurts.bind(vitals)) or Meters.low(vitals)):
 		hurt_edge = HurtEdge.new()
+		hurt_edge.calm = radar.calm
 		layers.add_main(hurt_edge)
 	if hurt_edge:
 		hurt_edge.refresh(hits,vitals,now)

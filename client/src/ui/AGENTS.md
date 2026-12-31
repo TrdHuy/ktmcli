@@ -90,7 +90,8 @@ Không cần port nào.
   chép lại. Ô không có hồi chiêu nháy theo từng tin ra chiêu của server ở `skill_bar.strike()`, kể cả tự đánh và xem bot (KiemTheMobile#432). Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
   vừa bấm, một lần cho mỗi cú bấm và chỉ với chiêu `quiet`. Tự đánh, giữ nút và xem bot thì im.
 - Lớp phủ thanh máu, nội lực góc trái là `thanh_tre.gd`: ruột và số vẽ theo `hien` của nó, nhịp ở `RHYTHM` của `overlay.gd`.
-- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động lúc đứng yên thì khai `calm` và thêm vào đó.
+- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động thì khai `calm` và thêm vào đó; mảnh tạo muộn thì lúc tạo
+  gán theo `radar.calm` (KiemTheMobile#439).
 - Tiếng của kết quả (KiemTheMobile#416) phát theo tin server, không theo cú bấm: ra chiêu, nhận và trả nhiệm vụ ở `screen.hear()`, đủ điều kiện
   trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
   câu báo và tin chat mới thì im.
@@ -126,7 +127,7 @@ Không cần port nào.
 - Chữ thưởng (`gains.gd`) và món vừa nhận (`rewards.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371, #412). Unity vẽ cả hai
   trên cùng, đè lên bảng.
 - Rìa màn đỏ khi trúng đòn và khi máu thấp là `hurt_edge.gd` (KiemTheMobile#430): phủ lên HUD, nằm dưới cửa sổ, chỉ tạo khi cần lần đầu, ẩn khi
-  hết đỏ. Bị đánh dồn dập thì giữ một mức, không nháy theo từng đòn. Ngưỡng máu thấp là `LOW` ở `meters.gd`. Đặt `calm` thì tắt hẳn, dành cho tùy chọn giảm chuyển động của #416.
+  hết đỏ. Bị đánh dồn dập thì giữ một mức, không nháy theo từng đòn. Ngưỡng máu thấp là `LOW` ở `meters.gd`. Giảm chuyển động thì không đỏ theo đòn, máu thấp thì đỏ đứng yên.
 - Chữ thưởng chạy phía trên dòng "Tự động đánh", "Tự tìm đường" (KiemTheMobile#422). `screen.gd` khai chỗ hai dòng này vào `gains.avoid` mỗi khung.
   Hai dòng thưởng cách nhau `LINE`, đổi cỡ chữ thì đổi theo.
 - Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ
