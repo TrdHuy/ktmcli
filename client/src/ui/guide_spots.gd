@@ -12,7 +12,8 @@ func _init(shared,own:Control):
 	layer = own
 
 # {"rect": theo điểm của màn, "round": nút tròn, "choice": vùng có nhiều nút để tự chọn}. Rỗng khi ẩn, bị khóa, ngoài màn hoặc bị bảng khác che.
-func spot(name:String) -> Dictionary:
+# checked: dò cả việc bị che, tốn nhất nên không gọi mỗi khung.
+func spot(name:String,checked:=true) -> Dictionary:
 	var found := seek(name)
 	if not found or not found[0] is CanvasItem or not found[0].is_visible_in_tree():
 		return {}
@@ -21,7 +22,7 @@ func spot(name:String) -> Dictionary:
 		return {}
 	var whole:Rect2 = found[1] if found.size()>1 else node.get_global_rect()
 	var seen := whole.intersection(view.layers.get_global_rect())
-	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or covered(node,seen.get_center()):
+	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or checked and covered(node,seen.get_center()):
 		return {}
 	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs]}
 

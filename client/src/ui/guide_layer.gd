@@ -183,9 +183,9 @@ func seek():
 		target = found
 		clock = 0.0
 
-# Nút đang trượt thì vùng sáng trượt theo.
+# Nút đang trượt thì vùng sáng trượt theo. Bị bảng khác che hay chưa thì seek() dò theo nhịp, vì phải đi qua mọi node của màn.
 func follow():
-	var spot := spots.spot(target) if target else {}
+	var spot := spots.spot(target,false) if target else {}
 	var next_lit:Rect2 = spot.rect.grow(ROOM*factor) if spot else Rect2()
 	next_lit = Rect2(next_lit.position.round(),next_lit.size.round())
 	var pointing := next_lit.has_area()
