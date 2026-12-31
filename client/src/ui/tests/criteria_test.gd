@@ -54,6 +54,10 @@ func run(root:Node):
 	at(ui,"playing",func(frame): frame.link.role = 1; frame.link.name = "Thử")
 	check(not ui.actions().screens().has("login"),"vào game thì đóng màn đăng nhập")
 	check(ui.actions().surface().view==Vector2(1280,720),"Surface.view theo layout gần nhất")
+	ui.feel(true,true)
+	check(ui.actions().surface().calm,"chọn giảm chuyển động thì Surface báo cho game")
+	ui.feel(true,false)
+	check(not ui.actions().surface().calm,"bỏ chọn thì Surface thôi báo")
 	var bag := Ui.PanelView.new()
 	bag.panel = "bag"
 	bag.data = {"cells":{"slots":{},"capacity":0,"used":0}}

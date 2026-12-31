@@ -659,6 +659,9 @@ func begin(name:String,change:=func(_feed): pass,network:="unknown"):
 
 func finish():
 	compare_logs()
+	for calm in [true,false]:
+		now.ui.feel(true,calm)
+		check(now.surface().calm==calm,"giảm chuyển động: client không báo cho game")
 	for port in ports:
 		port.queue_free()
 	ports = []

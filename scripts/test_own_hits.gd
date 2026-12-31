@@ -61,6 +61,7 @@ func run():
 		check(not OwnHits.owns(other),"chữ trên quái, trên người khác và sát thương mình gây ra vẫn đi đường cũ")
 	words()
 	edge()
+	calmed()
 	var field = Field.new()
 	root.add_child(field)
 	var before := field.get_child_count()
@@ -138,6 +139,18 @@ func jolts():
 	check(still>150 and top<0.002,"mười quái đánh dồn thì phần lớn thời gian đứng yên, không cộng dồn: %d %.4f"%[still,top])
 	own.calm = true
 	check(range(3900,4100,10).all(func(t): return own.jolt(t)==Vector2.ZERO and own.flush(t)==0),"giảm chuyển động thì không rung")
+
+# Lựa chọn giảm chuyển động đi từ Surface tới phần rung, đổi lúc nào theo lúc đó (KiemTheMobile#439).
+func calmed():
+	var game = preload("res://src/game/module.gd").make()
+	root.add_child(game)
+	var surface = preload("res://src/game/module.gd").Surface.new()
+	game.simulation().desk.read(preload("res://libs/gamedata/src/module.gd").Frame.new())
+	for calm in [true,false,true]:
+		surface.calm = calm
+		game.simulation().receive(surface)
+		check(game.simulation().field.own_hits.calm==calm,"Surface.calm %s mà phần rung không theo"%calm)
+	game.free()
 
 # Sát thương mình gây lên quái đứng sát phải nằm ngoài cột số của mình.
 func labels():
