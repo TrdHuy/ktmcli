@@ -1,7 +1,5 @@
 # Module `src/game/tutorial`
 
-Trạng thái: chỉ có contract, chưa cài đặt.
-
 ## Làm gì
 
 Hướng dẫn người chơi mới (KiemTheMobile#437): mỗi khung hình chọn một lời chỉ dẫn theo kịch bản trong gói nội dung, xác nhận
@@ -17,6 +15,11 @@ người chơi đã làm đúng, và nhớ tiến độ. Module con của `game`
 
 `libs/gamedata`: `Cue`.
 
+## Bên trong
+
+- `guide_runner.gd`: chọn bước, giữ tiến độ, nhận ra nhân vật cũ.
+- `rules.gd`: thử từng loại điều kiện; đếm thời gian đứng yên và số ô tự đi.
+
 ## Điều cấm
 
 - Không ghi mã nhiệm vụ, NPC, món đồ hay câu chữ nào trong code: tất cả nằm trong `tutorial.json`.
@@ -24,4 +27,4 @@ người chơi đã làm đúng, và nhớ tiến độ. Module con của `game`
 - Không đọc, ghi file: tiến độ đi qua `resume()` và `take_progress()`.
 - Không coi một bước là xong khi chưa thấy kết quả trong `Sight`.
 
-Test: `scripts/test_module_contracts.gd`. Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).
+Test: `scripts/test_module_contracts.gd` chạy `tests/contract_test.gd` và `tests/criteria_test.gd`. Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).

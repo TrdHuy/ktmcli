@@ -37,6 +37,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `forge_desk.gd` | Cường hóa, chế tạo, cửa sổ nhập đồ |
 | `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
+| `guide_desk.gd` | Hướng dẫn người chơi mới: điền `Sight` cho module con `tutorial`, xin lưu tiến độ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
   `out/http/v2` để so từng lệnh, từng bảng với `main.gd` trước đợt 3b (`native/baseline.py` tách ra).

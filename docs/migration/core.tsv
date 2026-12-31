@@ -133,6 +133,7 @@ client/src/game/gathering.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.
 client/src/game/geometry.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/KiemVu/KTMath.cs
 client/src/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/guide_desk.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/hero_desk.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs
 client/src/game/hits.gd	M7	ktmcore/gameplay	INTEGRATED	native/hits.cpp | native/check_runtime.sh hits · 6dd3a937	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
 client/src/game/hunt.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | d16c3e17 · native/check_runtime.sh battle	-
@@ -916,6 +917,7 @@ scripts/test_full_text.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_queue.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_game_module.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guide_desk.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gateway_peer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_grid_callers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_numbers.gd	M10	ktmcli/tests	TODO	-	-
@@ -1181,6 +1183,9 @@ client/libs/gamedata/src/contract/cue.gd	M10	ktmcli/libs	TODO	-	-
 client/src/game/tutorial/contract/scenario.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/tutorial/contract/sight.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/tutorial/contract/tutorial.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/guide_runner.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/tutorial/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/rules.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/tutorial/tests/contract_test.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/tests/criteria_test.gd	M10	ktmcli/game	TODO	-	-
 client/src/ui/contract/targets.gd	M10	ktmcli/ui	TODO	-	-
