@@ -60,6 +60,8 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - `View` mở bảng khi có thao tác hoặc server gửi; bảng đang mở (`Surface.panels`) thì gửi lại khi dữ liệu đổi. Không gửi mỗi
   khung hình nếu dữ liệu không đổi.
+- Hiệu ứng có `PosType` là `head` nằm trên đầu nhân vật. Nhãn cao chạm tới thì nâng hình lên vừa đủ để đáy hình ở trên
+  `Surface.label_heights`, không chạm thì giữ nguyên chỗ (KiemTheMobile#445). Loại hiệu ứng lấy từ gói nội dung, không ghi mã trong code.
 - `Scene.state` dùng chung các danh sách với cảnh, chỉ lớp ngoài là bản riêng. Bên đọc không sửa và không giữ sang khung sau.
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
