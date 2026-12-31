@@ -16,7 +16,8 @@ static var cloud_mesh:ArrayMesh
 var waves := []
 var busy := false
 
-func play(now:int,parent:Node,stage:Node):
+# calm: giảm chuyển động, chỉ còn vòng dưới chân, không có đốm bay.
+func play(now:int,parent:Node,stage:Node,calm:=false):
 	var wave = null
 	for row in waves:
 		if not row.ring.visible or waves.size()==WAVES and (wave==null or wave.ring.visible and row.start<wave.start):
@@ -32,7 +33,7 @@ func play(now:int,parent:Node,stage:Node):
 		parent.move_child(wave.ring,stage.get_index()-1)    # vòng mới nằm trên vòng cũ, không thì bị nền vòng cũ làm mờ
 	wave.start = now
 	wave.ring.show()
-	wave.glow.show()
+	wave.glow.visible = not calm
 	busy = true
 
 func follow(now:int,foot:Vector2):

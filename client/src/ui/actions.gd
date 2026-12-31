@@ -242,6 +242,7 @@ func surface() -> Surface:
 	result.reserve_gear = profile.reserve_gear()
 	result.book_quest = view.book.selected.get("id",0)
 	result.click_ready = state.click_ready()
+	result.calm = state.calm
 	return result
 
 func screens() -> Array:
