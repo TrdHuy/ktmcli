@@ -946,6 +946,7 @@ scripts/test_login_contrast.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_panels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lua_dialog.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mailbox.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_many_outfits.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_actions.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_download.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_entry.gd	M10	ktmcli/tests	TODO	-	-

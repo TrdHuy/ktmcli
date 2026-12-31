@@ -41,6 +41,8 @@ Không.
 - Hình nhân vật có hai loại gói (KiemTheMobile#361): PNG, và ASTC 4x4 ở chỉ mục `layers-<động tác>.astc4x4.json`. `choose_profile()` chọn
   một lần cho cả lần mở game: `layers.json` có `"textures": {"astc4x4": 1}` và `keeps_astc()` thấy GPU giữ được ASTC. Thiếu chỉ mục, thiếu
   gói hay gói hỏng thì đúng gói đó dùng PNG, log có `TEXTURE_FALLBACK`. Bỏ khóa `textures` là lùi về PNG ở lần mở sau.
+- `layer_part()` giữ 48 gói trang phục dùng gần nhất. Gói cũ hơn chỉ còn tham chiếu yếu: hình còn được vẽ thì lần hỏi sau nhận lại đúng hình đó,
+  thôi vẽ thì tự trả bộ nhớ (KiemTheMobile#364). `components` chỉ cho biết 48 gói này, không phải mọi hình đang trong RAM.
 - Quái, kỹ năng và hiệu ứng dùng chung lựa chọn đó (`sheet_index()`, `profiled_sheet()`): chỉ mục `units*.astc4x4.json`, `spells.astc4x4.json`,
   `auras.astc4x4.json`, gói có `clip.astc`, `poses.json`, `texture.json`. Thiếu chỉ mục hay gói thì lùi về PNG như nhân vật.
 - `actors.zip` và `outfit.zip` có bản ASTC ở chỉ mục `base.astc4x4.json`. `pack_base()` gắn gói đó vào danh mục khi `source` trùng SHA-256 của
