@@ -15,7 +15,6 @@ const ART := Kit.RIMS+["chung/khung_chi_tiet","chung/nut_dong","chung/nut_nho","
 const QUALITY := ["","green","blue","purple","orange","yellow"]
 const HEADER := 159.0                                        # phần mực trên đầu hình khung_chi_tiet, theo điểm của hình
 const TIGHT := 10                                            # dòng của font này rộng, khít lại để hiện đủ dòng như trước
-const LAP := TIGHT*0.7                                       # phần đầu của một dòng mà chân chữ dòng trên còn thò xuống
 const PAUSE := 80                                            # mili giây đứng yên thì coi như đã dừng cuộn
 const INSET := 16.0                                          # chữ lùi vào khỏi viền khung
 var kit = null
@@ -121,7 +120,7 @@ func _process(_dt:float):
 
 # Mép của từng dòng trong cả đoạn chữ, từ đầu tới cuối. Dòng khít thì mép dòng cuối vượt quá phần cuộn tới được nên bỏ.
 static func edges(body:RichTextLabel) -> Array:
-	var lap := LAP if body.has_theme_constant_override("line_separation") else 0.0
+	var lap := TIGHT if body.has_theme_constant_override("line_separation") else 0       # chân chữ dòng trên thò xuống bấy nhiêu
 	var inner := range(1,body.get_line_count()).map(func(i): return body.get_line_offset(i)+lap)
 	var end := body.get_v_scroll_bar().max_value
 	return [0.0]+inner.filter(func(y): return y<end)+[end]
@@ -272,8 +271,8 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20+descent),Vector2(0,MAX_BODY),false,true).y
 	if kit:                                                  # thẻ dài phải cuộn: đáy khung nằm giữa hai dòng, không cắt chân chữ
 		for i in range(1,content.get_line_count()):
-			if content.get_line_offset(i)+LAP>MAX_BODY-20:
-				height = content.get_line_offset(i-1)+LAP+20
+			if content.get_line_offset(i)+TIGHT>MAX_BODY-20:
+				height = content.get_line_offset(i-1)+TIGHT+20
 				break
 	content.size.y = height-20
 	card.room = content.size.y

@@ -800,8 +800,8 @@ func check_details():
 		await process_frame
 		var content:RichTextLabel = tip.cards[0].body
 		var ends := range(content.get_line_count()).map(func(i): return content.get_line_offset(i))
-		var bottom := content.size.y-content.get_theme_stylebox("normal").content_margin_top
-		check(content.get_content_height()>content.size.y and ends.any(func(top): return absf(top-bottom)<=8),"đáy thẻ cắt ngang dòng: %s, các dòng %s"%[bottom,ends.slice(-28,-18)])
+		var bottom := content.size.y
+		check(content.get_content_height()>content.size.y and ends.any(func(top): return absf(bottom-top-10)<=0.5),"đáy thẻ cắt ngang dòng: %s, các dòng %s"%[bottom,ends.slice(-28,-18)])
 		# Cuộn rồi thả tay ở đâu thì cũng dừng giữa hai dòng, cả mép trên lẫn mép dưới.
 		var bar := content.get_v_scroll_bar()
 		var foot:float = tip.cards[0].footer.position.y
@@ -809,7 +809,7 @@ func check_details():
 			bar.value = (bar.max_value-bar.page)*part
 			await create_timer(0.4).timeout
 			var both := [bar.value,bar.value+content.size.y]
-			var cut := both.filter(func(y): return y>1 and y<bar.max_value-1 and not ends.any(func(top): return y-top>=4 and y-top<=9))
+			var cut := both.filter(func(y): return y>1 and y<bar.max_value-1 and not ends.any(func(top): return absf(y-top-10)<=0.5))
 			check(cut.is_empty(),"cuộn tới %d%% thì cắt ngang dòng ở %s, các dòng %s"%[part*100,cut,ends.filter(func(top): return cut.any(func(y): return absf(y-top)<60))])
 			check(tip.cards[0].footer.position.y==foot and content.position.y+content.size.y<=foot,"cuộn mà chân thẻ đổi chỗ")
 			check(part<1 or absf(both[1]-bar.max_value)<=1,"cuộn hết mà chưa thấy dòng cuối")
