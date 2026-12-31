@@ -337,15 +337,22 @@ func sealable() -> bool:
 func sealing() -> bool:
 	return due>0
 
-# Dấu còn phải đóng (KiemTheMobile#440). Có cửa sổ nằm trên thì chờ nó đóng hẳn, quá hạn thì bỏ. Mọi lần trả xong trong lúc chờ gộp thành một dấu.
+# Dấu còn phải đóng (KiemTheMobile#440). Có cửa sổ nằm trên thì chờ nó đóng hẳn, quá hạn thì bỏ. Trả xong nhiệm vụ nữa trong lúc
+# dấu trước còn chờ hoặc còn hiện thì chỉ giữ một dấu, đóng lên nhiệm vụ trả sau cùng.
 const PATIENCE := 20000                                       # mili giây chờ nhiều nhất
 const REST := 300                                             # NPC nói tiếp thì hội thoại tắt rồi mở lại, đừng đóng dấu vào khe đó
 const SEEN := 1000                                            # dấu đã hiện từng này thì bị che cũng không đóng lại
 var due := 0                                                  # hạn chót, 0 là không có dấu nào
 var pressed_at := 0                                           # lúc bắt đầu đóng, 0 là đang chờ
 var clear_at := 0
+var latest := []                                              # danh sách mới nhất tới trong lúc bảng đứng yên chờ dấu
 
-func complete(now:int):
+func complete(id:int,now:int):
+	var next := latest if sealing() else tracked
+	due = 0
+	if next.any(func(item): return item.id==id):             # bảng còn ghi nhiệm vụ trước: chuyển tới nhiệm vụ vừa trả rồi mới đóng dấu
+		update_tasks(next)
+	latest = tracked
 	due = now+PATIENCE
 	pressed_at = 0
 
@@ -358,7 +365,10 @@ func press_seal(bloom:Node,covered:bool,now:int):
 		elif covered and now-pressed_at<SEEN:
 			bloom.lift(seal,frame)
 			pressed_at = 0
-	elif now>due:
+		return
+	if seal.visible:                                         # dấu của nhiệm vụ trước còn trên giấy
+		bloom.lift(seal,frame)
+	if now>due:
 		due = 0
 	elif now>=clear_at and sealable():
 		bloom.stamp(seal,frame)
@@ -366,7 +376,10 @@ func press_seal(bloom:Node,covered:bool,now:int):
 
 # Nhiệm vụ vừa xong còn nằm trên giấy tới khi dấu tan, không thì dấu đóng lên nhiệm vụ kế tiếp.
 func update_tasks(data:Array):
-	if is_same(tracked,data) or sealing():
+	if sealing():
+		latest = data
+		return
+	if is_same(tracked,data):
 		return
 	tracked = data
 	var keep := {}

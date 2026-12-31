@@ -96,7 +96,8 @@ Không cần port nào.
   trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
   câu báo và tin chat mới thì im.
 - Dấu "Hoàn Thành" (KiemTheMobile#440) đóng ở `mini_team.press_seal()`, chỉ khi không cửa sổ nào nằm trên nó. Đang bị che thì chờ tối đa `PATIENCE`,
-  quá thì bỏ. Trong lúc chờ và lúc đóng, bảng nhiệm vụ giữ nguyên nhiệm vụ vừa xong.
+  quá thì bỏ. Trong lúc chờ và lúc đóng, bảng nhiệm vụ giữ nguyên nhiệm vụ vừa xong. Trả tiếp
+  nhiệm vụ nữa thì bảng chuyển ngay sang nhiệm vụ đó, chỉ còn một dấu cho nhiệm vụ trả sau cùng.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
