@@ -9,11 +9,14 @@ const STEP := 197.394
 # Hình của bộ Thủy Mặc khung này cần, xem kit.gd. Các hình mới của thẻ (KiemTheMobile#447) không khai ở đây, xem item_skin.gd.
 const ART := Kit.RIMS+["chung/khung_chi_tiet","chung/nut_dong","chung/nut_nho","chung/nhan_nho","chung/sao_vang","chung/sao_trong",
 	"chung/duong_ke","chung/day_treo","chung/cuon_nen","chung/cuon_num"]
+const WARM := 1500                                           # micro giây mỗi khung dành cho việc dựng nét chữ trước
 const PAUSE := 80                                            # mili giây đứng yên thì coi như đã dừng cuộn
 var kit = null
 var events := []
 var cards := []
 var actions := Control.new()
+var spare := []                                              # nút thao tác đã dựng, chưa dùng
+var cold := []                                               # nét chữ chưa dựng, xem item_skin.glyphs()
 var close := Button.new()
 var close_icon:TextureRect
 var group := Control.new()
@@ -63,7 +66,19 @@ func _process(_dt:float):
 		if card.moved and not held and now-card.moved>=PAUSE:
 			card.moved = 0
 			settle(card)
-	set_process(cards.any(func(card): return card.moved>0))
+	if cold:
+		warm()
+	set_process(cold.size()>0 or cards.any(func(card): return card.moved>0))
+
+func warm():
+	var limit := Time.get_ticks_usec()+WARM
+	var server := TextServerManager.get_primary_interface()
+	while cold and Time.get_ticks_usec()<limit:
+		var row:Array = cold.pop_back()
+		server.font_render_glyph(row[0],row[1],row[2])
+		if row[3]:                                            # hết một cỡ chữ: nạp luôn bảng nét của cỡ đó, để khung sau làm tiếp
+			server.font_get_glyph_texture_rid(row[0],row[1],row[2])
+			return
 
 func settle(card:Card):
 	var bar := card.body.get_v_scroll_bar()
@@ -98,8 +113,10 @@ func dress(next):
 		return
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var skin := Card.Look.new(kit)                             # hai thẻ dùng chung một kho chữ và khung
+	skin.warm()
 	for card in cards:
-		card.dress(kit)
+		card.dress(skin)
 	close.text = ""
 	close.flat = true
 	close_icon.texture = kit.image("chung/nut_dong")
@@ -108,6 +125,11 @@ func dress(next):
 	rail.texture = kit.upright_image("chung/cuon_nen")
 	tassel.texture = kit.image("chung/day_treo")
 	tassel.size.y = 229
+	for action in spare:                                     # nút dựng trước khi có bộ hình
+		action.free()
+	spare = range(3).map(func(_i): return make_button(null))
+	cold = skin.glyphs()
+	set_process(true)
 
 func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> Texture2D:
 	if data.get("skill",false):
@@ -127,10 +149,16 @@ static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,h
 		current.y = minf(target.y,limit.y) if limit.y>0 else target.y
 	return current
 
+# Nút dựng một lần rồi dùng lại. Việc của nút ghi ở meta, đổi theo món.
 func button(item:Dictionary,sheet:Texture2D):
-	var action := Button.new()
+	var action:Button = spare.pop_back() if spare else make_button(sheet)
 	action.text = item.label
 	action.tooltip_text = item.label
+	action.set_meta("intent",item.intent)
+	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
+
+func make_button(sheet:Texture2D) -> Button:
+	var action := Button.new()
 	action.clip_text = true
 	action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	action.add_theme_font_size_override("font_size",26)
@@ -147,10 +175,21 @@ func button(item:Dictionary,sheet:Texture2D):
 		for key in ["normal","pressed","hover"]:
 			action.add_theme_stylebox_override(key,style)
 		action.add_theme_color_override("font_color",Color.YELLOW)
-	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
 	action.pressed.connect(func():
-		if visible and not action.is_queued_for_deletion():
-			choose(item.intent))
+		if visible and action.get_parent()==actions:
+			choose(action.get_meta("intent")))
+	return action
+
+# Bấm nút là đóng thẻ ngay trong lúc nút còn đang báo, nên chỉ gỡ ra chứ không xóa.
+func retire():
+	for action in actions.get_children():
+		actions.remove_child(action)
+		spare.append(action)
+
+func _notification(what:int):
+	if what==NOTIFICATION_PREDELETE:
+		for action in spare:
+			action.free()
 
 func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	if data.is_empty():
@@ -167,8 +206,7 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 		close_icon.texture = Region.region(skin,Rect2(182,0,42,50)) if skin else null
 		close.flat = skin!=null
 		close.text = "" if skin else "Đóng"
-	for child in actions.get_children():
-		child.free()
+	retire()
 	for item in data.actions:
 		button(item,skin)
 	actions.visible = not data.actions.is_empty()
@@ -199,10 +237,7 @@ func layout(view:Vector2):
 	tassel.position = Vector2(extra+WIDTH+26.5,rail.size.y-20)
 
 func clear_cards():
-	# Retire old buttons even when close was triggered inside a pressed callback.
-	for action in actions.get_children():
-		actions.remove_child(action)
-		action.queue_free()
+	retire()
 	for card in cards:
 		card.clear()
 

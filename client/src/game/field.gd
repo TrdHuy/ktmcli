@@ -119,6 +119,7 @@ func open(data:Dictionary):
 	upgrades = data.upgrades
 	inventory.set_recipes(upgrades.recipes)
 	rating.setup(upgrades)
+	rating.lend(spells)
 	icons = data.icons
 	drop_pivots = data.get("drop_pivots",{})
 	journal = data.journal
