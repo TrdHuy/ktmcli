@@ -292,6 +292,22 @@ func make_row(id:int) -> Dictionary:
 	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
 		"level":level,"title":label_at(card,152,31,184),"school":school}
 
+# Màu trong bảng nhiệm vụ: trên giấy và trên nét mực đều dịu, vẫn đọc rõ (KiemTheMobile#431).
+const NAME := Color("efdcaa")                                # tên nhiệm vụ
+const KIND := Color("c9ba94")                                # loại nhiệm vụ, dòng nhỏ trên tên
+const FAINT := Color("665f52")                               # chữ "Tiến độ"
+const DONE := Color("3f6b48")                                # số tiến độ
+const NOTE := 24                                             # cỡ dòng loại nhiệm vụ và dòng tiến độ
+static var kinds := RegEx.create_from_string("^((?:Tiếp theo: *)?\\[[^\\]]+\\]) *")
+static var names := RegEx.create_from_string("\\[color=([^\\]]+)\\]\\[lb\\]([^\\[\\]]+)\\]\\[/color\\]")
+
+# Tên người, vật trong ngoặc vuông: bỏ ngoặc, chữ đậm, màu dịu lại.
+func soften(bbcode:String) -> String:
+	bbcode = names.sub(bbcode,"[color=$1][b]$2[/b][/color]",true)
+	for tag in kit.tints.search_all(bbcode):
+		bbcode = bbcode.replace(tag.get_string(),"[color=#%s]"%kit.calm(Color.from_string(tag.get_string(1),kit.INK)).to_html(false))
+	return bbcode
+
 # paper: chữ nằm thẳng trên giấy, nên dùng màu mực và hạ sáng các màu server gửi.
 func rich(parent:Control,box:Rect2,text:String,color:Color,paper:=true) -> RichTextLabel:
 	var label := RichTextLabel.new()
@@ -354,9 +370,13 @@ static func lines(title:RichTextLabel) -> Array:
 		Vector2(title.get_line_width(i)+8,title.get_line_height(i))))
 
 # Cả hình co theo chiều cao dòng. Theo chiều ngang thì đầu bút, lòng và phần xơ co riêng, để lòng dài đúng bằng chữ.
+# Các nét dài bằng dòng dài nhất, để dòng loại nhiệm vụ và tên thành một mảng mực.
 func ink(stroke:Control,title:RichTextLabel,brush:Texture2D):
 	var tall:float = brush.get_height()
-	for line in lines(title):
+	var rows := lines(title)
+	var widest:float = rows.reduce(func(most,line): return maxf(most,line.size.x),0.0)
+	for line in rows:
+		line.size.x = widest
 		var fit:float = line.size.y/CORE.size.y
 		var top:float = line.position.y-CORE.position.y*fit
 		var tail := minf(TAIL,tasks.size.x-line.end.x)
@@ -371,24 +391,33 @@ func make_task(item:Dictionary) -> Button:
 		kit.hush(card)
 	entries.add_child(card)
 	var name_text:String = item.title
-	if item.db==-1:
+	var kind := kinds.search(name_text) if kit else null
+	if item.db==-1 and not kind:
 		name_text = name_text.replace("Tiếp theo:","<color=#ed61ff>Tiếp theo:</color>")
 	var stroke:Control
 	if kit:                                                  # tên nhiệm vụ nằm trên một nét mực
 		stroke = Control.new()
 		stroke.mouse_filter = MOUSE_FILTER_IGNORE
 		card.add_child(stroke)
-	var title := rich(card,Rect2(14,2,TITLE,40) if stroke else Rect2(14,0,340,40),name_text,Color("fff100"),false)
+	var title := rich(card,Rect2(14,2,TITLE,40) if stroke else Rect2(14,0,340,40),name_text.trim_prefix(kind.get_string()) if kind else name_text,NAME if kit else Color("fff100"),false)
+	if kit:
+		title.text = "[b]%s[/b]"%title.text
+	if kind:
+		title.text = "[font_size=%d][color=#%s]%s[/color][/font_size]\n%s"%[NOTE,KIND.to_html(false),Markup.colors(kind.get_string(1)),title.text]
 	var y := maxf(40,title.get_content_height())
 	if stroke:
 		stroke.draw.connect(ink.bind(stroke,title,kit.image("chung/dau_muc")))
 		y += 7
 	y += 3
 	var body := rich(card,Rect2(20,y,347,31.37),item.detail,Color.WHITE)
+	if kit:
+		body.text = soften(body.text)
 	y += maxf(31.37,body.get_content_height())
 	var mark := Vector2(326,1)                               # dấu xong đứng cạnh tiến độ, không có tiến độ thì cạnh tên
 	if item.progress:
 		var progress := rich(card,Rect2(20,y,302 if item.done else 347,31.37),"<color=#fdc091>Tiến độ:</color> "+item.progress,Color("00b6ff"))
+		if kit:
+			progress.text = "[font_size=%d][color=#%s]Tiến độ:[/color] [color=#%s][b]%s[/b][/color][/font_size]"%[NOTE,FAINT.to_html(false),DONE.to_html(false),Markup.colors(item.progress)]
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		mark.y = y
 		y += maxf(31.37,progress.get_content_height())
@@ -414,7 +443,7 @@ func edges() -> Array:
 		result.append(top)
 		for field in fields.slice(1):                        # khoảng cách dòng âm: phần đầu của dòng dưới lấn lên chân chữ của dòng trên
 			var lap:float = field.get_theme_constant("line_separation")
-			result.append_array(range(field.get_line_count()).map(func(i): return top+field.position.y+field.get_line_offset(i)-lap))
+			result.append_array(range(field.get_line_count()).map(func(i): return top+field.position.y+(field.get_line_offset(i)-lap if i else 0.0)))
 		result.append_array([top+fields[-1].position.y+fields[-1].get_content_height()+5,top+card.size.y])
 	return result
 
