@@ -248,7 +248,7 @@ const SPECTATOR_HIDDEN := ["windows","forge_results","production","people","toke
 var spectator_attributes := {}
 
 func quiet_profile_due() -> bool:
-	return phase=="playing" and not driver.viewing() and driver.quiet_profile.due(driver.entered,int(driver.character.get(5,0)))
+	return phase=="playing" and not driver.spectating and driver.quiet_profile.due(driver.entered,int(driver.character.get(5,0)))
 
 func spectator_view(data:Dictionary):
 	# Chỉ số của bot chỉ cập nhật bảng đang mở, không tự mở bảng. Bỏ phản hồi cộng điểm của bot.
