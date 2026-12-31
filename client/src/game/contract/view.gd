@@ -54,8 +54,10 @@ const PANELS := {
 #   text và value có thể mang thẻ <color=...>; chữ ngoài thẻ theo màu tint (RRGGBB, tính cho nền tối).
 # - change chỉ khác 0 ở mục "compare": 1 là hơn món đang mặc, -1 là kém. Mục này chỉ có ở main, khi có other và chỉ số hai món khác nhau.
 #   Hơn hay kém do bên dựng thẻ quyết định, ui không đọc số trong chữ.
+# - coin: đơn vị tiền của price: 0 Bạc khóa, 1 Bạc, 2 Đồng, 3 Đồng khóa, -1 là thứ khác hoặc không có giá.
+# Khung kỹ năng dùng cùng hình dạng này. lines (dãy dòng phẳng) còn trong thẻ, ui chỉ vẽ nó khi thẻ không có sections.
 # ui không dò chữ để biết mục. Gặp kind lạ thì vẫn hiện mục đó, không có biểu tượng.
-const CARD := ["name","title","forge","color","quality","units","icon","tags","sections","author","price"]
+const CARD := ["name","title","forge","color","quality","units","icon","tags","sections","author","price","coin"]
 const SECTIONS := ["wealth","require","suited","basic","attributes","compare","hidden","set","enhance","mount","book","skill","formation",
 	"signet","refine","expiry","intro"]
 
