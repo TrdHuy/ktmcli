@@ -25,7 +25,13 @@ class FakeConnection extends Infra.Connection:
 		elif frame.phase=="playing" and (not frame.watch.active or grip==Data.Watch.Grip.MINE) and command.op in Infra.Command.PLAY:
 			sent.append(command)
 	func enter(command: Infra.Command) -> String:
-		if not frame.watch.active:
+		if command.op=="forget_account":
+			frame.link.saved = frame.link.saved.filter(func(row): return row.user!=command.data.user)
+		elif command.op=="login_saved" and not frame.watch.active:
+			var ready:bool = frame.link.saved.any(func(row): return row.user==command.data.user and row.ready)
+			frame.phase = "servers" if ready else "guest"
+			frame.link.failure = "" if ready else "Hãy nhập lại mật khẩu."
+		elif not frame.watch.active:
 			frame.phase = {"login":"servers","server":"roster","select":"playing"}.get(command.op,frame.phase)
 		return frame.phase
 	func account(_action: String, _fields: Dictionary) -> Dictionary:
@@ -111,6 +117,14 @@ func run():
 	check(link.poll().phase=="guest","mở game ở phase guest")
 	link.send(command("mount"))
 	check(infra.link.sent.is_empty(),"chưa vào game thì không gửi lệnh nào")
+	infra.link.frame.link.saved = [{"user":"a","ready":true},{"user":"b","ready":false}]
+	check(link.enter(command("login_saved",{"user":"b"}))=="guest" and link.poll().link.failure!="","máy không giữ mật khẩu thì báo lỗi, không đứng chờ")
+	check(link.enter(command("login_saved",{"user":"a"}))=="servers" and link.poll().link.failure=="","đăng nhập bằng tài khoản đã nhớ")
+	link.enter(command("back_login"))
+	link.enter(command("forget_account",{"user":"a"}))
+	check(link.poll().link.saved.map(func(row): return row.user)==["b"],"chỉ xóa đúng tài khoản được chọn")
+	check(link.poll().link.saved.all(func(row): return not row.has("password")),"danh sách không kèm mật khẩu")
+	infra.link.frame.phase = "guest"
 	check(link.enter(command("login",{"user":"a","password":"b","remember":false}))=="servers","enter trả phase mới")
 	link.enter(command("server",{"id":1}))
 	link.enter(command("select",{"index":0}))

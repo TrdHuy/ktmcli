@@ -125,6 +125,8 @@ Không cần port nào.
   `add_window()`.
 - Chữ thưởng (`gains.gd`) và món vừa nhận (`rewards.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371, #412). Unity vẽ cả hai
   trên cùng, đè lên bảng.
+- Rìa màn đỏ khi trúng đòn và khi máu thấp là `hurt_edge.gd` (KiemTheMobile#430): phủ lên HUD, nằm dưới cửa sổ, chỉ tạo khi cần lần đầu, ẩn khi
+  hết đỏ. Bị đánh dồn dập thì giữ một mức, không nháy theo từng đòn. Ngưỡng máu thấp là `LOW` ở `meters.gd`. Đặt `calm` thì tắt hẳn, dành cho tùy chọn giảm chuyển động của #416.
 - Chữ thưởng chạy phía trên dòng "Tự động đánh", "Tự tìm đường" (KiemTheMobile#422). `screen.gd` khai chỗ hai dòng này vào `gains.avoid` mỗi khung.
   Hai dòng thưởng cách nhau `LINE`, đổi cỡ chữ thì đổi theo.
 - Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ

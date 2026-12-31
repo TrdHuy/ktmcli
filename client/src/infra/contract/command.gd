@@ -9,6 +9,9 @@ const ENTRY := {
 	"login": ["user","password","remember"], "server": ["id"], "back_login": [],
 	"new_role": [], "select": ["index"], "create": ["nickname","sex","village"],
 	"role_back": [], "role_exit": [], "reconnect": [], "leave": [],
+	# Tài khoản đã nhớ, theo Link.saved (KiemTheMobile#433). infra tự lấy mật khẩu trong kho khóa của máy; không giữ mật khẩu
+	# (ready false) hoặc mở không được thì báo lỗi ở Link.failure như đăng nhập sai. forget_account xóa cả mật khẩu.
+	"login_saved": ["user"], "forget_account": ["user"],
 }
 
 # Trong game. Gọi bằng Connection.send().

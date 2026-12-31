@@ -42,7 +42,13 @@ static func run(Rack,Look,Updater):
 					var horse:Array = frames[0].filter(func(piece): return piece[3]==12)
 					assert(horse.size()==1 and horse[0][0]==0 and horse[0][2]==[0])
 					assert(frames[1].any(func(piece): return piece[3]==12 and piece[2]==[1]))
-	assert(rack.cache.size()==24)
+	# Cả 32 dáng đều vừa được hỏi nên không dáng nào bị bỏ. Lâu không ai hỏi thì về 24 dáng mới nhất (KiemTheMobile#364).
+	assert(rack.cache.size()==32)
+	var newest:Array = rack.cache.keys().slice(-24)
+	for key in rack.used:
+		rack.used[key] -= 60000
+	rack.trim(Time.get_ticks_msec())
+	assert(rack.cache.keys()==newest)
 	rack.reset()
 	for riding in [true,false]:
 		var incomplete:Dictionary = Look.wardrobe(parts,items,false,[7,7,7],riding)

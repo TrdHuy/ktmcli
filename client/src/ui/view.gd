@@ -2,6 +2,8 @@ extends CanvasLayer
 const Spans = preload("name_spans.gd")
 const Hole = preload("camera_hole.gd")
 var layers := preload("canvas.gd").new()
+const HurtEdge = preload("hurt_edge.gd")
+const Meters = preload("meters.gd")
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
 var top_functions = preload("top_functions.gd").new()
@@ -33,6 +35,9 @@ var npc_talk = preload("npc_talk.gd").new()
 var npc_preview := false
 var dialogue = preload("conversation.gd").new()
 var access = Account.make_access()
+var quick = Account.make_quick()
+var remembers := false                                   # máy không nhớ được tài khoản thì không có thẻ nhanh
+var signing_user := ""                                   # tài khoản đang đăng nhập, để thẻ nhanh hiện vòng chờ
 var board = preload("event_board.gd").new()
 var submission = preload("submission.gd").new()
 var rounds = preload("rounds.gd").new()
@@ -41,6 +46,7 @@ var shop = preload("shop.gd").new()
 var trade = preload("trade.gd").new()
 var warehouse = preload("warehouse.gd").new()
 var stalls = preload("stalls.gd").new()
+var hurt_edge = null                                         # hurt_edge.gd, chỉ có từ lúc trúng đòn lần đầu
 var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
@@ -137,7 +143,7 @@ func _ready():
 	build.add_theme_color_override("font_outline_color",Color.BLACK)
 	build.add_theme_constant_override("outline_size",5)
 	build.hide()
-	for child in [login_scene,build,form,hint,button,network]:
+	for child in [login_scene,build,quick,form,hint,button,network]:
 		layers.add_ui(child)
 	spectator.hide()
 	spectator.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -346,6 +352,7 @@ func layout(view:Vector2,margin:=0.0):
 	top_functions.covered = layers.opened.size()>0 or message_box.visible or client_dialog.visible or offline.visible
 	servers.layout(view)
 	access.layout(view)
+	quick.layout(view)
 	board.layout(view,holes)
 	settings.layout(view)
 	quick_items.layout(view)
@@ -402,6 +409,7 @@ func layout(view:Vector2,margin:=0.0):
 	var covered:bool = access.visible and access.covering()
 	form.modulate.a = 0.0 if covered else 1.0
 	hint.modulate.a = 0.0 if covered and hint.text else 1.0
+	quick.visible = remembers and quick.theme!=null and form.visible and access.visible and not covered
 	login_scene.size = view
 	build.size = build.get_minimum_size()
 	build.position = Vector2(margin+24,view.y-build.size.y-12)
@@ -471,11 +479,15 @@ func own_figure() -> Rect2:
 	var zoom:float = hud.state.get("zoom",1.0)
 	var half:float = MOUNTED if own and own[0].mounted else FIGURE.x
 	var result := Rect2(feet-Vector2(half,FIGURE.y)*zoom,Vector2(half*2,FIGURE.y+20)*zoom)
-	if own:
-		var label:Rect2 = plates.layer.vung("v%s"%own[0].id) if plates and plates.layer else role_headers.area(own[0])
-		if label.has_area():
-			result = result.merge(label)
-	return result
+	var label := own_label()
+	return result.merge(label) if label.has_area() else result
+
+# Vùng nhãn trên đầu của nhân vật mình, rỗng khi nhãn chưa hiện.
+func own_label() -> Rect2:
+	for row in role_headers.rows:
+		if row.leader:
+			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
+	return Rect2()
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:
@@ -539,7 +551,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -724,7 +736,11 @@ func show_session(data:Dictionary):
 			board.event_enabled = false
 			chat.reset()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
-	access.visible = data.enabled and data.phase in ["guest","lost"]
+	# Đang đăng nhập thì hai thẻ nằm trong khung giấy vẫn hiện, chỉ khóa lại.
+	var busy:bool = data.phase=="authenticating" and access.theme!=null
+	access.visible = data.enabled and (busy or data.phase in ["guest","lost"])
+	access.set_busy(busy)
+	quick.set_waiting(signing_user if busy else "")
 	if data.phase!="playing":
 		message_box.dismiss()
 		pin_box.dismiss()
@@ -785,6 +801,29 @@ func show_spectator(data:Dictionary,viewing:=true):
 	spectator.size.y = 64 if ended else 32
 	# A quiet gap while the bot enters the game again. Hidden once frames return.
 	spectator_note.visible = data.get("rejoining",false) and ended.is_empty() and not watch_bar.note.is_visible_in_tree()
+
+# Thẻ Tài khoản nhanh (KiemTheMobile#433). Chọn thì chờ, thiếu mật khẩu thì điền tên, xóa thì hỏi lại.
+func choose_account() -> Array:
+	var result := []
+	for event in quick.drain():
+		match event.op:
+			"login_saved":
+				signing_user = event.user
+				result.append(event)
+			"type_password":
+				form.prefill(event.user,"")
+			"add_account":
+				form.prefill("","")
+			"forget_account":
+				client_dialog.present({"title":"Xóa tài khoản","content":"Xóa %s khỏi máy này? Mật khẩu đã nhớ cũng bị xóa."%event.user,
+					"ok":event,"cancel":{},"welcome":false})
+	return result
+
+func signing(rows:Array) -> Array:
+	for row in rows:
+		if row.op=="login":
+			signing_user = row.user
+	return rows
 
 func notice(message:String):
 	if settings.visible and message:
@@ -890,7 +929,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,item_details,offline,revival,notifications,rewards]:
 		result.append([window,&"dress",[kit]])
 	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
 		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
@@ -907,11 +946,21 @@ func calm(on:bool):
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
 	if not quest_marks:
-		quest_marks = preload("quest_marks.gd").new()
+		quest_marks = under(preload("quest_marks.gd").new())
 		quest_marks.calm = radar.calm
-		layers.underlay.add_child(quest_marks)
-		layers.underlay.move_child(quest_marks,0)
 	return quest_marks
+
+func under(layer:Control) -> Control:
+	layers.underlay.add_child(layer)
+	layers.underlay.move_child(layer,0)
+	return layer
+
+func feel(hits:Array,vitals:Dictionary,now:int):
+	if not hurt_edge and (hits.any(HurtEdge.hurts.bind(vitals)) or Meters.low(vitals)):
+		hurt_edge = HurtEdge.new()
+		layers.add_main(hurt_edge)
+	if hurt_edge:
+		hurt_edge.refresh(hits,vitals,now)
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress_boxes(kit:Kit):
@@ -1004,7 +1053,11 @@ func draw_state(data:Dictionary):
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
-	hit_labels.display(data if hud.visible else {})
+	if hud.visible and data.get("hits"):
+		var label := own_label()
+		hit_labels.display(data,Vector2(data.get("focus",Vector2.ZERO).x,label.position.y) if label.has_area() else null)
+	else:
+		hit_labels.display({})
 	hud.update_state(data)
 	profile.fold.scale = team.launcher.scale
 	profile.fold.position = hud.fold_spot()-profile.fold.size/2

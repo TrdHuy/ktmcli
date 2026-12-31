@@ -66,6 +66,22 @@ class FakeAccess extends Account.Access:
 	func render(result: Dictionary) -> void: page = result.get("page",page)
 	func drain() -> Array: return []
 
+class FakeQuick extends Account.Quick:
+	var rows := []
+	var waiting := ""
+	var events := []
+	func layout(_view: Vector2) -> void: pass
+	func show_accounts(list: Array, _factions: Dictionary) -> void: rows = list
+	func set_waiting(user: String) -> void: waiting = user
+	func drain() -> Array:
+		var result := events
+		events = []
+		return result
+	func press(index: int) -> void:
+		if not waiting:
+			var row:Dictionary = rows[index]
+			events.append({"op":"login_saved" if row.ready else "type_password","user":row.user})
+
 func run():
 	var entry := FakeEntry.new()
 	entry.show_phase("guest",[],[])
@@ -89,4 +105,17 @@ func run():
 	access.render({"page":"register"})
 	check(access.covering(),"có page thì mở bảng")
 	access.free()
+	var quick := FakeQuick.new()
+	quick.show_accounts([{"user":"a","ready":true},{"user":"b","ready":false}],{})
+	quick.press(0)
+	check(quick.drain()==[{"op":"login_saved","user":"a"}] and quick.drain().is_empty(),"máy giữ mật khẩu thì bấm là đăng nhập")
+	quick.press(1)
+	check(quick.drain()==[{"op":"type_password","user":"b"}],"máy không giữ mật khẩu thì phải gõ")
+	quick.set_waiting("a")
+	quick.press(1)
+	check(quick.drain().is_empty(),"đang chờ thì không bấm được dòng nào")
+	quick.set_waiting("")
+	quick.press(0)
+	check(quick.drain().size()==1,"hết chờ hoặc lỗi thì bấm lại được")
+	quick.free()
 	return problems

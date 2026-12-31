@@ -8,6 +8,8 @@ const ROSTER := ["roster","creation"]
 const QUIET := ["guest","servers"]
 const SILENT := ["creating","entering","role_error"]
 
+const SIGNING := ["guest","authenticating","lost"]
+var accounts                                             # danh sách đang hiện ở thẻ Tài khoản nhanh
 var state
 var view
 var profile
@@ -32,6 +34,9 @@ func update():
 		# Server từ chối ngay thì phase không đổi, bảng mất kết nối phải hiện lại.
 		view.offline.display(frame.phase)
 	state.reconnecting = false
+	if frame.phase in SIGNING and not is_same(accounts,frame.link.saved):
+		accounts = frame.link.saved
+		view.quick.show_accounts(accounts,state.factions())
 	if frame.phase=="authenticating":
 		wait(frame.link.login_wait if frame.link.login_wait else "login")
 	else:
@@ -91,6 +96,7 @@ func wait(stage:String):
 	login_wait = stage
 	if stage in ["directory","server"]:
 		view.form.hide_login()
+		view.access.hide()
 	show_waiting()
 
 # Khung chọn nhân vật hiện trước, danh sách tới sau.
