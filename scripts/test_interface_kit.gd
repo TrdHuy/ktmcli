@@ -686,6 +686,14 @@ func check_quest_stroke():
 			"nét mực không phủ hết tên \"%s\": %s"%[text,cores])
 		check(cores.all(func(core): return core.end.x+33<=mini.tasks.size.x),"tên nhiệm vụ không chừa phần xơ của nét mực: %s"%[cores])
 		check(card.get_child(0).draw.get_connections().size()==1,"tên nhiệm vụ không có nét mực")
+	# Loại nhiệm vụ là dòng nhỏ riêng, tên trong nội dung không còn ngoặc vuông, màu dịu mà vẫn đọc được trên giấy (KiemTheMobile#431).
+	for row in [["[Chính] Sồ Phượng","[Chính]\nSồ Phượng"],["Tiếp theo: [Phụ] Truy Binh","Tiếp theo: [Phụ]\nTruy Binh"],["Không loại","Không loại"]]:
+		var card:Button = mini.make_task({"db":-1 if "Tiếp" in row[0] else 1,"title":row[0],"detail":"Tìm <color=red>[Bạch Thu Lâm]</color> ở <color=#00ff2a>Tân thủ thôn</color> [2]","progress":"1/1","done":true,"goal":null})
+		var fields:Array = card.get_children().filter(func(node): return node is RichTextLabel)
+		var words:Array = fields.map(func(field): return field.get_parsed_text())
+		check(words==[row[1],"Tìm Bạch Thu Lâm ở Tân thủ thôn [2]","Tiến độ: 1/1"],"chữ trong bảng nhiệm vụ: %s"%[words])
+		var tones:Array = RegEx.create_from_string("color=#(\\w+)").search_all(fields[1].text).map(func(tag): return Color(tag.get_string(1)))
+		check(tones.size()==2 and tones.all(func(tone): return tone.s<0.65 and Kit.contrast(tone)>=Kit.CONTRAST),"màu trong nội dung nhiệm vụ: %s"%[tones])
 	ui.free()
 
 # Danh sách dài hơn khung: thả tay ở mức nào cũng không có dòng chữ nào hiện một phần, và có mũi tên khi bên dưới còn chữ (KiemTheMobile#374).
@@ -781,6 +789,20 @@ func check_details():
 			check(ui.drain()==[{"op":"discard"}] and not tip.visible,"nút thao tác của chi tiết món")
 		ui.free()
 	check(found[0]==found[1],"nút ở chi tiết món đổi chỗ: %s"%[found])
+	# Thẻ dài phải cuộn: đáy khung nằm giữa hai dòng, không cắt ngang chữ (KiemTheMobile#431).
+	for size in [0,1,2,3]:
+		var ui = window(full())
+		ui.layout(Vector2(root.size))
+		var tip = ui.item_details
+		var long := row.duplicate()
+		long.lines = range(40+size).map(func(i): return ["","ffffff","Dòng thứ %d "%i+"chữ ".repeat(i%7*size)])
+		tip.display({"main":long,"other":{},"actions":[]},{},{})
+		await process_frame
+		var content:RichTextLabel = tip.cards[0].body
+		var ends := range(content.get_line_count()).map(func(i): return content.get_line_offset(i))
+		var bottom := content.size.y-content.get_theme_stylebox("normal").content_margin_top
+		check(content.get_content_height()>content.size.y and ends.any(func(top): return absf(top-bottom)<=8),"đáy thẻ cắt ngang dòng: %s, các dòng %s"%[bottom,ends.slice(-28,-18)])
+		ui.free()
 
 # Font nghiêng có nét cuối nhô ra ngoài bề ngang đo được: ô cắt chữ phải chừa chỗ, phép đo phải tính cả phần đó.
 func check_tails():
@@ -879,6 +901,8 @@ func check_hud_letters():
 	var pitch:float = chat.rows[4].position.y-chat.rows[3].position.y
 	var seen:float = chat.scroll.size.y-(2*pitch+chat.rows[4].size.y)     # âm: phần trên của dòng thứ ba bị cắt
 	check(seen>=-tall*0.15,"chat nhỏ cắt dòng đầu: %.1f, dòng cao %.1f"%[seen,tall])
+	chat.layout(Vector2(1920,1080))
+	check(chat.paper.get_rect().end.y-chat.scroll.get_rect().end.y>=14 and chat.scroll.position.y-chat.paper.position.y>=12,"chữ chat nhỏ chạm viền: %s trong %s"%[chat.scroll.get_rect(),chat.paper.get_rect()])
 	chat.free()
 	var board := preload("res://src/ui/event_board.gd").new()
 	root.add_child(board)

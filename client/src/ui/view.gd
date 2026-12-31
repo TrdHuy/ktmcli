@@ -49,6 +49,7 @@ var stalls = preload("stalls.gd").new()
 var hurt_edge = null                                         # hurt_edge.gd, chỉ có từ lúc trúng đòn lần đầu
 var quest_marks = null                                       # quest_marks.gd, chỉ có khi gói có huy hiệu
 var headers = preload("monster_headers.gd").new()
+var life_trail := preload("life_trail.gd").new()
 var stall_labels = preload("stall_labels.gd").new()
 var role_headers = preload("role_headers.gd").new()
 var plates = null                                            # name_plates.gd, chỉ có khi bật nút Nhãn mới
@@ -462,10 +463,19 @@ func uncovered(area:Vector2) -> Array:
 	if spectator.is_visible_in_tree():
 		result.append(spectator.get_global_rect())
 	result.append_array(watch_bar.places())
-	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
-		if is_instance_valid(window) and window.is_visible_in_tree():
-			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
-	return result.filter(func(place): return place.has_area())
+	return (result+windows_shown(area)).filter(func(place): return place.has_area())
+
+# Chỗ của mọi cửa sổ và hộp đang mở.
+func windows_shown(area:Vector2) -> Array:
+	return (layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]).filter(func(window):
+		return is_instance_valid(window) and window.is_visible_in_tree()).map(func(window):
+		return drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
+
+func press_seal(now:int):
+	var mini = team.mini
+	if mini.due:
+		var place:Rect2 = mini.seal.get_global_rect()
+		mini.press_seal(clicks.bloom,windows_shown(layers.size).any(func(window): return window.intersects(place)),now)
 
 # Nhân vật của mình: người, ngựa và nhãn trên đầu. Mép map giữ khung nhìn lại nên người không luôn ở giữa màn.
 const FIGURE := Vector2(45,105)                              # nửa bề ngang và chiều cao từ chân tới chỗ đặt nhãn, ở mức thu phóng 1
@@ -488,6 +498,25 @@ func own_label() -> Rect2:
 		if row.leader:
 			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
 	return Rect2()
+
+# Hoạt ảnh thanh máu trên đầu mình và trên đầu quái, xem life_trail.gd. Server chỉ báo chí mạng của đòn mình đánh ra hoặc nhận vào.
+# Máu tối đa của mình đổi (lên ngựa, thay đồ) thì thanh bắt đầu lại từ mức mới, không coi là mất máu.
+func track_life(hits:Array,now:int):
+	var struck := {}
+	for hit in hits:
+		if hit.kind==5 and (hit.taken if hit.leader else hit.monster):
+			struck[hit.target] = true
+	var neat:bool = plates!=null and plates.layer!=null
+	if hud.visible:
+		for row in role_headers.rows:
+			if row.leader:
+				if row.hp>=0 and life_trail.touch(row.id,hud.meters.limits[0],row.hp,struck.has(row.id),now):
+					life_trail.place(row.id,plates.life_box("v%d"%row.id) if neat else role_headers.life_box(row),now)
+				break
+	for row in headers.rows:
+		if row.bar and life_trail.touch(row.id,row,row.percent,struck.has(row.owner[1]),now):
+			life_trail.place(row.id,plates.life_box("q"+row.id) if neat else headers.life_box(row),now)
+	life_trail.settle(plates if plates else role_headers)
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:
@@ -937,11 +966,12 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
 	return result
 
-# Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút và huy hiệu nhiệm vụ.
+# Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút, huy hiệu nhiệm vụ, rìa đỏ. Mảnh tạo muộn thì lúc tạo lấy theo radar.
 func calm(on:bool):
 	clicks.calm(on)
-	for piece in [top_functions,radar,local_map]+([quest_marks] if quest_marks else []):
-		piece.calm = on
+	for piece in [top_functions,radar,local_map,quest_marks,hurt_edge]:
+		if piece:
+			piece.calm = on
 
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
@@ -958,6 +988,7 @@ func under(layer:Control) -> Control:
 func feel(hits:Array,vitals:Dictionary,now:int):
 	if not hurt_edge and (hits.any(HurtEdge.hurts.bind(vitals)) or Meters.low(vitals)):
 		hurt_edge = HurtEdge.new()
+		hurt_edge.calm = radar.calm
 		layers.add_main(hurt_edge)
 	if hurt_edge:
 		hurt_edge.refresh(hits,vitals,now)
