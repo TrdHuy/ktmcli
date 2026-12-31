@@ -128,7 +128,10 @@ Không cần port nào.
   duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
   (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
 - Khung chi tiết (`item_details.gd`) dựng theo `PanelView.CARD`, không dò chữ. `item_card.gd` là một thẻ, `item_sheet.gd` là phần cuộn chia mục,
-  `item_skin.gd` giữ tên hình, font, cỡ chữ và kiểu thay thế khi gói thiếu món. Thẻ chỉ có `lines` thì vẽ thành một mục không tiêu đề.
+  `item_skin.gd` giữ tên hình, font, cỡ chữ và kiểu thay thế khi gói thiếu món. Thẻ chỉ có `lines` thì vẽ thành một mục không tiêu đề. Phần chia mục là các node
+  `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
+  dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
+  (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
 - Ánh sáng ở đầu thẻ là `item_shine.gd`, nhịp 5 giây, lúc nghỉ không vẽ. `item_details.shine()` là chỗ duy nhất bật tắt.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.

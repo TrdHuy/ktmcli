@@ -22,8 +22,17 @@ var mirror := KtmItemDetails.new()
 var detail_rating := KtmRating.new()
 var spell_data = null
 var spell_book:RefCounted
+var spell_owner:Spells
 
-# The spell book for the tooltip's skill lines, loaded once per data table.
+# The spell book for the tooltip's skill lines, loaded once per data table. The
+# field lends its own book and builds it while the map loads: left to the first
+# tooltip or the first cast, that one frame takes 20 ms longer.
+func lend(spells:Spells):
+	spell_data = spells.data
+	spell_owner = spells
+	if spells.data.has("skills") and spells.data.has("curves"):
+		spells.core_book()
+
 func core_spells(context:Dictionary) -> RefCounted:
 	var data = context.get("spells",{})
 	if not data is Dictionary or not data.has("skills") or not data.has("curves"):
@@ -31,7 +40,8 @@ func core_spells(context:Dictionary) -> RefCounted:
 	if not is_same(data,spell_data):
 		spell_data = data
 		spell_book = Spells.new(data).core_book()
-	return spell_book
+		spell_owner = null
+	return spell_owner.core_book() if spell_owner else spell_book
 
 func finish(card:Dictionary) -> Dictionary:
 	card.color = Color(COLORS.get(card.quality,"ffffff"))

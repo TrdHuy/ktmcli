@@ -12,14 +12,16 @@ const PITCH := 46.0                                          # một dòng của
 const ICON := Rect2(34,34,120,120)
 const LIMIT := 1060.0                                        # thẻ cao nhất trên khung màn cao 1080
 const HEADER := 159.0                                        # phần mực trên đầu hình khung_chi_tiet, theo điểm của hình
+const BAND := 80.0                                           # đoạn cạnh lấy từ hình viền
 const STAR := 24.0
 const SHINE := Color(1.3,1.25,1.1)                           # sao của bộ hơi tối trên nền mực
+const HALO := 10                                             # viền tối quanh tên khi đầu thẻ là hình cũ, vốn có rồng mây vàng ngay sau chữ
 const QUALITY := ["","green","blue","purple","orange","yellow"]
 var skin := Look.new()
 var box := Control.new()
 var paper := Panel.new()
 var head := Panel.new()
-var rim := Panel.new()                                        # viền, nằm trên nền mực và dải "Hiện tại"
+var rim := Rim.new()                                          # viền, nằm trên nền mực và dải "Hiện tại"
 var hills := []
 var backing := TextureRect.new()
 var icon := TextureRect.new()
@@ -44,6 +46,27 @@ var limit := LIMIT                                            # thẻ cao nhất
 var room := 0.0                                              # chiều cao dành cho chữ
 var moved := 0                                               # lúc cuộn gần nhất, 0 là đã đứng yên
 var glide = null                                             # đang tự đưa về mép dòng
+
+# Phần trên của viền: hai góc, hai cạnh và mép trên, dài tới hết đầu thẻ. Dưới đó hình khung đã có viền, vẽ cả ô thì tốn một lớp trong suốt.
+class Rim extends Control:
+	var picture:Texture2D
+	var sides := [0,0,0,0]
+
+	func _draw():
+		if not picture:
+			return
+		var wide := picture.get_width()
+		var left:float = sides[0]
+		var right:float = sides[2]
+		var top:float = sides[1]
+		var fit:float = Look.ART
+		var corner := Vector2(left,top)*fit
+		var far := size.x-right*fit
+		var tall := size.y-corner.y
+		for row in [[Rect2(Vector2.ZERO,corner),Rect2(0,0,left,top)],[Rect2(far,0,right*fit,corner.y),Rect2(wide-right,0,right,top)],
+				[Rect2(corner.x,0,far-corner.x,corner.y),Rect2(left,0,wide-left-right,top)],
+				[Rect2(0,corner.y,corner.x,tall),Rect2(0,top,left,BAND)],[Rect2(far,corner.y,right*fit,tall),Rect2(wide-right,top,right,BAND)]]:
+			draw_texture_rect_region(picture,row[0],row[1])
 
 func _init(current:bool):
 	box.size.x = WIDTH
@@ -83,7 +106,7 @@ func _init(current:bool):
 		worn.text = "Hiện tại"
 		worn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		worn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dress(null)
+	dress(skin)
 
 static func add(parent:Node,node:Control,area:Rect2) -> Control:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,23 +115,29 @@ static func add(parent:Node,node:Control,area:Rect2) -> Control:
 	node.size = area.size
 	return node
 
-func dress(kit):
-	skin = Look.new(kit)
+func dress(look:Look):
+	skin = look
 	body.skin = skin
+	var kit = skin.kit
 	paper.add_theme_stylebox_override("panel",skin.frame())
 	head.add_theme_stylebox_override("panel",skin.plate("head"))
 	head.visible = skin.modern()
+	for node in [title,forge,short]:
+		node.add_theme_color_override("font_outline_color",Kit.EDGE)
+		node.add_theme_constant_override("outline_size",0 if skin.modern() else HALO)
 	rim.visible = skin.picture(Look.RIM)!=null
 	if rim.visible:
-		rim.add_theme_stylebox_override("panel",kit.box(Look.RIM,Look.ART))
+		rim.picture = skin.picture(Look.RIM)
+		rim.sides = kit.piece(Look.RIM).get("lat",rim.sides)
 	for node in hills:
 		node.texture = skin.picture(Look.HILLS)
 	line.texture = skin.picture("chung/duong_ke")
 	pill.add_theme_stylebox_override("panel",skin.plate("price"))
+	inscribe(skin.points("name"))
 	skin.write(short,Look.TEXT,skin.points("text"),Kit.CREAM)
 	skin.write(forge,Look.VALUE,skin.points("forge"),Kit.CREAM)
 	skin.write(author,Look.TEXT,skin.points("text"),Kit.INK)
-	skin.write(price,Look.VALUE,skin.points("text"),Kit.GOLD)
+	skin.write(price,Look.VALUE,skin.points("price"),Kit.GOLD)
 	if kit:
 		stars.modulate = SHINE
 		stars.drawn = [kit.image("chung/sao_vang"),kit.image("chung/sao_trong")]
@@ -161,8 +190,9 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 	body.size.y = room
 	footer.position.y = body.position.y+room+10
 	box.size.y = body.position.y+room+tail
-	for node in [paper,rim]:
-		node.size = box.size
+	paper.size = box.size
+	rim.size = Vector2(WIDTH,bottom)
+	rim.queue_redraw()
 	var tall := box.size.y
 	for row in [[0,Vector2(16,tall-165)],[1,Vector2(WIDTH-316,tall-190)],[2,Vector2(WIDTH-316,bottom+110)]]:
 		hills[row[0]].position = row[1]
@@ -170,17 +200,23 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 	hills[2].visible = tall-bottom>500
 	paper.queue_redraw()
 
+func inscribe(points:int):
+	skin.write(title,Look.VALUE,points,Kit.CREAM)
+	title.add_theme_constant_override("line_spacing",roundi(PITCH-skin.font(Look.VALUE).get_height(points)))
+
 # Đầu thẻ: tên, vạch, rồi mức cường hóa và sao cùng hàng. Tên dài thì thu chữ, vẫn dài thì xuống dòng. Trả về mép dưới.
 func top(data:Dictionary,textures:Dictionary) -> float:
 	var width := NAME.size.x-close_room
 	var letters := skin.font(Look.VALUE)
 	var words:String = data.get("title",data.name)
+	# Chỉ hai cỡ, cỡ nhỏ trùng với cỡ của giá: mỗi cỡ chữ mới là một lần dựng nét, thẻ mở ra sẽ khựng.
 	var points := skin.points("name")
-	while points>skin.points("least") and skin.breadth(words,Look.VALUE,points)>width:
-		points -= 1
+	if skin.breadth(words,Look.VALUE,points)>width:
+		points = skin.points("least")
+	if title.get_theme_font_size("font_size")!=points:
+		inscribe(points)
+	title.add_theme_color_override("font_color",Kit.lift(data.color) if skin.kit else data.color)
 	title.text = words
-	skin.write(title,Look.VALUE,points,Kit.lift(data.color) if skin.kit else data.color)
-	title.add_theme_constant_override("line_spacing",roundi(PITCH-letters.get_height(points)))
 	title.position = NAME.position
 	title.size = Vector2(width,0)
 	title.size.y = maxf(NAME.size.y,title.get_minimum_size().y)
@@ -240,7 +276,7 @@ func foot(data:Dictionary):
 	coin.texture = skin.picture(Look.COINS[unit]) if unit in range(4) else null
 	var mark := 68.0 if coin.texture else 0.0
 	var most := WIDTH-2*SIDE-mark-60
-	var words := minf(skin.breadth(data.price,Look.VALUE,skin.points("text"))+6,most)
+	var words := minf(skin.breadth(data.price,Look.VALUE,skin.points("price"))+6,most)
 	price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if words==most else TextServer.AUTOWRAP_OFF
 	price.size = Vector2(words,0)
 	price.size.y = maxf(60,price.get_minimum_size().y)
