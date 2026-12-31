@@ -64,6 +64,9 @@ var skip := Button.new()
 func _init(shared):
 	view = shared
 	spots = Spots.new(shared,self)
+	for node in [title,words,skip,next]:                  # gắn ngay, gói không có hình thì vẫn được dọn cùng lớp này
+		box.add_child(node)
+	add_child(box)
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -81,6 +84,7 @@ func dress(images):
 	arrow = kit.picture(ARROW,Rect2())
 	hand = kit.picture(HANDS.tap[0],Rect2())
 	face = kit.picture(ARROW,Rect2(PAD,PAD,FACE,FACE))
+	box.add_child(face)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	box.add_theme_stylebox_override("panel",kit.box("chung/khung_sang",0.5))
 	words.bbcode_enabled = true
@@ -97,10 +101,9 @@ func dress(images):
 		button.size = KEY
 	next.pressed.connect(forward)
 	skip.pressed.connect(back)
-	for node in [face,title,words,skip,next]:
-		box.add_child(node)
-	for node in [ring,frame,arrow,box,hand]:
+	for node in [ring,frame,arrow,hand]:
 		add_child(node)
+	move_child(box,arrow.get_index())                          # trên mũi tên, dưới bàn tay
 
 func drain() -> Array:
 	var result := events
