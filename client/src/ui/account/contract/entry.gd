@@ -27,6 +27,8 @@ enum Screen { NONE, LOGIN, SELECT, CREATE }
 @abstract func offer_remember(available: bool) -> void
 @abstract func prefill(user: String, password: String) -> void
 @abstract func clear_credentials() -> void
+# Tài khoản vừa bị xóa khỏi máy: ô đăng nhập đang chứa đúng tên này thì xóa trống cả tên và mật khẩu, tên khác thì giữ nguyên.
+@abstract func forget(user: String) -> void
 
 # Hộp báo khi chọn nhân vật sai: title, content, ok, cancel, welcome, selection. has_error() xem, take_error() lấy một lần.
 @abstract func has_error() -> bool

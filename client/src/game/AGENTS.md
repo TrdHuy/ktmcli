@@ -16,7 +16,7 @@ Hàm tạo: `static func make() -> Game`. `Game` là Node, có ba phần:
 | `Controls` | Nhận chạm và thao tác; ra hàng đợi `Order` (lệnh gửi server) và `View` (bảng) | hàng đợi lấy mỗi khung, thường rỗng |
 | `Loads` | Phiếu tải ra, dữ liệu vào | lấy mỗi khung, thường rỗng |
 
-Không cần port nào. `Surface` là những gì game cần biết về màn hình, gốc chép từ ui.
+Không cần port nào. `Surface` là những gì game cần biết về màn hình, gốc chép từ ui. `Surface.calm` là lựa chọn giảm chuyển động.
 
 ## Contract dùng
 

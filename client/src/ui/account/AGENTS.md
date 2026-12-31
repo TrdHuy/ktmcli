@@ -44,7 +44,7 @@ Chấm trạng thái ở màn chọn máy chủ vẫn lấy từ hình cũ vì b
 ## Thẻ Tài khoản nhanh
 
 `quick.gd` chỉ vẽ danh sách và phát sự kiện. `ui/view.gd` nối vào phiên: đang đăng nhập thì gọi `set_waiting()`, vòng chờ hiện ngay ở dòng đó
-thay cho hộp chờ của `flow`; phiên về lại màn đăng nhập thì tắt. Xóa phải qua hộp hỏi lại. Máy không có kho khóa thì không hiện thẻ.
+thay cho hộp chờ của `flow`; phiên về lại màn đăng nhập thì tắt. Xóa phải qua hộp hỏi lại, đồng ý rồi thì gọi `Entry.forget()` để ô đăng nhập không còn giữ tài khoản đó. Máy không có kho khóa thì không hiện thẻ.
 
 ## Nhân vật ở màn chọn và tạo
 
