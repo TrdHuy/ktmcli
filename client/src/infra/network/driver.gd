@@ -643,6 +643,7 @@ func dispatch(frames:Array,expected:=-1):
 			if frame[0]==50001:
 				var pair = Proto.parse(PackedStringArray(["role_attributes","bool"]),{1:null,2:false},frame[1],[1])
 				if pair and pair[1]!=null:
+					quiet_profile.hush(pair)
 					profiles.append(pair)
 				continue
 			if frame[0] in [50034,50036,50037,50053,50054,50139]:
@@ -1903,6 +1904,7 @@ const Forge = preload("forge.gd")
 var forge_results := []
 var windows := []
 var profiles := []
+var quiet_profile := preload("quiet_profile.gd").new()
 
 func update_pk(command:int,body:String):
 	var fields := body.split(":")

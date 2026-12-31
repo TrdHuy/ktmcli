@@ -149,6 +149,8 @@ func snapshot() -> Dictionary:
 	var tip:String = driver.tips.pop_front() if phase=="playing" and not driver.tips.is_empty() else ""
 	var revival:Dictionary = driver.revival
 	driver.revival = {}
+	if quiet_profile_due():
+		driver.send_text(50001,driver.profile_request())
 	var profiles:Array = driver.profiles
 	driver.profiles = []
 	var production:Array = driver.production
@@ -244,6 +246,9 @@ const SPECTATOR_HIDDEN := ["windows","forge_results","production","people","toke
 
 # Bảng chỉ số mới nhất server gửi cho bot (50001), để người xem mở bảng Nhân vật (#237).
 var spectator_attributes := {}
+
+func quiet_profile_due() -> bool:
+	return phase=="playing" and not driver.viewing() and driver.quiet_profile.due(driver.entered,int(driver.character.get(5,0)))
 
 func spectator_view(data:Dictionary):
 	# Chỉ số của bot chỉ cập nhật bảng đang mở, không tự mở bảng. Bỏ phản hồi cộng điểm của bot.
