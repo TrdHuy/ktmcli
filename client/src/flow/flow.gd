@@ -13,6 +13,7 @@ const LOCAL_OPS := ["preview_pose","toggle_trial"]
 # Lỗi tải mà thử lại trong cùng lần chạy không cứu được: nút trên màn hình là nút thoát.
 const FATAL := ["loading_image","missing_pack","pack_exhausted"]
 
+var quick := false                                        # đang đăng nhập bằng tài khoản đã nhớ
 var rules := Rules.new()
 var outbox := Outbox.new()
 var book := preload("accounts.gd").new(outbox)
@@ -89,12 +90,18 @@ func decide(op:String,data:Dictionary) -> Verdict:
 
 # Tên thao tác được phép, rỗng khi không, "invalid" khi người chơi nhập sai.
 func judge(op:String,intent:Dictionary) -> String:
-	if outdated and op=="exit_game":
+	if outdated and op=="exit_game" or op=="save_feel":
 		return op
 	if rules.spectating and rules.grip!=Rules.Grip.MINE:
 		return rules.decide(intent)
 	if op in LOCAL_OPS or op in PLAY_OPS and rules.phase=="playing":
 		return op
+	if op=="forget_account":
+		return op if rules.phase in ["guest","lost"] and not rules.spectating else ""
+	if op=="login_saved":
+		# Cùng điều kiện với đăng nhập bằng tay. Mật khẩu ở kho khóa, đây chỉ cần có chữ.
+		quick = not rules.spectating and rules.decide({"op":"login","user":intent.user,"password":"*","remember":true})=="login"
+		return op if quick else ""
 	return "" if op in PLAY_OPS else rules.decide(intent)
 
 func observe(frame:Data.Frame,failed_pack:int) -> void:
@@ -107,6 +114,10 @@ func observe(frame:Data.Frame,failed_pack:int) -> void:
 		if frame.phase=="servers" and link.servers and link.failure and link.failure!=server_failure:
 			server_failure = link.failure
 			outbox.present(Words.message(link.failure,link.failure_title if link.failure_title else "Lỗi",{}))
+		elif quick and frame.phase in ["guest","lost"] and link.failure:
+			quick = false
+			rules.observe({"phase":frame.phase,"role":link.role})     # chưa rời màn đăng nhập: cho bấm lại
+			outbox.present(Words.message(link.failure,"Lỗi đăng nhập",{}))
 	else:
 		change(frame)
 	if frame.phase=="authenticating":
@@ -131,6 +142,7 @@ func change(frame:Data.Frame):
 		server_failure = link.failure
 	if frame.phase=="authenticating":
 		return
+	quick = false
 	outbox.close(Outbox.VERSION)
 	outdated = false
 	if frame.phase=="role_error":
@@ -143,7 +155,9 @@ func wait(stage:String):
 		return
 	rules.login_wait = stage
 	outbox.close(Outbox.VERSION)
-	outbox.present(Words.waiting(stage))
+	# Bấm tài khoản nhanh thì vòng chờ nằm ngay ở thẻ đó (KiemTheMobile#433).
+	if not (quick and stage in ["login","directory"]):
+		outbox.present(Words.waiting(stage))
 
 # Map tải lỗi và đang tự thử lại: báo cho tới khi tải tiếp được.
 func retry_map(frame:Data.Frame):

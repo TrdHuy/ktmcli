@@ -65,8 +65,9 @@ func check_sweep():
 	glint._process(glint.beat*glint.RUN/2)
 	check(glint.material.get_shader_parameter("at")>before,"vệt đi từ trái sang phải")
 	button.button_down.emit()                                # nhấn đúng lúc vệt đang chạy
+	view.clicks.motion._process(0.03)
 	check(button.offset_transform_enabled and button.offset_transform_scale.x<1,"nút vẫn lún")
-	check(glint.visible and not button.material,"vệt không chiếm vật liệu của nút")
+	check(glint.visible and glint.material.shader==glint.Light and button.material and button.material!=glint.material,"vệt và hiệu ứng nhấn mỗi bên một vật liệu")
 	button.button_up.emit()
 	glint._process(glint.beat*glint.RUN/2+0.01)
 	check(not glint.visible and not glint.is_processing(),"chạy xong thì nghỉ")

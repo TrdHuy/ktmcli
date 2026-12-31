@@ -12,8 +12,8 @@ const STATE_KEYS := ["voice_owner","skill_sounds","voices","role_status","player
 @abstract func mix(state: Dictionary, muted: bool) -> void
 # Mỗi khung hình: nhạc nền theo phase hiện tại. level 0–100.
 @abstract func music(delta: float, level: int) -> void
-# Tiếng bấm nút. level 0–100.
-@abstract func click(level: int) -> void
+# Một âm giao diện, theo tên trong gói âm. level 0–100. Tên không có thì im.
+@abstract func play(sound: String, level: int) -> void
 
 # Tin nhắn thoại (Command.VOICE). Dùng await; trả câu báo lỗi cần hiện, rỗng khi xong. voice_begin trả câu báo
 # khi không ghi âm được, và lần đó cũng ra một tin hỏng ở take_recording().

@@ -56,6 +56,7 @@ func verify():
 	root.size = Vector2i(1680,720)
 	still(game)
 	tap(game)
+	shake(game)
 	attached(game)
 	small(game)
 	padding()
@@ -119,6 +120,47 @@ func tap(game):
 			assert(Vector2i(move.target)/20==Vector2i(row[1])/20,"%s %s"%[move,row[1]])
 			game.motion.cancel()
 			game.motion.packet = {}
+
+# Bị bạo kích (KiemTheMobile#430): cả phép chiếu lệch vài px, không gọi thêm ô map, chạm xuống đất vẫn ra đúng tọa độ, hết rung thì về y như cũ.
+func shake(game):
+	for point in [Vector2(3500,2500),Vector2(2048,2048),Vector2(2800,2470),Vector2(105,105)]:
+		for distance in [300,450]:
+			var ids := stand(game,point,distance)
+			ids.sort()
+			var before := [game.position,game.state.origin,game.state.focus,game.state.viewport,game.state.area]
+			var spare:Array = game.state.margin_tiles
+			var finger := Vector2(700,300)
+			var aim:Vector2 = touched(game,finger)
+			var moved := 0.0
+			for age in [0,30,60,100]:
+				game.own_hits.struck_kind = game.own_hits.CRIT
+				game.own_hits.struck_at = Time.get_ticks_msec()-age
+				var shaken := stand(game,point,distance)
+				shaken.sort()
+				assert(shaken==ids and game.state.margin_tiles==spare,"rung không gọi thêm ô map")
+				moved = maxf(moved,(game.state.focus-before[2]).length())
+				assert((game.state.focus-before[2]).length()<=0.006*game.get_viewport_rect().size.x)
+				assert(game.to_global(game.state.focus).distance_to(to_screen(game,point))<0.01,"cảnh, người và nhãn lệch như nhau")
+				assert(touched(game,finger).distance_to(aim)<0.01,"chạm lúc rung: %s %s"%[touched(game,finger),aim])
+			assert(moved>4 or point==Vector2(105,105))
+			game.own_hits.struck_at = Time.get_ticks_msec()-200
+			stand(game,point,distance)
+			assert(before==[game.position,game.state.origin,game.state.focus,game.state.viewport,game.state.area] and game.sway==Vector2.ZERO)
+			game.own_hits.clear()
+
+func touched(game,screen:Vector2) -> Vector2:
+	game.ground.reset()
+	game.ground.last = -100000
+	var event := InputEventScreenTouch.new()
+	event.position = screen
+	event.pressed = true
+	game.ground.observe(event)
+	game.press_ground(event,1000)
+	assert(not game.check_ground(game.ground.pending[0].due,false).has("warning"))
+	var target:Vector2 = game.motion.marker
+	game.motion.cancel()
+	game.motion.packet = {}
+	return target
 
 # Người khác, tên trên đầu, chữ sát thương và bản đồ nhỏ.
 func attached(game):

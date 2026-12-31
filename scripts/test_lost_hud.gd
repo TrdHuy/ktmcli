@@ -39,8 +39,9 @@ func verify():
 			"Bottom_Icon_KyNang","skill_icons"]:
 		hud.textures[key] = PlaceholderTexture2D.new()
 	var driver = scene.link.driver
-	driver.character = Codec.decode("role_data",Codec.encode("role_data",
+	var role:Dictionary = Codec.decode("role_data",Codec.encode("role_data",
 		{1:1,2:"An",5:87,9:300,12:6,16:640,17:800,18:120,19:300,20:50,21:100,44:1000}))
+	driver.character = role.duplicate(true)
 	scene.enter_phase("playing")
 	scene.paint()
 	check(scene.view,"đang chơi")
@@ -66,8 +67,38 @@ func verify():
 	scene.paint()
 	assert(not hud.meters.connected,"không lấy lại số liệu của phiên trước")
 	scene.free()
+	come_back(role,6.0,true)
+	come_back(role,600.0,false)
 	print("PASS HUD keeps the last role data while disconnected and reconnecting")
 	quit()
+
+# Rời app một lúc rồi quay lại thì Android đã cắt kết nối (KiemTheMobile#350). Vắng ngắn: tự nối lại một lần, không hiện bảng.
+func come_back(role:Dictionary,away:float,joins:bool):
+	var scene := Scene.new()
+	root.add_child(scene)
+	var driver = scene.link.driver
+	var offline = scene.view.offline
+	driver.character = role.duplicate(true)
+	scene.enter_phase("playing")
+	scene.paint()
+	offline.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	offline.left_at -= away
+	offline.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	driver.resume_state = {"ticket":"t","user":11,"server":2,"adult":"0"}
+	driver.interrupted()
+	for i in 3:
+		scene.paint()
+		scene.flush()
+		assert(offline.visible!=joins,"vắng %d giây"%away)
+	assert(scene.frame.phase==("reconnecting" if joins else "disconnected"),"vắng %d giây"%away)
+	if joins:
+		driver.answered.emit()
+		scene.enter_phase("disconnected")
+		for i in 3:
+			scene.paint()
+			scene.flush()
+		assert(offline.visible and scene.frame.phase=="disconnected","nối không được thì hỏi như thường, không thử mãi")
+	scene.free()
 
 func check(view,when:String):
 	var hud = view.hud

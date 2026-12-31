@@ -73,6 +73,12 @@ func taps():
 		var on:Array = settings.OPTIONS.filter(func(i): return settings.controls[i].button_pressed)
 		check(on==[index],"bấm ô '%s' thì bật %s"%[settings.TITLES[index],on])
 		settings.controls[index].button_pressed = false
+	settings.events.clear()
+	for name in settings.feels:
+		await tap(settings.feels[name])
+	check(settings.events==[{"op":"save_feel","vibration":true,"calm":false},{"op":"save_feel","vibration":true,"calm":true}],
+		"bấm Rung rồi Giảm chuyển động: %s"%[settings.events])
+	check(not settings.OPTIONS.any(func(i): return settings.controls[i].button_pressed),"hai nút trên máy không đổi ô gửi server")
 
 func verify():
 	for size in SIZES:

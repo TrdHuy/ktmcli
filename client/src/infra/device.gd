@@ -2,9 +2,12 @@
 extends "contract/device.gd"
 
 const Browser = preload("browser_observation.gd")
+const FEEL := "feel"
 var services
 var probe = Browser.new() if Browser.available() else null
 var drawn := false
+# Rung và giảm chuyển động, chỉ nhớ trên máy này.
+var feel_path := "user://feel.cfg"
 
 func _init(source):
 	services = source
@@ -17,12 +20,30 @@ func launch() -> Launch:
 	result.remembers = services.accounts.supported()
 	result.trace_portals = services.trace_portals()
 	result.trace_panels = OS.has_feature("qa_load_perf") and services.trace.enabled()
+	read_feel(result)
 	var request:Dictionary = services.watch_request()
 	if request:
 		result.watch_route = request.route
 		# Trang không đưa vé thì ticket là null.
 		result.watch_ticket = request.ticket if request.ticket else ""
 	return result
+
+# Thiếu file, file hỏng hay giá trị sai kiểu thì giữ mặc định của Launch.
+func read_feel(result:Launch):
+	var file := ConfigFile.new()
+	if not FileAccess.file_exists(feel_path) or file.load(feel_path)!=OK:
+		return
+	for name in ["vibration","calm"]:
+		result.set(name,file.get_value(FEEL,name,result.get(name)))    # sai kiểu thì Godot bỏ qua
+
+func save_feel(vibration:bool,calm:bool) -> void:
+	var file := ConfigFile.new()
+	file.set_value(FEEL,"vibration",vibration)
+	file.set_value(FEEL,"calm",calm)
+	file.save(feel_path)
+
+func vibrate(milliseconds:int) -> void:
+	Input.vibrate_handheld(milliseconds)
 
 # Loại mạng của máy, đọc trước khi kiểm bản cập nhật. Android trả lời qua ConnectivityManager.
 # Lỗi hoặc thiếu quyền trả "unknown", không bao giờ chặn người chơi.

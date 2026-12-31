@@ -43,6 +43,7 @@ func run(_root:Node):
 	check(flow.decide("answer_update",{"accepted":true}).action==Action.ANSWER_UPDATE,"đồng ý tải tài nguyên")
 	check(flow.decide("select",{"index":0}).action==Action.IGNORE,"chưa có danh sách thì không chọn được nhân vật")
 	check(flow.decide("mount",{}).action==Action.IGNORE,"chưa vào game thì không cưỡi ngựa")
+	check(flow.decide("save_feel",{}).action==Action.PASS,"rung và giảm chuyển động lưu được ở mọi phase")
 	check(flow.decide("login",{"user":"a","password":"b"}).action==Action.PASS,"đăng nhập")
 	at(flow,"roster")
 	check(flow.decide("role_exit",{}).quit_after,"thoát ở màn chọn nhân vật: rời nhân vật rồi thoát")
@@ -69,6 +70,26 @@ func run(_root:Node):
 		check(old.decide("exit_game",{}).action==Action.QUIT,"%s: đồng ý lời nhắc bản cũ thì thoát game"%phase)
 	at(flow,"disconnected")
 	check(flow.decide("reconnect",{}).action==Action.PASS,"mất kết nối thì vào lại được")
+	# Tài khoản nhanh (KiemTheMobile#433): vòng chờ nằm ở thẻ nên không có hộp chờ, lỗi thì vẫn báo; xóa chỉ ở màn đăng nhập.
+	check(flow.decide("login_saved",{"user":"a"}).action==Action.IGNORE and flow.decide("forget_account",{"user":"a"}).action==Action.IGNORE,"ngoài màn đăng nhập thì không dùng tài khoản đã nhớ")
+	# Lệnh đóng hộp có nội dung rỗng, không tính.
+	var said := func(from): return from.take_dialogs().filter(func(d): return d.content!="").size()
+	var fast:Flow.Flow = opened()[0]
+	at(fast,"guest")
+	fast.take_dialogs()
+	check(fast.decide("forget_account",{"user":"a"}).action==Action.PASS,"xóa tài khoản đã nhớ")
+	check(fast.decide("login_saved",{"user":"a"}).op=="login_saved","đăng nhập bằng tài khoản đã nhớ")
+	at(fast,"guest",func(frame): frame.link.failure = "Không mở được")
+	check(said.call(fast)==1,"không mở được mật khẩu thì báo dù phase không đổi")
+	check(fast.decide("login_saved",{"user":"a"}).op=="login_saved","lỗi xong thì bấm lại được")
+	at(fast,"authenticating")
+	at(fast,"authenticating",func(frame): frame.link.login_wait = "directory")
+	check(said.call(fast)==0,"đăng nhập nhanh thì không che màn bằng hộp chờ")
+	at(fast,"guest",func(frame): frame.link.failure = "Quá giờ")
+	check(said.call(fast)==1,"đăng nhập nhanh lỗi thì báo lý do")
+	fast.decide("login",{"user":"a","password":"b"})
+	at(fast,"authenticating")
+	check(said.call(fast)==1,"đăng nhập bằng tay vẫn có hộp chờ")
 	# Hộp thoại theo phase, mỗi lần đổi báo một lần.
 	flow = opened()[0]
 	var refuse := func(frame): frame.link.failure = "Sai mật khẩu"
@@ -83,7 +104,7 @@ func run(_root:Node):
 	var viewer := opened({"watch_route":"/bot","watch_ticket":"ve"})
 	check(viewer[1].spectate and viewer[1].watch_route=="/bot","trang web đặt route thì vào chế độ khán giả")
 	at(viewer[0],"playing",func(frame): frame.watch.active = true)
-	for op in ["open_bag","profile","tree","inspect_item","book","settings","preview_pose"]:
+	for op in ["open_bag","profile","tree","inspect_item","book","settings","preview_pose","save_feel"]:
 		check(viewer[0].decide(op,{}).action==Action.PASS,"khán giả được mở %s"%op)
 	for op in ["login","mount","use_items","chat","shop","talk_npc","revive"]:
 		check(viewer[0].decide(op,{}).action==Action.IGNORE,"khán giả không được %s"%op)

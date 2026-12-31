@@ -46,6 +46,7 @@ var circle := false
 var look_at := 0
 var placed := []                                             # những thứ quyết định chỗ của khung lời
 var clock := 0.0
+var calm := false                                            # giảm chuyển động: tay và mũi tên đứng yên
 var asking := false                                          # đang hỏi có bỏ qua cả hướng dẫn không
 var ring:TextureRect
 var frame:Panel
@@ -267,13 +268,13 @@ func animate(delta:float):
 	box.modulate.a = minf(1.0,clock/0.2)
 	if not lit.has_area():
 		return
-	var beat := 0.5+0.5*sin(clock*TAU/PERIOD)
-	ring.modulate.a = 0.65+0.35*beat
+	var beat := 0.0 if calm else 0.5+0.5*sin(clock*TAU/PERIOD)
+	ring.modulate.a = 1.0 if calm else 0.65+0.35*beat
 	frame.modulate.a = ring.modulate.a
 	arrow.position = arrow_spot(beat*18)
 	if not hand.visible:
 		return
-	var phase := fmod(clock,PERIOD)/PERIOD
+	var phase := 0.6 if calm else fmod(clock,PERIOD)/PERIOD   # 0.6: ngón tay đang ở trên nút
 	var tip := lit.get_center()
 	var key:String = HANDS[cue.gesture][1]
 	hand.modulate.a = 1.0

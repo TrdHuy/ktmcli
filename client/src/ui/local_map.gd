@@ -19,6 +19,7 @@ const BADGE := 64.0
 var badges = null
 var births := {}                                             # NPC -> lúc dấu hiện
 var clock_ms := 0
+var calm := false                                            # giảm chuyển động: huy hiệu đứng yên
 var special := []
 var poll := 0.0
 var title := Label.new()
@@ -455,7 +456,7 @@ func draw_badges():
 		if npc_positions.has(id) and bounds.has_point(project(npc_positions[id])):
 			marks.append([states[id],project(npc_positions[id]),BADGE*scroll.factor,id*0.37,births.get_or_add(id,clock_ms)])
 	if marks:
-		Marker.paint(badges,quest_icons,marks,clock_ms)
+		Marker.paint(badges,quest_icons,marks,clock_ms,calm)
 	draw_hero(badges)
 
 func draw_hero(board:Control):

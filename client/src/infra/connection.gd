@@ -76,6 +76,7 @@ func fill_link(data:Dictionary):
 	link.role = data.role
 	link.name = data.name
 	link.spawn = data.spawn
+	link.saved = data.get("saved",[])
 	link.login_wait = data.get("login_wait","")
 	link.enabled = data.enabled
 	link.failure = data.failure

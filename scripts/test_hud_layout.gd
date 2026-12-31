@@ -82,11 +82,11 @@ func check_touch():
 		check(bar.at(place)==first+i,"mép nút chữ nhật %d không ăn"%i)
 		send(place,true)
 		await wait(0.15)
-		var body = bar.slots[first+i].body
-		check(body.scale.x<0.95 and body.modulate.r>1.1,"nút chữ nhật %d không lún, sáng"%i)
+		var plate = bar.slots[first+i].plate
+		check(plate.offset_transform_scale.x<0.96 and plate.material.get_shader_parameter("giu")>0.9,"nút chữ nhật %d không lún, sáng"%i)
 		send(place,false)
 		await wait(0.5)
-		check(is_equal_approx(body.scale.x,1.0) and body.modulate==Color.WHITE,"nút chữ nhật %d không trở lại"%i)
+		check(plate.offset_transform_scale==Vector2.ONE and not plate.material,"nút chữ nhật %d không trở lại"%i)
 
 func check_links():
 	var ui = scene.view
