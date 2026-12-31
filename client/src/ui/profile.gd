@@ -12,6 +12,7 @@ var arrow := TextureRect.new()
 var compact := false
 var pk_value := Label.new()
 var current_mode := -1
+var leave:Button                                             # nút đóng bảng
 var allocation = preload("allocation.gd").new()
 var titles = preload("titles.gd").new()
 var standing = preload("standing.gd").new()
@@ -125,6 +126,7 @@ func _ready():
 			close.position = Vector2(170,2)
 			close.size = Vector2(44,40)
 		if box==panel:
+			leave = close
 			plain = [close,face,swap,badge,ranks,points,pk_value]
 	panel.hidden.connect(picker.hide)
 	modes.move_to_front()

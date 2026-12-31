@@ -8,6 +8,8 @@ const Bag = preload("bag_items.gd")
 const Data = preload("../../libs/gamedata/src/module.gd")
 const CELL := 20.0
 const HORSE := 10
+# Nhiệm vụ gặp người: người cần gặp cũng là người trả, nên nhận xong là trả được, thẻ nhiệm vụ cũng hiện 1/1 ngay.
+const MEET := 0
 # Còn trong một lượt chơi: chuyển map hay mất mạng thì không đọc lại tiến độ.
 const SESSION := ["playing","entering","loading_region","disconnected","reconnecting"]
 
@@ -99,7 +101,8 @@ func quest(level:int) -> Dictionary:
 	for row in tasks.active:
 		var definition:Dictionary = tasks.definitions.get(str(int(row[2])),{})
 		if definition and int(definition.get("TaskClass",-1))==0:
-			return {"id":int(row[2]),"type":int(definition.TargetType),"state":"ready" if tasks.ready(row) else "taken"}
+			var kind := int(definition.TargetType)
+			return {"id":int(row[2]),"type":kind,"state":"ready" if kind==MEET or tasks.ready(row) else "taken"}
 	var next:Dictionary = tasks.next(0)
 	if next.is_empty() or level<int(next.get("MinLevel",0)) or level>int(next.get("MaxLevel",0)):
 		return {}

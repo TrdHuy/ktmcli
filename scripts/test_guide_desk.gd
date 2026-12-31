@@ -54,6 +54,9 @@ func verify():
 	assert(guide.quest(5)=={"id":2,"type":2,"state":"taken"})
 	game.tasks.active[0][3] = 8
 	assert(guide.quest(5).state=="ready")
+	game.tasks.start(rows,[{1:52,2:1,3:0,4:0,5:0}],[{1:0,2:-1}])
+	assert(guide.quest(5)=={"id":1,"type":0,"state":"ready"},"gặp người thì nhận xong là trả được")
+	game.tasks.start(rows,[{1:51,2:2,3:8,4:0,5:0}],[{1:0,2:1}])
 
 	# Túi, chỗ đứng, điểm.
 	game.items = {"70":{"IsEquip":true,"DetailType":2.0,"ReqProp":[]},"80":{"IsEquip":false}}

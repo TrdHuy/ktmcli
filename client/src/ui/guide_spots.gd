@@ -96,6 +96,12 @@ func seek(name:String) -> Array:
 					return inside(row.more,view.skill_tree.list)
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
+		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
+		"item.close": return [view.item_details.close]
+		"bag.close": return [view.bag.close]
+		"shop.close": return [view.shop.close]
+		"skills.close": return [view.skill_tree.close]
+		"profile.close": return [view.profile.allocation.close if view.profile.allocation.visible else view.profile.leave]
 	return []
 
 func disc(center:Vector2,radius:float) -> Array:

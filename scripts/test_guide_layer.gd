@@ -164,6 +164,19 @@ func run():
 	show_cue(null,extent)
 	check(not layer.visible,"hết lời thì ẩn")
 
+	# Bảng do lời dẫn đưa vào mà xong việc rồi thì chỉ nút đóng của nó.
+	ui.bag.show()
+	for i in 2:
+		await process_frame
+	show_cue(cue("i",["shop.goal"],"tap"),extent)
+	check(not layer.visible,"người chơi tự mở túi thì không giục đóng: "+layer.target)
+	layer.led.bag = true
+	show_cue(cue("i",["shop.goal"],"tap"),extent)
+	check(layer.visible and layer.target=="bag.close" and layer.lit.intersects(ui.bag.close.get_global_rect()),"chỉ nút đóng túi: "+layer.target)
+	ui.bag.hide()
+	show_cue(cue("i",["shop.goal"],"tap"),extent)
+	check(layer.target=="" and layer.visible and layer.led.is_empty(),"đóng rồi thì chỉ tiếp: "+layer.target)
+
 	# Nút trong Thiết Lập.
 	ui.settings.open([50,50,0,0,0,0,0,0,0,0,0,0,0,0,0])
 	for i in 2:

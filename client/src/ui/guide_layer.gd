@@ -5,6 +5,7 @@ const Data = preload("../../libs/gamedata/src/module.gd")
 const Spots = preload("guide_spots.gd")
 const Markup = preload("markup.gd")
 # Hai thứ đổi theo ý thích. Chân dung nằm trong tutorial.json. Mũi tên còn mẫu huong-dan/hd_mui_ten (nét bút đỏ).
+const ROOMS := ["item","bag","shop","skills","profile"]      # xong việc trong bảng này thì chỉ nút đóng
 const ARROW := "huong-dan/hd_mui_ten_ngoc"
 const DIM := 0.35                                            # độ tối ngoài vùng sáng
 
@@ -48,6 +49,7 @@ var placed := []                                             # những thứ quy
 var clock := 0.0
 var calm := false                                            # giảm chuyển động: tay và mũi tên đứng yên
 var asking := false                                          # đang hỏi có bỏ qua cả hướng dẫn không
+var led := {}                                                 # bảng lời dẫn đã đưa người chơi vào
 var ring:TextureRect
 var frame:Panel
 var arrow:TextureRect
@@ -143,6 +145,8 @@ func refresh(following:Data.Cue,extent:Vector2,inset:float):
 	factor = minf(area.x/2230.0,area.y/1080.0)
 	var fresh := not cue or cue.id!=following.id
 	cue = following
+	if opened().is_empty():
+		led.clear()
 	if fresh:
 		asking = false
 		clock = 0.0
@@ -163,6 +167,13 @@ func seek():
 	for name in cue.targets if not asking else []:
 		if spots.spot(name):
 			found = name
+			break
+	var room := found.get_slice(".",0)
+	if room in ROOMS:
+		led[room] = true
+	for name in ROOMS if not found and not asking and cue.targets else []:
+		if led.has(name) and spots.spot(name+".close"):
+			found = name+".close"
 			break
 	if found!=target:
 		target = found
@@ -285,6 +296,8 @@ func animate(delta:float):
 		return
 	var phase := 0.6 if calm else fmod(clock,PERIOD)/PERIOD   # 0.6: ngón tay đang ở trên nút
 	var tip := lit.get_center()
+	if target=="dialogue.answers":                              # nhiều dòng để chọn: tay đứng bên phải, không che chữ
+		tip.x = lit.end.x-lit.size.x*0.14
 	var key:String = HANDS[cue.gesture][1]
 	hand.modulate.a = 1.0
 	match cue.gesture:
