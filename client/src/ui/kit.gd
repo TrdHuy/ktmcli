@@ -647,6 +647,13 @@ static func shade(color:Color,yellow:=ACCENT) -> Color:
 		color.v -= 0.02
 	return color
 
+# Màu gắt trên giấy: bớt bão hòa, rồi hạ sáng cho chữ nhỏ vẫn đọc rõ. Đỏ giữ đậm hơn để còn ra màu đỏ.
+static func calm(color:Color) -> Color:
+	color.s = minf(color.s,0.62 if color.h<0.03 or color.h>0.95 else 0.55)
+	while contrast(color)<CONTRAST+0.5 and color.v>0:
+		color.v -= 0.02
+	return color
+
 # Ngược lại với shade(): màu nằm trên nền mực thì sáng dần tới khi đọc được.
 static func lift(color:Color) -> Color:
 	while contrast(color,SLATE)<CONTRAST:

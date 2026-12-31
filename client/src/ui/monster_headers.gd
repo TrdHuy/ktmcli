@@ -148,6 +148,12 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 		queue_redraw()
 	return redraw
 
+# Lòng thanh máu khi đầy của một hàng, theo đúng chỗ _draw() vẽ.
+func life_box(row:Dictionary) -> Rect2:
+	var factor := minf(viewport_size.x/REFERENCE.x,viewport_size.y/REFERENCE.y)
+	var dimensions := (Vector2(120,15) if row.boss else Vector2(100,8))*factor
+	return Rect2((row.point-Vector2(dimensions.x*0.5,dimensions.y)).round(),dimensions.round()).grow(-factor)
+
 func label(text:String,anchor:Vector2,size_px:int,color:Color):
 	var parts := Spans.read(text,color)
 	if parts.size()==1:

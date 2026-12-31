@@ -62,6 +62,7 @@ func dress(kit):
 		tail = 190.0
 		spare = [16,2,8,10]                                  # mây ở hai góc dưới nằm ngoài vùng chữ
 	else:
+		spare = [0,4,0,7]                                    # viền rời khỏi dấu của dòng đầu và chân chữ của dòng cuối
 		paper.self_modulate.a = 0.9
 	add_child(paper)
 	move_child(paper,0)
