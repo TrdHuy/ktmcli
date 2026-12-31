@@ -243,6 +243,7 @@ func surface() -> Surface:
 	result.book_quest = view.book.selected.get("id",0)
 	result.click_ready = state.click_ready()
 	result.label_heights = view.label_heights
+	result.calm = state.calm
 	return result
 
 func screens() -> Array:

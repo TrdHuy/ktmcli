@@ -121,6 +121,7 @@ func answer():
 
 func receive(surface:Surface):
 	var session := desk.session
+	field.own_hits.calm = surface.calm
 	if desk.phase=="playing" and not desk.playing():
 		forge.leave()
 	if session.phase not in ["playing","loading_region"] and desk.phase in ["playing","loading_region"]:

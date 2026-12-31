@@ -300,7 +300,7 @@ func check_calm():
 	send(bar.cells[1][0],false)
 	send(bar.cells[3][0],false,1)
 	var view = scene.view
-	var moving := [view.top_functions,view.radar,view.local_map,view.quest_layer()]
+	var moving := [view.top_functions,view.radar,view.local_map,view.quest_layer(),view.life_trail]
 	check(moving.all(func(piece): return piece.calm),"giảm chuyển động mà vệt sáng hoặc huy hiệu nhiệm vụ còn chạy")
 	check(not view.hurt_edge,"rìa đỏ phải chưa có trước đòn đầu")
 	view.feel([{"leader":true,"taken":true,"kind":5,"amount":50}],{"level":87,"values":[50,1,1,0],"limits":[100,1,1,1]},1000)
