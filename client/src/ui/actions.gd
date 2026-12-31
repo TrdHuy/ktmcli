@@ -43,8 +43,12 @@ func drain() -> Array[Intent]:
 	queue = []
 	return result
 
-func take_clicks() -> int:
+func take_sounds() -> PackedStringArray:
 	return view.clicks.take()
+
+func take_vibration() -> int:
+	var result:int = view.clicks.take_buzz()
+	return result if state.vibration else 0
 
 # Thao tác của một hộp thoại hoặc bảng đã đổi nội dung thì bỏ.
 func allowed(event:Dictionary) -> bool:
@@ -189,7 +193,7 @@ func observe(event:InputEvent):
 		dragging = false
 		lifting = not event.pressed
 	if event is InputEventScreenTouch and not event.pressed:
-		view.hud.skill_bar.release(event.index)
+		view.hud.skill_bar.release(event.index,Vector2.INF if event.canceled else event.position)
 
 # Phần chạm của ui nằm dưới các bảng: radar và biểu tượng trạng thái.
 func press(event:InputEvent):
@@ -199,6 +203,7 @@ func press(event:InputEvent):
 		view.hud.skill_bar.press(event.index,event.position)
 	if view.radar.hits_map(event.position,state.size):
 		emit("open_map" if state.playing() else "toggle_trial")
+		view.clicks.tap("menu")
 	elif state.playing() and not on_attack(event.position):
 		view.inspect_effect(event.position)
 

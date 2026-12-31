@@ -4,17 +4,16 @@ extends "contract/speakers.gd"
 var units := preload("unit_players.gd").new()
 var spells := preload("spell_players.gd").new()
 var voice := preload("voice.gd").new()
-var button := AudioStreamPlayer.new()
+var cues := preload("cue_players.gd").new()
 var track := preload("music.gd").new()
 
 func _init():
-	button.max_polyphony = 8
-	for player in [units,spells,voice,button,track]:
+	for player in [units,spells,voice,cues,track]:
 		add_child(player)
 
-func bind(sounds:Dictionary) -> void:
+func bind(sounds:Dictionary,rules:={}) -> void:
 	voice.bind(sounds)
-	button.stream = sounds.get("click")
+	cues.bind(sounds,rules)
 
 func has(sound:String) -> bool:
 	return voice.clips.has(sound)
@@ -22,10 +21,8 @@ func has(sound:String) -> bool:
 func clip(sound:String) -> AudioStreamWAV:
 	return voice.clips.get(sound)
 
-func click(level:int) -> void:
-	if level>0 and button.stream:
-		button.volume_linear = clampf(level/100.0,0,1)
-		button.play()
+func play(sound:String,level:int) -> void:
+	cues.play(sound,level)
 
 func set_owner_role(id:int) -> void:
 	voice.bind_actor(id)

@@ -57,7 +57,7 @@ func places(marks:Control,states:Array,plates,change:={}) -> Array:
 		tasks.append({1:100+i,2:states[i]})
 		headers[actor] = {"id":str(i+1),"height":150.0,"ready":100,"name":"Xa Phu","title":""}
 	var badge := PlaceholderTexture2D.new()
-	marks.refresh(state,actors,residents,tasks,headers,plates,{"quest_badges":[badge,badge]},change.get("now",500))
+	marks.refresh(state,actors,residents,tasks,headers,plates,{"quest_badges":[badge,badge],"quest_lights":Marker.lights()},change.get("now",500))
 	return marks.rows
 
 # Nhịp phóng, quầng sáng và cú nảy.
@@ -71,6 +71,19 @@ func beats(marks:Control):
 	check(is_equal_approx(sizes.min(),1) and sizes.max()>1.15 and sizes.max()<1.25,"một nhịp phóng từ 1 tới khoảng 1,18")
 	check(sizes.find(sizes.max())==glows.find(glows.max()) and glows.min()<0.01 and glows.max()>0.99,"quầng sáng nhất lúc huy hiệu to nhất")
 	check(Marker.pulse(100000,0.37,0)!=Marker.pulse(100000,0.74,0),"các NPC lệch pha")
+	check(Marker.pulse(100000,0.37,99990,true)==Marker.pulse(100450,0.74,0,true),"giảm chuyển động thì huy hiệu đứng yên, không nảy")
+	var drawn := [0]
+	marks.draw.connect(func(): drawn[0] += 1)
+	for calm in [true,false]:
+		marks.calm = calm
+		places(marks,[1,2],null,{"now":600})
+		await process_frame
+		drawn[0] = 0
+		for i in 3:
+			places(marks,[1,2],null,{"now":700+i})
+			await process_frame
+		check(drawn[0]==(0 if calm else 3),"giảm chuyển động %s: vẽ lại %d lần"%[calm,drawn[0]])
+	places(marks,[],null)
 	var pop := range(0,Marker.POP*3,10).map(func(age): return Marker.pulse(5000+age,0.2,5000).x)
 	check(pop[0]<0.4 and pop.max()>1.25 and pop.max()<1.35,"vừa hiện thì nảy từ nhỏ lên khoảng 1,3")
 	var jumps := range(1,pop.size()).map(func(i): return absf(pop[i]-pop[i-1]))
@@ -134,7 +147,7 @@ func run():
 	check(bare>places(marks,[1],null)[0][1].y,"nhãn cũ: tắt tên thì huy hiệu xuống sát đầu")
 	check(places(marks,[1],null,{"now":50}).is_empty(),"nhãn chưa tới lúc hiện thì huy hiệu cũng chưa")
 	check(places(marks,[1],null,{"trial":{"actors":[1]}}).is_empty(),"cảnh giới thiệu không có huy hiệu")
-	beats(marks)
+	await beats(marks)
 	maps()
 	names()
 	marks.free()

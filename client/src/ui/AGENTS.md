@@ -14,7 +14,7 @@ Hàm tạo: `static func make() -> Ui`. `Ui` là Node, có ba phần:
 |---|---|---|
 | `Screen` | `update(Frame)`, `layout`, `draw(Scene)`; `open`, `decorate` | ba hàm đầu mỗi khung |
 | `Panels` | Hiện bảng (`PanelView`), hộp thoại, dòng báo, trang tài khoản | theo sự kiện |
-| `Actions` | Hàng đợi `Intent`; điểm chạm thuộc về đâu; `Surface` | `drain`, `surface` mỗi khung, `hit` theo chạm |
+| `Actions` | Hàng đợi `Intent`; âm và nhịp rung cần phát; điểm chạm thuộc về đâu; `Surface` | `drain`, `take_sounds`, `take_vibration`, `surface` mỗi khung, `hit` theo chạm |
 
 Không cần port nào.
 
@@ -34,8 +34,20 @@ Không cần port nào.
 
 - `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
   tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
-- `button_audio.gd` lo tiếng và hiệu ứng nhấn của mọi nút (KiemTheMobile#300). Bảng mới không cần khai báo gì và không tự
-  thêm hiệu ứng co, sáng.
+- `button_audio.gd` lo tiếng, rung và hiệu ứng nhấn của mọi nút, và hiệu ứng mở, đóng cửa sổ (KiemTheMobile#300, #416). Bảng mới không cần
+  khai báo gì và không tự thêm hiệu ứng co, sáng. Loại nút lấy theo hình nút đang mặc (`PIECES` trong `motion_table.gd`, do `kit.gd` ghi lên nút).
+  Hình lạ thì đoán: nút trong nhóm là `tab`, nút bật tắt là `bat`, còn lại là `menu`. Muốn khác thì đặt meta `loai`, `dang` như `hud_dress.gd`.
+- Tiếng kêu ngay lúc chạm. Nút đóng, hủy (`muon`) và nút trong danh sách cuộn được thì kêu lúc bấm xong. Cửa sổ đóng theo cú bấm đó thì chỉ
+  còn tiếng cửa sổ. Gói chưa có âm thì nút kêu `click`, thứ khác im. Chỉ cú chạm thật mới rung, code tự phát `pressed` thì không kêu, không rung.
+- Mọi thời gian, màu, tên tiếng nằm ở `motion_table.gd`. `nut_phan_hoi.gd`, `nut.gdshader`, `muc-loang.gdshader` chép nguyên từ `UI/cong-cu/chuyen-dong`
+  và `UI/ThuyMac/asset/chuyen-dong` của repo Sketch, sửa ở đó trước rồi chép lại. Phần riêng của client ở `press_motion.gd` và `ink_bloom.gd`.
+  Hai file này dùng lại số vật liệu cố định, không tạo node hay Tween. Vệt mực là món `chuyen-dong/vet_muc`, gói chưa có thì mép loang trơn.
+- Cửa sổ đang tan (`ink_bloom.gd`) đã ẩn thật: `visible` là false và không nhận chạm. Chỉ tầng vẽ giữ hình cũ thêm `tan_ms`.
+- `ui` chỉ báo tên âm và số mili giây rung, không giữ loa và không gọi thiết bị (KiemTheMobile#416). Âm báo kết quả (ra chiêu, xong nhiệm
+  vụ, nhận thưởng) đi theo dữ liệu thật trong `Frame`, không đi theo lúc bấm.
+- Rung và giảm chuyển động nhận ở `Ui.feel()`. Đổi ở `settings.gd` thì áp dụng ngay và phát `save_feel`, không chờ nút Lưu. Không ghép vào 15 số của
+  `save_settings` (mảng `controls`): chuỗi khác 15 phần làm
+  client cũ mất hết thiết lập.
 - `kit.gd` là chỗ duy nhất tra hình của bộ Thủy Mặc (KiemTheMobile#315) theo `nhóm/món` và biết lề, font, màu chữ. Bảng muốn dùng
   thì khai danh sách món cần (`ART`) và viết `dress(kit)`: `kit.ready(ART)` là false thì giữ nguyên bảng cũ, không trộn hai kiểu.
   `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn. Hộp có khung gỗ và biển tiêu đề dùng
@@ -73,7 +85,15 @@ Không cần port nào.
   được biết `kit.gd`. Đặt `theme` trước khi gọi `decorate()`. Màn chờ bản đồ tự có `ART` và `dress(kit)` trong `loading.gd`.
 - Phản hồi của nút kỹ năng và cần điều khiển (KiemTheMobile#409): `skill_slot.gd` và `stick.gd` chỉ có khi màn đã mặc bộ hình mới. Chúng đổi `scale`,
   vị trí và tham số shader chứ không vẽ lại, đứng yên thì lớp sáng ẩn. `actions.gd` báo ngón tay chạm và nhấc cho `skill_bar.press()`, `release()`.
-  Game ghi sẵn `short` (thiếu nội lực) và `blocked` (sai vũ khí, môn phái) vào từng nút của `state.bar`; ui không tự tính.
+  Game ghi sẵn `short` (thiếu nội lực), `blocked` (sai vũ khí, môn phái) và `quiet` (chiêu không có tiếng riêng) vào từng nút của `state.bar`; ui không tự tính.
+- Lớp phủ của nút kỹ năng (KiemTheMobile#416): `o_ky_nang.gd`, `ky-nang.gdshader` chép nguyên từ `UI/` của repo Sketch, sửa ở đó trước rồi
+  chép lại. Ô không có hồi chiêu nháy theo từng tin ra chiêu của server ở `skill_bar.strike()`, kể cả tự đánh và xem bot (KiemTheMobile#432). Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
+  vừa bấm, một lần cho mỗi cú bấm và chỉ với chiêu `quiet`. Tự đánh, giữ nút và xem bot thì im.
+- Lớp phủ thanh máu, nội lực góc trái là `thanh_tre.gd`: ruột và số vẽ theo `hien` của nó, nhịp ở `RHYTHM` của `overlay.gd`.
+- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động lúc đứng yên thì khai `calm` và thêm vào đó.
+- Tiếng của kết quả (KiemTheMobile#416) phát theo tin server, không theo cú bấm: ra chiêu, nhận và trả nhiệm vụ ở `screen.hear()`, đủ điều kiện
+  trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
+  câu báo và tin chat mới thì im.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.

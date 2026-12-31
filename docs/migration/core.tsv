@@ -1186,3 +1186,13 @@ scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/content/cue_players.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/interface_sounds.gd	M10	ktmcli/infra	TODO	-	-
+scripts/test_interface_sounds.gd	M10	ktmcli/tests	TODO	-	-
+client/src/ui/ink_bloom.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/motion_table.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/nut_phan_hoi.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/press_motion.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/o_ky_nang.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/thanh_tre.gd	M10	ktmcli/ui	TODO	-	-
+scripts/test_quest_feedback.gd	M10	ktmcli/tests	TODO	-	-

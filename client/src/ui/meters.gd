@@ -22,6 +22,7 @@ var level := 1
 var labels := ["","",""]
 var numbers := ["","",""]                                    # như labels, viết cho HUD
 var bars := [1.0,1.0,0.0,0.0]
+var limits := [0,0,0]
 var connected := false
 
 # 23609 -> 23.609
@@ -51,6 +52,11 @@ func refresh(data:Dictionary):
 		bars[i] = clampf(float(current)/limit,0,1)
 		if i<3:
 			var next := "%d/%d"%[current,limit]
+			limits[i] = limit
 			if labels[i]!=next:
 				labels[i] = next
 				numbers[i] = grouped(current)+" / "+grouped(limit)
+
+# Số viết trong lúc thanh đang chạy tới mức mới.
+func number(i:int,share:float) -> String:
+	return grouped(roundi(share*limits[i]))+" / "+grouped(limits[i])

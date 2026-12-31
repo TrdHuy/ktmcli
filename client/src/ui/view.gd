@@ -937,10 +937,17 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 		result.append([row[0],&"dress",[panels.get(row[1],{}),kit]])
 	return result
 
+# Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút và huy hiệu nhiệm vụ.
+func calm(on:bool):
+	clicks.calm(on)
+	for piece in [top_functions,radar,local_map]+([quest_marks] if quest_marks else []):
+		piece.calm = on
+
 # Nằm dưới mọi nhãn. Gói chưa có hình thì không tạo.
 func quest_layer() -> Control:
 	if not quest_marks:
 		quest_marks = under(preload("quest_marks.gd").new())
+		quest_marks.calm = radar.calm
 	return quest_marks
 
 func under(layer:Control) -> Control:

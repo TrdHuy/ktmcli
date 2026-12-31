@@ -11,7 +11,7 @@ Gói nội dung trên máy (kiểm, tải, mở, đọc ảnh, map và âm thanh
 | Kiểu | Việc |
 |---|---|
 | `Library` | Kiểm và tải nội dung, ảnh theo màn, map và ô nền, hình và tiếng theo yêu cầu, quà tải bản đồ |
-| `Speakers` | Mọi tiếng phát ra loa, gồm nhạc |
+| `Speakers` | Mọi tiếng phát ra loa, gồm nhạc và âm giao diện. Biến thể, giới hạn số tiếng, độ to từng âm theo `am.json` nằm ở đây |
 | `Recorder` | Micro, nghe lại, phát tin nhắn thoại |
 | `MapLayers` | Lớp tách rời của map (`layers.zip`): ô nền đã bỏ cây, vật lay, nước, chỗ đặt khói, đèn, hoa |
 
@@ -34,6 +34,8 @@ Không.
 - `GROUPS` là nhóm phải có: thiếu thì `visuals.kit` rỗng và mọi màn dùng giao diện cũ. Nhóm trong `EXTRAS` thiếu hay hỏng không ảnh hưởng
   nhóm khác. Màn mới cần nhóm hình khác thì thêm tên nhóm vào `EXTRAS`. Tệp trong gói không phải hình hay font (shader, lưới, bảng số)
   được ghi theo tên đầy đủ để nơi dùng tự đọc.
+- Nhóm `am` là âm giao diện (KiemTheMobile#416): `am.json` và các tệp WAV, không cần `ui.json`. Byte WAV đọc ở luồng nền cùng bộ hình,
+  `interface_sounds.gd` dựng clip lúc `take()`. Sau đó `visuals.kit.am` chỉ còn bảng `am` của các âm dùng được, để `ui` biết gói có âm nào.
 - Kiểm SHA và đọc bảng món chạy ở luồng nền (`kit_check.gd`), cùng lúc với bước đọc cấu hình. Byte của hình nằm lại trong
   gói tới khi `ui` cần.
 - `opening.zip` là bốn hình của màn mở đầu, nằm sẵn trong app (khai trong `include_filter` của `export_presets.cfg`). Đọc trước khung hình

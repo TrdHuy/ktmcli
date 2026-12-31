@@ -22,7 +22,7 @@ func without(names:Array,skip:Array) -> Array:
 
 # Thao tác flow tự quyết, hoặc file lắp ráp gọi thẳng một hàm riêng của infra.
 const FLOW := ["answer_network","answer_update","answer_app_update","retry","access","exit_game","confirm_quit","settings_quit"]
-const DIRECT := {"retry_scene_pack":"Content.retry_pack","toggle_trial":"Device.toggle_trial"}
+const DIRECT := {"retry_scene_pack":"Content.retry_pack","toggle_trial":"Device.toggle_trial","save_feel":"Device.save_feel"}
 
 class FakeClient extends Root.Client:
 	func snapshot() -> Root.Snapshot: return Root.Snapshot.new()
@@ -59,7 +59,7 @@ func run():
 			["View",Game.View.new(),Ui.PanelView.new(),[],[]],
 			["Dialog",Flow.Dialog.new(),Ui.Dialog.new(),[],[]],
 			["AccountPage",Flow.AccountPage.new(),Ui.AccountPage.new(),["submit","fields"],["busy"]],
-			["Setup",Infra.Launch.new(),Flow.Setup.new(),["remembers","trace_portals","trace_panels"],[]],
+			["Setup",Infra.Launch.new(),Flow.Setup.new(),["remembers","trace_portals","trace_panels","vibration","calm"],[]],
 			["Order",Game.Order.new(),Infra.Command.new(),[],[]],
 			["Load",Game.Load.new(),Infra.Job.new(),[],[]],
 			["Wanted",Game.Wanted.new(),Infra.Tiles.new(),["entrance"],[]]]:

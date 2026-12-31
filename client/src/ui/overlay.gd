@@ -11,6 +11,12 @@ var skill_bar = preload("skill_bar.gd").new()
 var pad:Node2D                                                # stick.gd, chỉ có khi đủ bộ hình mới
 var state := {}
 var meters = preload("meters.gd").new()
+const Trail = preload("thanh_tre.gd")
+# Nhịp của lớp phủ thanh máu, đo từ video mẫu của KiemTheMobile#430.
+const RHYTHM := {"chay_ms":32,"cho_ms":170,"tut_ms":420,"hoi_ms":600,"nguy":preload("meters.gd").LOW,"nhip_ms":1800}
+var clicks = null                                            # button_audio.gd: phần "chung" của bảng thông số
+var tops := [0,0,0]                                         # máu, nội lực, thể lực tối đa của lần đặt thanh trước
+var trails := []                                             # lớp phủ của thanh máu, nội lực; chỉ hiện khi vừa đổi hoặc máu thấp
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
@@ -21,7 +27,9 @@ func update_state(data:Dictionary):
 	if data.get("loot") or drops.rows:
 		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
+	var running:bool = meters.connected
 	meters.refresh(data.get("vitals",{}))
+	follow_meters(running)
 	seat(get_viewport_rect().size,data.get("margin",0.0))
 	if pad:
 		pad.refresh(data.stick,textures)
@@ -62,6 +70,15 @@ func dress(next):
 		skins[key] = kit.box(PLATES[key])
 	for key in FILLS:
 		skins[key] = kit.filling(FILLS[key],136)
+	for j in 2:
+		var trail := Trail.new()
+		trail.nap(preload("thanh.gdshader"),null,{"chung":clicks.table.chung,"thanh":RHYTHM},j==0)
+		add_child(trail)
+		move_child(trail,0)
+		trails.append(trail)
+		fit_trail(j)
+	clicks.warm([trails[0].material])
+	follow_meters(false)
 
 const Fit = preload("fit_text.gd")
 var font := ThemeDB.fallback_font
@@ -182,6 +199,20 @@ func cluster() -> Rect2:
 	var box := Rect2(BAND.position,Vector2(band_width(),BAND.size.y)).merge(SMALL_NAME).merge(meters.SMALL) if compact else PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu. Mức tối đa đổi (lên ngựa, thay đồ) cũng vậy.
+func follow_meters(running:bool):
+	for j in trails.size():
+		var rescaled:bool = tops[j]!=meters.limits[j]
+		tops[j] = meters.limits[j]
+		if running and meters.connected and not rescaled:
+			trails[j].dat(meters.bars[j])
+		else:
+			trails[j].day = meters.bars[j]
+			trails[j].yen()
+			if meters.connected:                               # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
+				trails[j].show()
+				trails[j].set_process(true)
+
 func shrink() -> float:
 	return meters.SMALL.size.x/meters.FACE.size.x if compact else 1.0
 
@@ -200,8 +231,20 @@ func gauge_box(j:int) -> Rect2:
 	var first := SMALL_GAUGE if compact else GAUGE
 	return Rect2(first.position+Vector2(0,(SMALL_STEP if compact else STEP)*j),first.size)
 
+# Lớp phủ theo cỡ thanh: lúc thu gọn thanh ngắn hơn (KiemTheMobile#429).
+func fit_trail(j:int):
+	var extent := gauge_box(j).size
+	if not trails[j].size.is_equal_approx(extent):               # Control tính cỡ từ hai mép nên lệch vài phần triệu
+		trails[j].size = extent
+		skins.Background_HP.full = extent.x
+		trails[j].cot = skins.Background_HP.columns(Rect2(Vector2.ZERO,extent))
+
 func seat(view:Vector2,margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
+	for j in trails.size():
+		fit_trail(j)
+		trails[j].position = gauge_box(j).position*factor+Vector2(margin,0)
+		trails[j].scale = Vector2.ONE*factor
 	var center:Vector2 = meters.FACE.size/2
 	portrait.position = (meters.SMALL if compact else meters.FACE).position*factor+Vector2(margin,0)
 	portrait.scale = Vector2.ONE*factor*shrink()
@@ -248,12 +291,13 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 		var picture = icons[j] if icons and not compact else null
 		if picture:
 			draw_texture_rect(picture,Rect2(box.position+Vector2(-50,-26),Vector2(46,46)),false)
-		gauge("Background_TheLuc",meters.FILLS[j],box,2,meters.bars[j],meters.COLORS[j])
+		var shown:float = trails[j].hien if j<trails.size() else meters.bars[j]
+		gauge("Background_TheLuc",meters.FILLS[j],box,2,shown,meters.COLORS[j])
 		if compact:
 			continue
 		write(WORDS[j],box.position+Vector2(4,-6),180,26)
 		if meters.connected:
-			write(meters.numbers[j],box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
+			write(meters.numbers[j] if shown==meters.bars[j] else meters.number(j,shown),box.position+Vector2(150,-6),box.size.x-156,26,HORIZONTAL_ALIGNMENT_RIGHT)
 	var badge := Rect2(line.x+name_fit.width+14,place.position.y+2,SMALL_LEVEL.x,SMALL_LEVEL.y) if compact else LEVEL
 	if kit:
 		draw_style_box(skins.level,badge)

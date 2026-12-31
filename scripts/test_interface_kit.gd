@@ -236,7 +236,7 @@ func goods() -> Dictionary:
 # Vùng chạm của mọi nút, ô nhập và vùng cuộn, theo thứ tự trong cây.
 func areas(node:Control) -> Array:
 	return node.find_children("*","Control",true,false).filter(func(item):
-		return item.is_visible_in_tree() and (item is BaseButton or item is LineEdit or item is ScrollContainer)
+		return item.is_visible_in_tree() and item.mouse_filter!=Control.MOUSE_FILTER_IGNORE and (item is BaseButton or item is LineEdit or item is ScrollContainer)
 		).map(func(item):
 			var area:Rect2 = item.get_global_rect()
 			return [item.get_class(),area.position.snapped(Vector2.ONE*0.01),area.size.snapped(Vector2.ONE*0.01),item.mouse_filter])

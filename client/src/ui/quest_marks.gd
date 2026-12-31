@@ -12,6 +12,7 @@ var rows := []                                               # hàng của Marke
 var births := {}                                             # NPC -> [trạng thái, lúc dấu hiện]
 var textures := {}
 var clock := 0
+var calm := false                                            # giảm chuyển động: huy hiệu đứng yên, chỉ vẽ lại khi dời chỗ
 
 func _init():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -44,7 +45,7 @@ func refresh(state:Dictionary,actors:Array,residents:Dictionary,states,headers:D
 			seen[id] = birth if birth[0]==task else [task,now]
 			fresh.append([task,center,SIDE*factor,id*0.37,seen[id][1]])
 	births = seen
-	if fresh or rows:
+	if rows!=fresh or fresh and not calm:
 		rows = fresh
 		textures = images
 		clock = now
@@ -61,4 +62,4 @@ func top(header:Dictionary,foot:float,plates,factor:float,named:bool) -> float:
 
 func _draw():
 	if rows:
-		Marker.paint(self,textures,rows,clock)
+		Marker.paint(self,textures,rows,clock,calm)

@@ -64,7 +64,8 @@ class FakeContent extends Infra.Content:
 class FakeSound extends Infra.Sound:
 	func mix(_state: Dictionary, _muted: bool) -> void: pass
 	func music(_delta: float, _level: int) -> void: pass
-	func click(_level: int) -> void: pass
+	var played := []
+	func play(sound: String, level: int) -> void: played.append([sound,level])
 	var clips := []
 	func voice(command: Infra.Command) -> String:
 		if command.op!="voice_begin":
@@ -74,9 +75,18 @@ class FakeSound extends Infra.Sound:
 	func take_recording() -> Dictionary: return clips.pop_front() if clips else {}
 
 class FakeDevice extends Infra.Device:
-	func launch() -> Infra.Launch: return Infra.Launch.new()
+	var feel := []
+	func launch() -> Infra.Launch:
+		var result := Infra.Launch.new()
+		if feel:
+			result.vibration = feel[0]
+			result.calm = feel[1]
+		return result
+	func save_feel(vibration: bool, calm: bool) -> void: feel = [vibration,calm]
 	func saved_account() -> Dictionary: return {}
 	func margin(_width: float) -> float: return 0.0
+	var buzzed := []
+	func vibrate(milliseconds: int) -> void: buzzed.append(milliseconds)
 	func toggle_trial() -> void: pass
 	func trial() -> Dictionary: return {"actors":0,"window":[]}
 	func frame_drawn() -> void: pass
@@ -152,6 +162,14 @@ func run():
 	check(not infra.sound().voice(command("voice_begin")).is_empty(),"không có micro thì trả câu báo")
 	check(infra.sound().take_recording()=={"ready":false},"không ghi được cũng ra một tin")
 	check(infra.sound().take_recording().is_empty(),"mỗi tin chỉ đọc được một lần")
+	infra.sound().play("jade_click",60)
+	check(infra.speaker.played==[["jade_click",60]],"âm giao diện phát theo tên và mức âm")
+	infra.device().vibrate(12)
+	check(infra.machine.buzzed==[12],"rung theo số mili giây")
+	check(infra.device().launch().vibration and not infra.device().launch().calm,"chưa lưu gì thì bật rung, không giảm chuyển động")
+	infra.device().save_feel(false,true)
+	check(not infra.device().launch().vibration and infra.device().launch().calm,"lần mở sau đọc lại đúng hai cài đặt đã lưu")
+	check(not Infra.Command.PLAY.has("save_feel") and not Infra.Command.ENTRY.has("save_feel"),"save_feel không phải lệnh gửi server")
 	check(infra.device().launch().watch_route.is_empty(),"không có route thì chơi bình thường")
 	infra.free()
 	spectator.free()
