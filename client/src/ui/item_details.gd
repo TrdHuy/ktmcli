@@ -218,6 +218,11 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 		content.add_text("\n")
 	content.scroll_to_line(0)
 	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20+descent),Vector2(0,MAX_BODY),false,true).y
+	if kit:                                                  # thẻ dài phải cuộn: đáy khung nằm giữa hai dòng, không cắt chân chữ
+		for i in range(1,content.get_line_count()):
+			if content.get_line_offset(i)+TIGHT*0.7>MAX_BODY-20:
+				height = content.get_line_offset(i-1)+TIGHT*0.7+20
+				break
 	content.size.y = height-20
 	card.footer.position.y = BODY_TOP+extra+height+50
 	card.box.size.y = card.footer.position.y+footer_height if card.footer.visible else BODY_TOP+extra+height

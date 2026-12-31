@@ -123,6 +123,8 @@ func check_fold():
 			await tap(ui.profile.fold)
 		check(hud.compact==compact and hud.band.visible==compact and hud.paper.visible!=compact and ui.team.launcher.visible!=compact,"trạng thái thu gọn %s không đổi đủ mảnh"%compact)
 		check(ui.team.mini.visible,"thu gọn %s làm mất bảng nhiệm vụ"%compact)
+		var life:Rect2 = hud.gauge_box(0)
+		check(hud.trails[0].size.is_equal_approx(life.size) and hud.trails[0].cot[-1].x<=life.size.x and is_equal_approx(hud.trails[0].position.y,life.position.y*hud.trails[0].scale.y),"lớp phủ thanh máu lệch thanh, thu gọn %s"%compact)
 		check(hud.portrait.get_global_rect().is_equal_approx(ui.profile.portrait_hit.get_global_rect()),"chỗ chạm chân dung lệch hình, thu gọn %s"%compact)
 		ui.profile.events.clear()
 		await tap(ui.profile.portrait_hit)

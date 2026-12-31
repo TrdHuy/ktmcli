@@ -90,10 +90,13 @@ Không cần port nào.
   chép lại. Ô không có hồi chiêu nháy theo từng tin ra chiêu của server ở `skill_bar.strike()`, kể cả tự đánh và xem bot (KiemTheMobile#432). Tiếng ra chiêu chỉ phát ở `skill_bar.accept()`, tức là khi server báo mình đã ra đúng chiêu
   vừa bấm, một lần cho mỗi cú bấm và chỉ với chiêu `quiet`. Tự đánh, giữ nút và xem bot thì im.
 - Lớp phủ thanh máu, nội lực góc trái là `thanh_tre.gd`: ruột và số vẽ theo `hien` của nó, nhịp ở `RHYTHM` của `overlay.gd`.
-- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động lúc đứng yên thì khai `calm` và thêm vào đó.
+- Giảm chuyển động đi qua một chỗ là `view.calm()`. Mảnh nào tự chuyển động thì khai `calm` và thêm vào đó; mảnh tạo muộn thì lúc tạo
+  gán theo `radar.calm` (KiemTheMobile#439).
 - Tiếng của kết quả (KiemTheMobile#416) phát theo tin server, không theo cú bấm: ra chiêu, nhận và trả nhiệm vụ ở `screen.hear()`, đủ điều kiện
   trả và phần thưởng ở `ui.result()`. Đang xem bot thì cả hai đều im. Món nhặt kêu một tiếng cho cả đợt (`rewards.began`). Kinh nghiệm, tiền,
   câu báo và tin chat mới thì im.
+- Dấu "Hoàn Thành" (KiemTheMobile#440) đóng ở `mini_team.press_seal()`, chỉ khi không cửa sổ nào nằm trên nó. Đang bị che thì chờ tối đa `PATIENCE`,
+  quá thì bỏ. Trong lúc chờ và lúc đóng, bảng nhiệm vụ giữ nguyên nhiệm vụ vừa xong.
 - Bố cục màn chính (KiemTheMobile#409) đo theo khung 2230x1080: `minf(view.x/2230, view.y/1080)` là tỉ lệ, góc trái tính từ `margin`, góc phải
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
@@ -107,6 +110,8 @@ Không cần port nào.
 - Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo, và đổ kín lòng khung
   tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
+- Thanh máu lúc vừa đổi (KiemTheMobile#430): góc trái là `thanh_tre.gd` phủ lên ruột thanh, ruột và số vẽ theo `hien` của nó; trên đầu mình là
+  `life_trail.gd`. Cả hai ẩn khi máu đứng yên. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.
@@ -126,7 +131,7 @@ Không cần port nào.
 - Chữ thưởng (`gains.gd`) và món vừa nhận (`rewards.gd`) nằm trong lớp màn chính, dưới mọi cửa sổ (KiemTheMobile#371, #412). Unity vẽ cả hai
   trên cùng, đè lên bảng.
 - Rìa màn đỏ khi trúng đòn và khi máu thấp là `hurt_edge.gd` (KiemTheMobile#430): phủ lên HUD, nằm dưới cửa sổ, chỉ tạo khi cần lần đầu, ẩn khi
-  hết đỏ. Bị đánh dồn dập thì giữ một mức, không nháy theo từng đòn. Ngưỡng máu thấp là `LOW` ở `meters.gd`. Đặt `calm` thì tắt hẳn, dành cho tùy chọn giảm chuyển động của #416.
+  hết đỏ. Bị đánh dồn dập thì giữ một mức, không nháy theo từng đòn. Ngưỡng máu thấp là `LOW` ở `meters.gd`. Giảm chuyển động thì không đỏ theo đòn, máu thấp thì đỏ đứng yên.
 - Chữ thưởng chạy phía trên dòng "Tự động đánh", "Tự tìm đường" (KiemTheMobile#422). `screen.gd` khai chỗ hai dòng này vào `gains.avoid` mỗi khung.
   Hai dòng thưởng cách nhau `LINE`, đổi cỡ chữ thì đổi theo.
 - Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ

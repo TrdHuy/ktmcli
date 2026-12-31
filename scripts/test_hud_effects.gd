@@ -302,8 +302,15 @@ func check_calm():
 	var view = scene.view
 	var moving := [view.top_functions,view.radar,view.local_map,view.quest_layer()]
 	check(moving.all(func(piece): return piece.calm),"giảm chuyển động mà vệt sáng hoặc huy hiệu nhiệm vụ còn chạy")
+	check(not view.hurt_edge,"rìa đỏ phải chưa có trước đòn đầu")
+	view.feel([{"leader":true,"taken":true,"kind":5,"amount":50}],{"level":87,"values":[50,1,1,0],"limits":[100,1,1,1]},1000)
+	check(view.hurt_edge and view.hurt_edge.calm and not view.hurt_edge.visible,"rìa đỏ tạo lúc đang giảm chuyển động mà vẫn ửng theo đòn")
+	moving.append(view.hurt_edge)
 	scene.ui.feel(true,false)
 	check(not moving.any(func(piece): return piece.calm),"bật lại chuyển động mà vệt sáng hoặc huy hiệu còn đứng yên")
+	scene.ui.feel(true,true)
+	check(view.hurt_edge.calm,"đổi cài đặt lúc đang chơi mà rìa đỏ không nhận")
+	scene.ui.feel(true,false)
 	check(bar.slots[5].pulse.is_valid() and bar.slots[8].plate.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
 	scene.data.aura.active = false
 	scene.data.skill_mode = 0

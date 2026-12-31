@@ -88,9 +88,11 @@ func paint_plate():
 	plate.draw_style_box(look.plate,whole)
 	plate.draw_texture_rect(look.picture,Rect2(seat-Vector2.ONE*badge/2,Vector2.ONE*badge),false)
 	var words:PackedStringArray = look.words
-	var edge := seat.x+badge/2-4
+	var left := seat.x+badge/2-4
+	var room := whole.end.x-left-20                          # chừa hoa văn ở đầu phải của nền
 	for j in words.size():
-		kit.inscribe(plate,words[j],Vector2(edge,extent/2+9+(j-(words.size()-1)/2.0)*28),whole.end.x-edge-4,26)
+		var points:int = kit.Fit.points(kit.font(kit.TITLE),words[j],Vector2(room,INF),26,16,false)
+		kit.inscribe(plate,words[j],Vector2(left,extent/2+9+(j-(words.size()-1)/2.0)*28),room,points)
 
 func paint_rim():
 	if look.get("ring",""):

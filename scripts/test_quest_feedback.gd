@@ -28,12 +28,13 @@ func run():
 	await wait(0.1)
 	heard()
 	await check_quests()
+	await check_covered()
 	await check_tracker()
 	check_rewards()
 	await check_notice()
 	await check_chat()
 	check_watching()
-	finish("quest feedback","accept, seal, cancel, login, ready, rewards, notice, chat, spectator")
+	finish("quest feedback","accept, seal, covered seal, cancel, login, ready, rewards, notice, chat, spectator")
 
 func check_quests():
 	scene.link.driver.task_events.append({"command":104,"tasks":[],"history":[]})
@@ -84,6 +85,47 @@ func check_quests():
 	tell(139,[9,101,-2,0,0])
 	mini.reset()
 	check(not mini.seal.visible and mini.tracked.is_empty(),"rời game lúc đang đóng dấu mà nhiệm vụ cũ còn lại")
+	heard()
+
+func talk(open:bool):
+	scene.view.show_dialog(talks[0].duplicate(true) if open else {"close":true})
+	scene.paint()
+
+# Trả nhiệm vụ mà NPC nói tiếp ngay: dấu chờ hội thoại đóng rồi mới đóng (KiemTheMobile#440).
+func check_covered():
+	scene.data.tasks = [quest(true)]
+	scene.paint()
+	scene.data.tasks = [quest(false,{"db":9,"id":101,"title":"[Chính] Kế tiếp"})]
+	tell(139,[8,100,-2,0,0])
+	await wait(0.05)
+	talk(true)
+	check(scene.view.dialogue.is_visible_in_tree() and not mini.seal.visible,"hội thoại mở đè lên bảng mà dấu vẫn đóng bên dưới")
+	for i in 3:                                              # nhiệm vụ thứ hai trả xong lúc còn nói chuyện
+		tell(139,[9,101,-2,0,0]) if i==1 else scene.paint()
+		await wait(0.2)
+	check(not mini.seal.visible and heard()[0].count("seal_impact")==0 and mini.tracked[0].id==100,"còn nói chuyện thì chưa đóng dấu, chưa kêu, chưa đổi nhiệm vụ")
+	talk(false)
+	for i in 5:
+		await wait(0.1)
+		scene.paint()
+	check(mini.seal.visible and mini.tracked[0].id==100,"đóng hội thoại rồi phải thấy dấu trên nhiệm vụ vừa xong")
+	await wait(0.4)
+	check(heard()[0].count("seal_impact")==1 and mini.seal.modulate.a==1,"hai nhiệm vụ xong trong lúc nói chuyện chỉ đóng một dấu")
+	await wait(2.0)
+	scene.paint()
+	check(not mini.seal.visible and mini.tracked[0].id==101,"dấu tan rồi phải tới nhiệm vụ kế tiếp")
+	# Nói chuyện quá lâu thì bỏ dấu, bảng nhiệm vụ cập nhật bình thường.
+	talk(true)
+	tell(139,[9,101,-2,0,0])
+	scene.data.tasks = [quest(false,{"db":10,"id":102})]
+	mini.due = Time.get_ticks_msec()-1
+	scene.paint()
+	talk(false)
+	await wait(0.5)
+	scene.paint()
+	check(not mini.seal.visible and heard()[0].count("seal_impact")==0 and mini.tracked[0].id==102,"dấu cũ quá hạn mà còn hiện")
+	scene.data.tasks = []
+	scene.paint()
 	heard()
 
 func check_tracker():
