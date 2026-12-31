@@ -208,12 +208,14 @@ func checking():
 	root.add_child(library)
 	var packs = library.packs
 	packs.store = Store.new()
-	var entry := offer(library,HERE,pack(document({"den":[[1,1]]})))
+	# Đóng lại lần nữa thì ZIP mang giờ mới, SHA khác, nên dùng đúng gói này cho cả hai lần tải.
+	var good := pack(document({"den":[[1,1]]}))
+	var entry := offer(library,HERE,good)
 	var path:String = packs.store.path(entry)
 	DirAccess.remove_absolute(path)
 	packs.source[entry.url.get_file()] = "khác".to_utf8_buffer()
 	assert(not await packs.ensure(entry,{"optional":true}) and not FileAccess.file_exists(path),"gói sai nội dung")
-	packs.source[entry.url.get_file()] = pack(document({"den":[[1,1]]}))
+	packs.source[entry.url.get_file()] = good
 	assert(await packs.ensure(entry,{"optional":true}) and FileAccess.file_exists(path))
 	packs.online = false
 	assert(await packs.ensure(entry,{"optional":true}) and packs.store.hashed==0,"không băm trên luồng chính")
