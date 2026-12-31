@@ -86,6 +86,7 @@ var local_map = preload("local_map.gd").new()
 var bag = preload("bag.gd").new()
 var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
+var guide = preload("guide_layer.gd").new(self)
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
 var keyboard = preload("keyboard_lift.gd").new()
@@ -243,6 +244,7 @@ func _ready():
 	layers.add_static(startup)
 	layers.add_static(access)
 	layers.add_ui(message_box,true)
+	layers.add_ui(guide,true)                                # trên mọi bảng, dưới các hộp của lớp cố định
 	layers.add_static(pin_box)
 	layers.add_ui(revival)
 	layers.add_ui(challenge)
@@ -436,7 +438,7 @@ func survey():
 
 func signs() -> Array:
 	var result := [notifications.size,hud.visible,monster_face.visible,nearby.target.visible,top_functions.expanded,message_box.stack.size(),
-		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size(),spectator.visible,watch_bar.visible,watch_bar.grip,watch_bar.note.visible]
+		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size(),spectator.visible,watch_bar.visible,watch_bar.grip,watch_bar.note.visible,guide.box.is_visible_in_tree(),guide.box.position]
 	for window in layers.opened:
 		if is_instance_valid(window):
 			result.append_array([window.get_instance_id(),window.visible,window.position,window.size])
@@ -454,6 +456,8 @@ func uncovered(area:Vector2) -> Array:
 	if spectator.is_visible_in_tree():
 		result.append(spectator.get_global_rect())
 	result.append_array(watch_bar.places())
+	if guide.box.is_visible_in_tree():
+		result.append(guide.box.get_global_rect())
 	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
 		if is_instance_valid(window) and window.is_visible_in_tree():
 			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
@@ -539,7 +543,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()+guide.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -890,7 +894,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards]:
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network,dialogue,item_details,offline,revival,notifications,rewards,guide]:
 		result.append([window,&"dress",[kit]])
 	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
 		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])

@@ -62,6 +62,7 @@ func advance(delta:float,ready:bool):
 	if role<0:
 		return
 	look(delta,ready)
+	mark()
 	cue = tutorial.step(sight)
 	var progress := tutorial.take_progress()
 	if progress:
@@ -120,3 +121,47 @@ func bag():
 			continue
 		var place := Equipment.slot(int(item.DetailType))
 		sight.wearable = place>=0 and not field.inventory.worn.has(place)
+
+# Đánh dấu cho ui biết chỗ nào thuộc nhiệm vụ chính: thẻ trong bảng nhiệm vụ, dòng trong hội thoại, món cần dùng, cần mua hoặc mặc được.
+# Bảng của khung này đã nằm hết trong hàng đợi, vì thao tác nào cũng chạy trong step().
+func mark():
+	var id:int = sight.quest.get("id",-1)
+	for row in field.tracked:
+		if int(row.id)==id:
+			row.main = true
+	for view in desk.views:
+		match view.panel:
+			"dialogue":
+				answer(view.data.state,id)
+			"bag":
+				var goods := props(id,4)
+				for cell in view.data.cells.slots.values():
+					var item := int(cell.source[2])
+					cell.goal = goods.has(item)
+					cell.wearable = sight.wearable and cell.equip and not cell.blocked and vacant(item)
+			"shop":
+				var wanted := props(id,3)
+				for offer in view.data.state.offers:
+					var item := int(offer.get("source",{}).get(2,-1))
+					offer.goal = maxi(0,wanted.get(item,0)-sight.items.get(item,0))
+
+# Dòng nhận, làm tiếp hoặc trả nhiệm vụ mang mã nhiệm vụ. "Để sau" cũng dùng mã đó nhưng không có tên nhiệm vụ.
+func answer(state:Dictionary,id:int):
+	var title:String = field.tasks.definitions.get(str(id),{}).get("Title","")
+	for key in state.get("choices",{}):
+		if int(key)==id and title and (sight.quest.state=="offered" or title in state.choices[key]):
+			state.quest = key
+
+# Món mà nhiệm vụ chính bắt dùng (4) hoặc mua (3) -> số lượng.
+func props(id:int,kind:int) -> Dictionary:
+	var row:Dictionary = field.tasks.definitions.get(str(id),{})
+	var result := {}
+	if sight.quest.get("type")==kind and sight.quest.state=="taken":
+		for code in str(row.get("PropsName","")).split(",",false):
+			if code.strip_edges().is_valid_int():
+				result[int(code)] = int(row.TargetNum)
+	return result
+
+func vacant(id:int) -> bool:
+	var place := Equipment.slot(int(field.items.get(str(id),{}).get("DetailType",-1)))
+	return place>=0 and not field.inventory.worn.has(place)

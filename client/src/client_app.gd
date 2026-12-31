@@ -272,6 +272,7 @@ func surface() -> Game.Surface:
 	next.skills_shown = shown.skills_shown
 	next.reserve_gear = shown.reserve_gear
 	next.book_quest = shown.book_quest
+	next.touched = shown.touched
 	next.trial = infra.device().trial()
 	return next
 
@@ -364,6 +365,8 @@ func draw(scene:Game.Scene):
 	next.fighting = scene.fighting
 	next.entering = scene.entering
 	next.can_act = scene.can_act
+	next.cue = scene.cue
+	next.guide_off = scene.guide_off
 	ui.screen().draw(next)
 
 func send_dialogs():

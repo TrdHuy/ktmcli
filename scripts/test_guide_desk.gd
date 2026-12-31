@@ -71,6 +71,31 @@ func verify():
 	guide.advance(0.1,true)
 	assert(not sight.wearable,"đã đeo vũ khí rồi")
 
+	# Đánh dấu cho ui: món cần dùng, món mặc được, món còn thiếu ở tiệm, dòng nhiệm vụ trong hội thoại, thẻ nhiệm vụ chính.
+	rows["2"].merge({"TargetType":4.0,"PropsName":"80","TargetNum":2.0,"Title":"Đốt pháo"},true)
+	game.items["80"] = {"IsEquip":false}
+	game.inventory.worn = {}
+	game.inventory.slots = {0:{2:70,9:1},1:{2:80,9:1}}
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+	game.tracked = [{"id":2,"db":51},{"id":5,"db":50}]
+	desk.show("bag",{"cells":{"slots":{0:{"source":{2:70},"equip":true,"blocked":false},1:{"source":{2:80},"equip":false,"blocked":false}}}})
+	var talk := {"choices":{2:"Ta sẽ quay lại sau",8888:"Kết thúc"}}
+	desk.show("dialogue",{"state":talk})
+	guide.advance(0.1,true)
+	var cells:Dictionary = desk.take_views()[0].data.cells.slots
+	assert(cells[0].wearable and not cells[0].goal and cells[1].goal and not cells[1].wearable)
+	assert(not talk.has("quest"),"câu để sau không phải dòng nhiệm vụ")
+	assert(game.tracked[0].main and not game.tracked[1].has("main"))
+	talk.choices[2] = "[Nhiệm Vụ]Đốt pháo"
+	desk.show("dialogue",{"state":talk})
+	desk.show("dialogue",{"state":{"close":true}})
+	rows["2"].TargetType = 3.0
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+	desk.show("shop",{"state":{"offers":[{"source":{2:80}},{"source":{2:70}},{}]}})
+	guide.advance(0.1,true)
+	assert(talk.quest==2)
+	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[1,0,0],"cần 2, đã có 1")
+
 	# Nút của khung lời dẫn.
 	desk.take_orders()
 	assert(guide.handle("guide_skip",{}) and guide.off())

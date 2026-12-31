@@ -25,6 +25,9 @@ var plates := Button.new()                                   # nhãn trên đầ
 var save := Button.new()
 var close := Button.new()
 var quit_game := Button.new()
+var guide := Button.new()                                    # bỏ qua hoặc bật lại hướng dẫn người mới (KiemTheMobile#437)
+var guide_words:Label
+var guide_off := true
 var controls := []
 var readouts := {}
 var decorations := []
@@ -35,6 +38,7 @@ var build:Label                                              # số bản, ở �
 const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
 	"chung/nut_khoa","chung/dau_muc","chung/duong_ke","chung/nhac","chung/loa","chung/truot_nen","chung/truot_ruot","chung/truot_num",
 	"chung/o_tick","chung/o_tick_co","hoat-dong/thoat_game"]
+const GUIDE_ART := ["huong-dan/hd_tay"]
 const HEADINGS := {"Âm thanh":128,"Tầm nhìn":334,"Hiển thị":457}
 var kit = null
 
@@ -77,6 +81,11 @@ func _ready():
 	close.pressed.connect(finish.bind(false))
 	save.pressed.connect(finish.bind(true))
 	quit_game.pressed.connect(func(): events.append({"op":"confirm_quit"}))
+	make_button(guide,Rect2(1489,470,198,192),"")
+	guide.hide()
+	guide.pressed.connect(func():
+		finish(false)
+		events.append({"op":"guide_restart" if guide_off else "guide_skip"}))
 	# QA shortcuts sit outside the game frame. See qa_shortcuts().
 	make_button(leave,Rect2(-278,700,242,76),"Thoát QA")
 	make_button(outfit,Rect2(-278,790,242,76),"Trang phục")
@@ -285,9 +294,22 @@ func dress(next):
 	var words := label(quit_game,"Thoát Game",Rect2(0,136,198,50))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kit.caption(words,34,kit.CREAM,kit.TITLE)
+	if kit.ready(GUIDE_ART):
+		kit.symbol(guide,GUIDE_ART[0],104)
+		guide.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		guide_words = label(guide,"",Rect2(-20,118,238,80))
+		guide_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kit.caption(guide_words,30,kit.CREAM,kit.TITLE)
 	for button in [leave,outfit,plates]:
 		kit.button(button,"chung/nut_phu",32,kit.INK)
 	kit.backdrop(panel,"Thiết Lập Hệ Thống",Rect2(0,0,1588,1026),560.0)
+
+# Gói chưa có hình hướng dẫn thì cũng chưa có kịch bản, không hiện nút.
+func note_guide(off:bool,available:bool):
+	guide.visible = available and guide_words!=null
+	if guide_words and (guide_off!=off or not guide_words.text):
+		guide_off = off
+		guide_words.text = "Bật lại\nhướng dẫn" if off else "Bỏ qua\nhướng dẫn"
 
 # Khung hoặc ruột của thanh trượt, thick là bề dày hiện.
 func bar(key:String,thick:float) -> StyleBox:

@@ -229,6 +229,7 @@ func tone(color:Color) -> Color:
 func button(item:Dictionary,sheet:Texture2D):
 	var action := Button.new()
 	action.text = item.label
+	action.set_meta("action",item.intent.get("action",""))
 	action.tooltip_text = item.label
 	action.clip_text = true
 	action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -275,6 +276,13 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 		rail.texture = Region.region(skin,Rect2(0,0,14,759))
 		tassel.texture = Region.region(skin,Rect2(16,0,65,171))
 	layout(size)
+
+# Nút của một thao tác ("use", "equip"), null khi món này không có.
+func action(op:String) -> Button:
+	for node in actions.get_children():
+		if node.get_meta("action")==op and not node.is_queued_for_deletion():
+			return node
+	return null
 
 func layout(view:Vector2):
 	size = view
