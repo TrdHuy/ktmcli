@@ -27,8 +27,9 @@ func _ready():
 
 func dress(kit):
 	if kit.font(kit.TEXT):
-		digits.base_font = kit.font(kit.TEXT)
-		words.base_font = kit.font(kit.TEXT)
+		for font in [digits,words]:
+			font.base_font = kit.heavy(kit.TEXT)
+			font.variation_embolden = 0.0 if font.base_font is FontFile else 0.6
 	figures = kit.font("font/SoMau")
 
 func display(data:Dictionary,top=null):

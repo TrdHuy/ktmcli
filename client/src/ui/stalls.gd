@@ -111,7 +111,7 @@ func dress(next):
 	kit.scrollbar(sale.get_v_scroll_bar())
 	purse.dress(kit)
 	inventory.grid.rims = kit.rims()
-	inventory.grid.face = kit.font(kit.TEXT)
+	inventory.grid.face = kit.font(kit.BRIGHT)
 	# Lớp tối phủ cả phần khung nhô ra, hộp ở giữa giữ nguyên chỗ.
 	shade.position = ground.position
 	shade.size = ground.size*ground.scale

@@ -121,7 +121,7 @@ func dress(next):
 		kit.write(balances[i].value,kit.TEXT,37)
 	coins = kit.coins()
 	grid.rims = kit.rims()
-	grid.face = kit.font(kit.TEXT)
+	grid.face = kit.font(kit.BRIGHT)
 
 func style(rect:Rect2) -> StyleBoxTexture:
 	var result := StyleBoxTexture.new()

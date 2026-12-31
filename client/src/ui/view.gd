@@ -991,10 +991,8 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
-			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,offline,revival,notifications,rewards]:
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,item_details,offline,revival,notifications,rewards]:
 		result.append([window,&"dress",[kit]])
-	var faces := panels.values().map(func(panel): return panel.get("font")).filter(func(face): return face!=null)
-	result.append([item_details,&"dress",[kit,faces[0] if faces else null]])
 	result.append_array([[self,&"dress_boxes",[kit]],[self,&"dress_hud",[kit,textures]],[caption,&"dress",[kit]],
 		[profile,&"dress",[panels.get("role_info",{}),panels.get("role_points",{}),kit]]])
 	for row in [[local_map,"local_map"],[tokens,"token_shop"],[book,"quest_book"],[mail,"mail_box"],[friends,"friend_box"],[chat,"chat_box"],[welfare,"welfare"]]:

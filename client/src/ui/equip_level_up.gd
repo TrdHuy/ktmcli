@@ -81,7 +81,7 @@ func dress(next):
 	for cell in [target,recipe,product]+slots.get_children():
 		kit.cell(cell)
 	bag.rims = kit.rims()
-	bag.face = kit.font(kit.TEXT)
+	bag.face = kit.font(kit.BRIGHT)
 	purse.dress(kit)
 
 func inspect_product():
