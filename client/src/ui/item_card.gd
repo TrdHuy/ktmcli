@@ -4,6 +4,7 @@ const Look = preload("item_skin.gd")
 const Sheet = preload("item_sheet.gd")
 const Stars = preload("item_stars.gd")
 const Kit = preload("kit.gd")
+const Shine = preload("item_shine.gd")
 const WIDTH := 800.0
 const SIDE := 30.0                                           # chữ cách mép thẻ
 const NAME := Rect2(180,30,590,54)                           # chỗ của tên, chiều cao là của một dòng
@@ -37,6 +38,7 @@ var coin := TextureRect.new()
 var price := Label.new()
 var worn:Label
 var ribbon:TextureRect
+var shine:Shine                                              # chỉ có khi đã mặc bộ hình
 var close_room := 0.0                                        # chỗ của nút đóng ở góc phải
 var limit := LIMIT                                            # thẻ cao nhất ở màn này
 var room := 0.0                                              # chiều cao dành cho chữ
@@ -111,6 +113,10 @@ func dress(kit):
 		stars.modulate = SHINE
 		stars.drawn = [kit.image("chung/sao_vang"),kit.image("chung/sao_trong")]
 		kit.scrollbar(body.get_v_scroll_bar())
+	if kit and not shine:
+		shine = add(box,Shine.new(),Rect2())
+		shine.stars = stars
+		box.move_child(shine,(ribbon if ribbon else rim).get_index())   # dưới dải "Hiện tại" và viền
 	if worn:
 		ribbon.texture = skin.picture(Look.RIBBON)
 		skin.write(worn,false,skin.points("ribbon"),Kit.CREAM)
@@ -138,6 +144,10 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 	backing.position.y = (bottom-ICON.size.y)/2+4
 	icon.size = extent
 	icon.position = backing.position+(ICON.size-extent)/2
+	if shine:
+		shine.icon = Rect2(backing.position,ICON.size)
+		shine.name_area = Rect2(title.position,title.size)
+		shine.spark = Vector2(forge.position.x+forge.size.x+4,forge.position.y+12) if forge.visible else Vector2.INF
 	if glide:
 		glide.kill()
 		glide = null
