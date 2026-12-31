@@ -323,6 +323,54 @@ func check_index():
 	assert((await wear(source)).is_empty())
 	source.free()
 
+# Hình trên đầu của chiêu (KiemTheMobile#445): một khung 8x12 đậm tới hàng 8, dưới đó là quầng sáng nhạt.
+func aura_world(packed:bool) -> Dictionary:
+	var image := Image.create_empty(8,12,false,PNG)
+	image.fill(Color(1,1,1,0.1))
+	image.fill_rect(Rect2i(0,0,8,8),Color.WHITE)
+	var entries := {"poses.json":JSON.stringify([[0,0,8,12,-4,-160]]).to_utf8_buffer()}
+	if packed:
+		image.compress(Image.COMPRESS_ASTC,Image.COMPRESS_SOURCE_GENERIC,Image.ASTC_FORMAT_4x4)
+		entries.merge({"clip.astc":clip().slice(0,16)+image.get_data(),"texture.json":info()})
+	else:
+		entries["clip.png"] = image.save_png_to_buffer()
+	var server := world({"astc4x4":1} if packed else {})
+	publish(server,"auras.astc4x4" if packed else "auras",{"483":{"Loop":true,"PosType":"head","item":item(server,zip(entries))}})
+	return server
+
+func check_auras():
+	const Magic = preload("res://src/game/magic.gd")
+	for packed in [true,false]:
+		var source := client(aura_world(packed))
+		var clip := await source.aura_clip(483)
+		assert(clip.image.get_format()==(ASTC if packed else PNG) and clip.low==-152,str(clip))
+		# Hình bị bỏ khỏi bộ nhớ rồi tải lại thì dùng số đã đọc.
+		var digest:String = clip.sheet.digest
+		clip.clear()
+		source.lows[digest] = -99
+		assert((await source.aura_clip(483)).low==-99)
+		source.lows.clear()
+		# Rời map đúng lúc luồng nền đang đọc hình: bỏ kết quả, trả đủ chỗ giữ, map sau vẫn tải được.
+		var magic = Magic.new()
+		magic.aura({1:7,3:483,4:0,5:-1,7:1},0,60.0)
+		var job:Dictionary = magic.take()
+		var batch:Dictionary = source.actors
+		var late := []
+		var load_late := func(): late.append(await source.aura_clip(483))
+		load_late.call()
+		while batch.gate.pending and not batch.get("sheets"):
+			await process_frame
+		assert(not late and batch.gate.pending==1,"phải còn đang đọc hình")
+		source.retire_index()
+		magic.clear()
+		while not late:
+			await process_frame
+		assert(late==[{}] and batch.gate.pending==0 and batch.index.is_empty())
+		magic.complete(job,late[0])
+		assert(magic.clips.is_empty() and magic.pending.is_empty())
+		assert((await source.aura_clip(483)).low==-152)
+		source.free()
+
 func check_browser():
 	# Bản web dừng lại hỏi người chơi khi gói lỗi. Gói ASTC lỗi thì lấy PNG luôn, không hỏi.
 	var server := world()
@@ -503,6 +551,7 @@ func verify():
 	await check_cache()
 	await check_fallback()
 	await check_index()
+	await check_auras()
 	await check_browser()
 	await check_motion()
 	await check_base()

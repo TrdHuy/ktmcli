@@ -292,7 +292,7 @@ static func effect_position(effect:Dictionary,origin:Vector2) -> Vector2:
 	var box:Array = effect.rect
 	var factor:float = effect.get("scale",1.0)
 	# Every Unity effect prefab, attached or free, holds its Model at (-160,-120).
-	return origin+effect.point*Vector2(1,-1)+(Vector2(box[4],box[5])+MODEL_OFFSET)*factor
+	return origin+effect.point*Vector2(1,-1)-Vector2(0,effect.get("rise",0.0))+(Vector2(box[4],box[5])+MODEL_OFFSET)*factor
 
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect

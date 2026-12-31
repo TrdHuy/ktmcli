@@ -499,6 +499,32 @@ func own_label() -> Rect2:
 			return plates.layer.vung("v%s"%row.id) if plates and plates.layer else role_headers.area(row)
 	return Rect2()
 
+# Surface.label_heights. Một bảng dùng suốt, chỉ ghi vào mục nào đổi; hàng đứng yên và nhãn không thay thì không làm gì.
+var label_heights := {}
+var measured = null                                          # lớp nhãn của lần đo trước, null là nhãn cũ
+
+func measure_labels(moved:bool):
+	var layer = plates.layer if plates else null
+	if not moved and is_same(layer,measured):
+		return
+	measured = layer
+	var count := 0
+	for row in role_headers.rows:
+		var tall:float = -layer.song["v%d"%row.id].hop.position.y if layer else role_headers.height(row)
+		if tall>0:
+			count += 1
+			if label_heights.get(row.id)!=tall:
+				label_heights[row.id] = tall
+		else:
+			label_heights.erase(row.id)
+	if label_heights.size()>count:
+		var kept := {}
+		for row in role_headers.rows:
+			kept[row.id] = true
+		for id in label_heights.keys():
+			if not kept.has(id):
+				label_heights.erase(id)
+
 # Hoạt ảnh thanh máu trên đầu mình và trên đầu quái, xem life_trail.gd. Server chỉ báo chí mạng của đòn mình đánh ra hoặc nhận vào.
 # Máu tối đa của mình đổi (lên ngựa, thay đồ) thì thanh bắt đầu lại từ mức mới, không coi là mất máu.
 func track_life(hits:Array,now:int):
