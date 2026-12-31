@@ -47,7 +47,7 @@ func dress(next):
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	bag.rims = kit.rims()
-	bag.face = kit.font(kit.TEXT)
+	bag.face = kit.font(kit.BRIGHT)
 	purse.dress(kit)
 
 func region(x:int,y:int,w:int,h:int) -> Texture2D:

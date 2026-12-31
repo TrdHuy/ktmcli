@@ -122,7 +122,7 @@ func dress(next):
 	panel.add_theme_stylebox_override("panel",ink)
 	panel.self_modulate.a = 0.88
 	write(heading,kit.TITLE,36,kit.CREAM)
-	write(label,kit.TEXT,32,kit.CREAM)
+	write(label,kit.BRIGHT,32,kit.CREAM)
 	for node in [heading,label]:                             # font này cao hơn dòng cũ, ô thấp thì mất chân chữ
 		node.position.y -= 6
 		node.size.y += 12
@@ -153,7 +153,7 @@ func ink_line(line:Dictionary):
 	line.row.custom_minimum_size.y = scroll.size.y/4             # vừa đủ bốn dòng, dòng cuối không bị cắt chân chữ
 	line.text.size.y = scroll.size.y/4
 	line.icon.position.y = (scroll.size.y/4-line.icon.size.y)/2
-	write(line.text,kit.TEXT,32,kit.CREAM)
+	write(line.text,kit.BRIGHT,32,kit.CREAM)
 
 func apply_images(images:Dictionary):
 	if kit:

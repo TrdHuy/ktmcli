@@ -226,7 +226,7 @@ func wrap_lines(room:float,tips:=1.0):
 	if kit:
 		var ratio:float = board.get_theme_stylebox("panel").ratio
 		var line:float = ratio*board.get_theme_stylebox("panel").picture.get_height()
-		edge = Vector2(TOAST_ENDS*ratio+POINTS*tip_scale*kit.TAIL,TOAST_LINING[0]*line)
+		edge = Vector2(TOAST_ENDS*ratio+kit.Fit.overhang(kit.font(kit.TEXT),POINTS*tip_scale),TOAST_LINING[0]*line)
 		below = TOAST_LINING[1]*line
 	var limit := room-2*edge.x if slim else minf(WIDTH*tip_scale,room-2*edge.x)
 	for entry in shown:

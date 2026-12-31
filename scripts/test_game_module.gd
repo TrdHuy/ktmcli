@@ -778,6 +778,14 @@ class Pair:
 		return result
 
 	# Mọi khóa main.gd đưa cho ui phải có trong bảng của module và bằng nhau.
+	# Thẻ chi tiết có thêm các mục (KiemTheMobile#447), test_core_item_details.gd đo. Phần cũ của thẻ phải y nguyên.
+	static func legacy(row:Dictionary) -> Dictionary:
+		row = row.duplicate(true)
+		for side in ["main","other"]:
+			for key in ["title","forge","tags","sections","coin"]:
+				row.get("card",{}).get(side,{}).erase(key)
+		return row
+
 	static func covers(panel:Dictionary,row:Dictionary) -> bool:
 		return row.keys().all(func(key): return panel.has(key) and Tool.same(row[key],panel[key]))
 
@@ -840,6 +848,8 @@ class Pair:
 				continue
 			if rows[0].size()!=rows[1].size():
 				fail("bảng %s: main %d lần, module %d lần"%[panel,rows[0].size(),rows[1].size()])
+			if panel=="item":
+				rows = rows.map(func(list): return list.map(legacy))
 			for i in mini(rows[0].size(),rows[1].size()):
 				if not covers(rows[1][i],rows[0][i]):
 					fail("bảng %s lần %d khác:\n  main   %s\n  module %s"%[panel,i,rows[0][i],rows[1][i]])
@@ -1297,7 +1307,7 @@ func check_watch(assets:Dictionary) -> Pair:
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():
 	var owned := []
-	for name in ["travel","skill","target","bag","forge","hero","event"]:
+	for name in ["travel","skill","target","bag","forge","hero","event","guide"]:
 		var body := FileAccess.get_file_as_string("res://src/game/%s_desk.gd"%name).get_slice("func handle(",1).get_slice("\nfunc ",0)
 		for line in body.split("\n"):
 			if line.begins_with("\t\t\"") and line.ends_with(":"):

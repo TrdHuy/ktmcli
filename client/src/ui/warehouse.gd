@@ -86,7 +86,7 @@ func dress(next):
 	purse.dress(kit)
 	for grid in grids:
 		grid.rims = kit.rims()
-		grid.face = kit.font(kit.TEXT)
+		grid.face = kit.font(kit.BRIGHT)
 
 func reset():
 	advertisement.dismiss()

@@ -42,4 +42,7 @@ var has_stall := false
 var own_stall := ""
 var duel_id := -1
 var hostile := {}
+# Tiến độ hướng dẫn của nhân vật này, infra đọc từ máy, hình dạng ở Tutorial.take_progress(). null là chưa đọc xong hoặc đang xem
+# bot: không hiện hướng dẫn. {} là máy chưa có, kể cả khi file hỏng.
+var guide_progress = null
 var npc_states = []             # dấu nhiệm vụ trên đầu NPC

@@ -127,6 +127,11 @@ Không cần port nào.
 - Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
   duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
   (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
+- Khung chi tiết (`item_details.gd`) dựng theo `PanelView.CARD`, không dò chữ. `item_card.gd` là một thẻ, `item_sheet.gd` là phần cuộn chia mục,
+  `item_skin.gd` giữ tên hình, font, cỡ chữ và kiểu thay thế khi gói thiếu món. Thẻ chỉ có `lines` thì vẽ thành một mục không tiêu đề. Phần chia mục là các node
+  `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
+  dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
+  (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
@@ -154,6 +159,14 @@ Không cần port nào.
 
 `screen().draw()` xếp chỗ rồi mới trượt thanh nút, nên `layout()` sau nó chỉ xếp lại khi cỡ màn đổi. Chân dung của người
 đang xem và tin "đã cộng điểm" chờ tới `draw()`, vì bảng của cùng khung tới sau `update()`.
+
+## Hướng dẫn người chơi mới (KiemTheMobile#437)
+
+- `guide_layer.gd` vẽ `Hero.cue`: lời, vùng sáng, mũi tên, tay trỏ. Lớp này không chặn chạm, chỉ hai nút của khung lời nhận bấm.
+- Hình mũi tên và độ tối là hằng `ARROW`, `DIM` ở đầu file. Câu chữ, chân dung, thứ tự bước nằm trong `tutorial.json` của gói `huong-dan`.
+- `guide_spots.gd` đổi tên trong `Targets` thành chỗ trên màn. Thêm tên thì thêm ở cả hai nơi; `test_guide_layer.gd` kiểm.
+- Vài chỗ do game đánh dấu trong data của bảng, thiếu dấu thì coi như không có: `main` ở thẻ nhiệm vụ, `quest` ở hội thoại,
+  `goal` và `wearable` ở ô túi, `goal` (số còn thiếu) ở món của tiệm.
 
 ## Điều cấm
 

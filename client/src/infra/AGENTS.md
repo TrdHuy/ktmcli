@@ -29,6 +29,8 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
 - `Connection.poll()` điền `Frame` từ bảng `session()` hiện nay; tên trường trùng khóa cũ. Khóa `transfer` không ai ngoài
   infra đọc nên không có trong `Frame`.
 - `gm_help`, `charge`, `rate`, `login_wait`, `loading` do `services.gd` thêm vào, cũng nằm ở `Frame.link`.
+- `save_guide` không ra mạng: `services.gd` ghi vào `user://guide-progress.json` qua `guide_progress.gd`, rồi `Hero.guide_progress`
+  đổi theo. Kịch bản (`Assets.guides`) là `tutorial.json` trong gói hình `huong-dan` của bộ giao diện.
 - Phiên thoại mở và đóng theo phase ở trong infra, bên ngoài không gọi.
 - Bốn phần giữ đối tượng `Frame` cũ được, nhưng `Frame.events` phải mới ở mỗi khung.
 

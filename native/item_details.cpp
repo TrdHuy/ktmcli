@@ -236,8 +236,47 @@ Array lines(const std::vector<game::DetailLine>& rows) {
     return result;
 }
 
+// Names of DetailKind in the order of the enum, as the item card contract lists them.
+constexpr std::array kinds{"wealth","require","suited","basic","attributes","compare","hidden","set","enhance","mount","book",
+                           "skill","formation","signet","refine","expiry","intro"};
+static_assert(kinds.size() == std::size_t(game::DetailKind::intro)+1);
+
+Array sections(const std::vector<game::DetailSection>& list) {
+    Array result;
+    for (auto& section : list) {
+        Array rows;
+        for (auto& row : section.rows) {
+            Dictionary line;
+            line["text"] = text(row.text);
+            line["value"] = text(row.value);
+            line["tint"] = text(row.tint);
+            line["change"] = row.change;
+            rows.append(line);
+        }
+        Dictionary entry;
+        entry["kind"] = kinds[std::size_t(section.kind)];
+        entry["title"] = text(section.title);
+        entry["value"] = text(section.value);
+        entry["rows"] = rows;
+        result.append(entry);
+    }
+    return result;
+}
+
 Dictionary card(const game::ItemCard& value) {
     Dictionary result;
+    Array tags;
+    for (auto& tag : value.tags) {
+        Dictionary entry;
+        entry["text"] = text(tag.text);
+        entry["is_type"] = tag.type;
+        tags.append(entry);
+    }
+    result["title"] = text(value.title);
+    result["forge"] = value.forge;
+    result["coin"] = value.coin;
+    result["tags"] = tags;
+    result["sections"] = sections(value.sections);
     result["name"] = text(value.name);
     result["quality"] = text(value.quality);
     result["units"] = value.units;

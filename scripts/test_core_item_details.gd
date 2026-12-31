@@ -10,6 +10,8 @@ const DetailsOld = preload("../out/baseline/game/item_details.gd")
 const Dates = preload("res://src/game/values.gd")
 const RUNS := 1500
 
+const SECTIONS := preload("res://src/ui/contract/panel_view.gd").SECTIONS
+var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var mode := "native"
 var checks := 0
 var failures := 0
@@ -20,6 +22,26 @@ func expect(actual,expected,label:String):
 		failures += 1
 		if failures<=5:
 			push_error("item details %s: %s != %s"%[label,str(actual).left(600),str(expected).left(600)])
+
+# Các mục phải chứa đủ chữ của dãy dòng phẳng, không mất thông tin nào (KiemTheMobile#447). Dấu câu ngăn tên với giá trị được bỏ qua.
+func bare(text:String) -> String:
+	return tags.sub(text,"",true).replace(":","").replace(" ","").replace("\n","").replace("-","")
+
+func complete(card:Dictionary,label:String):
+	var shown := bare("".join(card.tags.map(func(tag): return tag.text)))
+	for part in card.sections:
+		expect(part.kind in SECTIONS,true,label+" kind")
+		if part.kind!="compare":
+			shown += bare(part.title+part.value+"".join(part.rows.map(func(line): return line.text+line.value)))
+	# Dòng trống chỉ để cách quãng; tiêu đề "Yêu cầu trang bị" không có dòng nào bên dưới thì thẻ mới không vẽ.
+	var required:bool = card.sections.any(func(part): return part.kind=="require")
+	var missing:Array = card.lines.filter(func(line): return bare(line[0])!="" and not bare(line[0]) in shown and not in_wealth(line[0],card) and (required or line[0]!="Yêu cầu trang bị:"))
+	expect(missing,[],label+" lines missing from the sections")
+	expect(card.name,card.title+(" +%d"%card.forge if card.forge else ""),label+" title")
+
+# Hàng "loại - khóa - bán - phân giải" thành nhãn, đứng trước mọi mục.
+func in_wealth(text:String,card:Dictionary) -> bool:
+	return bare(text)==bare("".join(card.tags.map(func(tag): return tag.text)))
 
 func pick(rng:RandomNumberGenerator,values:Array):
 	return values[rng.randi_range(0,values.size()-1)]
@@ -85,6 +107,7 @@ func _initialize():
 	var lines := 0
 	var compared := 0
 	var kinds := {}
+	var parts := {}
 	for run in RUNS:
 		var type:int = pick(rng,types)
 		var id:int = pick(rng,by_type[type])
@@ -132,6 +155,13 @@ func _initialize():
 			shop = {"listing":listing,"currency":rng.randi_range(0,4)}
 		var actual:Dictionary = tested.details(selected,worn,items,symbols,context,shop,["use"])
 		var expected:Dictionary = plain.details(selected,worn,items,symbols,context,shop,["use"])
+		for card in [actual.get("main",{}),actual.get("other",{})]:
+			if card:
+				for part in card.sections:
+					parts[part.kind] = true
+				complete(card,"type %d item %d"%[type,id])
+				for key in ["title","forge","tags","sections","coin"]:
+					card.erase(key)
 		expect(actual,expected,"type %d item %d"%[type,id])
 		if expected:
 			compared += 1
@@ -139,6 +169,7 @@ func _initialize():
 	if compared<1000 or lines<20000 or kinds.size()<10:
 		push_error("item details covered %d cards, %d lines, %d types"%[compared,lines,kinds.size()])
 		failures += 1
+	expect(SECTIONS.filter(func(kind): return not parts.has(kind)),[],"section kinds never seen")
 	if failures:
 		print("FAIL item_details %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

@@ -12,6 +12,8 @@ const STATE_KEYS := [
 	"voice_owner","skill_sounds","voices","role_status","players","voice_pose","action","voice_cycle","fraction","cue","paused_model",
 ]
 
+const Data = preload("../../../libs/gamedata/src/module.gd")
+
 var state := {}
 var muted := false              # nhân vật bị khóa: không phát tiếng
 var generation := 0             # đổi khi cảnh dựng lại; ui bỏ nhãn của cảnh cũ
@@ -38,4 +40,6 @@ var finding_path := false
 var fighting := false
 var entering := false           # cảnh map chưa đủ, còn che màn
 var entry_blocker := ""         # còn thiếu gì nên chưa mở màn, cho Device.mark("blocked"); rỗng khi không che
+var cue:Data.Cue = null         # lời chỉ dẫn đang hiện, null khi không có
+var guide_off := true           # đã bỏ qua hướng dẫn hoặc gói không có kịch bản, cho nút trong Thiết Lập
 var can_act := true             # false khi đã chết hoặc bị khống chế: túi từ chối dùng, mặc, vứt đồ và báo lý do

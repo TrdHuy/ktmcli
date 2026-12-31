@@ -133,6 +133,7 @@ client/src/game/gathering.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.
 client/src/game/geometry.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/KiemVu/KTMath.cs
 client/src/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/guide_desk.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/hero_desk.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs
 client/src/game/hits.gd	M7	ktmcore/gameplay	INTEGRATED	native/hits.cpp | native/check_runtime.sh hits · 6dd3a937	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
 client/src/game/heal_ring.gd	M10	ktmcli/game	TODO	-	-
@@ -360,6 +361,7 @@ client/src/infra/admin_commands.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/android_secret.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/device_id.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
 client/src/infra/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
+client/src/infra/guide_progress.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/saved_account.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadSavedAccountInfo.cs
 client/src/infra/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/services.gd	M10	ktmcli/infra	TODO	-	-
@@ -639,6 +641,9 @@ client/src/ui/ignored_items.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/src/ui/inspection.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/OtherRoleInfo/UIOtherRoleInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerInfo/UIPlayerInfo.cs
 client/src/ui/item_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemBox/UIItemBox.cs
 client/src/ui/item_details.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_SuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip_Component.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/TargetContentSizeFitter.cs
+client/src/ui/item_card.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/item_sheet.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/item_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_stars.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs
 client/src/ui/layout_refresh.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ForceRebuildUILayout.cs
 client/src/ui/loading.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/LoadingMap/UILoadingMap.cs
@@ -922,6 +927,8 @@ scripts/test_full_text.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_queue.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_game_module.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guide_desk.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guide_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gateway_peer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_grid_callers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_numbers.gd	M10	ktmcli/tests	TODO	-	-
@@ -937,6 +944,7 @@ scripts/test_index_requests.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_input_windows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_interaction_guards.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_item_box.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_item_card.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader_motion.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_legacy_paths.gd	M10	ktmcli/tests	TODO	-	-
@@ -1152,6 +1160,8 @@ client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/ink.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/entry_dress.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/glint.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/guide_layer.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/guide_spots.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hud_dress.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/life_trail.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
@@ -1180,6 +1190,7 @@ scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lost_hud.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_effect_strip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_glint.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guide_layer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_life_bars.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_stall_grid.gd	M10	ktmcli/tests	TODO	-	-
@@ -1189,6 +1200,16 @@ scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
+client/libs/gamedata/src/contract/cue.gd	M10	ktmcli/libs	TODO	-	-
+client/src/game/tutorial/contract/scenario.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/contract/sight.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/contract/tutorial.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/guide_runner.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/rules.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/tests/contract_test.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/tests/criteria_test.gd	M10	ktmcli/game	TODO	-	-
+client/src/ui/contract/targets.gd	M10	ktmcli/ui	TODO	-	-
 client/src/infra/content/cue_players.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/interface_sounds.gd	M10	ktmcli/infra	TODO	-	-
 scripts/test_interface_sounds.gd	M10	ktmcli/tests	TODO	-	-

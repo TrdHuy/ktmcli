@@ -6,6 +6,8 @@ const STATE_KEYS := ["hero","title","town","portrait","vitals","element_icon","b
 	"effects","progress","tasks","trial","armed","striking","stick","margin","zoom","focus","hits","loot",
 	"display","elapsed","fraction","radar_debug"]
 
+const Data = preload("../../../libs/gamedata/src/module.gd")
+
 var state := {}
 var generation := 0
 var actors := []
@@ -26,4 +28,6 @@ var quick_items := {}
 var finding_path := false
 var fighting := false
 var entering := false
+var cue:Data.Cue = null         # lời chỉ dẫn cần vẽ, null thì ẩn lớp hướng dẫn
+var guide_off := true           # Thiết Lập hiện "Bật lại hướng dẫn" khi true, "Bỏ qua hướng dẫn" khi false
 var can_act := true

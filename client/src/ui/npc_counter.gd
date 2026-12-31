@@ -36,7 +36,7 @@ func _ready():
 func dress(next):
 	kit = next
 	grid.rims = kit.rims()
-	grid.face = kit.font(kit.TEXT)
+	grid.face = kit.font(kit.BRIGHT)
 	kit.scrollbar(returns.get_parent_control().get_v_scroll_bar())
 	purse.dress(kit)
 

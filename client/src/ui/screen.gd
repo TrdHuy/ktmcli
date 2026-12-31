@@ -174,6 +174,8 @@ func draw(scene:Scene) -> void:
 		last = {}
 	view.press_seal(now)
 	view.draw_state(picture)
+	view.settings.note_guide(scene.guide_off,playing and not state.watching)
+	view.guide.refresh(scene.cue if playing and not state.watching else null,state.size,state.margin)
 	if playing and not scene.entering and not view.awaiting_plates(now):
 		view.cover.hide()
 
