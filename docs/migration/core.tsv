@@ -357,6 +357,7 @@ client/src/infra/admin_commands.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/android_secret.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/device_id.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
 client/src/infra/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
+client/src/infra/guide_progress.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/saved_account.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadSavedAccountInfo.cs
 client/src/infra/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/services.gd	M10	ktmcli/infra	TODO	-	-
@@ -916,6 +917,7 @@ scripts/test_full_text.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_queue.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_game_module.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guide_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gateway_peer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_grid_callers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_numbers.gd	M10	ktmcli/tests	TODO	-	-
