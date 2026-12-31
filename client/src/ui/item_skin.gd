@@ -12,7 +12,7 @@ const TEXT := "font/ChiTangBong-The"                         # chữ thường
 const STRONG := "font/ChiTangBong-TheDam"                    # nghiêng đậm: tên, tiêu đề mục, giá trị
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
 # Cỡ chữ theo font riêng của thẻ, và theo font cũ khi gói chưa có font đó. Font cũ có chữ thường thấp hơn nên cần cỡ lớn hơn.
-const SIZES := {"name":[34,42],"least":[29,36],"forge":[40,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[27,34],"ribbon":[25,28]}
+const SIZES := {"name":[40,42],"least":[29,36],"forge":[40,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[27,34],"ribbon":[25,28]}
 const SHEET := Color("e8dcc3")                               # nền thẻ và mực khi chưa có hình
 const NAVY := Color("173a5e")
 const BETTER := Color("17701c")

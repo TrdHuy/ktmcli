@@ -144,12 +144,12 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 	moved = 0
 	body.fill(data)
 	foot(data)
-	var tail:float = 8+footer.size.y if footer.visible else 24.0
+	var tail:float = 10+footer.size.y if footer.visible else 24.0
 	var most := limit-bottom-12-tail
 	room = body.bottom if body.bottom<=most else body.stops.filter(func(y): return y<=most).max()
 	body.position.y = bottom+12
 	body.size.y = room
-	footer.position.y = body.position.y+room+8
+	footer.position.y = body.position.y+room+10
 	box.size.y = body.position.y+room+tail
 	for node in [paper,rim]:
 		node.size = box.size
@@ -219,11 +219,11 @@ func foot(data:Dictionary):
 	author.text = data.author
 	author.visible = data.author!=""
 	author.add_theme_color_override("font_color",Look.tone(Color.RED if data.get("unmet",false) else Color("00ff0f")))
-	var y := 22.0
+	var y := 30.0
 	author.position = Vector2(SIDE,y)
 	author.size = Vector2(WIDTH-2*SIDE,0)
-	author.size.y = author.get_minimum_size().y if author.visible else 0.0
-	y += author.size.y+(6 if author.visible else 0)
+	if author.visible:                                       # nhãn ẩn vẫn giữ chiều cao một dòng, đừng cộng vào
+		y += author.get_minimum_size().y+6
 	pill.visible = data.price!=""
 	price.text = data.price
 	var unit:int = data.get("coin",-1)
@@ -240,7 +240,7 @@ func foot(data:Dictionary):
 	coin.size = Vector2(56,40)
 	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.position = Vector2(price.position.x-mark,(pill.size.y-40)/2)
-	footer.size.y = y+(pill.size.y if pill.visible else 0.0)+26
+	footer.size.y = y+(pill.size.y if pill.visible else 0.0)+24
 
 func clear():
 	body.clear()
