@@ -134,6 +134,7 @@ func verify():
 	assert(not sink.active and sink.resume_state.role==9 and not sink.conversion.waiting)
 	sink.free()
 	check_resume(game)
+	check_rejoin(game)
 	game.free()
 	check_windows()
 	print("PASS scene transfer notification, revive flags, stale replies, party and UI lifecycle")
@@ -209,6 +210,41 @@ func check_resume(game):
 	game.session({"phase":"loading_region"})
 	game.session(data)
 	assert(game.merchant.active and game.merchant.fight==1 and game.skill_buttons.mode==1)
+
+# Rớt mạng rồi nối lại: tự đánh chạy tiếp đúng loại đang bật (KiemTheMobile#441).
+func check_rejoin(game):
+	const HOME := 6
+	var hero := {"phase":"playing","local_id":9,"name":"A","spawn":Vector2(100,200),"vitals":{"values":[50,1,1,1]}}
+	var back := ["disconnected","reconnecting","loading_region"]
+	# mode đang bật, các bước tới khi vào lại, bản đồ và nhân vật lúc vào lại -> mode sau đó
+	for row in [[7,back,HOME,{},7,"tự đánh"],[8,back,HOME,{},8,"PK"],[7,["reconnecting","loading_region"],HOME,{},7,"nối lại ngay trong khung bị ngắt"],
+			[0,back,HOME,{},0,"trước đó không bật"],[7,back,8,{},0,"sang bản đồ khác"],[7,back,HOME,{"local_id":10},0,"nhân vật khác"],
+			[7,back,HOME,{"vitals":{"values":[0,1,1,1]}},0,"đã chết"],[7,["disconnected","guest","roster","loading_region"],HOME,{},0,"đăng nhập lại từ đầu"],
+			[7,["loading_region"],HOME,{},0,"chuyển bản đồ thường"]]:
+		game.map_id = HOME
+		game.session(hero)
+		game.interrupt_activity()
+		if row[0]:
+			game.toggle_combat(row[0])
+		for phase in row[1]:
+			game.session({"phase":phase})
+			assert(phase=="loading_region" or not game.skill_buttons.mode,"%s: chưa nối xong mà đã đánh"%row[5])
+		game.map_id = row[2]
+		game.session(hero.merged(row[3],true))
+		assert(game.skill_buttons.mode==row[4],"%s: %d"%[row[5],game.skill_buttons.mode])
+		# Chỉ một lần: về sau đổi bản đồ thì vẫn tắt như cũ.
+		game.map_id = HOME
+		game.session({"phase":"loading_region"})
+		game.session(hero)
+		assert(not game.skill_buttons.mode,row[5])
+	# Đang đi bán đồ thì chuyến đi đã bỏ, không đánh giữa thành.
+	game.toggle_combat(7)
+	var full := range(100).map(func(i): return {1:i+1,3:-1})
+	assert(game.merchant.start(1000000,{8:true},full,game.map_id,Vector2.ZERO))
+	for phase in back:
+		game.session({"phase":phase})
+	game.session(hero)
+	assert(not game.skill_buttons.mode and not game.merchant.active)
 
 func check_gate_return():
 	var gates = preload("res://src/game/stage/portals.gd").new()

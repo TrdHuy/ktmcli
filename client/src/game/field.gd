@@ -184,7 +184,24 @@ func restore_auto(data:Dictionary):
 
 var scene_marks := preload("scene_marks.gd").new()
 
+# Tự đánh đang bật lúc rớt mạng, giữ tới khi nối lại xong (KiemTheMobile#441).
+const REJOINING := ["disconnected","reconnecting","loading_region","entering"]
+var halted := {}
+
+# Trả loại tự đánh phải bật lại ở phase này, 0 là không.
+func rejoin(data:Dictionary) -> int:
+	if online and data.phase in ["disconnected","reconnecting"]:
+		halted = {"role":local_actor,"map":map_id,"mode":0 if merchant.active else skill_buttons.mode}
+	if data.phase in REJOINING:
+		return 0
+	var last := halted
+	halted = {}
+	if not last or data.phase!="playing" or last.role!=data.local_id or last.map!=map_id:
+		return 0
+	return last.mode if data.vitals.values[0]>0 else 0
+
 func session(data:Dictionary):
+	var fight := rejoin(data)
 	scene_marks.clear()
 	appearance_changes.clear()
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
@@ -284,6 +301,8 @@ func session(data:Dictionary):
 		terrain.reset_window()
 		place_leader(data.spawn,motion.facing,data)
 		title = data.name
+		if fight:
+			toggle_combat(fight)
 
 func place_leader(point:Vector2,direction:int,data:Dictionary):
 	hero = point
