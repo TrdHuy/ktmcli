@@ -18,7 +18,7 @@ const PARTS := ["link","hero","world","events","replies"]
 # Khóa session() không nằm trong một trường cùng tên: phase ở Frame, spectator ở Frame.watch, transfer là việc của infra.
 const ELSEWHERE := ["phase","spectator","transfer"]
 # Khóa services.gd chỉ thêm khi cần; vắng mặt thì trường về giá trị mặc định.
-const SOMETIMES := ["saved","login_wait","loading","gm_help"]
+const SOMETIMES := ["saved","login_wait","loading","gm_help","guide_progress"]
 
 # services.gd thật, giữ lại bảng session() gốc và tên các lệnh đi qua.
 class Tap extends "res://src/infra/services.gd":

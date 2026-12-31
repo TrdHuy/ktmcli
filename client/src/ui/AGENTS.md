@@ -155,6 +155,14 @@ Không cần port nào.
 `screen().draw()` xếp chỗ rồi mới trượt thanh nút, nên `layout()` sau nó chỉ xếp lại khi cỡ màn đổi. Chân dung của người
 đang xem và tin "đã cộng điểm" chờ tới `draw()`, vì bảng của cùng khung tới sau `update()`.
 
+## Hướng dẫn người chơi mới (KiemTheMobile#437)
+
+- `guide_layer.gd` vẽ `Hero.cue`: lời, vùng sáng, mũi tên, tay trỏ. Lớp này không chặn chạm, chỉ hai nút của khung lời nhận bấm.
+- Hình mũi tên và độ tối là hằng `ARROW`, `DIM` ở đầu file. Câu chữ, chân dung, thứ tự bước nằm trong `tutorial.json` của gói `huong-dan`.
+- `guide_spots.gd` đổi tên trong `Targets` thành chỗ trên màn. Thêm tên thì thêm ở cả hai nơi; `test_guide_layer.gd` kiểm.
+- Vài chỗ do game đánh dấu trong data của bảng, thiếu dấu thì coi như không có: `main` ở thẻ nhiệm vụ, `quest` ở hội thoại,
+  `goal` và `wearable` ở ô túi, `goal` (số còn thiếu) ở món của tiệm.
+
 ## Điều cấm
 
 - Không luật chơi, không gửi lệnh, không đọc file. Mật khẩu chỉ ở trong form, không ghi log.

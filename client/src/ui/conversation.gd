@@ -24,6 +24,7 @@ var revision := 0
 var selected := -1
 var accept := Button.new()
 var options := {}
+var answers := {}                                            # mã câu trả lời -> nút, cho lớp hướng dẫn
 var glow:TextureRect
 var elapsed := 0.0
 
@@ -127,6 +128,7 @@ func display(data:Dictionary):
 	set_process(false)
 	glow = null
 	options.clear()
+	answers.clear()
 	events.clear()
 	selected = -1
 	current = data
@@ -172,6 +174,7 @@ func display(data:Dictionary):
 			skin(choice,Rect2(1024,955,637,65))
 			choice.pressed.connect(answer.bind(key))
 			content.add_child(choice)
+			answers[key] = choice
 			var label := RichTextLabel.new()
 			rich(label,30)
 			label.add_theme_color_override("default_color",Color("faff00"))

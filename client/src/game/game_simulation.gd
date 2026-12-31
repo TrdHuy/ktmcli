@@ -22,6 +22,7 @@ var bag
 var forge
 var hero
 var events
+var guide
 var scenery
 var entry = preload("entry_gate.gd").new()
 var scene_shown := false
@@ -42,6 +43,7 @@ func open(assets:Data.Assets):
 		"upgrades":assets.upgrades,"icons":assets.icons,"drop_pivots":assets.drop_pivots,"journal":assets.journal,
 		"tables":assets.tables,"visuals":assets.visuals,"travel":assets.travel,"textures":assets.textures,
 		"clips":assets.clips.duplicate()})
+	guide.open(assets.guides)
 	desk.opened = true
 
 func change_region(region:Dictionary):
@@ -82,6 +84,7 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	windows(delta)
 	walk(ready)
 	move(delta,surface)
+	guide.advance(delta,ready and not revival_open)
 	wanted.bare = scenery.update(wanted.bare_shown)
 	return wanted
 
@@ -115,7 +118,7 @@ func answer():
 	var pending := desk.intents
 	desk.intents = []
 	for intent in pending:
-		for part in [travel,skills,targets,bag,forge,hero,events]:
+		for part in [travel,skills,targets,bag,forge,hero,events,guide]:
 			if part.handle(intent[0],intent[1]):
 				break
 
@@ -404,6 +407,8 @@ func draw(tiles:Dictionary) -> Scene:
 		reveal()
 	desk.entering = entry.started>=0
 	scene.entering = desk.entering
+	scene.cue = guide.cue
+	scene.guide_off = guide.off()
 	scene.entry_blocker = entry.blocker if desk.entering else ""
 	return scene
 

@@ -14,6 +14,7 @@ var queue:Array[Intent] = []
 # Cử chỉ mới nhất đi qua cây nút, vì hit() chỉ nhận vị trí.
 var dragging := false
 var lifting := false
+var touched := false
 # Bảng xem trước đã hỏi dáng đứng -> dáng đã hỏi.
 var poses := {}
 
@@ -192,6 +193,7 @@ func observe(event:InputEvent):
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
 		dragging = false
 		lifting = not event.pressed
+		touched = touched or event.pressed
 	if event is InputEventScreenTouch and not event.pressed:
 		view.hud.skill_bar.release(event.index,Vector2.INF if event.canceled else event.position)
 
@@ -242,6 +244,8 @@ func surface() -> Surface:
 	result.reserve_gear = profile.reserve_gear()
 	result.book_quest = view.book.selected.get("id",0)
 	result.click_ready = state.click_ready()
+	result.touched = touched
+	touched = false
 	result.label_heights = view.label_heights
 	result.calm = state.calm
 	return result
