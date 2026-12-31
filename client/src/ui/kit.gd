@@ -12,7 +12,15 @@ const SKILLS := "ky-nang"
 const GOODS := ["trang-bi","vat-pham"]
 const STICKERS := "bieu-cam"
 const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
-const TEXT := "font/ChiTangBong-Text"                        # nội dung, số
+# Ba vai trò của chữ nội dung (KiemTheMobile#431, #447).
+const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, số
+const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng: phần đậm trong nội dung, tiêu đề mục
+const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị
+const BRIGHT := "font/sang"                                  # chữ nhỏ sáng màu nằm trên hình hoặc trên cảnh: SECTION, vì chữ sáng trên nền tối trông mảnh đi
+const FORMER := "font/ChiTangBong-Text"                      # font nội dung của gói cũ, dùng khi gói chưa có ba font trên
+# Ba font trên có chữ thường cao hơn 18% và câu dài hơn 14% so với FORMER. Thu lại bấy nhiêu thì câu dài bằng cũ, chữ thường vẫn cao hơn 4%,
+# nên mọi cỡ chữ và chỗ đặt chữ của các bảng giữ nguyên.
+const BULK := 0.88
 const INK := Color("23282d")                                 # chữ trên giấy
 const CREAM := Color("f6e7c1")                               # chữ trên nền mực và nút màu
 const EDGE := Color("14191c")                                # viền chữ trên cảnh game
@@ -25,6 +33,7 @@ const EMBER := Color("a03a00")                              # chữ cam trên gi
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
+const TAILS := {TEXT:0.04,SECTION:0.04,VALUE:0.14}           # font đứng gần như không nhô
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -261,27 +270,63 @@ func _notification(what:int):
 		for job in active:
 			WorkerThreadPool.wait_for_task_completion(job.handle)
 
-# Ký tự bộ font không có thì lấy ở font mặc định của client.
+# Font để vẽ. Gói chưa có font của vai trò nào thì riêng vai trò đó lùi về font đang có.
 func font(key:String) -> Font:
+	if key==BRIGHT and cut(SECTION):
+		return cut(SECTION)
+	if key in [TEXT,BRIGHT]:
+		return cut(TEXT) if cut(TEXT) else cut(FORMER)
+	if key in [SECTION,VALUE]:
+		for role in [key,VALUE]:
+			if cut(role):
+				return cut(role)
+		return bold(TEXT)
+	return cut(key)
+
+# Nét đậm. Font khác chữ nội dung chỉ có một nét nên phải tô đậm thêm.
+func heavy(key:String) -> Font:
+	return font(SECTION) if key==TEXT else bold(key)
+
+func bold(key:String) -> Font:
+	var name := key+"#dam"
+	if not made.has(name):
+		made[name] = Fit.embolden(font(key))
+	return made[name]
+
+# Đúng font này trong gói, null khi gói không có. Ký tự bộ font không có thì lấy ở font mặc định của client.
+func cut(key:String) -> Font:
 	if not made.has(key):
 		made[key] = null
 		var row := piece(key)
 		if row:
 			var letters := FontFile.new()
-			letters.data = row.data
+			letters.data = shrink(row.data,BULK) if TAILS.has(key) else row.data
 			letters.generate_mipmaps = true
 			if letters.get_face_count()>0:
 				letters.fallbacks = [ThemeDB.fallback_font]
-				letters.set_meta(Fit.TAIL,TAIL)                  # mọi phép đo của fit_text.gd tự trừ phần nhô ra
+				letters.set_meta(Fit.TAIL,TAILS[key]*BULK if TAILS.has(key) else TAIL)   # mọi phép đo của fit_text.gd tự trừ phần nhô ra
 				made[key] = letters
 	return made[key]
 
-# Nét đậm của font trong bộ, vì bộ chỉ có một nét.
-func heavy(key:String) -> Font:
-	var name := key+"#dam"
-	if not made.has(name):
-		made[name] = Fit.embolden(font(key))
-	return made[name]
+# Thu nét và bề ngang của một font TrueType, giữ nguyên chiều cao dòng: tăng số đơn vị mỗi cỡ (bảng head) và chân, đỉnh dòng (bảng hhea).
+# Godot không có tỉ lệ riêng cho từng font, còn đổi cỡ ở từng chỗ thì chỗ tự vẽ, chỗ tự đo và chỗ đặt font sẽ lệch nhau.
+static func shrink(source:PackedByteArray,ratio:float) -> PackedByteArray:
+	var number := func(at:int,bytes:int) -> int:             # số trong font xếp byte cao trước
+		return source.slice(at,at+bytes).hex_encode().hex_to_int() if at+bytes<=source.size() else 0
+	if number.call(0,4)!=0x10000:
+		return source
+	var spots := {}
+	for at in range(12,12+number.call(4,2)*16,16):
+		spots[source.slice(at,at+4).get_string_from_ascii()] = number.call(at+8,4)
+	if not spots.has_all(["head","hhea"]) or maxi(spots.head+20,spots.hhea+8)>source.size():
+		return source
+	var result := source.duplicate()
+	for at in [spots.head+18,spots.hhea+4,spots.hhea+6]:
+		var value:int = number.call(at,2)
+		value = roundi((value-0x10000 if value>0x7fff else value)/ratio)
+		result[at] = value>>8&0xff
+		result[at+1] = value&0xff
+	return result
 
 func box(key:String,ratio:=0.0) -> StyleBox:
 	var result := InkBox.new()
@@ -334,6 +379,7 @@ func theme(names:Array) -> Theme:
 	var result := Theme.new()
 	result.default_font = font(TEXT)
 	result.set_font("font","Button",font(TITLE))
+	result.set_font("bold_font","RichTextLabel",heavy(TEXT))
 	result.set_color("muc",KIND,INK)
 	result.set_color("kem",KIND,CREAM)
 	for key in names:
@@ -447,16 +493,16 @@ static func resize(node:Control,points:int):
 	else:
 		node.add_theme_font_size_override("font_size",points)
 
-# Chừa chỗ cho nét cuối nhô ra: chữ căn phải và RichTextLabel cắt đúng ở mép ô. Đặt căn lề trước khi gọi, đổi sau thì gọi lại.
+# Chừa chỗ cho nét cuối nhô ra: chữ căn phải và RichTextLabel cắt đúng ở mép ô. Đặt font và căn lề trước khi gọi, đổi sau thì gọi lại.
 static func tail(node:Control,points:int):
 	var framed := node.has_theme_stylebox_override("normal") and not node.get_theme_stylebox("normal") is StyleBoxEmpty
 	if node is RichTextLabel and not framed or node is Label and node.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT:
 		var spare := StyleBoxEmpty.new()
-		spare.content_margin_right = ceilf(points*TAIL)
+		spare.content_margin_right = ceilf(Fit.overhang(node.get_theme_font("normal_font" if node is RichTextLabel else "font"),points))
 		node.add_theme_stylebox_override("normal",spare)
 
 # Chữ sáng viền tối nằm trên cảnh game hoặc trên hình. Dòng của font này cao hơn font cũ nên nới ô đều trên dưới, chữ không lệch.
-func caption(label:Label,points:int,color:=CREAM,key:=TEXT):
+func caption(label:Label,points:int,color:=CREAM,key:=BRIGHT):
 	write(label,key,points,color)
 	label.add_theme_constant_override("outline_size",6)
 	label.add_theme_color_override("font_outline_color",EDGE)
@@ -576,7 +622,7 @@ func relabel(node:Label,words:=node.text,largest:=roundi(node.get_theme_font_siz
 func cell(node:Button,chosen:=false):
 	Motion.mark(node,RIMS[0])
 	node.rims = RIMS.map(func(_key): return box("chung/o_dang_chon",0.36)) if chosen else rims()
-	node.add_theme_font_override("font",font(TEXT))
+	node.add_theme_font_override("font",font(BRIGHT))
 
 # Hình dùng làm icon của ô chọn, vì Godot vẽ icon đó theo đúng cỡ hình. extent là chiều cao.
 func icon(key:String,extent:int) -> Texture2D:
@@ -625,7 +671,7 @@ func menu(node:OptionButton,points:int):
 func progress(node:ProgressBar,words:Label,points:int):
 	node.add_theme_stylebox_override("background",box("chung/tien_do_khung"))
 	node.add_theme_stylebox_override("fill",box("chung/tien_do_ruot"))
-	write(words,TEXT,points,CREAM)
+	write(words,BRIGHT,points,CREAM)
 	words.add_theme_color_override("font_outline_color",INK)
 	words.add_theme_constant_override("outline_size",6)
 

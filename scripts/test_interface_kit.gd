@@ -2261,10 +2261,80 @@ func check_gauge():
 func check_packs(folder:String):
 	var kit := Kit.new(Pack.read({"font":folder+"/font.zip","chung":folder+"/chung.zip"}))
 	check(kit.ready(names().map(func(name): return "chung/"+name)),"gói thật thiếu món")
-	for key in [Kit.TITLE,Kit.TEXT]:
+	check_tight(kit)
+	for key in [Kit.TITLE,Kit.TEXT,Kit.SECTION,Kit.VALUE]:
 		var lacking := Array((VIETNAMESE+VIETNAMESE.to_upper()).split("")).filter(func(letter): return not kit.font(key).has_char(letter.unicode_at(0)))
 		print("FONT_LACKS ",key," ",lacking)
 		check(lacking.is_empty(),"font thiếu chữ tiếng Việt")
+
+# Font của từng vai trò, kể cả khi gói thiếu font đó (KiemTheMobile#431).
+func check_roles():
+	var bytes:PackedByteArray = ThemeDB.fallback_font.data
+	for missing in ["","The","TheMuc","TheDam","TheMuc TheDam","The TheMuc TheDam"]:
+		var files := letters()
+		for name in ["The","TheMuc","TheDam"]:
+			if name not in missing.split(" "):
+				files["ChiTangBong-%s.ttf"%name] = bytes
+		var kit := Kit.new(Pack.read({"font":pack("font",files),"chung":pack("chung",art())}))
+		var plain:Font = kit.cut(Kit.TEXT if missing.split(" ")[0]!="The" else Kit.FORMER)
+		var strong:Font = kit.cut(Kit.SECTION) if "TheMuc" not in missing else kit.cut(Kit.VALUE)
+		var slanted:Font = kit.cut(Kit.VALUE)
+		check(plain!=null and kit.font(Kit.TEXT)==plain,"thiếu \"%s\": sai font chữ thường"%missing)
+		for row in [["đậm",kit.heavy(Kit.TEXT),strong],["tiêu đề mục",kit.font(Kit.SECTION),strong],["giá trị",kit.font(Kit.VALUE),slanted]]:
+			if row[2]:
+				check(row[1]==row[2],"thiếu \"%s\": sai font %s"%[missing,row[0]])
+			else:                                             # không còn font đậm nào thì tô đậm chữ thường
+				check(row[1] is FontVariation and row[1].base_font==plain and row[1].variation_embolden>0,"thiếu \"%s\": %s không có nét đậm"%[missing,row[0]])
+		check(kit.font(Kit.TITLE)==kit.cut(Kit.TITLE) and kit.heavy(Kit.TITLE).base_font==kit.cut(Kit.TITLE),"thiếu \"%s\": font tiêu đề đổi theo"%missing)
+		var line := RichTextLabel.new()
+		kit.write(line,Kit.TEXT,20)
+		check(line.get_theme_font("normal_font")==plain and line.get_theme_font("italics_font")==plain and line.get_theme_font("bold_font")==kit.heavy(Kit.TEXT),"thiếu \"%s\": thẻ [b] sai font"%missing)
+		line.free()
+		# Chữ sáng trên hình: nét đậm, còn gói cũ giữ đúng font cũ.
+		var badge := Label.new()
+		kit.caption(badge,20)
+		check(badge.get_theme_font("font")==(kit.cut(Kit.SECTION) if "TheMuc" not in missing else plain),"thiếu \"%s\": chữ trên hình sai font"%missing)
+		badge.free()
+		var hits := preload("res://src/ui/hit_labels.gd").new()
+		root.add_child(hits)
+		hits.dress(kit)
+		check(hits.digits.base_font==kit.heavy(Kit.TEXT) and (hits.digits.variation_embolden>0)==(hits.digits.base_font is FontVariation),"thiếu \"%s\": số sát thương sai nét đậm"%missing)
+		hits.free()
+
+# Thu chữ thì tăng số đơn vị mỗi cỡ, đỉnh và chân dòng tăng theo nên dòng cao như cũ. Tệp lạ hoặc cụt thì để nguyên.
+func check_shrink():
+	var source := PackedByteArray()
+	source.resize(120)
+	var put := func(at:int,digits:String):
+		for i in digits.length()/2:
+			source[at+i] = digits.substr(i*2,2).hex_to_int()
+	put.call(0,"000100000002")
+	put.call(12,"head".to_ascii_buffer().hex_encode()+"000000000000002c00000036")
+	put.call(28,"hhea".to_ascii_buffer().hex_encode()+"000000000000006400000014")
+	put.call(44+18,"03e8")                                    # 1000 đơn vị
+	put.call(100+4,"0492fedc")                                # đỉnh 1170, chân -292
+	var result := Kit.shrink(source,0.5)
+	check(result.slice(62,64).hex_encode()=="07d0" and result.slice(104,108).hex_encode()=="0924fdb8","thu chữ sai: %s %s"%[result.slice(62,64).hex_encode(),result.slice(104,108).hex_encode()])
+	var changed := range(source.size()).filter(func(i): return source[i]!=result[i])
+	check(changed.all(func(i): return i in [62,63,104,105,106,107]),"thu chữ sửa lan sang chỗ khác: %s"%[changed])
+	for broken in [PackedByteArray(),source.slice(0,3),source.slice(0,40),source.slice(0,105),"không phải font, chỉ là chữ".to_utf8_buffer()]:
+		check(Kit.shrink(broken,0.5)==broken,"tệp cụt phải giữ nguyên")
+
+# Chữ mới trong các ô chật nhất: không rộng hơn chỗ của nó, không phải thu nhỏ hơn hẳn font cũ, dòng cao như cũ.
+func check_tight(kit):
+	var fresh:Font = kit.font(Kit.TEXT)
+	var former:Font = kit.cut(Kit.FORMER)
+	for size in [15,20,23,30,36]:
+		for font in [fresh,kit.font(Kit.BRIGHT),kit.font(Kit.VALUE)]:
+			check(absf(font.get_height(size)-former.get_height(size))<=1 and absf(font.get_ascent(size)-former.get_ascent(size))<=1,"dòng cỡ %d cao khác font cũ"%size)
+	# [chữ, bề ngang ô, cỡ, vai trò]: số món, độ bền, thời hạn trong ô vật phẩm; thời gian hiệu ứng; số trên thanh; một dòng chat nhỏ và nhiệm vụ.
+	for row in [["9999",56,20,Kit.BRIGHT],["100%",56,20,Kit.BRIGHT],["151d",56,20,Kit.BRIGHT],["29 ngày",66,23,Kit.BRIGHT],["12:34",66,23,Kit.BRIGHT],
+			["1.234.567/5.000.000",300,28,Kit.BRIGHT],["Tst8d72ba3: ai đi Bạch Hổ Đường không?",560,30,Kit.TEXT],["Tiêu diệt Cẩm Y Vệ: 12/30",347,28,Kit.TEXT]]:
+		var font:Font = kit.font(row[3])
+		var sizes := [font,former].map(func(letters): return Kit.Fit.points(letters,row[0],Vector2(row[1],INF),row[2],8,false))
+		check(sizes[0]>=sizes[1]-1,"\"%s\" phải thu còn %d, font cũ %d"%[row[0],sizes[0],sizes[1]])
+		var width:float = font.get_string_size(row[0],HORIZONTAL_ALIGNMENT_LEFT,-1,sizes[0]).x
+		check(width+Kit.Fit.overhang(font,sizes[0])<=row[1],"\"%s\" tràn ô rộng %d"%[row[0],row[1]])
 
 func run():
 	DirAccess.make_dir_recursive_absolute(base)
@@ -2304,6 +2374,8 @@ func run():
 	check_gauge()
 	await check_social()
 	check_tails()
+	check_roles()
+	check_shrink()
 	check_bound_coins()
 	check_medals()
 	check_leftovers()

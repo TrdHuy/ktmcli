@@ -214,8 +214,8 @@ func dress(path:String,node:Control):
 	var text:Dictionary = specs[path].text
 	var rich := node is RichTextLabel
 	for style in [["normal_font",[]],["italics_font",[]],["bold_font",["bold"]],["bold_italics_font",["bold"]]] if rich else [["font",text.get("style",[])]]:
-		if font_of(style[1]):
-			node.add_theme_font_override(style[0],font_of(style[1]))
+		if font_of(style[1],path):
+			node.add_theme_font_override(style[0],font_of(style[1],path))
 	for key in Markup.SIZES if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,letter_size(text))
 	node.add_theme_color_override("default_color" if rich else "font_color",tone(path,shade(text.color)))
@@ -550,7 +550,7 @@ func words(text:Dictionary,path:String) -> Control:
 	var style:Array = text.get("style",[])
 	var rich := origin(path) in mixed or text.has("runs") or "underline" in style or "italic" in style
 	var node:Control = RichTextLabel.new() if rich else Label.new()
-	var letters := font_of(style)
+	var letters := font_of(style,path)
 	var letter_size := letter_size(text)
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",letter_size)
 	if letters:
@@ -581,10 +581,11 @@ func words(text:Dictionary,path:String) -> Control:
 	return node
 
 # null khi gói không kèm font, lúc đó dùng font mặc định.
-func font_of(style:Array) -> Font:
+# path là node của chữ: chữ có viền tối nằm trên hình thì dùng nét đậm hơn.
+func font_of(style:Array,path:="") -> Font:
 	if not "bold" in style:
-		return face
-	return Fit.embolden(face)
+		return kit.font(kit.BRIGHT) if kit and path and rim(path,100)>0 else face
+	return kit.heavy(kit.TEXT) if kit else Fit.embolden(face)
 
 func letter_size(text:Dictionary) -> int:
 	return roundi(text.size*((KIT_LETTERS if text.size<KIT_HEADING else 1.0) if kit else (1.0 if face else SUBSTITUTE_SCALE)))
