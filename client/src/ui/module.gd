@@ -8,6 +8,7 @@ const Hit = preload("contract/hit.gd")
 const Surface = preload("contract/surface.gd")
 const PanelView = preload("contract/panel_view.gd")
 const Scene = preload("contract/scene.gd")
+const Targets = preload("contract/targets.gd")
 const Dialog = preload("contract/dialog.gd")
 const AccountPage = preload("contract/account_page.gd")
 

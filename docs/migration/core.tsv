@@ -1170,3 +1170,10 @@ scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
+client/libs/gamedata/src/contract/cue.gd	M10	ktmcli/libs	TODO	-	-
+client/src/game/tutorial/contract/scenario.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/contract/sight.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/contract/tutorial.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tutorial/tests/contract_test.gd	M10	ktmcli/game	TODO	-	-
+client/src/ui/contract/targets.gd	M10	ktmcli/ui	TODO	-	-

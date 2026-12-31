@@ -26,6 +26,8 @@ const HANDLES := [
 	"shells","draw","bonus_map",
 	# Thiết lập
 	"settings","save_settings","outfit",
+	# Hướng dẫn người chơi mới
+	"guide_next","guide_skip","guide_restart",
 ]
 
 # Sự kiện chạm, kể cả nhấc tay trên một bảng. false: game không dùng, sự kiện đi tiếp.
