@@ -8,3 +8,4 @@ var book_quest := 0             # nhiệm vụ đang chọn trong sổ
 # màn hình. Không tính bong bóng chat. Người chưa có nhãn thì không có trong bảng. Lấy theo lần Screen.draw() gần nhất.
 var label_heights := {}
 var click_ready := true         # false khi một bảng, hộp thoại hoặc màn che chặn cảnh
+var calm := false               # người chơi chọn giảm chuyển động

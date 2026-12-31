@@ -817,7 +817,7 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		magic.burst(row,magic_points(),session.rate,display[9]==1)
 	var warning := ""
 	if own_hits.advance(Time.get_ticks_msec(),session.hits,session.get("vitals",{})) and display[11]==0:
-		heal_ring.play(Time.get_ticks_msec(),self,stage)
+		heal_ring.play(Time.get_ticks_msec(),self,stage,own_hits.calm)
 	for hit in session.hits:
 		if own_hits.owns(hit):
 			continue
