@@ -8,14 +8,14 @@ const HEAD := "chung/the_dau"
 const HILLS := "chung/the_nui"
 const RIBBON := "chung/the_hien_tai"
 const RIM := "chung/the_vien"                                 # chỉ viền, vẽ sau nền mực để nút thắt ở góc không bị che
-# Vai trò của chữ. Ba vai trò đầu cũng là khóa font trong gói.
-const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, mô tả, nhãn viên
-const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng thẳng: tiêu đề mục
-const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị, tài phú, mức cường hóa, giá
+# Vai trò của chữ. Ba vai trò đầu là của cả bộ, xem kit.gd.
+const TEXT := Kit.TEXT                                       # nội dung, mô tả
+const SECTION := Kit.SECTION                                 # tiêu đề mục
+const VALUE := Kit.VALUE                                     # tên món, giá trị, tài phú, mức cường hóa, giá
 const TAG := "nhan"                                          # viên nhãn: font của các bảng, gói không có thì như TEXT
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
-# Cỡ chữ theo font riêng của thẻ, và theo font cũ khi gói chưa có font đó. Font cũ có chữ thường thấp hơn nên cần cỡ lớn hơn.
-const SIZES := {"name":[32,42],"least":[28,36],"forge":[36,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[24,34],"face":[30,30],"price":[28,34],"ribbon":[24,28]}
+# Cỡ chữ theo ba font đó, và theo font cũ khi gói chưa có. "face" là cỡ viên nhãn khi có font của các bảng.
+const SIZES := {"name":[36,42],"least":[32,36],"forge":[41,42],"text":[36,34],"heading":[36,36],"wealth":[43,38],"tag":[27,34],"face":[30,30],"price":[32,34],"ribbon":[27,28]}
 const SHEET := Color("e8dcc3")                               # nền thẻ và mực khi chưa có hình
 const NAVY := Color("173a5e")
 const BETTER := Color("17701c")
@@ -79,7 +79,7 @@ func icon(kind:String) -> Texture2D:
 func points(role:String) -> int:
 	if role=="tag" and face:
 		role = "face"
-	return SIZES[role][0 if kit and kit.font(TEXT) and kit.font(VALUE) else 1]
+	return SIZES[role][0 if kit and kit.cut(TEXT) and kit.cut(VALUE) else 1]
 
 # Khung mới tách phần mực ra hình riêng. Khung cũ có sẵn mực trên đầu.
 func modern() -> bool:
@@ -104,16 +104,10 @@ static func flat(ground:Color,edge:Color,corner:int,border:int) -> StyleBoxFlat:
 	style.set_border_width_all(border)
 	return style
 
-# Gói chưa có font của vai trò nào thì vai trò đó dùng font đang có: tiêu đề mục lùi về kiểu nghiêng đậm, rồi mới tới font cũ của bộ.
 func font(role:String) -> Font:
 	if role==TAG:
 		return face if face else font(TEXT)
-	if not kit:
-		return ThemeDB.fallback_font
-	for key in [role,VALUE] if role==SECTION else [role]:
-		if kit.font(key):
-			return kit.font(key)
-	return kit.font(kit.TEXT) if role==TEXT else kit.heavy(kit.TEXT)
+	return kit.font(role) if kit else ThemeDB.fallback_font
 
 func write(node:Control,role:String,points:int,color:Color):
 	var letters := font(role)
