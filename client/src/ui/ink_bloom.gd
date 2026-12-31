@@ -113,10 +113,16 @@ func finish(row:Dictionary):
 	if not running:
 		set_process(false)
 
-# Đóng dấu mark lên bảng paper như trang thử: dấu rơi xuống, bảng nảy nhẹ, dấu ở lại dung_ms rồi mờ đi.
-func stamp(mark:Control,paper:Control):
+# Bỏ con dấu đang đóng dở.
+func lift(mark:Control,paper:Control):
 	if pressing:
 		pressing.kill()
+	mark.hide()
+	paper.offset_transform_enabled = false
+
+# Đóng dấu mark lên bảng paper như trang thử: dấu rơi xuống, bảng nảy nhẹ, dấu ở lại dung_ms rồi mờ đi.
+func stamp(mark:Control,paper:Control):
+	lift(mark,paper)
 	var values:Dictionary = table.hien.con_dau
 	var calm:bool = table.chung.giam_chuyen_dong
 	var fall:float = values.ms/1000.0

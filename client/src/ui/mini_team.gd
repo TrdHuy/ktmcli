@@ -216,6 +216,7 @@ func layout(margin:float,available:bool,view:Vector2) -> bool:
 func reset():
 	if seal:
 		seal.hide()
+	due = 0
 	clear()
 	update_tasks([])
 	events.clear()
@@ -334,7 +335,34 @@ func sealable() -> bool:
 	return seal!=null and frame.is_visible_in_tree() and quests.button_pressed
 
 func sealing() -> bool:
-	return seal!=null and seal.visible
+	return due>0
+
+# Dấu còn phải đóng (KiemTheMobile#440). Có cửa sổ nằm trên thì chờ nó đóng hẳn, quá hạn thì bỏ. Mọi lần trả xong trong lúc chờ gộp thành một dấu.
+const PATIENCE := 20000                                       # mili giây chờ nhiều nhất
+const REST := 300                                             # NPC nói tiếp thì hội thoại tắt rồi mở lại, đừng đóng dấu vào khe đó
+const SEEN := 1000                                            # dấu đã hiện từng này thì bị che cũng không đóng lại
+var due := 0                                                  # hạn chót, 0 là không có dấu nào
+var pressed_at := 0                                           # lúc bắt đầu đóng, 0 là đang chờ
+var clear_at := 0
+
+func complete(now:int):
+	due = now+PATIENCE
+	pressed_at = 0
+
+func press_seal(bloom:Node,covered:bool,now:int):
+	if covered:
+		clear_at = now+REST
+	if pressed_at:
+		if not seal.visible:
+			due = 0
+		elif covered and now-pressed_at<SEEN:
+			bloom.lift(seal,frame)
+			pressed_at = 0
+	elif now>due:
+		due = 0
+	elif now>=clear_at and sealable():
+		bloom.stamp(seal,frame)
+		pressed_at = now
 
 # Nhiệm vụ vừa xong còn nằm trên giấy tới khi dấu tan, không thì dấu đóng lên nhiệm vụ kế tiếp.
 func update_tasks(data:Array):

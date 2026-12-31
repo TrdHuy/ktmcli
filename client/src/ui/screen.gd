@@ -69,7 +69,7 @@ func hear(events,hero:int):
 			view.clicks.say(shown.thong_bao.am)
 		elif event.command==139 and event.data[2]==-2:
 			if view.team.mini.sealable():                    # tiếng kêu lúc dấu chạm giấy
-				view.clicks.bloom.stamp(view.team.mini.seal,view.team.mini.frame)
+				view.team.mini.complete(state.now())
 			else:
 				view.clicks.say(shown.con_dau.am)
 
@@ -170,6 +170,7 @@ func draw(scene:Scene) -> void:
 				picture[key] = last[key]
 	else:
 		last = {}
+	view.press_seal(now)
 	view.draw_state(picture)
 	if playing and not scene.entering and not view.awaiting_plates(now):
 		view.cover.hide()
