@@ -127,6 +127,9 @@ func quiet() -> bool:
 	return [view.message_box,view.client_dialog,view.cover,view.offline,view.revival,view.challenge,view.pin_box].any(
 		func(window): return window.visible)
 
+func opened() -> Array:
+	return view.layers.opened.filter(func(window): return is_instance_valid(window) and window.is_visible_in_tree())
+
 # Mỗi khung hình, sau khi HUD và các bảng đã đứng vào chỗ.
 func refresh(following:Data.Cue,extent:Vector2,inset:float):
 	if not kit or not following or quiet():
@@ -150,6 +153,7 @@ func refresh(following:Data.Cue,extent:Vector2,inset:float):
 	if now>=look_at:
 		look_at = now+LOOK
 		seek()
+	visible = asking or target!="" or cue.targets.is_empty() or opened().is_empty()   # bảng đang mở không liên quan thì nhường chỗ
 	follow()
 	place()
 	animate(get_process_delta_time())
@@ -220,7 +224,7 @@ func write():
 
 # Chỗ ít che nhất: không đè lên chỗ đang chỉ, rồi tới nhân vật, nút của HUD và bảng đang mở. Chỉ tính lại khi có gì đổi, để khung đứng yên.
 func place():
-	var open:Array = view.layers.opened.filter(func(window): return is_instance_valid(window) and window.is_visible_in_tree())
+	var open := opened()
 	var state := [cue.id,target,area,(lit.position/60).round(),open,box.size]
 	if state==placed:
 		return
@@ -240,6 +244,11 @@ func place():
 	keep.append([view.own_figure(),6.0])
 	for piece in view.hud_pieces():
 		keep.append([piece,3.0])
+	for key in view.bottom.cells if view.bottom.controls else {}:
+		keep.append([view.bottom.cells[key],5.0])
+	for button in view.top_functions.buttons if view.top_functions.strip.is_visible_in_tree() else []:
+		if button.visible:
+			keep.append([button.get_global_rect(),5.0])
 	for name in ["hud.stick","hud.attack"]:
 		var spot := spots.spot(name)
 		if spot:

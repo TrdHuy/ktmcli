@@ -46,7 +46,7 @@ func handle(op:String,data:Dictionary) -> bool:
 func off() -> bool:
 	return not scripted or role<0 or tutorial.skipped()
 
-# ready: cảnh đã mở. Gọi cuối step(), khi mọi phần đã xong việc của khung.
+# ready: cảnh đã mở và không có bảng hồi sinh. Gọi cuối step(), khi mọi phần đã xong việc của khung.
 func advance(delta:float,ready:bool):
 	cue = null
 	var session := desk.session
@@ -72,7 +72,7 @@ func look(delta:float,ready:bool):
 	var session := desk.session
 	var level := int(session.vitals.get("level",0))
 	sight.elapsed = delta
-	sight.ready = ready and field.alive and session.revival.is_empty()
+	sight.ready = ready and field.alive
 	sight.quest = quest(level)
 	sight.completed = field.tasks.completed
 	sight.level = level

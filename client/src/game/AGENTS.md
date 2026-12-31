@@ -63,6 +63,9 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
 
+`guide_desk.gd` đánh dấu chỗ thuộc nhiệm vụ chính vào data của bảng để lời dẫn chỉ tới: `main`, `quest`, `goal`, `wearable`.
+Ý nghĩa từng trường ghi ở `src/ui/AGENTS.md`, mục Hướng dẫn người chơi mới.
+
 ## Hiệu ứng map (KiemTheMobile#368)
 
 Đã cài: cây che và mờ (`scenery.gd`), cây lay (`stage/props.gd`), nước (`world/water.gd`), khói,

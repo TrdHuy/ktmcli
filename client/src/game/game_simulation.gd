@@ -84,7 +84,7 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	windows(delta)
 	walk(ready)
 	move(delta,surface)
-	guide.advance(delta,ready)
+	guide.advance(delta,ready and not revival_open)
 	wanted.bare = scenery.update(wanted.bare_shown)
 	return wanted
 

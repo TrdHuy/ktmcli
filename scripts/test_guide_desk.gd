@@ -40,6 +40,7 @@ func verify():
 		"2":{"ID":2.0,"TaskClass":0.0,"PrevTask":1.0,"NextTask":-1.0,"TargetType":2.0,"TargetNum":8.0,"MinLevel":5.0,"MaxLevel":150.0},
 		"5":{"ID":5.0,"TaskClass":5.0,"PrevTask":-1.0,"NextTask":-1.0,"TargetType":1.0,"TargetNum":1.0,"MinLevel":1.0,"MaxLevel":150.0}}
 	game.tasks.start(rows,[{1:50,2:5,3:0,4:0,5:0}],[{1:0,2:1}])
+	desk.session.revival = {"close":true}                      # server gửi tin này mỗi lần máu đổi, không phải bảng đang mở
 	guide.advance(0.1,true)
 	print(guide.sight.quest," ",guide.sight.completed)
 	assert(guide.sight.quest=={"id":2,"type":2,"state":"offered"} and guide.sight.completed.has(1))

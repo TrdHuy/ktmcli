@@ -124,6 +124,9 @@ func run():
 	show_cue(cue("c",["bag.goal"],"tap"),extent)
 	check(layer.visible and not layer.lit.has_area() and not layer.hand.visible and not layer.frame.visible,"không thấy chỗ cần chỉ thì chỉ hiện lời")
 	ui.bottom.select(false,true)
+	show_cue(cue("c",["hud.menu"],"tap"),extent)
+	var chips:Array = ui.top_functions.buttons.filter(func(button): return button.is_visible_in_tree() and button.get_global_rect().intersects(layer.box.get_global_rect()))
+	check(chips.is_empty(),"khung lời đè hàng nút trên: %s"%[chips])
 
 	# Hội thoại che HUD; dòng nhiệm vụ do game đánh dấu.
 	ui.show_dialog({"title":"Bạch Thu Lâm","body":"Chào thiếu hiệp.","items":[],"selectable":false,"id":1,"npc":2,"quest":101,
@@ -163,6 +166,12 @@ func run():
 
 	# Nút trong Thiết Lập.
 	ui.settings.open([50,50,0,0,0,0,0,0,0,0,0,0,0,0,0])
+	for i in 2:
+		await process_frame
+	show_cue(cue("g",["bag.goal"],"tap"),extent)
+	check(ui.guide.opened().has(ui.settings.panel) and not layer.visible,"bảng không liên quan đang mở thì nhường: %s"%[ui.guide.opened()])
+	show_cue(cue("h"),extent)
+	check(layer.visible,"câu không chỉ vào đâu thì vẫn hiện")
 	ui.drain()
 	for off in [true,false]:
 		ui.settings.panel.show()
