@@ -4,8 +4,8 @@ extends Control
 const Data = preload("../../libs/gamedata/src/module.gd")
 const Spots = preload("guide_spots.gd")
 const Markup = preload("markup.gd")
-# Hai thứ đổi theo ý thích. Chân dung nằm trong tutorial.json. Mũi tên còn mẫu huong-dan/hd_mui_ten_ngoc.
-const ARROW := "huong-dan/hd_mui_ten"
+# Hai thứ đổi theo ý thích. Chân dung nằm trong tutorial.json. Mũi tên còn mẫu huong-dan/hd_mui_ten (nét bút đỏ).
+const ARROW := "huong-dan/hd_mui_ten_ngoc"
 const DIM := 0.35                                            # độ tối ngoài vùng sáng
 
 const HANDS := {"tap":["huong-dan/hd_tay","huong-dan/hd_tay_nhan"],"hold":["huong-dan/hd_tay_mo","huong-dan/hd_tay_nhan"],
@@ -19,7 +19,7 @@ const ART := [ARROW,RING,FRAME,"huong-dan/hd_tay","huong-dan/hd_tay_nhan","huong
 const FACES := "nguoi-dan/"
 # Theo khung 2230x1080.
 const HAND := 150.0
-const POINTER := Vector2(76,122)
+const POINTER := Vector2(94,122)
 const ROOM := 10.0                                           # vùng sáng rộng hơn nút
 const CORNER := 22.0
 const WIDE := 940.0
