@@ -10,6 +10,8 @@ var library := Library.make()
 var speakers := Library.make_speakers()
 var recorder := Library.make_recorder()
 var accounts := preload("saved_account.gd").new()
+var signed_in := ""
+var login_refusal := ""                                  # tài khoản đã nhớ mà không mở được mật khẩu
 var trial = preload("trial.gd").new()
 var gm_help = null
 
@@ -33,7 +35,24 @@ func _ready():
 func remember_login():
 	var login:Array = gateway.take_login()
 	if login:
+		signed_in = login[0]
 		accounts.accepted(login[0],login[1])
+
+# Máy chủ và nhân vật của lần chơi này, ghi vào dòng tài khoản vừa đăng nhập.
+func note_play(op:String,data:Dictionary):
+	var now := gateway.snapshot()
+	if op=="server":
+		for group in now.servers:
+			for row in group.rows:
+				if row.id==data.id:
+					accounts.played(signed_in,{"server":row.name})
+					return
+	elif op=="create":
+		# Chỉ ghi khi server đã nhận nhân vật mới.
+		if now.phase in ["entering","loading_region","playing"]:
+			accounts.played(signed_in,{"name":data.nickname,"level":1,"faction":0,"sex":data.sex})
+	elif data.index in range(now.choices.size()):
+		accounts.played(signed_in,now.choices[data.index])
 
 func voice_session(active:bool):
 	recorder.release()
@@ -219,6 +238,10 @@ func session() -> Dictionary:
 		follow_control(data.spectator)
 	if data.transfer:
 		load_pending()
+	if data.phase in ["guest","authenticating","lost"]:
+		data.saved = accounts.rows()
+		if login_refusal:
+			data.failure = login_refusal
 	if data.phase in ["entering","loading_region"]:
 		data.loading = loading_status() if data.phase=="loading_region" else {}
 	return data
@@ -252,7 +275,7 @@ static func received(transfer:Dictionary) -> int:
 	var count:int = transfer.get("waiting_bytes",0)
 	return count+transfer.request.get_downloaded_bytes() if transfer.has("request") else count
 
-const LOGIN_OPS := ["login","server","select","create","reconnect"]
+const LOGIN_OPS := ["login","login_saved","forget_account","server","select","create","reconnect"]
 const Grip = preload("../../libs/gamedata/src/module.gd").Watch.Grip
 # Câu lỗi khi trang không cấp được vé điều khiển, hiện thay câu của kênh xem.
 var control_page = preload("control_page.gd").new()
@@ -297,8 +320,21 @@ func perform(op:String,data:Dictionary):
 		return
 	if op=="watch":
 		data.control = control_page.available()
+	if op=="forget_account":
+		accounts.forget(data.user)
+		return
+	if op=="login_saved":
+		var password:String = accounts.password(data.user)
+		if password.is_empty():
+			login_refusal = "Không mở được mật khẩu đã lưu, hãy nhập lại tài khoản và mật khẩu."
+			return
+		op = "login"
+		data = {"user":data.user,"password":password,"remember":true}
 	if op=="login":
+		login_refusal = ""
 		accounts.wanted = data.get("remember",false)
+	elif op in ["server","select"]:
+		note_play(op,data)
 	if op in ["select","create","reconnect"]:
 		gateway.set_release(library.app_version(),library.version())
 	if trace.enabled():
@@ -308,6 +344,8 @@ func perform(op:String,data:Dictionary):
 			"select","create","reconnect": trace.ensure_enter()
 	await gateway.perform(op,data)
 	remember_login()
+	if op=="create":
+		note_play(op,data)
 	if trace.journey() and op in ["login","server","select","create","reconnect"]:
 		match gateway.phase():
 			"servers": trace.finish("server_select_ui")

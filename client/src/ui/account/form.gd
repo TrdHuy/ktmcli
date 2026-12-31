@@ -22,6 +22,7 @@ var picker := preload("role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"
+var offers:Control                                       # chỉ có khi dùng bộ hình
 var selection_error := {}
 
 func _ready():
@@ -85,17 +86,25 @@ func dress(theme:Theme):
 	login.theme = theme
 	var paper := Panel.new()
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel",Ink.box(theme,"khung_hop_thoai"))
-	paper.position = Vector2(-372,-222)
-	paper.size = Vector2(744,500)
 	login.add_child(paper)
 	login.move_child(paper,0)
 	login_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	login_logo.position = Vector2(-330,-424)
-	login_logo.size = Vector2(660,180)
+	login_logo.position = Vector2(-330,-526)
+	login_logo.size = Vector2(660,196)
 	Ink.button(sign_in,theme,"nut_chinh",Ink.cream(theme))
 	Ink.field(user,theme,"tai_khoan")
 	Ink.field(password,theme,"mat_khau")
+	for field in [user,password]:
+		field.size.y = 84
+	user.position.y = -160
+	password.position.y = -62
+	remember.position.y = 40
+	sign_in.size = Vector2(434,108)
+	sign_in.position = Vector2(-217,112)
+	Ink.eye(password,theme)
+	offers = preload("offers.gd").new()
+	login.add_child(offers)
+	Ink.card(paper,theme,730 if offers.dress(theme) else 588)
 	remember.dress(theme)
 	frame.dress(theme)
 	picker.dress(theme)
@@ -154,12 +163,15 @@ func submit():
 func prefill(fields:Dictionary):
 	if fields.has("user") and fields.has("password"):
 		user.text = fields.user
-		password.text = fields.password
+		Ink.blind(password,fields.password)
+		# Người chơi vừa chọn tài khoản phải gõ mật khẩu, hoặc muốn thêm tài khoản: đặt con trỏ sẵn.
+		if fields.password.is_empty():
+			(user if fields.user.is_empty() else password).grab_focus()
 	fields.clear()
 
 func clear_credentials():
 	user.clear()
-	password.clear()
+	Ink.blind(password)
 
 func await_roster(images:Dictionary) -> bool:
 	if not images.get("scene"):
@@ -214,6 +226,8 @@ func display(phase:String,choices:Array,options:Array=[]):
 		button.hide()
 		sign_in.disabled = button.disabled
 		sign_in.text = button.text
+		if offers:
+			offers.lock(sign_in.disabled)
 		if OS.is_debug_build():
 			print("LOGIN_VIEW ",phase)
 
