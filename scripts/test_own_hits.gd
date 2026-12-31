@@ -61,6 +61,7 @@ func run():
 		check(not OwnHits.owns(other),"chữ trên quái, trên người khác và sát thương mình gây ra vẫn đi đường cũ")
 	words()
 	edge()
+	calmed()
 	var field = Field.new()
 	root.add_child(field)
 	var before := field.get_child_count()
@@ -78,6 +79,17 @@ func run():
 	check(wave.start>field.heal_ring.waves[1].start and wave.ring.get_index()==under+1 and wave.ring.get_index()==field.stage.get_index()-1,"vòng mới nằm trên vòng cũ, vẫn sau lưng nhân vật")
 	field.heal_ring.follow(wave.start+9000,Vector2.ZERO)
 	check(field.heal_ring.waves.all(func(row): return not row.ring.visible and not row.glow.visible) and not field.heal_ring.busy,"hết hiệu ứng thì ẩn")
+	# Giảm chuyển động (KiemTheMobile#439): giữ số và vòng dưới chân, bỏ đốm bay.
+	field.own_hits.clear()
+	field.own_hits.calm = true
+	field.receive_casts({"hits":[],"vitals":vitals(9000),"casts":[],"rate":60,"now":0})
+	field.receive_casts({"hits":[],"vitals":vitals(14500),"casts":[],"rate":60,"now":0})
+	check(field.heal_ring.waves.any(func(row): return row.ring.visible) and not field.heal_ring.waves.any(func(row): return row.glow.visible),"giảm chuyển động mà đốm sáng hồi máu còn bay")
+	check(field.own_hits.flying.map(func(row): return row.text)==["+5.500"],"giảm chuyển động mà mất số hồi máu")
+	field.own_hits.calm = false
+	field.own_hits.clear()
+	field.receive_casts({"hits":[],"vitals":vitals(9000),"casts":[],"rate":60,"now":0})
+	field.receive_casts({"hits":[],"vitals":vitals(14500),"casts":[],"rate":60,"now":0})
 	field.receive_casts({"hits":[hit(700,13800)],"vitals":vitals(13800),"casts":[],"rate":60,"now":0})
 	check(field.hits.waiting().is_empty() and field.own_hits.rows(Time.get_ticks_msec(),Vector2.ZERO,Vector2.ZERO).size()==2,"mỗi đòn chỉ hiện một số")
 	var dodges := range(8).map(func(_i): return hit(0,13800,1))
@@ -138,6 +150,18 @@ func jolts():
 	check(still>150 and top<0.002,"mười quái đánh dồn thì phần lớn thời gian đứng yên, không cộng dồn: %d %.4f"%[still,top])
 	own.calm = true
 	check(range(3900,4100,10).all(func(t): return own.jolt(t)==Vector2.ZERO and own.flush(t)==0),"giảm chuyển động thì không rung")
+
+# Lựa chọn giảm chuyển động đi từ Surface tới phần rung, đổi lúc nào theo lúc đó (KiemTheMobile#439).
+func calmed():
+	var game = preload("res://src/game/module.gd").make()
+	root.add_child(game)
+	var surface = preload("res://src/game/module.gd").Surface.new()
+	game.simulation().desk.read(preload("res://libs/gamedata/src/module.gd").Frame.new())
+	for calm in [true,false,true]:
+		surface.calm = calm
+		game.simulation().receive(surface)
+		check(game.simulation().field.own_hits.calm==calm,"Surface.calm %s mà phần rung không theo"%calm)
+	game.free()
 
 # Sát thương mình gây lên quái đứng sát phải nằm ngoài cột số của mình.
 func labels():
