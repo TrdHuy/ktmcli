@@ -72,6 +72,7 @@ class FakeActions extends Ui.Actions:
 		var result := Ui.Surface.new()
 		result.panels = panels.open
 		result.click_ready = panels.open.is_empty()
+		result.label_heights = {7:96.0}
 		return result
 	func screens() -> Array: return []
 	func watch_report() -> Dictionary: return {}
@@ -104,6 +105,7 @@ func run():
 	check(intents.size()==1 and Ui.Intent.OPS.has(intents[0].op),"thao tác có tên trong Intent.OPS")
 	check(ui.actions().drain().is_empty(),"thao tác chỉ lấy được một lần")
 	check(ui.actions().surface().click_ready,"không có bảng nào thì chạm được vào cảnh")
+	check(Ui.Surface.new().label_heights.is_empty() and ui.actions().surface().label_heights=={7:96.0},"Surface báo chiều cao nhãn theo id, chưa có nhãn thì rỗng")
 	ui.panels().show(panel("bag",{"cells":{}}))
 	check(ui.actions().surface().panels.has("bag") and not ui.actions().surface().click_ready,"bảng mở thì chặn cảnh")
 	ui.panels().show(panel("close",{"panel":"bag"}))
