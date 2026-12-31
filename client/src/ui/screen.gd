@@ -69,7 +69,7 @@ func hear(events,hero:int):
 			view.clicks.say(shown.thong_bao.am)
 		elif event.command==139 and event.data[2]==-2:
 			if view.team.mini.sealable():                    # tiếng kêu lúc dấu chạm giấy
-				view.team.mini.complete(state.now())
+				view.team.mini.complete(event.data[1],state.now())
 			else:
 				view.clicks.say(shown.con_dau.am)
 

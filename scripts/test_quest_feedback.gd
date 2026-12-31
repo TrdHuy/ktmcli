@@ -29,6 +29,7 @@ func run():
 	heard()
 	await check_quests()
 	await check_covered()
+	await check_quick()
 	await check_tracker()
 	check_rewards()
 	await check_notice()
@@ -103,12 +104,12 @@ func check_covered():
 	for i in 3:                                              # nhiệm vụ thứ hai trả xong lúc còn nói chuyện
 		tell(139,[9,101,-2,0,0]) if i==1 else scene.paint()
 		await wait(0.2)
-	check(not mini.seal.visible and heard()[0].count("seal_impact")==0 and mini.tracked[0].id==100,"còn nói chuyện thì chưa đóng dấu, chưa kêu, chưa đổi nhiệm vụ")
+	check(not mini.seal.visible and heard()[0].count("seal_impact")==0 and mini.tracked[0].id==101,"còn nói chuyện thì chưa đóng dấu, chưa kêu, bảng ghi nhiệm vụ vừa trả")
 	talk(false)
 	for i in 5:
 		await wait(0.1)
 		scene.paint()
-	check(mini.seal.visible and mini.tracked[0].id==100,"đóng hội thoại rồi phải thấy dấu trên nhiệm vụ vừa xong")
+	check(mini.seal.visible and mini.tracked[0].id==101,"đóng hội thoại rồi phải thấy dấu trên nhiệm vụ vừa xong")
 	await wait(0.4)
 	check(heard()[0].count("seal_impact")==1 and mini.seal.modulate.a==1,"hai nhiệm vụ xong trong lúc nói chuyện chỉ đóng một dấu")
 	await wait(2.0)
@@ -124,6 +125,41 @@ func check_covered():
 	await wait(0.5)
 	scene.paint()
 	check(not mini.seal.visible and heard()[0].count("seal_impact")==0 and mini.tracked[0].id==102,"dấu cũ quá hạn mà còn hiện")
+	scene.data.tasks = []
+	scene.paint()
+	heard()
+
+func turn_in(row:Dictionary,next:Dictionary):
+	scene.data.tasks = [row.merged({"done":true},true)]
+	scene.paint()
+	scene.data.tasks = [next]
+	tell(139,[row.db,row.id,-2,0,0])
+
+# Trả ba nhiệm vụ liền nhau, mở lại hội thoại khi dấu trước chưa tan: dấu nào nằm trên tên nhiệm vụ đó (KiemTheMobile#440).
+func check_quick():
+	var rows := range(4).map(func(i): return quest(false,{"db":20+i,"id":200+i,"title":"[Chính] Việc %d"%i}))
+	for covered in [true,false]:
+		scene.data.tasks = [rows[0]]
+		scene.paint()
+		heard()
+		for i in 3:
+			if covered:
+				talk(true)
+				await wait(0.1)
+				scene.paint()
+			turn_in(rows[i],rows[i+1])
+			check(mini.tracked[0].id==200+i,"nhiệm vụ %d vừa trả mà bảng ghi nhiệm vụ %d"%[i,mini.tracked[0].id-200])
+			if covered:
+				check(not mini.seal.visible,"dấu của nhiệm vụ trước còn nằm trên tên nhiệm vụ %d"%i)
+				talk(false)
+			for j in 6:
+				await wait(0.1)
+				scene.paint()
+			check(mini.seal.visible and mini.tracked[0].id==200+i,"dấu thứ %d không nằm trên đúng nhiệm vụ"%i)
+		check(heard()[0].count("seal_impact")==3,"ba nhiệm vụ trả liền nhau phải đủ ba dấu")
+		await wait(2.3)
+		scene.paint()
+		check(not mini.seal.visible and mini.tracked[0].id==203,"dấu cuối tan rồi phải tới nhiệm vụ kế tiếp")
 	scene.data.tasks = []
 	scene.paint()
 	heard()
