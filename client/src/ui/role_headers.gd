@@ -187,6 +187,11 @@ func area(row:Dictionary) -> Rect2:
 		left = maxf(left,143*factor+row.mantle_image.get_size().x*row.mantle.Scale*factor/2)
 	return Rect2(row.point-Vector2(left,tall),Vector2(left+half,tall))
 
+# Lòng thanh máu khi đầy, tính như bars().
+func life_box(row:Dictionary) -> Rect2:
+	var factor := minf(viewport_size.x/REFERENCE.x,viewport_size.y/REFERENCE.y)
+	return Rect2(row.point-Vector2(49,43.10898+(16 if row.mp>=0 else 9))*factor,Vector2(98,9)*factor)
+
 func bars(row:Dictionary,anchor:Vector2,factor:float) -> float:
 	var height := (10 if row.hp>=0 else 0)+(5 if row.mp>=0 else 0)+(2 if row.hp>=0 and row.mp>=0 else 0)
 	if height:

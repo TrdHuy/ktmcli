@@ -199,14 +199,15 @@ func cluster() -> Rect2:
 	var box := Rect2(BAND.position,Vector2(band_width(),BAND.size.y)).merge(SMALL_NAME).merge(meters.SMALL) if compact else PAPER.merge(meters.FACE)
 	return Rect2(box.position*factor+Vector2(state.get("margin",0.0),0),box.size*factor)
 
-# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu. Mức tối đa đổi (lên ngựa, thay đồ) cũng vậy.
+# running là false khi vừa có số: đặt thẳng, không coi là vừa mất hay vừa hồi máu. Mức tối đa đổi (lên ngựa, thay đồ) cũng vậy. Giảm chuyển động thì lần nào đổi cũng đặt thẳng.
 func follow_meters(running:bool):
 	for j in trails.size():
 		var rescaled:bool = tops[j]!=meters.limits[j]
 		tops[j] = meters.limits[j]
-		if running and meters.connected and not rescaled:
+		var calm:bool = trails[j].so.chung.giam_chuyen_dong
+		if running and meters.connected and not rescaled and not calm:
 			trails[j].dat(meters.bars[j])
-		else:
+		elif rescaled or not (calm and running) or trails[j].day!=meters.bars[j]:
 			trails[j].day = meters.bars[j]
 			trails[j].yen()
 			if meters.connected:                               # máu đang thấp sẵn thì viền đỏ hiện luôn, không thì tự ẩn
