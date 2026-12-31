@@ -48,6 +48,7 @@ var look_at := 0
 var placed := []                                             # những thứ quyết định chỗ của khung lời
 var clock := 0.0
 var calm := false                                            # giảm chuyển động: tay và mũi tên đứng yên
+var choice := false                                         # chỗ đang chỉ có nhiều nút để chọn
 var asking := false                                          # đang hỏi có bỏ qua cả hướng dẫn không
 var led := {}                                                 # bảng lời dẫn đã đưa người chơi vào
 var ring:TextureRect
