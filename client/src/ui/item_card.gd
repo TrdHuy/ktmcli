@@ -105,10 +105,10 @@ func dress(kit):
 		node.texture = skin.picture(Look.HILLS)
 	line.texture = skin.picture("chung/duong_ke")
 	pill.add_theme_stylebox_override("panel",skin.plate("price"))
-	skin.write(short,false,skin.points("text"),Kit.CREAM)
-	skin.write(forge,true,skin.points("forge"),Kit.CREAM)
-	skin.write(author,false,skin.points("text"),Kit.INK)
-	skin.write(price,true,skin.points("text"),Kit.GOLD)
+	skin.write(short,Look.TEXT,skin.points("text"),Kit.CREAM)
+	skin.write(forge,Look.VALUE,skin.points("forge"),Kit.CREAM)
+	skin.write(author,Look.TEXT,skin.points("text"),Kit.INK)
+	skin.write(price,Look.VALUE,skin.points("text"),Kit.GOLD)
 	if kit:
 		stars.modulate = SHINE
 		stars.drawn = [kit.image("chung/sao_vang"),kit.image("chung/sao_trong")]
@@ -119,7 +119,7 @@ func dress(kit):
 		box.move_child(shine,(ribbon if ribbon else rim).get_index())   # dưới dải "Hiện tại" và viền
 	if worn:
 		ribbon.texture = skin.picture(Look.RIBBON)
-		skin.write(worn,false,skin.points("ribbon"),Kit.CREAM)
+		skin.write(worn,Look.TEXT,skin.points("ribbon"),Kit.CREAM)
 		var extent := Vector2(150,44)
 		worn.size = extent
 		worn.pivot_offset = extent/2
@@ -173,13 +173,13 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 # Đầu thẻ: tên, vạch, rồi mức cường hóa và sao cùng hàng. Tên dài thì thu chữ, vẫn dài thì xuống dòng. Trả về mép dưới.
 func top(data:Dictionary,textures:Dictionary) -> float:
 	var width := NAME.size.x-close_room
-	var letters := skin.font(true)
+	var letters := skin.font(Look.VALUE)
 	var words:String = data.get("title",data.name)
 	var points := skin.points("name")
-	while points>skin.points("least") and skin.breadth(words,true,points)>width:
+	while points>skin.points("least") and skin.breadth(words,Look.VALUE,points)>width:
 		points -= 1
 	title.text = words
-	skin.write(title,true,points,Kit.lift(data.color) if skin.kit else data.color)
+	skin.write(title,Look.VALUE,points,Kit.lift(data.color) if skin.kit else data.color)
 	title.add_theme_constant_override("line_spacing",roundi(PITCH-letters.get_height(points)))
 	title.position = NAME.position
 	title.size = Vector2(width,0)
@@ -199,7 +199,7 @@ func top(data:Dictionary,textures:Dictionary) -> float:
 	forge.text = "+%d"%level
 	forge.add_theme_color_override("font_color",title.get_theme_color("font_color"))
 	forge.position = Vector2(x,y+22-letters.get_height(steps)/2)
-	forge.size = Vector2(skin.breadth(forge.text,true,steps),letters.get_height(steps))
+	forge.size = Vector2(skin.breadth(forge.text,Look.VALUE,steps),letters.get_height(steps))
 	bar.visible = forge.visible and stars.visible
 	if forge.visible:
 		x += forge.size.x+20
@@ -240,7 +240,7 @@ func foot(data:Dictionary):
 	coin.texture = skin.picture(Look.COINS[unit]) if unit in range(4) else null
 	var mark := 68.0 if coin.texture else 0.0
 	var most := WIDTH-2*SIDE-mark-60
-	var words := minf(skin.breadth(data.price,true,skin.points("text"))+6,most)
+	var words := minf(skin.breadth(data.price,Look.VALUE,skin.points("text"))+6,most)
 	price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if words==most else TextServer.AUTOWRAP_OFF
 	price.size = Vector2(words,0)
 	price.size.y = maxf(60,price.get_minimum_size().y)

@@ -4,6 +4,7 @@ extends ScrollContainer
 const Look = preload("item_skin.gd")
 const LINE := 44.0                                           # một dòng chữ
 const TAG := 44.0                                            # chiều cao nhãn
+const PAD := 28.0                                            # chừa hai đầu nhãn
 const HEADING := 42.0
 const INDENT := 60.0                                         # chữ của mục lùi vào ngang với tiêu đề
 const EDGE := 26.0                                           # chừa bên phải cho thanh cuộn
@@ -63,14 +64,19 @@ func tags(rows:Array):
 	if rows.is_empty():
 		return
 	var points := skin.points("tag")
+	# Thu chữ một hai điểm nếu nhờ vậy mà vừa một hàng. Vẫn không vừa thì giữ cỡ và xuống hàng.
+	for less in 3:
+		if rows.reduce(func(sum,row): return sum+skin.breadth(row.text,Look.TEXT,points-less)+PAD+8,-8.0)<=size.x-EDGE:
+			points -= less
+			break
 	var at := Vector2(0,4)
 	for row in rows:
-		var width := minf(skin.breadth(row.text,false,points)+28,size.x-EDGE)
+		var width := minf(skin.breadth(row.text,Look.TEXT,points)+PAD,size.x-EDGE)
 		if at.x+width>size.x-EDGE and at.x>0:
 			at = Vector2(0,at.y+TAG+8)
 			stops.append(at.y-4)
 		var node := Label.new()
-		skin.write(node,false,points,Look.Kit.CREAM if row.is_type else Look.Kit.INK)
+		skin.write(node,Look.TEXT,points,Look.Kit.CREAM if row.is_type else Look.Kit.INK)
 		node.text = row.text
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -104,7 +110,7 @@ func section(part:Dictionary):
 		ground.size.y = bottom-from-4
 
 func heading(part:Dictionary):
-	var width := skin.breadth(part.title,true,skin.points("heading"))
+	var width := skin.breadth(part.title,Look.SECTION,skin.points("heading"))
 	if part.kind!="compare":
 		plate("strip",Rect2(0,bottom,minf(size.x-EDGE,maxf(INDENT+width+120,260)),HEADING))
 	var picture := skin.icon(part.kind)
@@ -124,7 +130,7 @@ func heading(part:Dictionary):
 		mark.position = Vector2(32,bottom+HEADING/2)
 		page.add_child(mark)
 	var room := size.x-EDGE-INDENT
-	var title := piece({"text":part.title,"tint":"ffffff"},true,skin.points("heading"),Look.NAVY)
+	var title := piece({"text":part.title,"tint":"ffffff"},Look.SECTION,skin.points("heading"),Look.NAVY)
 	put(title,Rect2(INDENT,bottom-1,room,LINE))
 	words.append(part.title+(": "+Look.Markup.tags.sub(part.value,"",true) if part.value else ""))
 	if not part.value:
@@ -132,8 +138,9 @@ func heading(part:Dictionary):
 		return
 	var quiet:bool = part.kind=="compare"
 	var points := skin.points("wealth" if part.kind=="wealth" else "text")
-	var value := piece({"text":part.value,"tint":"ffffff"},not quiet,points)
-	var extent := skin.breadth(value.get_parsed_text(),not quiet,points)
+	var role := Look.TEXT if quiet else Look.VALUE
+	var value := piece({"text":part.value,"tint":"ffffff"},role,points)
+	var extent := skin.breadth(value.get_parsed_text(),role,points)
 	var gap := 14.0 if quiet else 36.0
 	if width+gap+extent<=room:
 		put(value,Rect2(INDENT+width+gap,bottom-1,room-width-gap,LINE))
@@ -150,21 +157,21 @@ func line(row:Dictionary,kind:String,left:float):
 		return advance(LINE*0.4)
 	if row.value and kind in INLINE:
 		row = row.merged({"text":row.text+": "+row.value,"value":""},true)
-	var name := piece(row,false,points)
+	var name := piece(row,Look.TEXT,points)
 	if not row.value:
 		words.append(name.get_parsed_text())
 		return lines(name,Rect2(left,bottom,room,LINE))
 	name.add_text(":")
 	words.append(name.get_parsed_text()+" "+Look.Markup.tags.sub(row.value,"",true))
-	var strong := kind not in LIGHT
+	var role := Look.TEXT if kind in LIGHT else Look.VALUE
 	var better:int = row.change
-	var value := piece({"text":row.value,"tint":row.tint},strong,points,Look.BETTER if better>0 else Look.WORSE if better<0 else null)
+	var value := piece({"text":row.value,"tint":row.tint},role,points,Look.BETTER if better>0 else Look.WORSE if better<0 else null)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if better:
 		arrow(better)
 		room -= 34
-	var extent := skin.breadth(value.get_parsed_text(),strong,points)
-	if skin.breadth(name.get_parsed_text(),false,points)+24+extent>room:
+	var extent := skin.breadth(value.get_parsed_text(),role,points)
+	if skin.breadth(name.get_parsed_text(),Look.TEXT,points)+24+extent>room:
 		lines(name,Rect2(left,bottom,room,LINE))
 		if better:
 			page.get_child(-1).position.y = bottom+LINE/2
@@ -183,14 +190,14 @@ func arrow(better:int):
 	page.add_child(node)
 
 # fixed: màu cố định, bỏ màu của dữ liệu.
-func piece(row:Dictionary,strong:bool,points:int,fixed=null) -> RichTextLabel:
+func piece(row:Dictionary,role:String,points:int,fixed=null) -> RichTextLabel:
 	var node := RichTextLabel.new()
 	node.mouse_filter = MOUSE_FILTER_IGNORE
 	node.scroll_active = false
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.clip_contents = false
-	skin.write(node,strong,points,fixed if fixed!=null else Look.tone(Color(row.tint)))
-	node.add_theme_constant_override("line_separation",roundi(LINE-skin.font(strong).get_height(points)))
+	skin.write(node,role,points,fixed if fixed!=null else Look.tone(Color(row.tint)))
+	node.add_theme_constant_override("line_separation",roundi(LINE-skin.font(role).get_height(points)))
 	if fixed!=null:
 		node.add_text(Look.Markup.tags.sub(row.text,"",true))
 	elif row.get("literal",false):
@@ -201,7 +208,7 @@ func piece(row:Dictionary,strong:bool,points:int,fixed=null) -> RichTextLabel:
 
 # Đặt chữ sao cho mỗi dòng nằm giữa một hàng cao LINE. Trả về số hàng.
 func put(node:RichTextLabel,area:Rect2) -> int:
-	var tall := skin.font(true).get_height(node.get_theme_font_size("normal_font_size"))
+	var tall := node.get_theme_font("normal_font").get_height(node.get_theme_font_size("normal_font_size"))
 	page.add_child(node)
 	node.position = area.position+Vector2(0,(LINE-tall)/2)
 	node.size = Vector2(area.size.x,tall)

@@ -8,8 +8,10 @@ const HEAD := "chung/the_dau"
 const HILLS := "chung/the_nui"
 const RIBBON := "chung/the_hien_tai"
 const RIM := "chung/the_vien"                                 # chỉ viền, vẽ sau nền mực để nút thắt ở góc không bị che
-const TEXT := "font/ChiTangBong-The"                         # chữ thường
-const STRONG := "font/ChiTangBong-TheDam"                    # nghiêng đậm: tên, tiêu đề mục, giá trị
+# Ba vai trò của chữ, cũng là khóa font trong gói.
+const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, mô tả, nhãn viên
+const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng thẳng: tiêu đề mục
+const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị, tài phú, mức cường hóa, giá
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
 # Cỡ chữ theo font riêng của thẻ, và theo font cũ khi gói chưa có font đó. Font cũ có chữ thường thấp hơn nên cần cỡ lớn hơn.
 const SIZES := {"name":[40,42],"least":[29,36],"forge":[40,42],"text":[32,34],"heading":[32,36],"wealth":[38,38],"tag":[27,34],"ribbon":[25,28]}
@@ -38,7 +40,7 @@ func icon(kind:String) -> Texture2D:
 	return picture("chung/muc_"+ICONS[kind]) if ICONS.has(kind) else null
 
 func points(role:String) -> int:
-	return SIZES[role][0 if kit and kit.font(TEXT) and kit.font(STRONG) else 1]
+	return SIZES[role][0 if kit and kit.font(TEXT) and kit.font(VALUE) else 1]
 
 # Khung mới tách phần mực ra hình riêng. Khung cũ có sẵn mực trên đầu.
 func modern() -> bool:
@@ -63,14 +65,17 @@ static func flat(ground:Color,edge:Color,corner:int,border:int) -> StyleBoxFlat:
 	style.set_border_width_all(border)
 	return style
 
-func font(strong:bool) -> Font:
+# Gói chưa có font của vai trò nào thì vai trò đó dùng font đang có: tiêu đề mục lùi về kiểu nghiêng đậm, rồi mới tới font cũ của bộ.
+func font(role:String) -> Font:
 	if not kit:
 		return ThemeDB.fallback_font
-	var found:Font = kit.font(STRONG if strong else TEXT)
-	return found if found else kit.heavy(kit.TEXT) if strong else kit.font(kit.TEXT)
+	for key in [role,VALUE] if role==SECTION else [role]:
+		if kit.font(key):
+			return kit.font(key)
+	return kit.font(kit.TEXT) if role==TEXT else kit.heavy(kit.TEXT)
 
-func write(node:Control,strong:bool,points:int,color:Color):
-	var letters := font(strong)
+func write(node:Control,role:String,points:int,color:Color):
+	var letters := font(role)
 	if node is RichTextLabel:
 		for style in ["normal_font","bold_font","italics_font","bold_italics_font"]:
 			node.add_theme_font_override(style,letters)
@@ -81,8 +86,8 @@ func write(node:Control,strong:bool,points:int,color:Color):
 		node.add_theme_font_size_override("font_size",points)
 		node.add_theme_color_override("font_color",color)
 
-func breadth(text:String,strong:bool,points:int) -> float:
-	var letters := font(strong)
+func breadth(text:String,role:String,points:int) -> float:
+	var letters := font(role)
 	return letters.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+Kit.Fit.overhang(letters,points)
 
 # Màu thuộc tính trên giấy. Vàng thành nâu vàng chứ không thành đỏ, vì đỏ ở đây là chưa đạt yêu cầu.
