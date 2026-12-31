@@ -198,7 +198,7 @@ func rejoin(data:Dictionary) -> int:
 	halted = {}
 	if not last or data.phase!="playing" or last.role!=data.local_id or last.map!=map_id:
 		return 0
-	return last.mode if data.vitals.values[0]>0 else 0
+	return last.mode if data.get("vitals",{}).get("values",[0])[0]>0 else 0
 
 func session(data:Dictionary):
 	var fight := rejoin(data)

@@ -219,7 +219,7 @@ func check_rejoin(game):
 	# mode đang bật, các bước tới khi vào lại, bản đồ và nhân vật lúc vào lại -> mode sau đó
 	for row in [[7,back,HOME,{},7,"tự đánh"],[8,back,HOME,{},8,"PK"],[7,["reconnecting","loading_region"],HOME,{},7,"nối lại ngay trong khung bị ngắt"],
 			[0,back,HOME,{},0,"trước đó không bật"],[7,back,8,{},0,"sang bản đồ khác"],[7,back,HOME,{"local_id":10},0,"nhân vật khác"],
-			[7,back,HOME,{"vitals":{"values":[0,1,1,1]}},0,"đã chết"],[7,["disconnected","guest","roster","loading_region"],HOME,{},0,"đăng nhập lại từ đầu"],
+			[7,back,HOME,{"vitals":{"values":[0,1,1,1]}},0,"đã chết"],[7,back,HOME,{"vitals":{}},0,"chưa có số máu"],[7,["disconnected","guest","roster","loading_region"],HOME,{},0,"đăng nhập lại từ đầu"],
 			[7,["loading_region"],HOME,{},0,"chuyển bản đồ thường"]]:
 		game.map_id = HOME
 		game.session(hero)
