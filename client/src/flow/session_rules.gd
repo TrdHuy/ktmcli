@@ -17,7 +17,7 @@ var bridge := KtmSession.new()
 const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game",
 	"retry","retry_scene_pack","answer_network","answer_update","open_bag","profile","tree","preview_pose"]
 # Phiên là của bot: người điều khiển không đăng nhập, đổi nhân vật hay thoát game.
-const BOT_OWNED := ["login","server","back_login","select","new_role","create","role_back","role_exit","leave","reconnect","access",
+const BOT_OWNED := ["login","login_saved","forget_account","server","back_login","select","new_role","create","role_back","role_exit","leave","reconnect","access",
 	"confirm_quit","settings_quit","exit_game"]
 var spectating := false
 # Ai đang giữ nhân vật, flow.gd đặt lại mỗi khung (KiemTheMobile#295).

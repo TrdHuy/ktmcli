@@ -60,6 +60,7 @@ func _ready():
 		game.trace_portals()
 	if launch.trace_panels:
 		ui.trace_panels()
+	ui.feel(launch.vibration,launch.calm)
 	plan = flow.start(setup)
 	if plan.spectate:
 		game.watch()
@@ -89,8 +90,6 @@ func _process(delta:float):
 	if not opened and frame.update.phase=="ready" and not ui.screen().holding():
 		open()
 	read(delta)
-	for i in ui.actions().take_clicks():
-		infra.sound().click(volume[1] if online else FULL_VOLUME)
 	for intent in ui.actions().drain():
 		route(intent.op,intent.data)
 	if opened:
@@ -99,6 +98,15 @@ func _process(delta:float):
 	warn_version()
 	var view := get_viewport().get_visible_rect().size
 	ui.screen().layout(view,infra.device().margin(view.x) if opened else 0.0)
+	respond()
+
+# Tiếng và nhịp rung của khung này.
+func respond():
+	for sound in ui.actions().take_sounds():
+		infra.sound().play(sound,volume[1] if online else FULL_VOLUME)
+	var buzz := ui.actions().take_vibration()
+	if buzz:
+		infra.device().vibrate(buzz)
 
 func open():
 	opened = true
@@ -177,6 +185,8 @@ func forward(verdict:Flow.Verdict,data:Dictionary):
 		infra.content().retry_pack(data.serial)
 	elif op=="toggle_trial":
 		infra.device().toggle_trial()
+	elif op=="save_feel":
+		infra.device().save_feel(data.vibration,data.calm)
 	elif op in Game.Controls.HANDLES:
 		game.controls().handle(op,data)
 	elif Infra.Command.ENTRY.has(op):
@@ -272,6 +282,7 @@ func surface() -> Game.Surface:
 	next.skills_shown = shown.skills_shown
 	next.reserve_gear = shown.reserve_gear
 	next.book_quest = shown.book_quest
+	next.touched = shown.touched
 	next.trial = infra.device().trial()
 	return next
 
@@ -364,6 +375,8 @@ func draw(scene:Game.Scene):
 	next.fighting = scene.fighting
 	next.entering = scene.entering
 	next.can_act = scene.can_act
+	next.cue = scene.cue
+	next.guide_off = scene.guide_off
 	ui.screen().draw(next)
 
 func send_dialogs():

@@ -1,5 +1,7 @@
 extends Control
 
+signal lit(button:BaseButton,on:bool)                        # nút bật tắt vừa đổi trạng thái
+
 # Bottom-right anchors in canvas coordinates. The control group is positioned
 # by its lower-right corner, its launchers by the group's upper-left corner.
 const CANVAS := Vector2(2230,1080)
@@ -186,6 +188,7 @@ func set_locked(value:bool) -> String:
 	if kit:                                                  # bộ mới chỉ có một hình, đang khóa thì ngả vàng
 		lock_move.self_modulate = LOCKED if value else Color.WHITE
 	lock_move.text = "" if lock_move.icon else ("Mở khóa" if value else "Khóa")
+	lit.emit(lock_move,value)
 	return ("Mở" if value else "Tắt")+" chức năng dùng JoyStick chỉ đổi hướng nhân vật."
 
 var kit = null

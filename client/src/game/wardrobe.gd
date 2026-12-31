@@ -1,6 +1,26 @@
 extends RefCounted
 
 const SLOW_MS := 5000
+# Dáng không ai hỏi trong IDLE_MS là không còn được vẽ, chỉ dáng đó mới được bỏ, lâu nhất không dùng bỏ trước (KiemTheMobile#364).
+# Dáng thôi vẽ còn được giữ SPARE_MS để đổi qua lại giữa đứng, chạy, đánh không phải nạp lại; SPARE dáng cuối giữ lâu hơn nữa.
+const IDLE_MS := 1000
+const SPARE_MS := 10000
+const SPARE := 24
+# Trần bộ nhớ tính bằng byte hình đã giải nén, cộng POSE_COST cho bảng khung hình của mỗi dáng.
+const POSE_COST := 128<<10
+const LIMIT := 128<<20
+const SMALL_LIMIT := 64<<20
+const SMALL_DEVICE := 3500<<20
+var limit := memory_limit(physical_memory())
+var bytes := 0
+# Dáng -> lần cuối có người vẽ, xếp từ lâu nhất tới mới nhất.
+var used := {}
+# Dáng nhân vật của mình từng mặc: không bị chặn bởi trần và được giữ khi sang bản đồ.
+var own := {}
+# Mã hình -> [số dáng đang giữ, byte]. Nhiều dáng dùng chung một hình thì chỉ tính một lần.
+var sheets := {}
+var contents := {}
+var trimmed := 0
 var cache := {}
 var poses := {}
 var pending := ""
@@ -8,14 +28,34 @@ var request := {}
 var failed := {}
 var generation := 0
 
+# Số byte RAM của máy, -1 khi không biết. OS.get_memory_info() trả -1 trên Android nên phải hỏi hệ thống.
+static func physical_memory() -> int:
+	if OS.get_name()=="Android" and Engine.has_singleton("JavaClassWrapper"):
+		var classes = Engine.get_singleton("JavaClassWrapper")
+		var system = classes.wrap("android.system.Os")
+		var names = classes.wrap("android.system.OsConstants")
+		if system!=null and names!=null:
+			return int(system.sysconf(names._SC_PHYS_PAGES))*int(system.sysconf(names._SC_PAGESIZE))
+	return OS.get_memory_info().get("physical",-1)
+
+# Máy ít RAM và trình duyệt (không báo số RAM) dùng trần nhỏ.
+static func memory_limit(physical:int) -> int:
+	return LIMIT if physical>=SMALL_DEVICE else SMALL_LIMIT
+
 func reset():
+	own.clear()
 	cancel()
 	cache.clear()
 	poses.clear()
+	used.clear()
 
-# A map change drops the loads of the old scene. Decoded poses stay, so the
-# character arrives in the clothes it left with (#282).
+# A map change drops the loads of the old scene and the poses of its crowd.
+# The leader's decoded poses stay, so the character arrives in the clothes it
+# left with (#282).
 func cancel():
+	for key in cache.keys():
+		if not own.has(key):
+			drop(key)
 	generation += 1
 	pending = ""
 	request = {}
@@ -29,14 +69,77 @@ static func pose_key(skin:Dictionary,male:bool,direction:int,action:String) -> S
 func unavailable(skin:Dictionary,male:bool,direction:int,action:String) -> bool:
 	return Time.get_ticks_msec()<failed.get(pose_key(skin,male,direction,action),0)
 
-func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
+# Dùng lại dáng cũ trong lúc chờ dáng mới. Đã chạm trần thì không giữ chỗ cho dáng cũ, để dáng mới có chỗ nạp.
+func held(key:String) -> Array:
+	if cache.has(key) and bytes<limit:
+		touch(key)
+	return cache.get(key,[])
+
+func touch(key:String):
+	used.erase(key)
+	used[key] = Time.get_ticks_msec()
+
+# Mọi dáng đang giữ đều đang được vẽ và đã chạm trần: không nhận thêm dáng của người khác.
+func crowded() -> bool:
+	return bytes>=limit and not idlest(Time.get_ticks_msec())
+
+# Dáng lâu nhất không dùng, "" khi dáng nào cũng đang được vẽ.
+func idlest(now:int) -> String:
+	for key in used:
+		return key if used[key]<now-IDLE_MS else ""
+	return ""
+
+func drop(key:String):
+	for id in contents.get(key,[]):
+		sheets[id][0] -= 1
+		if not sheets[id][0]:
+			bytes -= sheets[id][1]
+			sheets.erase(id)
+	if contents.erase(key):
+		bytes -= POSE_COST
+	for table in [cache,poses,used,own]:
+		table.erase(key)
+
+func trim(now:int):
+	trimmed = now
+	while bytes>limit or cache.size()>SPARE:
+		var key := idlest(now)
+		if not key or (bytes<=limit and now-used[key]<SPARE_MS):
+			return
+		drop(key)
+
+func keep(key:String,parts:Dictionary):
+	var ids := {}
+	for part in parts.values():
+		var image = part.image
+		if not image is Texture2D or ids.has(image.get_instance_id()):
+			continue
+		var id:int = image.get_instance_id()
+		ids[id] = true
+		if not sheets.has(id):
+			var size:int = image.get_width()*image.get_height()
+			if not (image is ImageTexture and image.get_format()==Image.FORMAT_ASTC_4x4):
+				size *= 4
+			sheets[id] = [0,size]
+			bytes += size
+		sheets[id][0] += 1
+	contents[key] = ids.keys()
+	bytes += POSE_COST
+
+# other là hình của người khác, chịu trần bộ nhớ.
+func select(skin:Dictionary,male:bool,direction:int,action:String,other:=false) -> String:
 	# Empty action and unassigned facing are not a load attempt. Leave
 	# the current playback and any pending request untouched.
 	if direction<0 or direction>=8 or action.is_empty() or action=="None":
 		return ""
 	var key := pose_key(skin,male,direction,action)
 	if cache.has(key):
+		touch(key)
+		if not other:
+			own[key] = true
 		return key
+	if other and crowded():
+		return ""
 	if not pending and Time.get_ticks_msec()>=failed.get(key,0):
 		pending = key
 		request = {"key":key,"generation":generation,"skin":skin.duplicate(),"sex":"Male" if male else "Female",
@@ -44,6 +147,9 @@ func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
 	return ""
 
 func take() -> Dictionary:
+	var now := Time.get_ticks_msec()
+	if now-trimmed>=IDLE_MS:
+		trim(now)
 	var next := request
 	request = {}
 	return next
@@ -63,12 +169,11 @@ func complete(job:Dictionary,data:Dictionary):
 		failed[job.key] = Time.get_ticks_msec()+5000
 		return
 	failed.erase(job.key)
-	if cache.size()>=24:
-		var oldest:String = cache.keys()[0]
-		cache.erase(oldest)
-		poses.erase(oldest)
 	poses[job.key] = data.action
 	cache[job.key] = frames
+	touch(job.key)
+	keep(job.key,data.parts)
+	trim(used[job.key])
 
 static func assemble(data:Dictionary,direction:int) -> Array:
 	if not data or not data.parts.has("Armor"):

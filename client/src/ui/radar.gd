@@ -18,6 +18,7 @@ var positions := {}
 var props := []
 var textures := {}
 var clock_ms := 0
+var calm := false                                            # giảm chuyển động: huy hiệu đứng yên
 var allowed := false
 
 # Cụm ở góc trên phải, cùng một trục: bản đồ, biển tên bản đồ (overlay.gd vẽ), nút thu gọn.
@@ -204,7 +205,7 @@ func render():
 				var span:Vector2 = image.get_size()*10*SCALE
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)
 	if marks:
-		Marker.paint(surface,textures,marks,clock_ms)
+		Marker.paint(surface,textures,marks,clock_ms,calm)
 	for entry in names:
 		Spans.draw(surface,font,Spans.read(entry[0].name,entry[0].color),entry[1],20,5,Color.BLACK)
 	if not kit:

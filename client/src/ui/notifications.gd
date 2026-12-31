@@ -1,5 +1,6 @@
 extends Control
 
+signal appeared(board:Control)                                # bảng vừa hiện, sau khi đã xếp chỗ
 signal placing                                                # view khai lại avoid, spare, faint, bed nếu có gì đổi
 
 const CAPACITY := 3                                           # số câu cùng nằm trong bảng
@@ -169,6 +170,7 @@ func admit():
 
 # Bảng nằm ở chỗ trống. Chỗ trống không đủ cao cho mọi câu thì dùng dạng gọn, hiện lần lượt từng câu.
 func arrange():
+	var fresh:bool = not board.visible
 	var standing:bool = board.visible and board.position.y<size.y/2
 	board.visible = not messages.is_empty()
 	if messages.is_empty():
@@ -184,6 +186,8 @@ func arrange():
 			seat(standing)
 		drawn = [said,size,areas]
 	fade()
+	if fresh:
+		appeared.emit(board)
 
 # Thử lần lượt: đỉnh màn, ngay trên khung chat, rồi mới tới chỗ trống giữa các cửa sổ (được che các mảnh ở spare).
 func seat(standing:bool):

@@ -63,6 +63,7 @@ func dress(next):
 		kit.write(face,kit.TITLE,31,row[3])
 		face.add_theme_stylebox_override("normal",kit.box(row[2]))
 		row[0].add_child(kit.place(face,Rect2(Vector2.ZERO,row[0].size)))
+		kit.Motion.mark(row[0],row[2])
 	kit.headline(plate,title,PLATE.size.x,42)
 
 func decorate(atlas:Texture2D):

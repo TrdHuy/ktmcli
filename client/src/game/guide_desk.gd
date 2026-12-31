@@ -8,6 +8,8 @@ const Bag = preload("bag_items.gd")
 const Data = preload("../../libs/gamedata/src/module.gd")
 const CELL := 20.0
 const HORSE := 10
+# Nhiệm vụ gặp người: người cần gặp cũng là người trả, nên nhận xong là trả được, thẻ nhiệm vụ cũng hiện 1/1 ngay.
+const MEET := 0
 # Còn trong một lượt chơi: chuyển map hay mất mạng thì không đọc lại tiến độ.
 const SESSION := ["playing","entering","loading_region","disconnected","reconnecting"]
 
@@ -46,7 +48,7 @@ func handle(op:String,data:Dictionary) -> bool:
 func off() -> bool:
 	return not scripted or role<0 or tutorial.skipped()
 
-# ready: cảnh đã mở. Gọi cuối step(), khi mọi phần đã xong việc của khung.
+# ready: cảnh đã mở và không có bảng hồi sinh. Gọi cuối step(), khi mọi phần đã xong việc của khung.
 func advance(delta:float,ready:bool):
 	cue = null
 	var session := desk.session
@@ -62,6 +64,7 @@ func advance(delta:float,ready:bool):
 	if role<0:
 		return
 	look(delta,ready)
+	mark()
 	cue = tutorial.step(sight)
 	var progress := tutorial.take_progress()
 	if progress:
@@ -71,7 +74,7 @@ func look(delta:float,ready:bool):
 	var session := desk.session
 	var level := int(session.vitals.get("level",0))
 	sight.elapsed = delta
-	sight.ready = ready and field.alive and session.revival.is_empty()
+	sight.ready = ready and field.alive
 	sight.quest = quest(level)
 	sight.completed = field.tasks.completed
 	sight.level = level
@@ -98,7 +101,8 @@ func quest(level:int) -> Dictionary:
 	for row in tasks.active:
 		var definition:Dictionary = tasks.definitions.get(str(int(row[2])),{})
 		if definition and int(definition.get("TaskClass",-1))==0:
-			return {"id":int(row[2]),"type":int(definition.TargetType),"state":"ready" if tasks.ready(row) else "taken"}
+			var kind := int(definition.TargetType)
+			return {"id":int(row[2]),"type":kind,"state":"ready" if kind==MEET or tasks.ready(row) else "taken"}
 	var next:Dictionary = tasks.next(0)
 	if next.is_empty() or level<int(next.get("MinLevel",0)) or level>int(next.get("MaxLevel",0)):
 		return {}
@@ -120,3 +124,47 @@ func bag():
 			continue
 		var place := Equipment.slot(int(item.DetailType))
 		sight.wearable = place>=0 and not field.inventory.worn.has(place)
+
+# Đánh dấu cho ui biết chỗ nào thuộc nhiệm vụ chính: thẻ trong bảng nhiệm vụ, dòng trong hội thoại, món cần dùng, cần mua hoặc mặc được.
+# Bảng của khung này đã nằm hết trong hàng đợi, vì thao tác nào cũng chạy trong step().
+func mark():
+	var id:int = sight.quest.get("id",-1)
+	for row in field.tracked:
+		if int(row.id)==id:
+			row.main = true
+	for view in desk.views:
+		match view.panel:
+			"dialogue":
+				answer(view.data.state,id)
+			"bag":
+				var goods := props(id,4)
+				for cell in view.data.cells.slots.values():
+					var item := int(cell.source[2])
+					cell.goal = goods.has(item)
+					cell.wearable = sight.wearable and cell.equip and not cell.blocked and vacant(item)
+			"shop":
+				var wanted := props(id,3)
+				for offer in view.data.state.offers:
+					var item := int(offer.get("source",{}).get(2,-1))
+					offer.goal = maxi(0,wanted.get(item,0)-sight.items.get(item,0))
+
+# Dòng nhận, làm tiếp hoặc trả nhiệm vụ mang mã nhiệm vụ. "Để sau" cũng dùng mã đó nhưng không có tên nhiệm vụ.
+func answer(state:Dictionary,id:int):
+	var title:String = field.tasks.definitions.get(str(id),{}).get("Title","")
+	for key in state.get("choices",{}):
+		if int(key)==id and title and (sight.quest.state=="offered" or title in state.choices[key]):
+			state.quest = key
+
+# Món mà nhiệm vụ chính bắt dùng (4) hoặc mua (3) -> số lượng.
+func props(id:int,kind:int) -> Dictionary:
+	var row:Dictionary = field.tasks.definitions.get(str(id),{})
+	var result := {}
+	if sight.quest.get("type")==kind and sight.quest.state=="taken":
+		for code in str(row.get("PropsName","")).split(",",false):
+			if code.strip_edges().is_valid_int():
+				result[int(code)] = int(row.TargetNum)
+	return result
+
+func vacant(id:int) -> bool:
+	var place := Equipment.slot(int(field.items.get(str(id),{}).get("DetailType",-1)))
+	return place>=0 and not field.inventory.worn.has(place)

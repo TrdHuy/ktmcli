@@ -159,7 +159,8 @@ func quick_card(data:Dictionary) -> Dictionary:
 
 # Thanh nút
 
-# Ghi thêm vào từng nút của thanh: short là thiếu nội lực (hoặc sinh lực, thể lực), blocked là sai vũ khí hay môn phái.
+# Ghi thêm vào từng nút của thanh: short là thiếu nội lực (hoặc sinh lực, thể lực), blocked là sai vũ khí hay môn phái,
+# quiet là chiêu không có tiếng riêng.
 func judge(slots:Array) -> Array:
 	var session := desk.session
 	var equipped:Dictionary = field.inventory.first(3)
@@ -168,6 +169,7 @@ func judge(slots:Array) -> Array:
 		if slot:
 			var skill:Dictionary = field.spells.skill(slot.id)
 			slot.blocked = not Quickbar.validate(skill,weapon,session.faction,session.route).is_empty()
+			slot.quiet = Quickbar.quiet(skill)
 			slot.short = session.vitals.has("values") and not Quickbar.resources(skill,price(slot.id),session.vitals.values).is_empty()
 	return slots
 

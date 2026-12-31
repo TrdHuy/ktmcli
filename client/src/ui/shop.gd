@@ -338,6 +338,10 @@ func enter_quantity(value:float):
 		count = clampi(int(value),1,limit)
 	refresh()
 
+# Đang chọn món nhiệm vụ mà số lượng còn thiếu.
+func lacking() -> bool:
+	return selected>=0 and count<offers[selected].get("goal",0)
+
 func change(step:int):
 	if selected>=0 and count+step>=1 and (step<0 or count+step<=offers[selected].maximum):
 		count += step

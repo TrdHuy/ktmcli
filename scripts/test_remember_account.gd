@@ -41,6 +41,34 @@ func show(scene,phase:String):
 	scene.link.phase = phase
 	scene.wait_login()
 
+# Nhiều tài khoản: thứ tự, lần chơi gần nhất, xóa một dòng, giới hạn, và tệp của bản cũ.
+func check_many(store,vault):
+	store.wanted = true
+	for i in 12:
+		store.accepted("u%d"%i,"p%d"%i)
+	assert(store.rows().size()==Saved.MOST and store.rows()[0].user=="u11" and store.read()=={"user":"u11","password":"p11"})
+	assert(store.password("u5")=="p5" and store.password("u0")=="" and store.password("lạ")=="")
+	store.played("u5",{"server":"S1","name":"A","level":9,"faction":2,"sex":1,"assigned":true})
+	store.accepted("u5","mới")
+	var rows:Array = store.rows()
+	assert(rows[0].user=="u5" and rows[0].server=="S1" and rows[0].level==9 and rows.size()==Saved.MOST and is_same(rows,store.rows()))
+	assert(rows.all(func(row): return row.ready and not row.has("password") and not row.has("assigned")))
+	store.forget("u5")
+	assert(store.password("u5")=="" and store.rows().size()==Saved.MOST-1 and store.password("u6")=="p6")
+	var fresh := Saved.new()
+	fresh.vault = vault
+	fresh.path = PATH
+	assert(fresh.rows()==store.rows())
+	var file := FileAccess.open(PATH,FileAccess.WRITE)
+	file.store_buffer(vault.seal(JSON.stringify({"user":"cũ","password":"p"}).to_utf8_buffer()))
+	file.close()
+	fresh = Saved.new()
+	fresh.vault = vault
+	fresh.path = PATH
+	assert(fresh.rows()==[{"user":"cũ","ready":true}] and fresh.password("cũ")=="p")
+	store.erase()
+	assert(store.rows().is_empty() and not FileAccess.file_exists(PATH))
+
 func _initialize():
 	verify.call_deferred()
 
@@ -101,7 +129,11 @@ func verify():
 	form.remember.button_pressed = false
 	assert(not store.read().is_empty())
 	await sign.call("b","c")
+	# Bỏ dấu chỉ quên đúng tài khoản vừa đăng nhập, không đụng tài khoản khác (KiemTheMobile#433).
+	assert(store.read().user=="tên:một")
+	await sign.call("tên:một","mật")
 	assert(not FileAccess.file_exists(PATH) and store.read().is_empty())
+	check_many(store,vault)
 
 	# Unusable data is removed instead of being shown or retried forever.
 	for broken in ["lost","garbage","large"]:
@@ -111,7 +143,7 @@ func verify():
 		vault.lost = broken=="lost"
 		if broken!="lost":
 			var file := FileAccess.open(PATH,FileAccess.WRITE)
-			file.store_buffer(PackedByteArray([9,9,9,1]) if broken=="garbage" else PackedByteArray([1]).duplicate()+"x".repeat(5000).to_utf8_buffer())
+			file.store_buffer(PackedByteArray([9,9,9,1]) if broken=="garbage" else PackedByteArray([1]).duplicate()+"x".repeat(20000).to_utf8_buffer())
 			file.close()
 		assert(store.read().is_empty() and not FileAccess.file_exists(PATH), broken)
 		vault.lost = false
@@ -134,6 +166,30 @@ func verify():
 	services.gateway.link.driver.accepted_login = ["e","f"]
 	services.session()
 	assert(store.read()=={"user":"e","password":"f"} and services.gateway.link.driver.take_login().is_empty())
+	assert(services.session().saved==[{"user":"e","ready":true}])
+	# Dịch vụ chỉ có một máy chủ: không có bước chọn máy chủ, vẫn phải nhớ nhân vật (KiemTheMobile#433).
+	services.signed_in = "e"
+	var link = services.gateway.link
+	assert(link.driver.directory.groups.is_empty())
+	link.phase = "roster"
+	link.driver.roster = [{"id":7,"name":"Kiếm Khách","level":35,"faction":2,"sex":1}]
+	services.perform("select",{"index":0})
+	assert(services.accounts.rows()[0].name=="Kiếm Khách" and services.accounts.rows()[0].level==35 and not services.accounts.rows()[0].has("server"))
+	# Tạo nhân vật: bị từ chối thì không ghi, vào được thì ghi.
+	for step in [["creation","Kiếm Khách"],["loading_region","Tân Thủ"]]:
+		link.phase = step[0]
+		services.note_play("create",{"nickname":"Tân Thủ","sex":0,"village":1})
+		assert(services.accounts.rows()[0].name==step[1])
+	link.phase = "guest"
+	assert(services.session().saved[0].name=="Tân Thủ")
+	services.accounts.erase()
+	services.accounts.wanted = true
+	services.accounts.accepted("e","f")
+	# Không mở được mật khẩu thì báo lỗi ngay, không đứng chờ; xóa thì mất hẳn.
+	await services.perform("login_saved",{"user":"lạ"})
+	assert(services.session().phase=="guest" and services.session().failure!="")
+	await services.perform("forget_account",{"user":"e"})
+	assert(services.session().saved.is_empty() and store.read().is_empty())
 	vault.enabled = false
 	assert(not services.accounts.supported())
 	services.free()
