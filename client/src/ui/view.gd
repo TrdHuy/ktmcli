@@ -462,10 +462,19 @@ func uncovered(area:Vector2) -> Array:
 	if spectator.is_visible_in_tree():
 		result.append(spectator.get_global_rect())
 	result.append_array(watch_bar.places())
-	for window in layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]:
-		if is_instance_valid(window) and window.is_visible_in_tree():
-			result.append(drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
-	return result.filter(func(place): return place.has_area())
+	return (result+windows_shown(area)).filter(func(place): return place.has_area())
+
+# Chỗ của mọi cửa sổ và hộp đang mở.
+func windows_shown(area:Vector2) -> Array:
+	return (layers.opened+message_box.stack+[client_dialog,offline,team.dialog,friends.pending]).filter(func(window):
+		return is_instance_valid(window) and window.is_visible_in_tree()).map(func(window):
+		return drawn(window,area).intersection(Rect2(Vector2.ZERO,area)))
+
+func press_seal(now:int):
+	var mini = team.mini
+	if mini.due:
+		var place:Rect2 = mini.seal.get_global_rect()
+		mini.press_seal(clicks.bloom,windows_shown(layers.size).any(func(window): return window.intersects(place)),now)
 
 # Nhân vật của mình: người, ngựa và nhãn trên đầu. Mép map giữ khung nhìn lại nên người không luôn ở giữa màn.
 const FIGURE := Vector2(45,105)                              # nửa bề ngang và chiều cao từ chân tới chỗ đặt nhãn, ở mức thu phóng 1
