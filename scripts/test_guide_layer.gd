@@ -177,6 +177,20 @@ func run():
 	show_cue(cue("i",["shop.goal"],"tap"),extent)
 	check(layer.target=="" and layer.visible and layer.led.is_empty(),"đóng rồi thì chỉ tiếp: "+layer.target)
 
+	# Bảng kỹ năng mở ở thẻ chung, không cộng được gì: chỉ sang các thẻ nhánh.
+	ui.skill_tree.display({"names":["Chung","Đao","Côn"],"rows":[],"selected":0,"remaining":3,"changed":false})
+	for i in 3:
+		await process_frame
+	show_cue(cue("k",["skills.points"],"tap"),extent)
+	var branch:Array = ui.skill_tree.tabs.get_children()
+	check(layer.target=="skills.points" and layer.lit.intersects(branch[1].get_global_rect()) and not layer.lit.has_point(branch[0].get_global_rect().get_center()),"chỉ thẻ nhánh: %s %s"%[layer.target,layer.lit])
+	layer.calm = true
+	layer.animate(0.0)
+	var tip:Vector2 = layer.hand.position+layer.hand.size*layer.TIPS[layer.HANDS.tap[1]]
+	check(branch[2].get_global_rect().has_point(tip),"tay phải đứng trên một thẻ: %s %s"%[tip,branch[2].get_global_rect()])
+	layer.calm = false
+	ui.skill_tree.panel.hide()
+
 	# Nút trong Thiết Lập.
 	ui.settings.open([50,50,0,0,0,0,0,0,0,0,0,0,0,0,0])
 	for i in 2:
