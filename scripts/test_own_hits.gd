@@ -79,6 +79,17 @@ func run():
 	check(wave.start>field.heal_ring.waves[1].start and wave.ring.get_index()==under+1 and wave.ring.get_index()==field.stage.get_index()-1,"vòng mới nằm trên vòng cũ, vẫn sau lưng nhân vật")
 	field.heal_ring.follow(wave.start+9000,Vector2.ZERO)
 	check(field.heal_ring.waves.all(func(row): return not row.ring.visible and not row.glow.visible) and not field.heal_ring.busy,"hết hiệu ứng thì ẩn")
+	# Giảm chuyển động (KiemTheMobile#439): giữ số và vòng dưới chân, bỏ đốm bay.
+	field.own_hits.clear()
+	field.own_hits.calm = true
+	field.receive_casts({"hits":[],"vitals":vitals(9000),"casts":[],"rate":60,"now":0})
+	field.receive_casts({"hits":[],"vitals":vitals(14500),"casts":[],"rate":60,"now":0})
+	check(field.heal_ring.waves.any(func(row): return row.ring.visible) and not field.heal_ring.waves.any(func(row): return row.glow.visible),"giảm chuyển động mà đốm sáng hồi máu còn bay")
+	check(field.own_hits.flying.map(func(row): return row.text)==["+5.500"],"giảm chuyển động mà mất số hồi máu")
+	field.own_hits.calm = false
+	field.own_hits.clear()
+	field.receive_casts({"hits":[],"vitals":vitals(9000),"casts":[],"rate":60,"now":0})
+	field.receive_casts({"hits":[],"vitals":vitals(14500),"casts":[],"rate":60,"now":0})
 	field.receive_casts({"hits":[hit(700,13800)],"vitals":vitals(13800),"casts":[],"rate":60,"now":0})
 	check(field.hits.waiting().is_empty() and field.own_hits.rows(Time.get_ticks_msec(),Vector2.ZERO,Vector2.ZERO).size()==2,"mỗi đòn chỉ hiện một số")
 	var dodges := range(8).map(func(_i): return hit(0,13800,1))
