@@ -74,6 +74,21 @@ func gauge():
 	pass_time.call(1000)
 	check(not bar.visible,"chết thì tắt viền")
 	check(Meters.low(vitals(4900)) and not Meters.low(vitals(5000)) and not Meters.low(vitals(0)) and not Meters.low({}),"ngưỡng máu thấp")
+	# Giảm chuyển động (KiemTheMobile#439): thanh và số nhảy thẳng, máu thấp thì viền vẫn báo.
+	feed.call(20000)
+	pass_time.call(2000)
+	bar.so.chung.giam_chuyen_dong = true
+	for hp in [8000,14000]:
+		feed.call(hp)
+		check(bar.hien==hp/20000.0 and bar.tre==bar.hien and bar.hoi==0,"giảm chuyển động mà thanh còn chạy tới %d"%hp)
+		check(hud.meters.numbers[0]=="%d.000 / 20.000"%(hp/1000),"giảm chuyển động mà số sai: "+hud.meters.numbers[0])
+		pass_time.call(10)
+		check(not bar.visible,"giảm chuyển động mà lớp phủ chưa ẩn")
+		feed.call(hp)
+		check(not bar.visible,"máu đứng yên thì không bật lại lớp phủ")
+	feed.call(4000)
+	pass_time.call(2000)
+	check(bar.visible and bar.hien==0.2 and bar.material.get_shader_parameter("nguy")==0.55,"giảm chuyển động, máu thấp thì viền đỏ đứng yên")
 	hud.free()
 	bar.free()
 
@@ -119,6 +134,14 @@ func trail():
 	frame.call([[7,20000,80.0]],16)
 	check(frame.call([[7,25000,64.0]],16)==[] and line.tracks[7].trail==64,"máu tối đa của mình đổi thì không có đoạn kem")
 	check(frame.call([[7,25000,50.0]],16)==[7],"mất máu thật thì vẫn chạy")
+	mine.call(50,16,40)
+	frame.call([[7,25000,40.0]],16)
+	line.calm = true
+	check(frame.call([[7,25000,40.0]],16)==[] and line.rows.is_empty() and line.tracks[7].trail==40,"bật giảm chuyển động giữa chừng thì thanh đứng ngay")
+	for row in [[7,25000,20.0],[7,25000,60.0],[7,25000,50.0,true]]:
+		check(frame.call([row],16)==[] and line.tracks[7].life==row[2] and line.tracks[7].trail==row[2],"giảm chuyển động mà thanh trên đầu còn chạy")
+	line.calm = false
+	check(frame.call([[7,25000,50.0]],16)==[] and frame.call([[7,25000,30.0]],16)==[7],"tắt giảm chuyển động thì chạy lại từ mức hiện tại")
 	# Quái: chỉ con vừa mất máu chạy, con khác dùng lại khóa cũ thì bắt đầu từ máu của nó.
 	var owners := range(40).map(func(i): return {"i":i})
 	var pack := func(lost:float) -> Array:
