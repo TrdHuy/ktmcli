@@ -158,7 +158,7 @@ func button(item:Dictionary):
 	action.text = item.label
 	action.tooltip_text = item.label
 	action.pressed.connect(func():
-		if visible and action.get_parent()==actions:
+		if visible and action.is_inside_tree():
 			choose(item.intent))
 	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
 
