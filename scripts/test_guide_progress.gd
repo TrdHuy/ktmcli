@@ -38,7 +38,8 @@ func start():
 	var many := store()
 	for role in range(100,100+Store.KEPT):
 		many.save(role,SAVED)
-	assert(many.read(7).is_empty() and many.read(100)==SAVED and store().rows.size()==Store.KEPT)
+	var kept := store()
+	assert(many.read(7).is_empty() and many.read(100)==SAVED and kept.read(100)==SAVED and kept.rows.size()==Store.KEPT)
 	for broken in ["","[]","{","{\"http://a/|1:7\":{\"skipped\":1}}"]:
 		write(broken)
 		assert(store().read(7).is_empty())
@@ -60,6 +61,7 @@ func start():
 	var link:Module.Connection = infra.connection()
 	assert(link.poll().hero.guide_progress==null,"chưa vào game thì null")
 	services.gateway.link.phase = "playing"
+	services.gateway.link.driver.active = true
 	services.gateway.link.driver.role_id = 9
 	assert(link.poll().hero.guide_progress=={},"nhân vật mới trên máy này")
 	var command := Module.Command.new()
