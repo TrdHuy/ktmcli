@@ -61,7 +61,9 @@ func complete(job:Dictionary,clip:Dictionary):
 		if not pending.has(paired_key):
 			clips[paired_key] = pair.clip
 	if clip.get("head",false) and clip.get("frames"):
-		clip.base = clip.frames.reduce(func(low,box): return minf(low,-box[5]-box[3]),INF)+SEAT
+		var bottom:float = clip.frames.reduce(func(low,box): return minf(low,-box[5]-box[3]),INF)+SEAT
+		if bottom>=OVERHEAD:
+			clip.base = SEAT-clip.low if clip.has("low") else bottom
 	clips[job.key] = clip
 
 func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
@@ -339,7 +341,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 			continue
 		var layer := Fx.frame(job,points.get(id.x,dead.get(id.x)),clip,frame,clip.ground)
 		layer.owner = id.x
-		if clip.get("base",0.0)>=OVERHEAD:
+		if clip.has("base"):
 			layer.base = clip.base
 		result.append(layer)
 	return result

@@ -3,12 +3,14 @@ extends SceneTree
 const Magic = preload("res://src/game/magic.gd")
 const Sprites = preload("res://src/game/stage/sprites.gd")
 const Headers = preload("res://src/ui/role_headers.gd")
+const Loader = preload("res://src/infra/content/asset_loader.gd")
 const View = preload("res://src/ui/view.gd")
 const FOCUS := Vector2(960,644)
 const ORIGIN := Vector2(-6840,4044)
 const HERO := Vector2(7800,3400)
 const HAMMER := [[1,1,48,46,-24,-169],[50,1,48,44,-24,-167]]  # 483, đáy cách chân 143
 const TRADE := [[1,1,161,78,-78,-151]]                       # 90, đáy 93
+const REMADE := [[2,76,68,68,-30,-184],[210,71,68,69,-30,-177]]  # 483 dựng lại, đáy khung 128 nhưng đáy hai cây búa là 142
 const FLAME := [[1,1,60,65,-30,-19]]                         # 99, quấn chân mà gói vẫn xếp là "head"
 var failures := 0
 
@@ -61,11 +63,40 @@ func check_marks():
 	Magic.clear_labels(shown,[row(7)],{7:120.0},ORIGIN,FOCUS,1.0)
 	check(shown.all(func(layer): return bottom(layer)<=FOCUS.y-190+0.01),"hai hình đều phải khỏi nhãn")
 	check(is_equal_approx(bottom(shown[1])-bottom(shown[0]),gap),"hai hình giữ khoảng cách")
+	# Hình có quầng sáng nhạt: chỉ có tên thì đứng yên, thêm dòng bang thì phần nhìn thấy vừa khỏi nhãn.
+	for one in [[66.0,0.0],[86.7,14.7]]:
+		source = Magic.new()
+		source.aura({1:7,3:483,4:0,5:-1,7:1},0,60.0)
+		source.complete(source.take(),{"frames":REMADE,"image":null,"loop":true,"ground":false,"head":true,"low":-122})
+		shown = layers(source)
+		Magic.clear_labels(shown,[row(7)],{7:one[0]},ORIGIN,FOCUS,1.0)
+		check(absf(shown[0].get("rise",0.0)-one[1])<0.01,"hình có quầng sáng, nhãn cao %s: nâng %s, cần %s"%[one[0],shown[0].get("rise",0.0),one[1]])
 	# Hình quấn chân và hình trên thân không bay lên đầu.
 	shown = layers(magic({99:FLAME,5:HAMMER}))
 	var before := shown.map(bottom)
 	Magic.clear_labels(shown,[row(7)],{7:200.0},ORIGIN,FOCUS,1.0)
 	check(shown.map(bottom)==before,"hình không nằm trên đầu thì đứng yên")
+
+# Hai khung 8x12, đậm tới hàng 4 và 8, dưới đó là quầng sáng nhạt tới đáy.
+func check_low():
+	var image := Image.create_empty(16,12,false,Image.FORMAT_RGBA8)
+	image.fill(Color(1,1,1,0.1))
+	image.fill_rect(Rect2i(0,0,8,4),Color.WHITE)
+	image.fill_rect(Rect2i(8,0,8,8),Color.WHITE)
+	var blocks:Image = image.duplicate()
+	blocks.compress(Image.COMPRESS_ASTC,Image.COMPRESS_SOURCE_GENERIC,Image.ASTC_FORMAT_4x4)
+	var head := PackedByteArray([0x13,0xAB,0xA1,0x5C,4,4,1,16,0,0,12,0,0,1,0,0])
+	for pack in [["clip.png",image.save_png_to_buffer()],["clip.astc",head+blocks.get_data()]]:
+		var zip := ZIPPacker.new()
+		zip.open("user://head-marks.zip")
+		zip.start_file(pack[0])
+		zip.write_file(pack[1])
+		zip.close_file()
+		zip.close()
+		var low = Loader.new().visible_low("user://head-marks.zip",[[0,0,8,12,-4,-100],[8,0,8,12,-4,-102]])
+		check(low==-94,"%s: đáy nhìn thấy %s, cần -94"%[pack[0],low])
+	DirAccess.remove_absolute("user://head-marks.zip")
+	check(Loader.new().visible_low("user://head-marks.zip",[])==null,"không có gói thì không đo")
 
 func label(id:int,extra:={}) -> Dictionary:
 	return {"id":id,"leader":id==7,"mounted":false,"point":Vector2(400,330),"bubble":Vector2(400,280),"name":"Lam","color":Color.WHITE,"hp":75,
@@ -97,6 +128,7 @@ func check_heights():
 
 func run():
 	check_marks()
+	check_low()
 	await check_heights()
-	print("PASS head marks: khỏi nhãn, cưỡi ngựa, người khác, hai hình, hình quanh thân, đo nhãn" if not failures else "FAIL %d"%failures)
+	print("PASS head marks: khỏi nhãn, cưỡi ngựa, người khác, hai hình, hình quanh thân, quầng sáng nhạt, đo nhãn" if not failures else "FAIL %d"%failures)
 	quit(int(failures>0))

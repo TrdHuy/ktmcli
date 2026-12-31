@@ -960,7 +960,7 @@ func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 	ready = batch.sheets.lookup(item.sha256)
 	if ready:
 		return ready
-	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
+	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)),store.path(item))
 
 # Chỉ mục quái, kỹ năng, hiệu ứng theo loại hình của lần mở game này: bản ASTC khi có, không thì bản PNG.
 func sheet_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
@@ -1055,6 +1055,10 @@ func aura_clip(id:int) -> Dictionary:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
 			result.head = row.PosType=="head"
+			if result.head:
+				var low = loader.visible_low(result.sheet.path,result.frames)
+				if low!=null:
+					result.low = low
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()

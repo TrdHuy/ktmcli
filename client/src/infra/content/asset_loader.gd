@@ -7,13 +7,17 @@ var visible := {}
 var map_tiles := preload("map_tiles.gd").new()
 
 func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
+	var image = picture(zip,key,entries)
+	return ImageTexture.create_from_image(image) if image else null
+
+func picture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
 	if (entries.has(key+".webp") if entries else zip.file_exists(key+".webp")):
 		if image.load_webp_from_buffer(Buffers.read(zip,key+".webp"))!=OK:
 			return null
 	elif image.load_png_from_buffer(Buffers.read(zip,key+".png"))!=OK:
 		return null
-	return ImageTexture.create_from_image(image)
+	return image
 
 # Gói nhân vật nén ASTC 4x4 (KiemTheMobile#361): clip.astc chuẩn với đầu 16 byte, đi cùng texture.json. Số version là của
 # định dạng, danh mục ghi số khác thì client dùng PNG.
@@ -524,6 +528,36 @@ func unit_clip(path:String) -> Dictionary:
 		if rect[0]+rect[2]>atlas.get_width() or rect[1]+rect[3]>atlas.get_height():
 			return {}
 	return {"frames":frames,"image":atlas}
+
+# Mép dưới của phần nhìn thấy, thấp nhất trong mọi khung, tính từ điểm đặt như số thứ sáu của khung. Khung hình còn chừa chỗ cho quầng sáng
+# nhạt dần, nên đáy khung thấp hơn đáy hình người chơi thấy. Điểm mờ hơn một phần tư coi như không thấy. Trả null khi không đọc được hình.
+const SEEN := 64
+
+func visible_low(path:String,frames:Array):
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,path)!=OK:
+		return null
+	var image = null
+	if zip.file_exists("clip.astc"):
+		var data := Buffers.read(zip,"clip.astc")
+		image = Image.create_from_data(data.decode_u16(7),data.decode_u16(10),false,Image.FORMAT_ASTC_4x4,data.slice(16))
+		if image.decompress()!=OK:
+			image = null
+	else:
+		image = picture(zip,"clip")
+	zip.close()
+	if not image:
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	var pixels:PackedByteArray = image.get_data()
+	var low = null
+	for box in frames:
+		for y in range(int(box[3])-1,-1,-1):
+			var from:int = (int(box[1]+y)*image.get_width()+int(box[0]))*4+3
+			if range(from,from+int(box[2])*4,4).any(func(at): return pixels[at]>=SEEN):
+				low = box[5]+y+1 if low==null else maxf(low,box[5]+y+1)
+				break
+	return low
 
 static func journal(bytes:PackedByteArray) -> Dictionary:
 	var data = JSON.parse_string(bytes.get_string_from_utf8())

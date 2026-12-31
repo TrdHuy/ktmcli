@@ -41,18 +41,20 @@ func lookup(digest:String) -> Dictionary:
 	var sheet = sheets[digest].get_ref()
 	return sheet.clip() if sheet else {}
 
-func remember(digest:String,data:Dictionary) -> Dictionary:
+func remember(digest:String,data:Dictionary,path:="") -> Dictionary:
 	if not data:
 		return {}
 	var sheet := Sheet.new()
 	sheet.image = data.image
 	sheet.frames = data.frames
+	sheet.path = path
 	sheets[digest] = weakref(sheet)
 	return sheet.clip()
 
 class Sheet:
 	var image
 	var frames:Array
+	var path:String                                          # gói đã tải của hình này
 
 	func clip() -> Dictionary:
 		return {"sheet":self,"image":image,"frames":frames}
