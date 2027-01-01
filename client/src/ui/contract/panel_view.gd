@@ -20,7 +20,7 @@ const PANELS := {
 	# Cường hóa, chế tạo
 	"level_up": ["result","cells"], "enhance": ["result","cells"], "signet": ["result","cells"],
 	"crystals": ["state","opening"], "crafting": ["choices","depth"], "crafting_parts": ["parts"],
-	"crafting_status": ["status"],
+	"crafting_status": ["status"], "crafting_enough": ["recipes"], "crafting_result": ["items","turn"],
 	# Nhân vật
 	"profile": ["attributes"], "profile_gear": ["card","state"], "preview_pose": ["model","poses","glow"],
 	"skills": ["state","index","restore"], "skills_confirm": ["intent","group"],
@@ -38,6 +38,25 @@ const PANELS := {
 	"shells": ["state","opening"], "draw": ["state","opening"], "rounds": ["state","gear","guide"],
 	"prayer": ["state","result","angle","selected"], "prayer_spin": ["angle","selected"],
 	"bonus": ["award","missing","gear"], "bonus_progress": ["token","percent","verifying"], "bonus_result": ["token","outcome"],
+}
+
+# Kỹ Năng Sống (KiemTheMobile#492). Các khóa dưới đây luôn có trong phần cùng tên; khóa cũ của ba bảng crafting vẫn còn tới khi bảng mới thay xong.
+# - choices: cả nghề đang mở. gene: 1 là Gia công (tốn tinh lực), 0 là Chế tạo (tốn hoạt lực). trades: [{"id", "name", "level"}], level -1 là chưa có nghề.
+#   trade: nghề đang mở. kinds: mã loại -> tên. rows: mọi công thức của nghề, kể cả chưa đủ cấp. chosen: mã công thức đang chọn, -1 là chưa có.
+#   back: tên món của công thức sẽ quay lại sau khi sang công thức của một nguyên liệu, rỗng thì không có nút quay lại.
+# - row: series: 1-5 theo ngũ hành, 0 là không có hệ. locked: nghề chưa đủ cấp.
+#   ui tự tìm và lọc trên rows, không hỏi lại game.
+# - part: một nguyên liệu. owned: số đang có, need: số cho một lần. where: câu chỉ chỗ lấy. recipe: công thức làm ra nó, -1 là không có.
+# - status: most là số lần làm được lúc này theo nguyên liệu và điểm, 0 khi túi đầy. made, total: đợt đang chạy, total 0 là không có đợt.
+#   stopping: người chơi đã bấm Dừng, lần đang chế vẫn chạy nốt. warnings: mọi thứ đang thiếu, mỗi dòng một câu. refill: câu chỉ cách hồi điểm.
+#   exp, goal: kinh nghiệm nghề và mốc lên cấp; goal 0 là đã cao nhất.
+# - crafting_enough: mã các công thức đủ nguyên liệu, đủ điểm và đủ cấp. Gửi lại khi túi, điểm hoặc cấp nghề đổi.
+# - crafting_result: món thật sự vừa vào túi sau một lần chế, và đó là lần thứ mấy của đợt. Không nhận ra món thì items rỗng, ui không đoán theo tỷ lệ.
+const CRAFTING := {
+	"choices": ["gene","trades","trade","kinds","rows","chosen","back"],
+	"row": ["id","name","kind","level","series","icon","color","locked"],
+	"part": ["owned","need","where","recipe"],
+	"status": ["most","made","total","stopping","warnings","refill","exp","goal"],
 }
 
 # Khung chi tiết: bảng "item" mang card = {"main": thẻ, "other": thẻ của món đang mặc hoặc {}, "actions": nút}. Thẻ có đủ khóa của CARD.
