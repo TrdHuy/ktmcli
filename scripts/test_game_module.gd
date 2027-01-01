@@ -679,6 +679,7 @@ class Pair:
 				for list in [data.bindings.slots]+data.bindings.groups:
 					for entry in list:
 						entry.erase("level")
+				plain_keys(data.bindings)
 			put(view.panel,data,1)
 
 	# Tên bảng theo thứ tự ra trong khung này: [main, module].
@@ -733,6 +734,8 @@ class Pair:
 			if row[0].begins_with("vẽ "):
 				drawn[row[0]] = row[1]
 			else:
+				if row[0]=="hotkeys" and row[1].bindings:
+					plain_keys(row[1].bindings)
 				put(row[0],row[1],0)
 		old.tape.rows = []
 		order_check()
@@ -741,6 +744,9 @@ class Pair:
 			match_scene("cảnh có khóa "+key,state.has(key),scene.state.has(key))
 			# Bộ đếm nhịp tiếng chạy theo đồng hồ máy.
 			if key=="voice_cycle" and absi(int(state.get(key,0))-int(scene.state.get(key,0)))<=1:
+				continue
+			if key=="aura" and state.get(key,{}).get("id",-1)==1:
+				match_scene("ô vòng sáng sau Đặt lại",{},scene.state.get(key))
 				continue
 			match_scene("cảnh "+key,state.get(key),plain_bar(scene.state.get(key)) if key=="bar" else scene.state.get(key))
 		match_scene("vẽ radar",visits(drawn.get("vẽ radar"),0),visits(scene.radar,1))
@@ -751,6 +757,12 @@ class Pair:
 		match_scene("được thao tác",old.game.alive and old.game.conditions.action_allowed(),scene.can_act)
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
+
+	# Sau Đặt lại, main.gd hiện đòn đánh thường ở ô vòng sáng và bỏ trống ô chính (KiemTheMobile#480). test_skill_windows.gd đo bản đúng,
+	# ở đây bỏ đòn đánh thường (mã 1 tới 9) ở cả hai bên rồi so phần còn lại.
+	func plain_keys(bindings:Dictionary):
+		bindings.slots = bindings.slots.map(func(slot): return {} if slot.get("id",0)<10 else slot)
+		bindings.groups = bindings.groups.map(func(list): return list.filter(func(entry): return entry.id>=10))
 
 	# short, blocked, quiet chỉ bản mới có (KiemTheMobile#409, #416), test_hud_effects.gd kiểm ba trường này.
 	func plain_bar(bar):
@@ -966,7 +978,7 @@ func check_basic(pair:Pair):
 		await play(pair,[{"op":"save_settings","values":values}])
 		if pair.game.camera.post.preset!=quality or not pair.game.camera.world().is_ancestor_of(pair.game.field):
 			pair.fail("hậu kỳ mức %d không chạy"%quality)
-	for bind in [[0,21],[5,22],[-1,0],[1,1],[0,1]]:
+	for bind in [[0,21],[5,25],[-1,0],[1,1],[0,1]]:
 		await play(pair,[{"op":"hotkey","index":bind[0],"id":bind[1]}])
 	for day in [0,3]:
 		await play(pair,[{"op":"agenda","day":day}])

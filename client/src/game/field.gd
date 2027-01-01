@@ -24,7 +24,10 @@ var auto_target = preload("auto_target.gd").new()
 var skill_buttons = preload("skill_buttons.gd").new()
 var casting = preload("quest_casting.gd").new()
 var shortcuts := ""
+# Mười chiêu đang có tác dụng, ô trống và đòn đánh thường đã thay theo vũ khí. Vòng nút và bảng Thiết Lập Kỹ Năng cùng đọc ở đây.
 var bar := []
+# Mười chiêu làm gốc cho lần gửi sau. Khác bar ở chỗ vừa gán xong thì giữ đúng chuỗi đã gửi (KiemTheMobile#480).
+var sent_bar := []
 var spells:RefCounted
 var effect_tables := {}
 var effects = preload("effects.gd").new()
@@ -251,6 +254,7 @@ func session(data:Dictionary):
 		objective = {}
 		shortcuts = ""
 		bar.clear()
+		sent_bar.clear()
 		effects.reset()
 		inventory.load_role(null)
 		capacity = 0
@@ -523,9 +527,17 @@ func refresh_shortcuts():
 	var weapon:Dictionary = displayed_gear(3)
 	armed = not weapon.is_empty()
 	if spells:
-		var category:int = items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
-		bar = Quick.arrange(spells.data.skills,shortcuts,category)
+		var category := held_category()
+		arrange_bar()
+		sent_bar = bar.duplicate()
 		glow = Presentation.style(visuals.glow,category,weapon[13],weapon[4]) if armed and visuals.has("glow") else {}
+
+# Loại vũ khí đang cầm, -1 khi tay không.
+func held_category() -> int:
+	return items.get(str(displayed_gear(3).get(2,-1)),{}).get("Category",-1)
+
+func arrange_bar():
+	bar = Quick.arrange(spells.data.skills,shortcuts,held_category())
 
 func quick_slots(learned,now:int) -> Array:
 	var result := []
@@ -2584,22 +2596,17 @@ func magic_points() -> Dictionary:
 func bindings(context:Dictionary) -> Dictionary:
 	var equipped:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
-	return Quick.editor(shortcuts,context.aura,context.learned,spells.data.skills,bar,weapon,
+	return Quick.editor(bar,context.aura,context.learned,spells.data.skills,weapon,
 		context.faction,context.route,effect_tables.icons)
 
 func quick_aura(key:String) -> Dictionary:
-	var parts := key.split("_")
-	if parts.size()!=2 or not spells:
+	if not spells:
 		return {}
-	# Reset writes 1_0 while hiding the slot. The next full refresh
-	# resolves that ID via the skill table, regardless of IsArua.
-	if skill_buttons.aura_reset and key=="1_0":
+	var id := Quick.aura_id(key,spells.data.skills)
+	if id<0:
 		return {}
-	var id := Quick.parsed_key(parts[0])
 	var skill:Dictionary = spells.skill(id)
-	if not skill:
-		return {}
-	return {"id":id,"icon":effect_tables.icons.get(skill.Icon,[]),"active":Quick.parsed_key(parts[1])==1}
+	return {"id":id,"icon":effect_tables.icons.get(skill.Icon,[]),"active":Quick.parsed_key(key.get_slice("_",1))==1}
 
 func letter(state:Dictionary,context:Dictionary={}) -> Dictionary:
 	const Bag = preload("bag_items.gd")

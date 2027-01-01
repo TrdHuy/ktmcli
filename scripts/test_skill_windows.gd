@@ -9,6 +9,7 @@ func verify():
 	driver.character = {1:7,56:{}}
 	await check_craft(scene,driver)
 	await check_book(scene,driver)
+	await check_reset(scene,driver)
 	driver.craft_feedback.sent(2,1)
 	driver.interrupted()
 	assert(driver.craft_feedback.pending_recipe()==-1)
@@ -133,7 +134,8 @@ func check_book(scene,driver):
 	scene.settle()
 	assert(not skills.tree.added and skills.tree.selected==1)
 	scene.field.shortcuts = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
-	scene.field.bar = preload("res://src/game/quickbar.gd").saved_slots(scene.field.shortcuts)
+	scene.field.sent_bar = preload("res://src/game/quickbar.gd").saved_slots(scene.field.shortcuts)
+	scene.field.arrange_bar()
 	var keys = scene.view.hotkeys
 	scene.view.skill_tree.keys.pressed.emit()
 	await scene.act(scene.view.skill_tree.events.pop_front())
@@ -163,3 +165,70 @@ func check_book(scene,driver):
 	await scene.act({"op":"tree","action":"close"})
 	await scene.act(open)
 	assert(skills.tree.selected==0)
+
+# Đặt lại rồi đặt chiêu: bảng và vòng nút cùng hiện đúng ngay, chuỗi gửi server không đổi (KiemTheMobile#480).
+func check_reset(scene,driver):
+	var field = scene.field
+	var keys = scene.view.hotkeys
+	var skills = scene.game.world.skills
+	var context:Dictionary = scene.game.desk.context
+	var table:Dictionary = field.spells.data.skills
+	var learned := []
+	for row in [[1,"Quyền",11,false],[5,"Phi đao",22,false],[201,"Chiêu",0,false],[202,"Vòng",0,true]]:
+		table[str(row[0])] = {"ID":row[0],"Name":row[1],"Icon":str(row[0]),"Type":1,"FactionID":0,"SubID":0,"WeaponLimit":row[2],
+			"IsArua":row[3],"TargetType":"self" if row[3] else "enemy","RawPropertiesConfig":""}
+		learned.append({1:0,2:row[0],3:1,4:0,5:0,6:0,7:true})
+	context.learned = learned
+	field.items["22"] = {"Category":22}
+	var names := func(): return keys.names.map(func(label): return label.text)
+	var ring := func(): return field.quick_slots(learned,0).map(func(slot): return slot.get("id",-1))
+	var aura := func(): return field.quick_aura(context.aura).get("id",-1)
+	var empty := "|-1|-1|-1|-1|-1|-1|-1|-1"
+	for weapon in [[{2:22},5,"Phi đao"],[{},1,"Quyền"]]:
+		field.inventory.entries = [weapon[0].merged({3:3,1:9,9:1})] if weapon[0] else []
+		field.appearance_changes = {3:weapon[0]}
+		driver.character[30] = "201|202"+empty
+		driver.character[31] = "202_1"
+		context.aura = "202_1"
+		field.shortcuts = driver.character[30]
+		field.refresh_shortcuts()
+		await scene.act({"op":"tree","action":"keys"})
+		assert(names.call()==["Chiêu","Vòng","","","","Vòng"])
+		keys.reset_button.pressed.emit()
+		await scene.act(keys.events.pop_front())
+		assert(names.call()==[weapon[2],"","","","",""],str(names.call()))
+		assert(ring.call()==[weapon[1],-1,-1,-1,-1] and aura.call()==-1,str(ring.call()))
+		assert(driver.character[30]=="-1|-1"+empty and driver.character[31]=="1_0")
+		# Mở lại bảng rồi mới đặt chiêu, đúng các bước trong ticket.
+		keys.hide()
+		await scene.act({"op":"tree","action":"keys"})
+		assert(names.call()==[weapon[2],"","","","",""])
+		keys.show_group(1)
+		keys.pick(201)
+		await scene.act(keys.events.pop_front())
+		assert(names.call()==[weapon[2],"Chiêu","","","",""],str(names.call()))
+		assert(ring.call()==[weapon[1],201,-1,-1,-1] and aura.call()==-1)
+		assert(driver.character[30]=="-1|201"+empty and driver.character[31]=="1_0")
+		keys.show_group(0)
+		assert(keys.slots[0].id==weapon[1] and not keys.options[0].any(func(entry): return entry.id==weapon[1]))
+		keys.dismiss()
+		# Vào lại bản đồ: ô vòng sáng vẫn trống, khóa cũ vẫn được gửi lại.
+		skills.restore_aura()
+		scene.settle()
+		assert(aura.call()==-1 and driver.character[31]=="1_0")
+		keys.show_group(5)
+		keys.pick(202)
+		await scene.act(keys.events.pop_front())
+		assert(driver.character[30]=="-1|201"+empty and driver.character[31]=="202_0")
+		keys.hide()
+		field.refresh_shortcuts()
+		skills.restore_aura()
+		scene.settle()
+		await scene.act({"op":"tree","action":"keys"})
+		assert(names.call()==[weapon[2],"Chiêu","","","","Vòng"] and aura.call()==202)
+		# Sau khi thanh nút được xếp lại theo vũ khí, lần gán tiếp gửi luôn đòn đánh thường, như trước.
+		keys.show_group(2)
+		keys.pick(107)
+		await scene.act(keys.events.pop_front())
+		assert(driver.character[30]=="%d|201|107"%weapon[1]+empty.trim_suffix("|-1"))
+		keys.hide()

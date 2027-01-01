@@ -105,17 +105,21 @@ static func known(learned,id:int) -> Dictionary:
 				return row
 	return {}
 
-# The editor reads the saved keys directly. Only the combat bar substitutes
-# a default attack when the primary key is missing or the weapon changes.
-static func editor(keys:String,aura:String,learned,skills:Dictionary,bar:Array,weapon:Dictionary,faction:int,route:int,icons:Dictionary) -> Dictionary:
-	var parts := saved_slots(keys)
-	var aura_parts := aura.split("_")
-	var aura_id := parsed_key(aura_parts[0]) if aura_parts.size()==2 else -1
+# Vòng sáng đang đặt, -1 khi ô trống. "Đặt lại" lưu "1_0" mà 1 là đòn đánh thường tay không, nên chiêu không phải vòng sáng thì coi như
+# chưa đặt (KiemTheMobile#480).
+static func aura_id(key:String,skills:Dictionary) -> int:
+	var parts := key.split("_")
+	var id := parsed_key(parts[0]) if parts.size()==2 else -1
+	return id if skills.get(str(id),{}).get("IsArua",false) else -1
+
+# bar là thanh nút sau arrange(), nên bảng này luôn khớp với vòng nút đánh.
+static func editor(bar:Array,aura:String,learned,skills:Dictionary,weapon:Dictionary,faction:int,route:int,icons:Dictionary) -> Dictionary:
+	var held := aura_id(aura,skills)
 	var slots := []
-	for id in parts.slice(0,5):
+	for i in 6:
+		var id:int = held if i==5 else (bar[i] if i<bar.size() else -1)
 		slots.append(slot(skills.get(str(id),{}),id,icons,learned))
-	slots.append(slot(skills.get(str(aura_id),{}),aura_id,icons,learned))
-	return {"slots":slots,"groups":choices(learned,skills,bar,aura_id,weapon,faction,route,icons)}
+	return {"slots":slots,"groups":choices(learned,skills,bar,held,weapon,faction,route,icons)}
 
 static func parsed_key(value:String) -> int:
 	var key := value.strip_edges()

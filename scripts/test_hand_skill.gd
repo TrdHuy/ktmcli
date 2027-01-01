@@ -44,15 +44,16 @@ func verify():
 	skills["20"].IsArua = true
 	var keys := "-1| 17 |bad|18|2147483648|-1|-1|-1|-1|19"
 	var bar := Quick.arrange(skills,keys,11)
-	var data := Quick.editor(keys,"20_1",learned,skills,bar,{},1,1,icons)
-	assert(data.slots[0]=={} and data.slots[1].id==17 and data.slots[2]=={})
+	var data := Quick.editor(bar,"20_1",learned,skills,{},1,1,icons)
+	# Ô chính chưa đặt thì hiện đòn đánh thường như vòng nút (KiemTheMobile#480).
+	assert(data.slots[0].id==1 and data.slots[1].id==17 and data.slots[2]=={})
 	assert(data.slots[3].id==18 and data.slots[4]=={} and data.slots[5].id==20)
 	assert(data.groups[0].map(func(s):return s.id)==[10,11,12])
 	assert(data.groups[1].map(func(s):return s.id)==[10,11,12,22])
 	assert(data.groups[2].map(func(s):return s.id)==[13])
 	assert(data.slots[1].level==3 and data.groups[0][0].level==3 and data.groups[0][0].name=="Skill 10")
 	assert(Quick.known(learned,10)==learned[2] and Quick.known(learned,999)=={} and Quick.known(null,10)=={})
-	var blank := Quick.editor("1|2","20_1_extra",null,skills,bar,{},1,1,icons)
+	var blank := Quick.editor([],"20_1_extra",null,skills,{},1,1,icons)
 	assert(blank.slots==[{},{},{},{},{},{}] and blank.groups==[[],[],[]])
 	var ui := PanelScript.new()
 	root.add_child(ui)
@@ -63,16 +64,16 @@ func verify():
 	if path:
 		ui.textures.hand_skill = ImageTexture.create_from_image(Image.load_from_file(path))
 	ui.open(data)
-	assert(ui.visible and not ui.chooser.visible and not ui.icons[0].visible)
+	assert(ui.visible and not ui.chooser.visible and not ui.icons[2].visible)
 	assert(ui.icons[1].texture.region==Rect2(170,0,10,10))
 	# Ô đang có kỹ năng hiện tên ngay cạnh ô (KiemTheMobile#404).
-	assert(ui.names.map(func(label):return label.text)==["","Skill 17","","Skill 18","","Skill 20"])
+	assert(ui.names.map(func(label):return label.text)==["Skill 1","Skill 17","","Skill 18","","Skill 20"])
 	for i in 6:
 		for j in 6:
 			assert(not ui.names[i].get_rect().intersects(ui.buttons[j].get_rect()),"tên ô %d đè ô %d"%[i,j])
 		assert(not ui.names[i].get_rect().intersects(ui.reset_button.get_rect()))
 	ui.buttons[0].pressed.emit()
-	assert(ui.chooser.visible and ui.row.get_child_count()==3)
+	assert(ui.chooser.visible and ui.row.get_child_count()==4)
 	ui.buttons[4].pressed.emit()
 	assert(ui.selected==0)
 	ui.cancel.pressed.emit()
@@ -104,9 +105,11 @@ func verify():
 	assert(ui.events.pop_front()=={"op":"hotkey","index":-1,"id":-1})
 	var cleared := Quick.saved_slots(reset["keys"])
 	assert(cleared.size()==10 and cleared.all(func(id):return id==-1))
-	var after := Quick.editor(reset["keys"],reset.aura,learned,skills,cleared,{},1,1,icons)
+	# Sau Đặt lại chỉ còn đòn đánh thường đúng vũ khí ở ô chính, ô vòng sáng trống.
+	var after := Quick.editor(Quick.arrange(skills,reset["keys"],12),reset.aura,learned,skills,{},1,1,icons)
 	ui.refresh(after,-1)
-	assert(ui.icons.all(func(icon):return not icon.visible))
+	assert(ui.names.map(func(label):return label.text)==["Skill 7","","","","",""])
+	assert(ui.icons.map(func(icon):return icon.visible)==[true,false,false,false,false,false])
 	ui.buttons[1].pressed.emit()
 	await process_frame
 	await process_frame

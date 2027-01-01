@@ -55,6 +55,8 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   dáng lâu nhất không dùng. Trần tính theo byte hình: 128 MiB, máy dưới 3,5 GiB RAM và bản web 64 MiB. Mọi dáng đều đang vẽ mà đã chạm trần
   thì không nạp thêm dáng của người khác, người đó hiện thân dựng sẵn tới khi có chỗ; nhân vật của mình không bị chặn. Hỏi hình cho người
   khác thì truyền `other` là true, nếu không dáng đó được giữ khi sang bản đồ như của mình.
+- Vòng nút và bảng Thiết Lập Kỹ Năng cùng đọc `field.bar` (KiemTheMobile#480). Chuỗi gửi server ghép từ `field.sent_bar`, không ghép từ `bar`: ngay sau khi
+  gán, ô chính trống vẫn gửi -1 như client Unity. "Đặt lại" gửi vòng sáng "1_0" mà 1 là đòn đánh thường, nên ô vòng sáng chỉ nhận chiêu có `IsArua`.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
 - Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) luôn có một món được chọn: `seek()` tìm món nhiệm vụ đang cần, không có thì `arrange()` điền nốt

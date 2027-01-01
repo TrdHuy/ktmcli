@@ -64,14 +64,12 @@ static func integration(root,Field,Spells):
 	field.tables = {"rules":{"6":{"AllowPK":true}}}
 	field.spells = Spells.new({"skills":{"10":{"ID":10,"Type":5,"AttackRadius":140,
 		"IsSkillNoTarget":false,"TargetType":"enemy","WeaponLimit":0,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}},"curves":{}})
-	# The Unity reset hides the slot and writes 1_0. Reload resolves even
-	# a non-aura ID if it is present in the skill table.
+	# Đặt lại lưu "1_0". 1 là đòn đánh thường nên ô vòng sáng trống, cả khi vào lại bản đồ (KiemTheMobile#480).
 	field.effect_tables = {"icons":{}}
 	field.spells.data.skills["1"] = {"ID":1,"IsArua":false,"Icon":"hand","WeaponLimit":11}
-	field.skill_buttons.aura_reset = true
-	assert(not field.quick_aura("1_0"))
-	field.skill_buttons.aura_reset = false
-	assert(field.quick_aura("1_0").id==1 and not field.quick_aura("1x_0"))
+	field.spells.data.skills["2"] = {"ID":2,"IsArua":true,"Icon":"halo","WeaponLimit":0}
+	assert(not field.quick_aura("1_0") and not field.quick_aura("-1_0") and not field.quick_aura("2x_0") and not field.quick_aura("2"))
+	assert(field.quick_aura("2_0").id==2 and not field.quick_aura("2_0").active and field.quick_aura("2_1").active)
 	field.bar = [10,-1,-1,-1,-1,-1,-1,-1,-1,-1]
 	var data := {"local_id":9,"monsters":{11:{6:23,7:0,9:50,12:1,17:0}},"camp":0,"faction":0,"route":0,"now":1230,
 		"learned":[{2:10,3:1,4:0,5:0,6:0}],"vitals":{"values":[15,25,50]},"hits":[],"casts":[],

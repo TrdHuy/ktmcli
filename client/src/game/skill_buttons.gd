@@ -8,13 +8,11 @@ const FARM := 7
 const PK := 8
 var fingers := {}
 var directional := false
-var aura_reset := false
 var mode := 0
 var next_attack := 0
 
 func reset():
 	fingers.clear()
-	aura_reset = false
 	mode = 0
 	next_attack = 0
 	directional = false
