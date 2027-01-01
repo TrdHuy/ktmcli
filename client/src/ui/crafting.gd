@@ -454,8 +454,9 @@ func dress_controls():
 	for menu in [kinds,levels,series]:
 		kit.menu(menu,22)
 		var popup:PopupMenu = menu.get_popup()                # danh sách xổ xuống là cửa sổ riêng, không thu theo bảng
-		popup.add_theme_font_size_override("font_size",20)
-		popup.add_theme_constant_override("v_separation",12)
+		var points := clampi(DisplayServer.window_get_size().y/48,18,32)
+		popup.add_theme_font_size_override("font_size",points)
+		popup.add_theme_constant_override("v_separation",points)
 	# Ô ở đây hẹp, hình ô nhập chung có trúc ở góc đè lên chữ.
 	for node in [search,kinds,levels,series]:
 		for state in (["normal","read_only"] if node==search else Kit.STATES+["disabled"]):
