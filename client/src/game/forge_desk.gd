@@ -312,7 +312,7 @@ func bench() -> Dictionary:
 	var products:Array = crafting.recipe.get("ListProduceOut",[]) if crafting.selected or crafting.locked else []
 	var open := desk.showing("crafting")
 	return {"product":int(products[0].ItemTemplateID) if products and open else 0,"made":made,"needs":crafting.needs(),
-		"gene":crafting.gene if open else -1,"trade":crafting.category if open else 0,"running":open and crafting.duration>=0}
+		"gene":crafting.gene if open else -1,"trade":crafting.category if open else 0,"running":open and crafting.pending}
 
 func send_recipe():
 	crafting.full = field.full()

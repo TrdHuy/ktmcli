@@ -66,6 +66,9 @@ func check_craft(scene,driver):
 		assert(craft.ready)
 		await scene.act({"op":"production","action":"make","times":1})
 		assert(driver.sent.pop_front()==[50058,"2".to_utf8_buffer()])
+		craft.begin()
+		craft.advance(9)                                         # chạy hết giờ mà server chưa báo xong thì vẫn là đang chế
+		assert(craft.duration<0 and craft.pending and scene.game.world.forge.bench().running)
 		# Đang chế mà bấm đóng hay chọn món khác thì bảng vẫn giữ nguyên, làm xong mới đóng.
 		await scene.act({"op":"production","action":"select","id":4})
 		assert(craft.recipe.ID==2)

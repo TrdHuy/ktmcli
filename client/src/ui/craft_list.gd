@@ -38,6 +38,18 @@ func show_chosen():
 		await get_tree().process_frame                        # thanh cuộn nhận chiều cao mới ở khung sau
 		scroll_vertical = maxi(0,int(at*TALL-size.y/3))
 
+# Nút đang hiện của một công thức, null khi nó nằm ngoài phần đang thấy.
+func node_of(id:int) -> Button:
+	for made in lines:
+		if made.node.visible and made.row.id==id:
+			return made.node
+	return null
+
+func roll_to(id:int):
+	var at := rows.find_custom(func(row): return row.id==id)
+	if at>=0:
+		scroll_vertical = maxi(0,int(at*TALL-size.y/3))
+
 func lay():
 	if not is_inside_tree():
 		return
