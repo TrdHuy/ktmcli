@@ -5,7 +5,12 @@ var panel := Panel.new()
 var events := []
 var menus := []
 const Cell = preload("item_box.gd")
-const PROMPTS := ["--- Danh mục ---","--- Loại chế ---","--- Cấp độ ---"]
+const EMPTY := ["Trống","Trống","Chưa mở"]
+# Cách làm, hiện khi bấm nút "?".
+const STEPS := [["1. Mua nguyên liệu thô","Mua ở tiệm trong thôn và thành. Thiếu món nào thì bảng ghi đỏ và nói lấy ở đâu."],
+	["2. Gia công bằng tinh lực","Chọn Gia công để biến nguyên liệu thô thành nguyên liệu tinh: thỏi, vải, da, gỗ, bột thuốc."],
+	["3. Chế tạo bằng hoạt lực","Chọn Chế tạo để biến nguyên liệu tinh thành vũ khí, phòng cụ, trang sức và thuốc."],
+	["4. Lên cấp nghề","Mỗi lần chế được thêm kinh nghiệm nghề. Cứ 10 cấp nghề lại mở một bậc món mới."]]
 var list := ScrollContainer.new()
 var recipes := VBoxContainer.new()
 var products := VBoxContainer.new()
@@ -19,6 +24,12 @@ var once := Button.new()
 var all := Button.new()
 var stop := Button.new()
 var close := Button.new()
+var guide := Button.new()
+var help := Panel.new()
+# Còn thiếu gì, hoặc làm gì tiếp.
+var hint := Label.new()
+# Vì sao danh sách không có món nào.
+var reason := Label.new()
 # Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
 const Kit = preload("kit.gd")
 const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu",
@@ -39,7 +50,7 @@ func _ready():
 	panel.size = Vector2(950,556)
 	panel.hide()
 	var tab := OptionButton.new()
-	tab.add_item("Thu thập",1)
+	tab.add_item("Gia công",1)
 	tab.add_item("Chế tạo",0)
 	panel.add_child(tab)
 	menus.append(tab)
@@ -48,8 +59,10 @@ func _ready():
 		menus.append(menu)
 		panel.add_child(menu)
 	for i in 4:
-		menus[i].position = Vector2(18+i*202,14)
-		menus[i].size = Vector2(192,48)
+		menus[i].position = Vector2([18,182,340,598][i],14)
+		menus[i].size = Vector2([156,150,250,172][i],48)
+		menus[i].fit_to_longest_item = false                 # tên loại dài thì cắt, không đẩy rộng nút đè lên ô bên cạnh
+		menus[i].clip_text = true
 		menus[i].item_selected.connect(changed.bind(i))
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.add_child(recipes)
@@ -64,7 +77,7 @@ func _ready():
 		panel.add_child(scroll)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.position = Vector2(column[1],146)
-		scroll.size = Vector2(237,220)
+		scroll.size = Vector2(237,184)
 		scroll.add_child(column[0])
 		column[0].add_theme_constant_override("separation",3)
 	close.text = "Đóng"
@@ -72,8 +85,8 @@ func _ready():
 	all.text = "Chế tất cả"
 	stop.text = "Dừng"
 	for entry in [[close,834,14,98,48],[summary,18,77,584,42],[experience,608,78,317,34],
-			[list,18,123,398,405],[cost,437,368,238,35],[gain,692,368,237,35],[progress,437,408,488,32],
-			[once,437,450,144,59],[all,600,450,325,59],[stop,600,450,325,59]]:
+			[list,18,123,398,405],[reason,18,123,912,280],[cost,437,332,265,30],[gain,702,332,230,30],[hint,437,364,488,54],[progress,437,422,488,32],
+			[once,437,462,144,59],[all,600,462,325,59],[stop,600,462,325,59],[guide,782,14,48,48],[help,14,70,922,462]]:
 		var control:Control = entry[0]
 		panel.add_child(control)
 		control.position = Vector2(entry[1],entry[2])
@@ -82,6 +95,25 @@ func _ready():
 	once.pressed.connect(action.bind("once",0))
 	all.pressed.connect(action.bind("all",0))
 	stop.pressed.connect(action.bind("stop",0))
+	for label in [hint,reason]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = MOUSE_FILTER_IGNORE
+	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	once.disabled = true
+	all.disabled = true
+	guide.text = "?"
+	guide.pressed.connect(func(): help.visible = not help.visible)
+	panel.visibility_changed.connect(help.hide)
+	help.hide()
+	for i in STEPS.size():
+		for j in 2:
+			var label := Label.new()
+			help.add_child(label)
+			label.text = STEPS[i][j]
+			label.position = Vector2(36,22+i*106+j*34)
+			label.size = Vector2(850,64 if j else 34)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 # Thay hình và font, không đổi chỗ hay cỡ của nút, danh sách. Khung nhô lên trên bảng cũ để biển tiêu đề không che hàng chọn.
 # Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
@@ -98,6 +130,17 @@ func dress(next):
 		title.position.y -= 6
 	for node in [summary,cost,gain]:
 		kit.write(node,kit.TEXT,21)
+	kit.write(hint,kit.TEXT,19)
+	hint.add_theme_constant_override("line_spacing",-6)
+	kit.write(reason,kit.TEXT,23)
+	for i in help.get_child_count():
+		kit.write(help.get_child(i),kit.TEXT if i%2 else kit.TITLE,22 if i%2 else 25,kit.INK if i%2 else kit.ACCENT)
+	# Hai hình này gói cũ có thể chưa có, nên không nằm trong ART.
+	help.add_theme_stylebox_override("panel",kit.box("chung/khung_sang" if kit.ready(["chung/khung_sang"]) else "chung/nen",0.5))
+	if kit.ready(["chung/hoi"]):
+		kit.symbol(guide,"chung/hoi",46)
+	else:
+		kit.button(guide,"chung/nut_phu",25,kit.INK)
 	kit.progress(experience,experience.report,20)
 	kit.progress(progress,progress.report,20)
 	kit.symbol(close,"chung/nut_dong",46)
@@ -109,9 +152,7 @@ func action(op:String,id:int):
 	events.append({"op":"production","action":op,"id":id})
 
 func changed(index:int,depth:int):
-	var menu:OptionButton = menus[depth]
-	var id := -1 if depth>0 and index==menu.item_count-1 else menu.get_item_id(index)
-	action(["tab","category","kind","level"][depth],id)
+	action(["tab","category","kind","level"][depth],menus[depth].get_item_id(index))
 
 func clear_rows(container:Control):
 	for child in container.get_children():
@@ -126,9 +167,11 @@ func refresh(data:Dictionary,depth:int,textures:Dictionary={}):
 		var choices:Dictionary = [data.categories,data.kinds,data.levels][i]
 		for key in choices:
 			menu.add_item(choices[key],key)
-		menu.add_item(PROMPTS[i])
-		menu.select(menu.item_count-1)
-		menu.disabled = not [true,data.can_choose_kind,data.can_choose_level][i]
+		menu.disabled = choices.is_empty()
+		if menu.disabled:
+			menu.add_item(EMPTY[i])
+		menu.select(maxi(0,menu.get_item_index([data.category,data.kind,data.level][i])))
+	reason.text = data.reason
 	clear_rows(recipes)
 	clear_rows(products)
 	clear_rows(materials)
@@ -142,6 +185,7 @@ func refresh(data:Dictionary,depth:int,textures:Dictionary={}):
 		button.tooltip_text = card.name
 		button.pressed.connect(action.bind("select",card.recipe))
 		recipes.add_child(button)
+		button.button_pressed = card.recipe==data.chosen
 		var icon := Cell.new()
 		if kit:
 			kit.cell(icon)
@@ -158,7 +202,7 @@ func refresh(data:Dictionary,depth:int,textures:Dictionary={}):
 		if card.element:
 			line(button,card.element,Vector2(80,41),282,card.hue)
 
-func line(parent:Control,value:String,at:Vector2,width:int,color:Color):
+func line(parent:Control,value:String,at:Vector2,width:int,color:Color) -> Label:
 	var label := Label.new()
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.position = at
@@ -169,6 +213,7 @@ func line(parent:Control,value:String,at:Vector2,width:int,color:Color):
 	if kit:
 		kit.write(label,kit.TEXT,20,kit.tone(color))
 	parent.add_child(label)
+	return label
 
 func display_components(data:Dictionary,textures:Dictionary):
 	for pair in [[products,data.products],[materials,data.materials]]:
@@ -179,7 +224,7 @@ func display_components(data:Dictionary,textures:Dictionary):
 			if kit:
 				kit.cell(box)
 			var holder := Control.new()
-			holder.custom_minimum_size = Vector2(216,70)
+			holder.custom_minimum_size = Vector2(216,76)
 			parent.add_child(holder)
 			holder.add_child(box)
 			box.custom_minimum_size = Vector2(80,80)
@@ -187,9 +232,17 @@ func display_components(data:Dictionary,textures:Dictionary):
 			box.display(card,textures,false)
 			box.tooltip_text = card.name
 			box.pressed.connect(inspect.bind(card.source))
-			line(holder,card.name,Vector2(73,8),143,card.color)
-			var detail:String = "%d%%"%card.rate if card.has("rate") else "× %d"%card.count
-			line(holder,detail,Vector2(73,35),143,Color.WHITE)
+			var title := line(holder,card.name,Vector2(73,-4),147,card.color)
+			title.size.y = 52
+			title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title.max_lines_visible = 2
+			title.add_theme_font_size_override("font_size",18)
+			title.add_theme_constant_override("line_spacing",-7)
+			if card.has("owned"):
+				line(holder,"Có %d/%d"%[card.owned,card.count],Vector2(73,43),143,Color.WHITE if card.owned>=card.count else Color.RED)
+			else:
+				line(holder,"%d%%"%card.rate if card.has("rate") else "× %d"%card.count,Vector2(73,43),143,Color.WHITE)
 
 func inspect(row:Dictionary):
 	events.append({"op":"inspect_item","row":row})
@@ -198,13 +251,19 @@ func update_status(status:Dictionary):
 	summary.text = status.summary
 	experience.experience(status.experience,status.threshold)
 	progress.set_progress(status.percent)
-	cost.visible = status.selected
-	cost.text = "Tiêu hao %d"%status.cost
-	var tint := Color.GREEN if status.sufficient else Color.RED
-	cost.add_theme_color_override("font_color",kit.tone(tint) if kit else tint)
-	gain.text = "Kinh nghiệm +%d"%status.gain
+	for node in [cost,gain,headers[0],headers[1]]:
+		node.visible = status.selected
+	cost.text = "Tốn %d %s (có %d)"%[status.cost,status.unit,status.points]
+	cost.add_theme_color_override("font_color",mark(status.sufficient))
+	gain.text = "Kinh nghiệm nghề +%d"%status.gain
+	hint.text = status.hint
+	hint.add_theme_color_override("font_color",mark(status.able or status.pending))
 	close.disabled = status.pending
-	once.disabled = not status.ready
-	all.disabled = not status.ready
+	once.disabled = not status.able
+	all.disabled = not status.able
 	all.visible = not status.automatic
 	stop.visible = status.automatic
+
+func mark(enough:bool) -> Color:
+	var tint := Color.GREEN if enough else Color.RED
+	return kit.tone(tint) if kit else tint

@@ -841,6 +841,9 @@ class Pair:
 					fail("chỉ %s xin hình %s"%[["main","module"][side],key])
 		for panel in tables:
 			var rows:Array = tables[panel]
+			# Kỹ Năng Sống chọn sẵn một món ngay khi mở (KiemTheMobile#465), test_crafting_checks.gd và test_skill_windows.gd đo. Ở đây chỉ so lệnh gửi đi.
+			if panel.begins_with("crafting"):
+				continue
 			if panel=="preview_pose":
 				# Hình trong bảng tổ đội không ghi được ở bên main.gd.
 				if not rows[0].all(func(row): return rows[1].any(func(other): return covers(other,row))):

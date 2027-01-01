@@ -307,9 +307,9 @@ func to_views(rows:Array) -> Array:
 				elif a[0].has("view"):
 					out.append([panel,{"result":a[0],"cells":a[3]}])
 			"crystals.display": out.append(["crystals",{"state":a[0],"opening":a[2]}])
-			"crafting.refresh": out.append(["crafting",{"choices":a[0],"depth":a[1]}])
+			"crafting.refresh": out.append(["crafting",{"choices":a[0].merged({"category":-1,"kind":-1,"level":-1,"chosen":-1,"reason":""}),"depth":a[1]}])
 			"crafting.display_components": out.append(["crafting_parts",{"parts":a[0]}])
-			"crafting.update_status": out.append(["crafting_status",{"status":a[0]}])
+			"crafting.update_status": out.append(["crafting_status",{"status":a[0].merged({"unit":"","points":0,"able":a[0].ready,"hint":""})}])
 			"profile.receive":
 				if a[0].has(1) and (a[0][2] or old.ui.profile.panel.visible):
 					out.append(["profile",{"attributes":a[0][1]}])
@@ -551,6 +551,9 @@ func compare(a:Node,b:Node,where:String):
 		var owner := shell if key=="visible" else b
 		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
 			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
+	# Kỹ Năng Sống đã xếp lại và thêm phần hướng dẫn (KiemTheMobile#465), client/tests/crafting.gd đo. Ở đây chỉ so lúc mở, đóng.
+	if b==view.crafting.panel:
+		return
 	# Thẻ chi tiết đã dựng lại (KiemTheMobile#447), test_item_card.gd và test_tooltip.gd đo chỗ đặt. Ở đây chỉ so các nút.
 	if b==view.item_details:
 		var labels := [a,b].map(func(panel): return panel.actions.get_children().map(func(node): return node.text) if panel.visible else [])
