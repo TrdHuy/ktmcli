@@ -99,8 +99,11 @@ func find_source(id:int) -> String:
 			if award.get_slice(",",0)==str(id):
 				return "Nhận từ nhiệm vụ %s, mất thì mua lại ở tiệm nguyên liệu."%row.Title
 	var words:String = items.get(str(id),{}).get("Intro","")
-	var at := words.findn("bán tại tiệm")
-	return "Mua tại"+words.substr(at+7).get_slice(".",0)+"." if at>=0 else "Chạm vào món để xem mô tả."
+	for clue in [["bán tại tiệm","Mua tại tiệm"],["rơi từ quái","Rơi từ quái"]]:
+		var at := words.findn(clue[0])
+		if at>=0:
+			return clue[1]+words.substr(at+clue[0].length()).get_slice(".",0)+"."
+	return "Chạm vào món để xem mô tả."
 
 # Kèm phần đang chọn, và lý do khi không có món nào để hiện. Nghề không có công thức nào thì không đưa ra.
 func choices() -> Dictionary:
