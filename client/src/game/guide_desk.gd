@@ -20,7 +20,7 @@ var sight := Tutorial.Sight.new()
 var scripted := false           # gói có kịch bản
 var role := -1                  # nhân vật đang được hướng dẫn, -1 khi chưa có tiến độ
 var cue:Data.Cue = null
-# Điểm tiềm năng server báo gần nhất. Chưa nhận bảng thuộc tính nào thì là 0.
+# Điểm tiềm năng server báo gần nhất; infra hỏi khi vào game và mỗi lần lên cấp.
 var spare := 0
 # Túi đếm lại khi đổi món, cấp, phái hoặc bộ đồ.
 var bag_seen := []
@@ -81,8 +81,8 @@ func look(delta:float,ready:bool):
 	sight.level = level
 	sight.joined = session.faction>0
 	for row in session.profiles:
-		if row is Array and row.size()>1:
-			spare = int(row[1][1])
+		if row.get(1) is Dictionary:
+			spare = int(row[1].get(1,0))
 	sight.points = spare
 	sight.skill_points = session.points
 	bag()

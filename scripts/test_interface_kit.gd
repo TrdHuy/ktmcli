@@ -1953,6 +1953,18 @@ func check_main_screen():
 	var ui = main_screen(main_art("hoat-dong/tu_tim_duong"))
 	check(ui.hud.kit!=null and ui.caption.guide==null,"thiếu hình tự tìm đường thì chỉ giữ chữ cũ")
 	ui.free()
+	# Cụm nhân vật giữ font bút lông, chữ khác của màn chính dùng font nội dung mới (KiemTheMobile#457).
+	var bytes:PackedByteArray = ThemeDB.fallback_font.data
+	for former in [true,false]:
+		var fonts := {"ChiTangBong-Title.ttf":bytes,"ChiTangBong-The.ttf":bytes,"ChiTangBong-TheMuc.ttf":bytes,"ChiTangBong-TheDam.ttf":bytes}
+		if former:
+			fonts["ChiTangBong-Text.ttf"] = bytes
+		var art := main_art()
+		art.merge(Pack.read({"font":pack("font",fonts)}),true)
+		ui = main_screen(art)
+		var kit = ui.hud.kit
+		check(kit!=null and ui.hud.brush==kit.cut(Kit.FORMER if former else Kit.TEXT) and ui.hud.font==kit.cut(Kit.TEXT),"sai font cụm nhân vật, gói có font bút lông: %s"%former)
+		ui.free()
 
 const ROSTER := [{"name":"Một","level":180,"faction":1,"sex":0,"assigned":true},{"name":"Hai","level":35,"faction":2,"sex":1,"assigned":true}]
 

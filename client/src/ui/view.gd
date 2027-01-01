@@ -536,17 +536,23 @@ func track_life(hits:Array,now:int):
 	for hit in hits:
 		if hit.kind==5 and (hit.taken if hit.leader else hit.monster):
 			struck[hit.target] = true
-	var neat:bool = plates!=null and plates.layer!=null
 	if hud.visible:
 		for row in role_headers.rows:
 			if row.leader:
 				if row.hp>=0 and life_trail.touch(row.id,hud.meters.limits[0],row.hp,struck.has(row.id),now):
-					life_trail.place(row.id,plates.life_box("v%d"%row.id) if neat else role_headers.life_box(row),now)
+					place_life(row.id,"v%d"%row.id,role_headers,row,now)
 				break
 	for row in headers.rows:
 		if row.bar and life_trail.touch(row.id,row,row.percent,struck.has(row.owner[1]),now):
-			life_trail.place(row.id,plates.life_box("q"+row.id) if neat else headers.life_box(row),now)
+			place_life(row.id,"q"+row.id,headers,row,now)
 	life_trail.settle(plates if plates else role_headers)
+
+# Chỗ và hình của thanh máu lấy từ lớp nhãn đang vẽ nó. plate: khóa của nhãn mới, labels: node nhãn cũ.
+func place_life(key,plate:String,labels:Control,row:Dictionary,now:int):
+	if plates and plates.layer:
+		life_trail.place(key,plates.life_box(plate),now,plates.life_rim(plate),plates.life_edge(plate))
+	else:
+		life_trail.place(key,labels.life_box(row),now,labels.life_rim())
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:

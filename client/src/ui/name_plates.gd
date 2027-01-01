@@ -32,7 +32,45 @@ class Reader:
 		spec = JSON.parse_string(table.get_string_from_utf8())
 		if picture.load_png_from_buffer(sheet)==OK and sound(spec):
 			Layer.duc_ruot(picture,spec.khung)
+			for frame:Dictionary in spec.khung.values():
+				if frame.has("duc"):
+					frame.duc[0].edge = outline(picture,frame.duc[0])
 			picture.generate_mipmaps()
+
+	# Đường viền lòng khung, đọc từ hình ruột mà duc_ruot() vừa cắt: từng cột (x, mép trên, mép dưới) theo điểm của khung, bỏ cột thừa trên đoạn thẳng.
+	static func outline(sheet:Image,cut:Dictionary) -> PackedVector3Array:
+		var part:Array = cut.manh[0]
+		var low:int = int(part[1])+int(part[3])
+		var all := PackedVector3Array()
+		for x:int in range(int(part[0]),int(part[0])+int(part[2])):
+			var best := Vector2i.ZERO                            # đoạn liền dài nhất của cột
+			var top := -1
+			for y:int in range(int(part[1]),low+1):
+				var solid:bool = y<low and sheet.get_pixel(int(cut.o[0])+x,int(cut.o[1])+y).a>=0.5
+				if solid and top<0:
+					top = y
+				elif not solid and top>=0:
+					if y-top>best.y-best.x:
+						best = Vector2i(top,y)
+					top = -1
+			if best.y>best.x:
+				all.append(Vector3(x+0.5,best.x,best.y))
+		return thin(all)
+
+	static func thin(all:PackedVector3Array) -> PackedVector3Array:
+		var worst:float = 0.5
+		var at:int = 0
+		for i:int in range(1,all.size()-1):
+			var line:Vector3 = all[0].lerp(all[-1],inverse_lerp(all[0].x,all[-1].x,all[i].x))
+			var off:float = maxf(absf(line.y-all[i].y),absf(line.z-all[i].z))
+			if off>worst:
+				worst = off
+				at = i
+		if not at:
+			return PackedVector3Array([all[0],all[-1]]) if all.size()>1 else all
+		var result:PackedVector3Array = thin(all.slice(0,at+1))
+		result.append_array(thin(all.slice(at)).slice(1))
+		return result
 
 	static func sound(spec) -> bool:
 		return spec is Dictionary and PARTS.all(func(key): return spec.get(key) is Dictionary) and FRAMES.all(func(key): return spec.khung.get(key) is Dictionary)
@@ -175,6 +213,25 @@ func drops(loot:Array) -> Array:
 func life_box(key:String) -> Rect2:
 	var plate:Dictionary = layer.song.get(key,{})
 	return Rect2(plate.goc+plate.thanh[0][0].position,plate.thanh[0][0].size) if plate.get("thanh") else Rect2()
+
+# Bề dày viền của khung thanh máu.
+func life_rim(key:String) -> float:
+	var skin:Array = layer.song[key].thanh[0][2] if layer.song.get(key,{}).get("thanh") else []
+	return skin[0][0].lan[1]*skin[2] if skin else 2*layer.ty
+
+# Đường viền của lòng thanh theo life_trail.gd, rỗng khi lòng là hình chữ nhật. Hai đầu khung giữ tỉ lệ, chỉ đoạn giữa co giãn, như ba_doan().
+func life_edge(key:String) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	var bar:Array = layer.song[key].thanh[0] if layer.song.get(key,{}).get("thanh") else []
+	if bar and bar[2]:
+		var skin:Dictionary = bar[2][0][0]
+		var frame:Rect2 = bar[2][1]
+		var factor:float = bar[2][2]
+		var shift:Vector2 = frame.position-bar[0].position
+		for spot in skin.edge:
+			var x:float = spot.x*factor if spot.x<skin.o[2]/2.0 else frame.size.x-(skin.o[2]-spot.x)*factor
+			result.append(Vector3(shift.x+x,shift.y+spot.y*factor,shift.y+spot.z*factor))
+	return result
 
 func cut(text:String) -> String:
 	if not cuts.has(text):
