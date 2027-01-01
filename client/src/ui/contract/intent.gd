@@ -22,7 +22,11 @@ const OPS := {
 	"swap_set": [], "warehouse": ["action"], "submission": ["action","submit_revision"],
 	# Sự kiện của ba bảng cường hóa: kind, submit, close và các thao tác lên món
 	"level_up_item": ["action"], "enhance_item": ["action"], "signet_item": ["action"],
-	"crystals": ["action"], "production": ["action"],
+	"crystals": ["action"],
+	# Kỹ Năng Sống, action: open, close, tab (id: 1 Gia công, 0 Chế tạo), category (id nghề), select (id công thức), stop, back.
+	# make (times): chế từng này lần, 0 là tới khi hết nguyên liệu. game chờ server trả lời từng lần rồi mới gửi lần sau.
+	# follow (id nguyên liệu): sang công thức làm ra nguyên liệu đó. once, all, kind, level của bảng cũ bỏ khi bảng mới thay xong (KiemTheMobile#492).
+	"production": ["action"],
 	# Nhân vật, nhiệm vụ
 	"profile": [], "preview_pose": ["model","skin","male","glow"], "portrait": ["id"], "attributes": ["points"], "title": ["id"],
 	"book": ["kind"], "quest_detail": ["id"], "abandon": ["id","db"], "agenda": ["day"],
