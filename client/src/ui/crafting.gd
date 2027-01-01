@@ -747,10 +747,12 @@ func material(card:Dictionary) -> Control:
 
 func tally_material(row:Control):
 	var card:Dictionary = row.get_meta("card")
-	var need:int = card.need*amount
+	# Đang chế thì server đã trừ đồ của lần này, so với cả đợt sẽ thành thiếu giả: chỉ nói mỗi lần cần mấy.
+	var busy:bool = status.get("total",0)>0 or status.get("pending",false)
+	var need:int = card.need*(1 if busy else amount)
 	var figure:Label = row.get_meta("figure")
 	figure.text = "%d/%d"%[card.owned,need]
-	figure.add_theme_color_override("font_color",GOOD if card.owned>=need else BAD)
+	figure.add_theme_color_override("font_color",Kit.INK if busy else GOOD if card.owned>=need else BAD)
 	if kit:
 		figure.add_theme_font_size_override("font_size",Kit.Fit.points(figure.get_theme_font("font"),figure.text,Vector2(92,60),26,15,false))
 
@@ -815,6 +817,9 @@ func write_note(busy:bool):
 		line[0] = "Làm nốt lần này rồi dừng." if status.stopping else "Đang làm %d/%d"%[mini(status.made+1,status.total),status.total] if status.total>1 else "Hội tụ linh khí…"
 	elif outcome:
 		line = outcome
+		# Nhận món xong mà không làm tiếp được thì nói luôn vì sao nút xám.
+		if outcome[1]==GOOD and status.warnings:
+			line = [outcome[0]+"\n"+status.warnings[0],Kit.INK]
 	elif status.refused:
 		line = [status.hint,BAD]
 	elif status.warnings:
