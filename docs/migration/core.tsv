@@ -644,6 +644,7 @@ client/src/ui/item_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/M
 client/src/ui/item_details.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_SuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip_Component.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/TargetContentSizeFitter.cs
 client/src/ui/item_card.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_sheet.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/item_shine.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_stars.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs
 client/src/ui/layout_refresh.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ForceRebuildUILayout.cs
@@ -946,6 +947,7 @@ scripts/test_input_windows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_interaction_guards.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_item_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_item_card.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_item_shine.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader_motion.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_legacy_paths.gd	M10	ktmcli/tests	TODO	-	-
