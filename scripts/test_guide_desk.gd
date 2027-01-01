@@ -61,7 +61,7 @@ func verify():
 	# Túi, chỗ đứng, điểm.
 	game.items = {"70":{"IsEquip":true,"DetailType":2.0,"ReqProp":[]},"80":{"IsEquip":false}}
 	game.inventory.slots = {0:{2:80,9:3},1:{2:80,9:2}}
-	desk.session.profiles = [[null,{1:12},false]]
+	desk.session.profiles = [{"allocated":true},{1:{1:12},2:false}]
 	desk.session.points = 4
 	guide.advance(0.1,true)
 	var sight := guide.sight

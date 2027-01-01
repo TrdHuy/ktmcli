@@ -323,6 +323,7 @@ client/src/infra/network/prayer.gd	M3	ktmcore/protocol	INTEGRATED	https://github
 client/src/infra/network/preferences.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs
 client/src/infra/network/proto.gd	M2	ktmcore/serialization	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md | native/check_runtime.sh typed · ktmcore 9d698204	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
 client/src/infra/network/pulse.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | b7458364 · native/check_runtime.sh pulse	-
+client/src/infra/network/quiet_profile.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/recharge_portal.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/network/request_queue.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | native/check_runtime.sh service_io · ktmcore 9d698204	Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs
 client/src/infra/network/result_codes.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_protocol.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh protocol	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs

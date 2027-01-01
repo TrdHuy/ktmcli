@@ -33,6 +33,14 @@ func check_profile():
 		panel.receive(driver.profiles.pop_front())
 		assert(panel.panel.visible==(flag==1 or not panel.values.text.is_empty()))
 	assert(panel.values.text.contains("45"))
+	# Hỏi ngầm: vào game và mỗi lần lên cấp một lần, câu trả lời không mở bảng; người chơi tự hỏi sau đó thì vẫn mở.
+	var quiet = driver.quiet_profile
+	assert(not quiet.due(false,12) and quiet.due(true,12) and not quiet.due(true,12) and quiet.due(true,13))
+	for expected in [false,true]:
+		driver.ingest(packed_frame(50001,PackedByteArray([10,2,8,45,16,1])))
+		assert(driver.profiles.pop_front()[2]==expected)
+	assert(not quiet.due(false,13) and quiet.due(true,13),"vào lại thì hỏi lại")
+	quiet.due(false,0)
 	var a = panel.allocation
 	a.open()
 	a.change(0,50)
