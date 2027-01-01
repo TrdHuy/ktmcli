@@ -13,6 +13,7 @@ func verify():
 	driver.craft_feedback.sent(2,1)
 	driver.interrupted()
 	assert(driver.craft_feedback.pending_recipe()==-1)
+	await check_outcome(scene)
 	scene.free()
 	print("PASS skill windows")
 	quit()
@@ -108,6 +109,19 @@ func check_craft(scene,driver):
 	driver.craft_feedback.sent(2,0)
 	driver.ingest(WireFrame.frame(50059,"2:10:55"))
 	assert(driver.character[56][2][2]==10 and driver.character[56][1][3]==9)
+
+# Xong món cuối mà hết nguyên liệu: số lần về 1, câu nhận món nhường chỗ cho lý do nút xám.
+func check_outcome(scene):
+	var book = scene.view.crafting
+	var craft = scene.game.world.forge.crafting
+	book.amount = 8
+	book.batch = 0
+	book.update_status(craft.status().merged({"warnings":["Thiếu Sample"],"total":0,"pending":false,"most":0},true))
+	assert(book.amount==1)
+	book.receive([],1)
+	assert(book.note.text.begins_with("Chế xong"))
+	await create_timer(2.8).timeout
+	assert(book.note.text=="Thiếu Sample")
 
 # Chế tất cả mà túi đầy hoặc server từ chối thì dừng ngay, không gửi lại (KiemTheMobile#485).
 func check_refusal(scene,driver,craft):

@@ -770,14 +770,13 @@ func refresh_amount():
 	cost.visible = status.selected or status.locked
 
 func update_status(next:Dictionary):
-	var before := status
 	status = next
 	# Đợt dừng sớm: nói đã xong mấy lần, rồi vì sao.
 	if batch>1 and status.total==0 and status.made<batch:
 		var why:String = status.hint if status.refused else status.warnings[0] if status.warnings else ""
 		outcome = ["Dừng ở %d/%d%s"%[status.made,batch,": "+why if why else "."],BAD if why else Kit.INK]
 	batch = status.total
-	if status.most!=before.get("most",-1) and status.total==0 and not status.pending:
+	if status.total==0 and not status.pending:
 		amount = clampi(amount,1,maxi(1,status.most))
 	energies[0].text = "Tinh lực  %d"%status.energy[1]
 	energies[1].text = "Hoạt lực  %d"%status.energy[0]
@@ -817,9 +816,6 @@ func write_note(busy:bool):
 		line[0] = "Làm nốt lần này rồi dừng." if status.stopping else "Đang làm %d/%d"%[mini(status.made+1,status.total),status.total] if status.total>1 else "Hội tụ linh khí…"
 	elif outcome:
 		line = outcome
-		# Nhận món xong mà không làm tiếp được thì nói luôn vì sao nút xám.
-		if outcome[1]==GOOD and status.warnings:
-			line = [outcome[0]+"\n"+status.warnings[0],Kit.INK]
 	elif status.refused:
 		line = [status.hint,BAD]
 	elif status.warnings:
@@ -850,8 +846,15 @@ func receive(items:Array,_turn:int):
 			names.append("Nhận %d %s%s"%[card.count,card.name,tier_of(card)])
 		outcome = outcome if stopped else [", ".join(names),GOOD]
 		stage.reveal(items[0].color,again)
-	if not status.is_empty():
-		write_note(again)
+	if status.is_empty():
+		return
+	write_note(again)
+	# Không làm tiếp được thì một lát sau nhường chỗ cho câu nói vì sao nút xám.
+	var said := outcome
+	await get_tree().create_timer(2.5).timeout
+	if is_same(said,outcome) and said[1]==GOOD and status.warnings and status.total==0 and not status.pending:
+		outcome = []
+		write_note(false)
 
 func tier_of(card:Dictionary) -> String:
 	var all_products:Array = parts.get("products",[])
