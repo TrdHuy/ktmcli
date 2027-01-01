@@ -770,15 +770,15 @@ func shown(node:Control) -> Rect2:
 # Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
 const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
 
-# Bốn vai trò chữ của thẻ chi tiết (KiemTheMobile#447). Gói thiếu font nào thì chỉ vai trò đó lùi về font đang có.
+# Năm vai trò chữ của thẻ chi tiết (KiemTheMobile#447, #489). Gói thiếu font nào thì chỉ vai trò đó lùi về font đang có.
 func check_letters():
 	var bytes:PackedByteArray = ThemeDB.fallback_font.data
 	var card := {"name":"Liên +14","title":"Liên","forge":14,"icon":"","color":Color.YELLOW,"quality":"yellow","units":18,"author":"","unmet":false,"price":"Giá bán: 1 Bạc","coin":1,
 		"tags":[{"text":"Đã khóa","is_type":false}],"sections":[{"kind":"wealth","title":"Tài phú","value":"32.1","rows":[]},
 			{"kind":"attributes","title":"Thuộc tính","value":"","rows":[{"text":"Né tránh","value":"+250 điểm","tint":"ffffff","change":0}]}]}
-	for missing in ["","TheMuc","The","Nhan"]:
+	for missing in ["","TheMuc","The","Nhan","TenMon"]:
 		var fonts := letters()
-		for name in ["The","TheMuc","TheDam","Nhan"]:
+		for name in ["The","TheMuc","TheDam","Nhan","TenMon"]:
 			if name!=missing:
 				fonts["ChiTangBong-%s.ttf"%name] = bytes
 		var ui = window(Pack.read({"font":pack("font",fonts),"chung":pack("chung",art())}))
@@ -789,7 +789,7 @@ func check_letters():
 		var plain:Font = tip.kit.font(tip.kit.TEXT if missing=="The" else "font/ChiTangBong-The")
 		var slanted:Font = tip.kit.font("font/ChiTangBong-TheDam")
 		var upright:Font = slanted if missing=="TheMuc" else tip.kit.font("font/ChiTangBong-TheMuc")
-		var wanted := {"Liên":slanted,"+14":slanted,"Giá bán: 1 Bạc":slanted,"32.1":slanted,"+250 điểm":slanted,"Tài phú":upright,"Thuộc tính":upright,"Đã khóa":plain if missing=="Nhan" else tip.kit.cut(Kit.TAG),"Né tránh:":plain}
+		var wanted := {"Liên":slanted if missing=="TenMon" else tip.kit.cut(Kit.NAME),"+14":slanted,"Giá bán: 1 Bạc":slanted,"32.1":slanted,"+250 điểm":slanted,"Tài phú":upright,"Thuộc tính":upright,"Đã khóa":plain if missing=="Nhan" else tip.kit.cut(Kit.TAG),"Né tránh:":plain}
 		for node in tip.cards[0].box.find_children("*","",true,false):
 			var text:String = node.text if node is Label else node.get_parsed_text() if node is RichTextLabel else ""
 			if wanted.has(text):

@@ -176,7 +176,8 @@ func heading(part:Dictionary):
 	var gap := 14.0 if quiet else 36.0
 	if width+gap+extent<=room:
 		put(runs,role,points,Vector2(INDENT+width+gap,bottom),HEADING)
-		advance(tall)
+		ink = skin.ink_at(role,points)
+		advance(maxf(tall,ink.x+ink.y))
 	else:
 		advance(tall)
 		lines(runs,role,INDENT,room)

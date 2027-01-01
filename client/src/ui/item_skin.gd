@@ -11,7 +11,8 @@ const RIM := "chung/the_vien"                                 # chỉ viền, v�
 # Vai trò của chữ, xem kit.gd.
 const TEXT := Kit.TEXT                                       # nội dung, mô tả
 const SECTION := Kit.SECTION                                 # tiêu đề mục
-const VALUE := Kit.VALUE                                     # tên món, giá trị, tài phú, mức cường hóa, giá
+const VALUE := Kit.VALUE                                     # giá trị, tài phú, mức cường hóa, giá
+const NAME := Kit.NAME                                       # tên món ở đầu thẻ
 const TAG := Kit.TAG                                         # viên nhãn
 const ART := 1/1.5                                           # các hình the_* vẽ gấp rưỡi cỡ hiện
 # Cỡ chữ theo ba font đó, và theo font cũ khi gói chưa có. "face" là cỡ viên nhãn khi gói có font của viên nhãn.
@@ -58,7 +59,7 @@ func warm():
 func glyphs() -> Array:
 	var server := TextServerManager.get_primary_interface()
 	var result := []
-	for row in [[TEXT,"text"],[TAG,"tag"],[SECTION,"heading"],[VALUE,"text"],[VALUE,"price"],[VALUE,"wealth"],[VALUE,"forge"]]:
+	for row in [[TEXT,"text"],[TAG,"tag"],[SECTION,"heading"],[NAME,"name"],[NAME,"least"],[VALUE,"text"],[VALUE,"price"],[VALUE,"wealth"],[VALUE,"forge"]]:
 		var size := points(row[1])
 		var alphabet:String = "+-0123456789.%() "+PROBE if row[1] in ["wealth","forge"] else ALPHABET
 		var first := true
