@@ -42,8 +42,9 @@ const OPS := {
 	"control_take": [], "control_return": [],
 	# Thiết lập
 	"settings": [], "save_settings": ["values"], "outfit": [],
-	# Hướng dẫn người chơi mới. id là Cue.id; guide_skip chỉ phát sau khi người chơi xác nhận
+	# Hướng dẫn người chơi mới. id là Cue.id; guide_skip chỉ phát sau khi người chơi xác nhận, trừ khi Cue.called
 	"guide_next": ["id"], "guide_skip": [], "guide_restart": [],
+	"guide_start": ["name"],                    # nút hướng dẫn trong một bảng; name là tên bảng, như "crafting"
 	# Chỉ nhớ trên máy, không gửi server
 	"save_feel": ["vibration","calm"],
 }

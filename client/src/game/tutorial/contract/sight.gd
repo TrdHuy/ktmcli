@@ -16,5 +16,7 @@ var cell := Vector2i.ZERO
 var pathing := false
 var fighting := false
 var auto := false
+var product := 0                # món đang chọn trong bảng Kỹ Năng Sống; 0 khi bảng đóng
+var crafted := 0                # số lần chế xong từ lúc vào game
 var panels := {}                # như Surface.panels
 var touched := false            # có ngón chạm màn hình kể từ khung trước, kể cả trên bảng
