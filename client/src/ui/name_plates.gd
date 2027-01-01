@@ -89,6 +89,7 @@ const PLAIN := [Color("ffffff"),Color("78ff1f")]
 const HEAP := 60
 var cuts := {}
 var last := []
+var life_sheets := preload("life_sheets.gd").new()
 var rows := []                                               # [người, quái và NPC] theo khuôn của nhan_lop.gd
 
 func _init():
@@ -208,6 +209,11 @@ func drops(loot:Array) -> Array:
 			var fine:bool = drop.color not in PLAIN
 			result.append({"id":"r%d"%drop.id,"kieu":"roi","point":drop.header,"name":drop.title,"color":drop.color,"quy":fine,"uu_tien":-1 if fine else -2})
 	return result
+
+# Tờ vẽ hoạt ảnh máu, ngay trên ruột thanh của tầng chứa nhãn nên bị các tầng trước che và mờ theo tầng. Nhãn đang ẩn thì không có tờ.
+func life_sheet(key:String) -> RID:
+	var plate:Dictionary = layer.song.get(key,{})
+	return life_sheets.take(plate.tang,layer.lop[plate.tang].ruot.get_canvas_item()) if plate.get("thanh") and plate.mo>0 else RID()
 
 # Lòng thanh máu khi đầy, rỗng khi nhãn chưa dựng. key như của nhan_lop.gd: "v" là người, "q" là quái, rồi tới id của hàng.
 func life_box(key:String) -> Rect2:
