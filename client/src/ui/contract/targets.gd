@@ -6,6 +6,7 @@ const NAMES := [
 	"hud.stick","hud.attack","hud.skill","hud.auto","hud.mount","hud.jump","hud.portrait","hud.map","hud.quick_item",
 	"hud.menu",                                 # nút đổi giữa vòng kỹ năng và các nút chức năng
 	"hud.bag","hud.profile","hud.skills","hud.settings","hud.talk",
+	"hud.crafting",                             # nút Kỹ Năng Sống
 	# Nhiệm vụ
 	"quest.main",                               # ô nhiệm vụ chính trong bảng bên trái
 	"quest.tab","quest.unfold",                 # nút NV và nút mở lại bảng khi bảng đang ở tab khác hoặc đã thu
@@ -18,4 +19,5 @@ const NAMES := [
 	"bag.goal","bag.wearable",                  # món nhiệm vụ cần dùng; món mặc được mà ô đang trống
 	"item.use","item.wear",
 	"profile.points","profile.confirm","skills.points","skills.confirm",
+	"crafting.make",                            # nút Chế của món đang chọn
 ]
