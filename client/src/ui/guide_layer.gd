@@ -5,7 +5,7 @@ const Data = preload("../../libs/gamedata/src/module.gd")
 const Spots = preload("guide_spots.gd")
 const Markup = preload("markup.gd")
 # Hai thứ đổi theo ý thích; chân dung nằm trong tutorial.json.
-const ROOMS := ["item","bag","shop","skills","profile"]      # xong việc trong bảng này thì chỉ nút đóng
+const ROOMS := ["item","bag","shop","skills","profile","crafting"]      # xong việc trong bảng này thì chỉ nút đóng
 const ARROW := "huong-dan/hd_mui_ten"
 const DIM := 0.5                                             # độ tối ngoài vùng sáng
 
