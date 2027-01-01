@@ -223,9 +223,7 @@ func refresh(data:Dictionary,changed:int=-2):
 	if changed>=0:                                           # vừa đặt từ khung chi tiết kỹ năng
 		dismiss()
 	for i in 6:
-		if changed>=0 and i!=changed:
-			continue
-		var entry:Dictionary = {} if changed==-1 else data.slots[i]
+		var entry:Dictionary = data.slots[i]
 		icons[i].texture = skill_icon(entry)
 		icons[i].visible = icons[i].texture!=null
 		Fit.fit(names[i],entry.get("name",""),27)

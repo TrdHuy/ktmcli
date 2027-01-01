@@ -73,24 +73,25 @@ func open_hotkeys():
 	desk.show("hotkeys",{"bindings":field.bindings(desk.context),"changed":-2})
 
 func assign(data:Dictionary):
-	var value := Quickbar.assign(field.bar,desk.context.aura,data.index,data.id)
+	var value := Quickbar.assign(field.sent_bar,desk.context.aura,data.index,data.id)
 	if value:
 		desk.order("hotkey",value)
 		if value.has("keys"):
 			field.shortcuts = value["keys"]
-			# Gán hoặc xóa phím giữ nguyên chiêu đã chọn, chưa đổi theo vũ khí.
-			field.bar = Quickbar.saved_slots(field.shortcuts)
+			field.sent_bar = Quickbar.saved_slots(field.shortcuts)
+			field.arrange_bar()
 		if value.has("aura"):
-			field.skill_buttons.aura_reset = data.index==-1
 			desk.context.aura = value.aura
 	desk.view("hotkeys",{"bindings":field.bindings(desk.context),"changed":data.index})
 
-# Hào quang đang bật khi vừa vào map.
+# Gửi lại khóa vòng sáng đã lưu khi vừa vào map, kể cả "1_0" của Đặt lại, như client Unity.
 func restore_aura():
-	field.skill_buttons.aura_reset = false
-	var saved:Dictionary = field.quick_aura(desk.context.aura)
-	if saved:
-		desk.order("hotkey",{"aura":"%d_%d"%[saved.id,int(saved.active)]})
+	var parts:PackedStringArray = desk.context.aura.split("_")
+	if parts.size()!=2 or not field.spells:
+		return
+	var id := Quickbar.parsed_key(parts[0])
+	if field.spells.skill(id):
+		desk.order("hotkey",{"aura":"%d_%d"%[id,int(Quickbar.parsed_key(parts[1])==1)]})
 
 # Bảng kỹ năng
 
