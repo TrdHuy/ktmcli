@@ -24,7 +24,7 @@ func spot(name:String,checked:=true) -> Dictionary:
 	var seen := whole.intersection(view.layers.get_global_rect())
 	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or checked and covered(node,seen.get_center()):
 		return {}
-	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs]}
+	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs,view.crafting.panel]}
 
 func covered(node:Node,point:Vector2) -> bool:
 	var top := Canvas.topmost(view.layers,point)
@@ -103,12 +103,14 @@ func seek(name:String) -> Array:
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
 		"crafting.make": return [view.crafting.once]
+		"crafting.filters": return [view.crafting.panel,view.crafting.menus[0].get_global_rect().merge(view.crafting.menus[3].get_global_rect())]
+		"crafting.parts": return [view.crafting.parts]
+		"crafting.close": return [view.crafting.close]
 		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
 		"item.close": return [view.item_details.close]
 		"bag.close": return [view.bag.close]
 		"shop.close": return [view.shop.close]
 		"skills.close": return [view.skill_tree.close]
-		"crafting.close": return [view.crafting.close]
 		"profile.close": return [view.profile.allocation.close if view.profile.allocation.visible else view.profile.leave]
 	return []
 

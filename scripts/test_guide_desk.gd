@@ -6,6 +6,8 @@ const Guide = preload("res://src/game/guide_desk.gd")
 const Field = preload("res://src/game/field.gd")
 const Scenario = preload("res://src/game/tutorial/module.gd").Scenario
 
+const BENCH := {"product":0,"made":0,"short":{}}
+
 var game := Field.new()
 var desk := Desk.new()
 var guide:Guide
@@ -31,7 +33,7 @@ func verify():
 	assert(guide.off(),"gói không có kịch bản")
 	guide.open({"schema":Scenario.SCHEMA,"speakers":{},"guides":[{"id":"g","newcomer":true,"stop":[{"is":"quest","id":9.0,"state":"done"}],
 		"steps":[step("a",[{"is":"quest","id":2.0,"state":"offered"}])]}]})
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(guide.cue==null and guide.off() and desk.take_orders().is_empty(),"chưa đọc xong tiến độ thì im")
 
 	# Nhiệm vụ: kế tiếp, đang làm, đủ để trả, chưa đủ cấp. Nhiệm vụ phụ không tính.
@@ -41,7 +43,7 @@ func verify():
 		"5":{"ID":5.0,"TaskClass":5.0,"PrevTask":-1.0,"NextTask":-1.0,"TargetType":1.0,"TargetNum":1.0,"MinLevel":1.0,"MaxLevel":150.0}}
 	game.tasks.start(rows,[{1:50,2:5,3:0,4:0,5:0}],[{1:0,2:1}])
 	desk.session.revival = {"close":true}                      # server gửi tin này mỗi lần máu đổi, không phải bảng đang mở
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	print(guide.sight.quest," ",guide.sight.completed)
 	assert(guide.sight.quest=={"id":2,"type":2,"state":"offered"} and guide.sight.completed.has(1))
 	assert(guide.cue.id=="a" and not guide.off())
@@ -63,16 +65,16 @@ func verify():
 	game.inventory.slots = {0:{2:80,9:3},1:{2:80,9:2}}
 	desk.session.profiles = [{"allocated":true},{1:{1:12},2:false}]
 	desk.session.points = 4
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	var sight := guide.sight
 	assert(sight.items=={80:5} and not sight.wearable and sight.points==12 and sight.skill_points==4)
 	assert(sight.cell==Vector2i(5,2) and sight.map_id==6 and not sight.mount and not sight.joined)
 	game.inventory.slots = {0:{2:70,9:1}}
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(sight.wearable,"có kiếm trong túi mà ô vũ khí trống")
 	game.inventory.worn = {3:{2:70}}
 	game.inventory.slots = {0:{2:70,9:1}}
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(not sight.wearable,"đã đeo vũ khí rồi")
 
 	# Đánh dấu cho ui: món cần dùng, món mặc được, món còn thiếu ở tiệm, dòng nhiệm vụ trong hội thoại, thẻ nhiệm vụ chính.
@@ -85,7 +87,7 @@ func verify():
 	desk.show("bag",{"cells":{"slots":{0:{"source":{2:70},"equip":true,"blocked":false},1:{"source":{2:80},"equip":false,"blocked":false}}}})
 	var talk := {"choices":{2:"Ta sẽ quay lại sau",8888:"Kết thúc"}}
 	desk.show("dialogue",{"state":talk})
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	var cells:Dictionary = desk.take_views()[0].data.cells.slots
 	assert(cells[0].wearable and not cells[0].goal and cells[1].goal and not cells[1].wearable)
 	assert(not talk.has("quest"),"câu để sau không phải dòng nhiệm vụ")
@@ -110,7 +112,7 @@ func verify():
 	rows["2"].TargetType = 3.0
 	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
 	desk.show("shop",{"state":{"offers":[{"source":{2:80}},{"source":{2:70}},{}]}})
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(talk.quest==2)
 	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[1,0,0],"cần 2, đã có 1")
 
@@ -121,7 +123,7 @@ func verify():
 	rows["2"].merge({"TargetType":10.0,"PropsName":"90","TargetNum":1.0},true)
 	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
 	desk.show("shop",{"state":{"offers":[{"source":{2:81}},{"source":{2:70}},{}]}})
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[2,0,0],"cần 2 nguyên liệu")
 	guide.sight.items = {90:1}
 	assert(guide.stuff(2).is_empty(),"đã có món cần chế thì không mua nữa")
@@ -129,33 +131,43 @@ func verify():
 	rows["2"].merge({"TargetType":3.0,"PropsName":"80","TargetNum":2.0},true)
 	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
 
+	# Món xem gần nhất trong Kỹ Năng Sống còn thiếu gì thì tiệm đánh dấu, khi nhiệm vụ không cần món nào.
+	rows["2"].TargetType = 1.0
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+	desk.show("shop",{"state":{"offers":[{"source":{2:81}},{"source":{2:70}}]}})
+	guide.advance(0.1,true,{"product":0,"made":0,"short":{70:5}})
+	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[0,5])
+	assert(guide.handle("guide_start",{"name":"crafting"}) and desk.take_views()[-1].panel=="notice","gói chưa có lượt này thì báo")
+	rows["2"].TargetType = 3.0
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+
 	# Nút của khung lời dẫn.
 	desk.take_orders()
 	assert(guide.handle("guide_skip",{}) and guide.off())
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(guide.cue==null and desk.take_orders()[0].data.skipped)
 	assert(guide.handle("guide_restart",{}) and not guide.off() and not guide.handle("bag",{}))
 	game.tasks.start(rows,[],[{1:0,2:1}])
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(guide.cue.id=="a")
 	assert(guide.handle("guide_next",{"id":"a"}))
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	var orders := desk.take_orders()
 	assert(guide.cue==null and orders[-1].data=={"skipped":false,"seen":{"a":1}})
 	# infra đổi Hero.guide_progress theo lệnh lưu: không được đọc lại giữa chừng.
 	desk.session.guide_progress = {"skipped":true,"seen":{}}
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(not guide.off())
 	desk.session.phase = "loading_region"
-	guide.advance(0.1,false)
+	guide.advance(0.1,false,BENCH)
 	assert(guide.role==7 and guide.cue==null)
 	desk.session.phase = "roles"
-	guide.advance(0.1,false)
+	guide.advance(0.1,false,BENCH)
 	assert(guide.role==-1 and guide.off())
 	# Đang xem bot: không hiện, không lưu.
 	desk.session.phase = "playing"
 	desk.watching = true
-	guide.advance(0.1,true)
+	guide.advance(0.1,true,BENCH)
 	assert(guide.role==-1 and desk.take_orders().is_empty())
 	game.queue_free()
 	print("PASS hướng dẫn người mới đọc đúng dữ liệu của game")

@@ -6,15 +6,12 @@ var events := []
 var menus := []
 const Cell = preload("item_box.gd")
 const EMPTY := ["Trống","Trống","Chưa mở"]
-# Cách làm, hiện khi bấm nút "?".
-const STEPS := [["1. Mua nguyên liệu thô","Mua ở tiệm trong thôn và thành. Thiếu món nào thì bảng ghi đỏ và nói lấy ở đâu."],
-	["2. Gia công bằng tinh lực","Chọn Gia công để biến nguyên liệu thô thành nguyên liệu tinh: thỏi, vải, da, gỗ, bột thuốc."],
-	["3. Chế tạo bằng hoạt lực","Chọn Chế tạo để biến nguyên liệu tinh thành vũ khí, phòng cụ, trang sức và thuốc."],
-	["4. Lên cấp nghề","Mỗi lần chế được thêm kinh nghiệm nghề. Cứ 10 cấp nghề lại mở một bậc món mới."]]
 var list := ScrollContainer.new()
 var recipes := VBoxContainer.new()
 var products := VBoxContainer.new()
 var materials := VBoxContainer.new()
+# Khung cuộn của cột nguyên liệu.
+var parts:ScrollContainer
 var cost := Label.new()
 var gain := Label.new()
 var summary := Label.new()
@@ -25,7 +22,6 @@ var all := Button.new()
 var stop := Button.new()
 var close := Button.new()
 var guide := Button.new()
-var help := Panel.new()
 # Còn thiếu gì, hoặc làm gì tiếp.
 var hint := Label.new()
 # Vì sao danh sách không có món nào.
@@ -79,14 +75,15 @@ func _ready():
 		scroll.position = Vector2(column[1],146)
 		scroll.size = Vector2(237,184)
 		scroll.add_child(column[0])
+		parts = scroll                                       # cột cuối là nguyên liệu
 		column[0].add_theme_constant_override("separation",3)
 	close.text = "Đóng"
 	once.text = "Chế"
 	all.text = "Chế tất cả"
 	stop.text = "Dừng"
-	for entry in [[close,834,14,98,48],[summary,18,77,584,42],[experience,608,78,317,34],
+	for entry in [[close,834,14,98,48],[summary,18,77,416,42],[experience,608,78,317,34],
 			[list,18,123,398,405],[reason,18,123,912,280],[cost,437,332,265,30],[gain,702,332,230,30],[hint,437,364,488,54],[progress,437,422,488,32],
-			[once,437,462,144,59],[all,600,462,325,59],[stop,600,462,325,59],[guide,782,14,48,48],[help,14,70,922,462]]:
+			[once,437,462,144,59],[all,600,462,325,59],[stop,600,462,325,59],[guide,440,66,158,44]]:
 		var control:Control = entry[0]
 		panel.add_child(control)
 		control.position = Vector2(entry[1],entry[2])
@@ -102,18 +99,8 @@ func _ready():
 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	once.disabled = true
 	all.disabled = true
-	guide.text = "?"
-	guide.pressed.connect(func(): help.visible = not help.visible)
-	panel.visibility_changed.connect(help.hide)
-	help.hide()
-	for i in STEPS.size():
-		for j in 2:
-			var label := Label.new()
-			help.add_child(label)
-			label.text = STEPS[i][j]
-			label.position = Vector2(36,22+i*106+j*34)
-			label.size = Vector2(850,64 if j else 34)
-			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide.text = "Hướng dẫn"
+	guide.pressed.connect(func(): events.append({"op":"guide_start","name":"crafting"}))
 
 # Thay hình và font, không đổi chỗ hay cỡ của nút, danh sách. Khung nhô lên trên bảng cũ để biển tiêu đề không che hàng chọn.
 # Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
@@ -133,14 +120,7 @@ func dress(next):
 	kit.write(hint,kit.TEXT,19)
 	hint.add_theme_constant_override("line_spacing",-6)
 	kit.write(reason,kit.TEXT,23)
-	for i in help.get_child_count():
-		kit.write(help.get_child(i),kit.TEXT if i%2 else kit.TITLE,22 if i%2 else 25,kit.INK if i%2 else kit.ACCENT)
-	# Hai hình này gói cũ có thể chưa có, nên không nằm trong ART.
-	help.add_theme_stylebox_override("panel",kit.box("chung/khung_sang" if kit.ready(["chung/khung_sang"]) else "chung/nen",0.5))
-	if kit.ready(["chung/hoi"]):
-		kit.symbol(guide,"chung/hoi",46)
-	else:
-		kit.button(guide,"chung/nut_phu",25,kit.INK)
+	kit.button(guide,"chung/nut_phu",22,kit.INK)
 	kit.progress(experience,experience.report,20)
 	kit.progress(progress,progress.report,20)
 	kit.symbol(close,"chung/nut_dong",46)

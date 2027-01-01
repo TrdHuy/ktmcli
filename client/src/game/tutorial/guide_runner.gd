@@ -15,11 +15,15 @@ var dirty := false
 var current := {}               # bước đang hiện
 var stop := []                  # điều kiện dừng của guide chứa bước đó
 var cue:Data.Cue = null
+var running := ""               # lượt người chơi tự gọi bằng start(), rỗng khi không có
+const PATIENCE := 10.0          # giây không có bước nào hợp thì coi như người chơi đã bỏ ngang lượt
+var lull := 0.0
+var turn := []                  # các bước còn lại của lượt đó
 
 func open(scenario: Dictionary) -> void:
 	guides = []
 	speakers = {}
-	drop()
+	halt()
 	if scenario.is_empty():
 		return
 	if scenario.get("schema")!=Scenario.SCHEMA or not scenario.get("guides") is Array or not scenario.get("speakers") is Dictionary:
@@ -43,7 +47,7 @@ func usable(step) -> bool:
 		and step.targets is Array
 
 func resume(progress: Dictionary) -> void:
-	drop()
+	halt()
 	rules.reset()
 	var saved = progress.get("seen",{})
 	seen = saved.duplicate() if saved is Dictionary else {}
@@ -55,6 +59,11 @@ func resume(progress: Dictionary) -> void:
 func close() -> void:
 	active = false
 	dirty = false
+	halt()
+
+func halt() -> void:
+	running = ""
+	turn = []
 	drop()
 
 func drop() -> void:
@@ -68,15 +77,19 @@ func step(sight: Sight) -> Data.Cue:
 	rules.observe(sight)
 	if undecided:
 		decide(sight)
-	if off or undecided:
+	if (off or undecided) and not running:
 		return null
 	if current:
 		if rules.any(current.done,sight):
 			finish()
-		elif rules.any(stop,sight) or not rules.all(current.when,sight):
+		elif rules.any(stop,sight) or not rules.all(current.when if not running else current.when.filter(func(rule): return rule["is"]!="started"),sight):
 			drop()
 	if current.is_empty():
 		pick(sight)
+	if running:
+		lull = 0.0 if current else lull+sight.elapsed
+		if lull>=PATIENCE:
+			halt()
 	if cue:
 		cue.dim = current.dim==true and not sight.fighting
 	return cue
@@ -89,16 +102,26 @@ func decide(sight:Sight) -> void:
 		dirty = true
 
 func pick(sight:Sight) -> void:
+	for row in turn:
+		if rules.all(row.when.filter(func(rule): return rule["is"]!="started"),sight):
+			show(row,[],sight)
+			return
+	if running:
+		return
 	for guide in guides:
 		if rules.any(guide.stop,sight):
 			continue
 		for row in guide.steps:
 			if (row.times<=0 or seen.get(row.id,0)<row.times) and rules.all(row.when,sight):
-				current = row
-				stop = guide.stop
-				rules.walked = 0
-				cue = describe(row)
+				show(row,guide.stop,sight)
 				return
+
+func show(row:Dictionary,ending:Array,sight:Sight) -> void:
+	current = row
+	stop = ending
+	rules.walked = 0
+	rules.made = sight.crafted
+	cue = describe(row)
 
 func describe(row:Dictionary) -> Data.Cue:
 	var who:Dictionary = speakers.get(row.speaker,{})
@@ -109,10 +132,17 @@ func describe(row:Dictionary) -> Data.Cue:
 	result.text = row.text
 	result.targets = row.targets
 	result.gesture = row.gesture
+	result.called = running!=""
 	result.next = row.done.any(func(rule): return rule["is"]=="read")
 	return result
 
 func finish() -> void:
+	if running:
+		turn = turn.slice(turn.find(current)+1)
+		if turn.is_empty():
+			halt()
+		drop()
+		return
 	# Bước nhắc mãi thì không cần nhớ số lần, đỡ ghi máy mỗi lần nhắc.
 	if current.times>0:
 		seen[current.id] = int(seen.get(current.id,0))+1
@@ -123,7 +153,22 @@ func next(id: String) -> void:
 	if cue and cue.id==id and cue.next:
 		finish()
 
+func start(name: String) -> bool:
+	var steps := []
+	for guide in guides:
+		steps += guide.steps.filter(func(row): return Rules.starter(row)==name)
+	if not active or steps.is_empty():
+		return false
+	halt()
+	running = name
+	lull = 0.0
+	turn = steps
+	return true
+
 func skip() -> void:
+	if running:
+		halt()
+		return
 	off = true
 	undecided = false
 	dirty = true
@@ -134,7 +179,7 @@ func restart() -> void:
 	undecided = false
 	seen = {}
 	dirty = true
-	drop()
+	halt()
 
 func skipped() -> bool:
 	return off

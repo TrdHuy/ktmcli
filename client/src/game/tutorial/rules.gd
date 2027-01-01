@@ -6,13 +6,21 @@ const Sight = preload("contract/sight.gd")
 
 var idle := 0.0                 # giây không chạm, không đi, không đánh
 var walked := 0                 # số ô tự đi kể từ lúc bước hiện
+var made := 0                   # Sight.crafted lúc bước hiện
 var last_map := -1
 var last_cell := Vector2i.ZERO
 
-# read chỉ hợp lệ trong done.
+# Tên lượt mà bước này thuộc về, rỗng khi là bước tự hiện.
+static func starter(row:Dictionary) -> String:
+	for rule in row.when:
+		if rule["is"]=="started":
+			return rule.name
+	return ""
+
+# read chỉ hợp lệ trong done, started chỉ trong when.
 static func valid(rows,reading:bool) -> bool:
 	return rows is Array and rows.all(func(rule): return rule is Dictionary and Scenario.CONDITIONS.has(rule.get("is")) \
-		and rule.has_all(Scenario.CONDITIONS[rule["is"]]) and (reading or rule["is"]!="read") \
+		and rule.has_all(Scenario.CONDITIONS[rule["is"]]) and rule["is"]!=("started" if reading else "read") \
 		and (rule["is"]!="quest" or rule.state in Scenario.QUEST_STATES))
 
 func reset() -> void:
@@ -63,5 +71,7 @@ func test(rule:Dictionary,sight:Sight) -> bool:
 		"auto": return sight.auto
 		"panel": return sight.panels.has(rule.name)
 		"idle": return idle>=rule.seconds
-	# read: chỉ xong khi bấm Tiếp, xem next().
+		"product": return sight.product==int(rule.id)
+		"crafted": return sight.crafted>made
+	# read: chỉ xong khi bấm Tiếp, xem next(). started: bước chỉ hiện trong lượt của start().
 	return false

@@ -76,6 +76,14 @@ func count():
 		if held.has(int(row[2])):
 			held[int(row[2])] += int(row[9])
 
+# Mọi nguyên liệu còn thiếu của món đang chọn -> số cần có.
+func lacking() -> Dictionary:
+	var result := {}
+	for row in recipe.get("ListStuffRequest",[]) if selected else []:
+		if held.get(int(row.ItemTemplateID),0)<int(row.Number):
+			result[int(row.ItemTemplateID)] = int(row.Number)
+	return result
+
 # Nguyên liệu đầu tiên còn thiếu, {} khi đã đủ.
 func shortage() -> Dictionary:
 	for row in recipe.get("ListStuffRequest",[]) if selected else []:

@@ -127,10 +127,9 @@ static func run(root,Model,View,Session):
 	craft.observe(state)
 	ui.update_status(craft.status())
 	assert(not ui.once.disabled and ui.once==button)
+	ui.events = []
 	ui.guide.pressed.emit()
-	assert(ui.help.visible)
-	ui.panel.hide()
-	assert(not ui.help.visible)
+	assert(ui.events==[{"op":"guide_start","name":"crafting"}])
 	assert(ui.experience.report.text=="Cấp tối đa")
 	craft.choose(2,77)
 	ui.refresh(craft.choices(),1)

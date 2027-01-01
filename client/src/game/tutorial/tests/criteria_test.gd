@@ -39,6 +39,7 @@ func run(_root:Node):
 	veterans()
 	counting()
 	broken()
+	called()
 	return problems
 
 # Mỗi loại điều kiện: chưa đủ thì không hiện, đủ thì hiện, "not" thì ngược lại. Số viết kiểu float như JSON đọc ra.
@@ -62,9 +63,11 @@ func kinds():
 		"fighting":[{},func(s): s.fighting = true,func(_s): pass],
 		"auto":[{},func(s): s.auto = true,func(_s): pass],
 		"panel":[{"name":"bag"},func(s): s.panels = {"bag":true},func(s): s.panels = {"shop":true}],
+		"product":[{"id":7.0},func(s): s.product = 7,func(s): s.product = 8],
+		"crafted":[{},func(s): s.crafted = 1,func(_s): pass],
 		"idle":[{"seconds":1.0},func(_s): pass,func(s): s.touched = true],
 	}
-	check(cases.size()==Tutorial.Scenario.CONDITIONS.size()-1,"phải thử mọi loại điều kiện trừ read")
+	check(cases.size()==Tutorial.Scenario.CONDITIONS.size()-2,"phải thử mọi loại điều kiện trừ read, started")
 	for kind in cases:
 		var rule:Dictionary = {"is":kind}.merged(cases[kind][0])
 		var good := scene()
@@ -162,3 +165,40 @@ func broken():
 	var tutorial := play([row("lạ",[{"is":"chua-co"}],[]),row("thiếu",[{"is":"level"}],[]),row("đọc",[{"is":"read"}],[]),
 		row("sai",[{"is":"quest","id":1.0,"state":"la"}],[]),7,row("được",[],[{"is":"read"}])])
 	check(shown(tutorial,scene())=="được","bước client không hiểu thì bỏ đúng bước đó")
+
+# Lượt người chơi tự bấm: chạy cả khi đã bỏ qua, theo thứ tự, không đụng tiến độ, bấm lại thì từ đầu.
+func called():
+	var mine := {"is":"started","name":"crafting"}
+	var read := [{"is":"read"}]
+	var steps := [row("thường",[{"is":"quest_any"}],read),row("một",[mine],read),
+		row("thiếu",[mine,{"is":"item","id":5.0,"not":true}],[{"is":"item","id":5.0}]),
+		row("chế",[mine,{"is":"item","id":5.0}],[{"is":"crafted"}]),row("hết",[mine],read)]
+	var sight := scene()
+	sight.crafted = 3
+	var tutorial := play(steps,{"skipped":true,"seen":{"một":1}})
+	check(shown(tutorial,sight)=="" and not tutorial.start("khác"),"chưa bấm thì im, tên lạ thì false")
+	check(tutorial.start("crafting") and shown(tutorial,sight)=="một" and tutorial.step(sight).called,"bấm thì chạy dù đã bỏ qua")
+	tutorial.next("một")
+	check(shown(tutorial,sight)=="thiếu","bước sau")
+	sight.items = {5:1}
+	check(shown(tutorial,sight)=="chế","đủ món thì sang bước chế")
+	sight.items = {}
+	sight.crafted = 4
+	check(shown(tutorial,sight)=="hết","chế xong hết nguyên liệu cũng không quay lại bước mua")
+	tutorial.next("hết")
+	check(shown(tutorial,sight)=="" and tutorial.skipped() and tutorial.take_progress().is_empty(),"hết lượt thì im, không đổi tiến độ")
+	check(tutorial.start("crafting") and shown(tutorial,sight)=="một","bấm lại thì từ đầu")
+	tutorial.skip()
+	check(shown(tutorial,sight)=="" and tutorial.take_progress().is_empty(),"bấm Dừng thì chỉ dừng lượt đó")
+	tutorial = play([steps[0],row("bảng",[mine,{"is":"panel","name":"crafting"}],read)],{"skipped":false,"seen":{}})
+	tutorial.start("crafting")
+	check(shown(tutorial,sight)=="","bỏ ngang thì chờ một lúc")
+	for i in 9:
+		tutorial.step(sight)
+	check(shown(tutorial,sight)=="thường","bỏ ngang lâu thì hết lượt, phần thường hiện lại")
+	tutorial = play(steps,{"skipped":false,"seen":{}})
+	check(shown(tutorial,sight)=="thường" and not tutorial.step(sight).called,"chưa bấm thì chỉ bước thường")
+	tutorial.start("crafting")
+	check(shown(tutorial,sight)=="một","đang trong lượt thì phần khác nhường")
+	tutorial.skip()
+	check(shown(tutorial,sight)=="thường" and not tutorial.skipped(),"dừng lượt thì về phần đang dở")

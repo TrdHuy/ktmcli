@@ -24,6 +24,7 @@ var cue:Data.Cue = null
 var spare := 0
 # Túi đếm lại khi đổi món, cấp, phái hoặc bộ đồ.
 var bag_seen := []
+var short := {}                 # nguyên liệu còn thiếu của món xem gần nhất trong Kỹ Năng Sống -> số cần có
 var given := -1                 # nhiệm vụ chính server vừa đưa ra mà bảng của client không ngờ tới
 
 func _init(shared:Desk):
@@ -42,6 +43,9 @@ func handle(op:String,data:Dictionary) -> bool:
 			tutorial.skip()
 		"guide_restart":
 			tutorial.restart()
+		"guide_start":
+			if not scripted or not tutorial.start(data.name):
+				desk.notice("Gói nội dung chưa có phần hướng dẫn này.")
 		_:
 			return false
 	return true
@@ -50,7 +54,7 @@ func off() -> bool:
 	return not scripted or role<0 or tutorial.skipped()
 
 # ready: cảnh đã mở và không có bảng hồi sinh. Gọi cuối step(), khi mọi phần đã xong việc của khung.
-func advance(delta:float,ready:bool):
+func advance(delta:float,ready:bool,bench:Dictionary):
 	cue = null
 	var session := desk.session
 	if role>=0 and (session.phase not in SESSION or session.role!=role):
@@ -65,6 +69,9 @@ func advance(delta:float,ready:bool):
 	if role<0:
 		return
 	look(delta,ready)
+	sight.product = bench.product
+	sight.crafted = bench.made
+	short = bench.short
 	mark()
 	cue = tutorial.step(sight)
 	var progress := tutorial.take_progress()
@@ -146,6 +153,8 @@ func mark():
 			"shop":
 				var wanted := props(id,3)
 				wanted.merge(stuff(id))
+				if not wanted:
+					wanted = short
 				for offer in view.data.state.offers:
 					var item := int(offer.get("source",{}).get(2,-1))
 					offer.goal = maxi(0,wanted.get(item,0)-sight.items.get(item,0))

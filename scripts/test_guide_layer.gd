@@ -153,10 +153,27 @@ func run():
 	layer.skip.pressed.emit()
 	layer.skip.pressed.emit()
 	check(ui.drain()==[{"op":"guide_skip"}],"đồng ý bỏ qua")
-	for op in ["guide_next","guide_skip","guide_restart"]:
+	var own := cue("g",["quest.main"],"tap",true)
+	own.called = true
+	show_cue(own,extent)
+	check(layer.skip.text=="Dừng","lượt tự gọi")
+	layer.skip.pressed.emit()
+	check(ui.drain()==[{"op":"guide_skip"}] and not layer.asking,"lượt tự gọi thì dừng ngay, không hỏi")
+	for op in ["guide_next","guide_skip","guide_restart","guide_start"]:
 		check(Intent.OPS.has(op),op)
 	show_cue(cue("f"),extent)
 	check(not layer.next.visible and layer.skip.visible,"bước phải làm thì không có nút Tiếp")
+	# Hướng dẫn chế tạo: chỉ được vào hàng chọn, cột nguyên liệu và nút đóng khi bảng đang mở.
+	ui.crafting.show()
+	ui.crafting.panel.show()
+	for spot in ["crafting.filters","crafting.parts","crafting.close"]:
+		var lesson := cue(spot,[spot],"tap",true)
+		lesson.called = true
+		for i in 3:
+			show_cue(lesson,extent)
+			await process_frame
+		check(layer.visible and layer.target==spot and layer.lit.has_area(),"%s: visible=%s target=%s quiet=%s"%[spot,layer.visible,layer.target,layer.quiet()])
+	ui.crafting.panel.hide()
 	ui.message_box.show()
 	show_cue(cue("f"),extent)
 	check(not layer.visible,"đang có hộp hỏi thì nhường")
