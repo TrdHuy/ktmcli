@@ -28,10 +28,14 @@ var displayed_skill := -1
 var pending := false
 var done := -1                  # công thức vừa chế xong, -1 khi đã chuyển sang món khác
 var automatic := false
+var full := false               # túi không còn ô trống, server sẽ từ chối
+var refused := false            # lần gửi gần nhất bị server từ chối, tới khi chọn món khác hoặc gửi lại
 var duration := -1.0
 var elapsed := 0.0
 var percent := 0
 
+# Trùng craft_feedback.gd của infra.
+const REFUSED := -50059
 var core := KtmCrafting.new()
 var configured := false
 
@@ -126,6 +130,7 @@ func choices() -> Dictionary:
 	return result
 
 func select(id:int):
+	refused = false
 	bridge().select(id,skills,energy)
 	sync_selection()
 	count()
@@ -208,6 +213,7 @@ func quantity(id:int) -> int:
 	return bridge().quantity(id,goods)
 
 func request() -> Dictionary:
+	refused = false
 	var result:Dictionary = bridge().request(automatic,goods)
 	automatic = result.automatic
 	sync_selection()
@@ -231,6 +237,14 @@ func finish():
 	bridge().finish()
 	sync_selection()
 
+# Server không cho chế: dừng luôn, gửi lại cũng bị từ chối như vậy (KiemTheMobile#485).
+func refuse():
+	bridge().finish()
+	sync_selection()
+	automatic = false
+	refused = true
+	done = -1
+
 func details() -> String:
 	return bridge().details(goods)
 
@@ -247,6 +261,8 @@ func observe(session:Dictionary):
 			begin()
 		elif event==50059:
 			finish()
+		elif event==REFUSED:
+			refuse()
 	# Lõi chỉ tính đủ tinh lực, hoạt lực lúc chọn món. Hồi đủ sau đó thì chọn lại để mở nút.
 	if selected and not ready and not pending and points()>=int(recipe.Cost):
 		select(int(recipe.ID))
@@ -256,7 +272,7 @@ func points() -> int:
 
 # Chế được ngay lúc này.
 func able() -> bool:
-	return selected and ready and not pending and points()>=int(recipe.Cost) and not shortage()
+	return selected and ready and not pending and not full and points()>=int(recipe.Cost) and not shortage()
 
 # Món đang xem vừa chế xong: chưa vội nói thiếu nguyên liệu, người mới dễ tưởng là hỏng.
 func finished() -> bool:
@@ -269,13 +285,17 @@ func hint(unit:String) -> String:
 	if pending:
 		return "Đang chế."
 	if finished():
-		return "Chế xong, món mới đã vào túi."+(" Bấm Chế để làm thêm." if able() else " Muốn làm thêm thì gom đủ nguyên liệu và %s."%unit)
+		return "Chế xong, món mới đã vào túi."+(" Bấm Chế để làm thêm." if able() else " Túi đã đầy, dọn 1 ô trống để làm tiếp." if full else " Muốn làm thêm thì gom đủ nguyên liệu và %s."%unit)
 	if points()<int(recipe.Cost):
 		return "Thiếu %s: cần %d, đang có %d."%[unit,int(recipe.Cost),points()]
 	var short := shortage()
 	if short:
 		var id := int(short.ItemTemplateID)
 		return "Thiếu %s: có %d/%d. %s"%[items[str(id)].Name.strip_edges(),held[id],int(short.Number),source(id)]
+	if full:
+		return "Túi đầy, cần 1 ô trống để nhận món."
+	if refused:
+		return "Chưa chế được, server không nhận yêu cầu này. Xem dòng báo trên màn hình rồi bấm Chế lại."
 	if wanted.any(func(id): return makes(recipe,id)):
 		return "Nhiệm vụ đang cần món này. Bấm Chế để làm."
 	return "Đủ nguyên liệu. Chế để làm một lần, Chế tất cả để làm tới khi hết."
@@ -283,7 +303,7 @@ func hint(unit:String) -> String:
 func status() -> Dictionary:
 	var result:Dictionary = bridge().status(skills,energy,automatic)
 	var unit := "tinh lực" if gene==1 else "hoạt lực"
-	result.merge({"unit":unit,"points":points(),"able":able(),"finished":finished(),"hint":hint(unit),"sufficient":selected and points()>=int(recipe.Cost),
+	result.merge({"unit":unit,"points":points(),"able":able(),"finished":finished(),"refused":refused,"hint":hint(unit),"sufficient":selected and points()>=int(recipe.Cost),
 		"summary":"%s %d · Nghề %s cấp %s"%["Tinh lực" if gene==1 else "Hoạt lực",points(),trade(category).get("Name",""),
 			str(trade_level(category)) if trade_level(category)>=0 else "N/A"]},true)
 	return result

@@ -94,7 +94,7 @@ func check_arrangement(craft,snapshot:Dictionary):
 	model.items["2265"].Intro = "Dược liệu quý, rơi từ quái Tinh Anh, Thủ Lĩnh cấp 30 đến 49.<enter><color=gold>Có thể gia công.<color>"
 	assert(model.find_source(2265)=="Rơi từ quái Tinh Anh, Thủ Lĩnh cấp 30 đến 49.",model.find_source(2265))
 	assert(model.source(2194)=="Gia công ở nghề Khoáng.")
-	assert(model.source(2384)=="Nhận từ nhiệm vụ Tầm Sư Học Nghệ, mất thì mua lại ở tiệm nguyên liệu." and model.source(2436)=="Chạm vào món để xem mô tả.")
+	assert(model.source(2384)=="Nhận từ nhiệm vụ Tầm Sư Học Nghệ, mất thì mua lại ở tiệm Tạp Hóa." and model.source(2436)=="Chạm vào món để xem mô tả.")
 	# Mười nhiệm vụ chính dạy chế tạo đều mở đúng món. Nhiệm vụ Thương hội cần món không công thức nào làm ra, nên về mặc định.
 	var lessons := 0
 	for row in model.quests.values():

@@ -82,6 +82,7 @@ func check_craft(scene,driver):
 		craft.observe(snapshot)
 		driver.production = []
 		assert(not craft.pending and craft.ready)
+	await check_refusal(scene,driver,craft)
 	await scene.act({"op":"production","action":"close"})
 	await scene.act({"op":"production","action":"once"})
 	assert(not book.panel.visible and not driver.sent)
@@ -99,6 +100,46 @@ func check_craft(scene,driver):
 	driver.craft_feedback.sent(2,0)
 	driver.ingest(WireFrame.frame(50059,"2:10:55"))
 	assert(driver.character[56][2][2]==10 and driver.character[56][1][3]==9)
+
+# Chế tất cả mà túi đầy hoặc server từ chối thì dừng ngay, không gửi lại (KiemTheMobile#485).
+func check_refusal(scene,driver,craft):
+	var forge = scene.game.world.forge
+	var snapshot := {"production":[],"energy":[6,6],"trades":driver.character[56],"goods":[]}
+	craft.observe(snapshot)
+	craft.choose(1,5,1)
+	craft.select(2)
+	driver.craft_feedback.clear()
+	driver.sent.clear()
+	var made:int = forge.made
+	await scene.act({"op":"production","action":"all"})
+	for i in 3:
+		forge.craft(0.1)
+	forge.desk.orders.clear()
+	assert(craft.pending and craft.automatic)
+	driver.craft_feedback.sent(2,1)
+	driver.production = []
+	driver.ingest(WireFrame.frame(50059,"-1"))
+	assert(driver.production==[-50059] and driver.craft_feedback.pending_recipe()==-1)
+	forge.desk.session.production = driver.production
+	forge.craft(0.1)
+	forge.desk.session.production = []
+	driver.production = []
+	for i in 5:
+		forge.craft(0.1)
+	assert(not craft.automatic and not craft.pending and craft.refused and forge.made==made)
+	assert(forge.desk.orders.is_empty())
+	# Túi đầy: không gửi gì, bảng nói vì sao.
+	var kept := [scene.field.capacity,scene.field.inventory.entries]
+	scene.field.capacity = 1
+	scene.field.inventory.entries = [{2:11,3:-1,9:1}]
+	craft.automatic = true
+	for i in 5:
+		forge.craft(0.1)
+	assert(forge.desk.orders.is_empty() and not craft.automatic and craft.status().hint.begins_with("Túi đầy"))
+	scene.field.capacity = kept[0]
+	scene.field.inventory.entries = kept[1]
+	forge.desk.views.clear()
+	driver.sent.clear()
 
 func check_book(scene,driver):
 	scene.field.visuals = {"factions":{"5":{"Name":"School","Elemental":1,"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}

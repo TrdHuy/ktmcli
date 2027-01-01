@@ -128,6 +128,27 @@ static func run(root,Model,View,Session):
 	craft.observe(state)
 	ui.update_status(craft.status())
 	assert(not ui.once.disabled and ui.once==button)
+	# Server từ chối giữa lúc Chế tất cả: dừng, nói rõ, không tính là chế xong (KiemTheMobile#485).
+	craft.automatic = true
+	assert(craft.request()=={"op":"craft","id":31} and craft.automatic)
+	state.production = [-50059]
+	craft.observe(state)
+	ui.update_status(craft.status())
+	assert(not craft.automatic and not craft.pending and not craft.finished() and craft.refused)
+	assert(ui.all.visible and not ui.close.disabled and ui.hint.text.begins_with("Chưa chế được") and ui.hint.get_theme_color("font_color")==Color.RED)
+	craft.full = true
+	ui.update_status(craft.status())
+	assert(ui.once.disabled and ui.hint.text=="Túi đầy, cần 1 ô trống để nhận món.")
+	craft.full = false
+	state.production = []
+	craft.observe(state)
+	assert(craft.request().id==31 and not craft.refused)
+	state.production = [50059]
+	craft.observe(state)
+	craft.full = true
+	assert(craft.status().hint=="Chế xong, món mới đã vào túi. Túi đã đầy, dọn 1 ô trống để làm tiếp.")
+	craft.full = false
+	state.production = []
 	ui.events = []
 	ui.guide.pressed.emit()
 	assert(ui.events==[{"op":"guide_start","name":"crafting"}])

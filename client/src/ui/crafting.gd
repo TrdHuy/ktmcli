@@ -237,7 +237,7 @@ func update_status(status:Dictionary):
 	cost.add_theme_color_override("font_color",mark(status.sufficient))
 	gain.text = "Kinh nghiệm nghề +%d"%status.gain
 	hint.text = status.hint
-	hint.add_theme_color_override("font_color",mark(status.able or status.pending or status.finished))
+	hint.add_theme_color_override("font_color",mark((status.able and not status.refused) or status.pending or status.finished))
 	close.disabled = status.pending
 	once.disabled = not status.able
 	all.disabled = not status.able
