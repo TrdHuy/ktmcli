@@ -15,7 +15,8 @@ const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 # Ba vai trò của chữ nội dung (KiemTheMobile#431, #447).
 const TEXT := "font/ChiTangBong-The"                         # thường: nội dung, số
 const SECTION := "font/ChiTangBong-TheMuc"                   # đậm, đứng: phần đậm trong nội dung, tiêu đề mục
-const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: tên món, giá trị
+const VALUE := "font/ChiTangBong-TheDam"                     # nghiêng đậm: giá trị
+const NAME := "font/ChiTangBong-TenMon"                      # tên món ở đầu thẻ vật phẩm (KiemTheMobile#489), gói chưa có thì như VALUE
 const TAG := "font/ChiTangBong-Nhan"                         # viên nhãn của thẻ vật phẩm, gói chưa có thì như TEXT
 const BRIGHT := "font/sang"                                  # chữ nhỏ sáng màu nằm trên hình hoặc trên cảnh: SECTION, vì chữ sáng trên nền tối trông mảnh đi
 const FORMER := "font/ChiTangBong-Text"                      # font nội dung của gói cũ, dùng khi gói chưa có ba font trên
@@ -31,7 +32,7 @@ const EMBER := Color("a03a00")                              # chữ cam trên gi
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const TAIL := 0.22                                          # nét cuối của font nghiêng nhô ra ngoài bề ngang của chữ, so với cỡ chữ
-const TAILS := {TEXT:0.035,SECTION:0.035,VALUE:0.123,TAG:0.0}       # font đứng gần như không nhô
+const TAILS := {TEXT:0.075,SECTION:0.072,VALUE:0.123,NAME:0.17,TAG:0.0}   # đo trên font viết tay của KiemTheMobile#489
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
 # Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
 const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
@@ -274,6 +275,8 @@ func font(key:String) -> Font:
 		return cut(SECTION)
 	if key==TAG and cut(TAG):
 		return cut(TAG)
+	if key==NAME and not cut(NAME):
+		key = VALUE
 	if key in [TEXT,BRIGHT,TAG]:
 		return cut(TEXT) if cut(TEXT) else cut(FORMER)
 	if key in [SECTION,VALUE]:

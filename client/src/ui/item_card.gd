@@ -191,8 +191,8 @@ func fill(data:Dictionary,picture:Texture2D,textures:Dictionary):
 	paper.queue_redraw()
 
 func inscribe(points:int):
-	skin.write(title,Look.VALUE,points,Kit.CREAM)
-	title.add_theme_constant_override("line_spacing",roundi(PITCH-skin.font(Look.VALUE).get_height(points)))
+	skin.write(title,Look.NAME,points,Kit.CREAM)
+	title.add_theme_constant_override("line_spacing",roundi(PITCH-skin.font(Look.NAME).get_height(points)))
 
 # Đầu thẻ: tên, vạch, rồi mức cường hóa và sao cùng hàng. Tên dài thì thu chữ, vẫn dài thì xuống dòng. Trả về mép dưới.
 func top(data:Dictionary,textures:Dictionary) -> float:
@@ -201,7 +201,7 @@ func top(data:Dictionary,textures:Dictionary) -> float:
 	var words:String = data.get("title",data.name)
 	# Chỉ hai cỡ, cỡ nhỏ trùng với cỡ của giá: mỗi cỡ chữ mới là một lần dựng nét, thẻ mở ra sẽ khựng.
 	var points := skin.points("name")
-	if skin.breadth(words,Look.VALUE,points)>width:
+	if skin.breadth(words,Look.NAME,points)>width:
 		points = skin.points("least")
 	if title.get_theme_font_size("font_size")!=points:
 		inscribe(points)
