@@ -114,6 +114,21 @@ func verify():
 	assert(talk.quest==2)
 	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[1,0,0],"cần 2, đã có 1")
 
+	# Nhiệm vụ bắt chế tạo (#465): tiệm đánh dấu nguyên liệu của món đó, có món rồi thì thôi.
+	var kept:Dictionary = game.tables
+	game.tables = {"trades":{"TotalRecipe":[{"ListProduceOut":[{"ItemTemplateID":9.0}],"ListStuffRequest":[{"ItemTemplateID":70.0,"Number":1.0}]},
+		{"ListProduceOut":[{"ItemTemplateID":90.0}],"ListStuffRequest":[{"ItemTemplateID":81.0,"Number":2.0}]}]}}
+	rows["2"].merge({"TargetType":10.0,"PropsName":"90","TargetNum":1.0},true)
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+	desk.show("shop",{"state":{"offers":[{"source":{2:81}},{"source":{2:70}},{}]}})
+	guide.advance(0.1,true)
+	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[2,0,0],"cần 2 nguyên liệu")
+	guide.sight.items = {90:1}
+	assert(guide.stuff(2).is_empty(),"đã có món cần chế thì không mua nữa")
+	game.tables = kept
+	rows["2"].merge({"TargetType":3.0,"PropsName":"80","TargetNum":2.0},true)
+	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
+
 	# Nút của khung lời dẫn.
 	desk.take_orders()
 	assert(guide.handle("guide_skip",{}) and guide.off())
