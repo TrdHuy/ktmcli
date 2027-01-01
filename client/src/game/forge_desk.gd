@@ -213,6 +213,7 @@ func produce(data:Dictionary):
 			depth = 3
 		"select":
 			crafting.note = ""
+			crafting.done = -1
 			crafting.select(data.id)
 			show_parts()
 		"once":
@@ -272,6 +273,7 @@ func bench() -> Dictionary:
 func send_recipe():
 	if crafting.ready and not crafting.status().sufficient:
 		crafting.automatic = false
+		crafting.done = -1                                     # dừng giữa chừng thì phải nói vì sao
 		desk.notice(crafting.status().hint)
 		return
 	var order:Dictionary = crafting.request()

@@ -163,5 +163,14 @@ func shelf(images:Dictionary):
 	ui.shop.switch_to(0)
 	await frames(4)
 	assert(rows.get_global_rect().encloses(rows.cards[-1].node.get_global_rect().grow(-1)),"món nhiệm vụ cuối tiệm")
+	# Bán mất món đó trong tiệm: server chỉ gửi lại số tồn, bấm lại tab Mua vẫn phải cuộn tới.
+	ui.shop.offers[19].goal = 0
+	var later:Array = ui.shop.offers.map(func(row): return row.duplicate())
+	later[19].goal = 1
+	ui.shop.display({"open":false,"offers":later})
+	rows.scroll_vertical = 0
+	ui.shop.switch_to(0)
+	await frames(4)
+	assert(rows.get_global_rect().encloses(rows.cards[-1].node.get_global_rect().grow(-1)),"bán món cần mua rồi về tab Mua")
 	await tap(middle(ui.shop.close))
 	assert(not ui.shop.visible and ui.shop.events.pop_back().action=="close")

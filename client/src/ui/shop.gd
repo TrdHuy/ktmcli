@@ -222,6 +222,7 @@ func display(state:Dictionary):
 		for i in mini(offers.size(),state.offers.size()):
 			if offers[i].id==state.offers[i].id:
 				offers[i].maximum = state.offers[i].maximum
+				offers[i].goal = state.offers[i].get("goal",0)       # vừa mua đủ hoặc vừa bán mất món cần mua
 		refresh()
 		return
 	show()
