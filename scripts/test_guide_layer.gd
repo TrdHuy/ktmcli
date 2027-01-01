@@ -210,6 +210,15 @@ func run():
 		show_cue(rest,extent)
 		await process_frame
 	check(ui.crafting.list.scroll_vertical==0 and layer.visible and not layer.aim.has_area(),"kéo danh sách đi thì không giật lại")
+	# Sang nghề khác rồi quay lại: danh sách về đầu nên phải cuộn lại.
+	for rows in [recipes.slice(0,5),recipes]:
+		ui.crafting.list.display(rows,1,false)
+		ui.crafting.list.scroll_vertical = 0
+		for i in 5:
+			layer.look_at = 0
+			show_cue(rest,extent)
+			await process_frame
+	check(ui.crafting.list.scroll_vertical>0 and layer.aim.has_area(),"quay lại nghề cũ thì cuộn lại")
 	ui.crafting.panel.hide()
 	ui.message_box.show()
 	show_cue(cue("f"),extent)

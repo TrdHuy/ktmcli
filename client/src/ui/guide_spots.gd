@@ -192,6 +192,11 @@ func recipe(text:String) -> int:
 		answer = row.id if row else -1
 	return answer
 
+# Danh sách công thức đang là danh sách nào: số dòng và dòng đầu đủ phân biệt nghề và bộ lọc.
+func roster() -> String:
+	var rows:Array = view.crafting.list.rows
+	return "%d %d"%[rows.size(),rows[0].id if rows else -1]
+
 # Cuộn tới nút được gọi tên. Trả về mã của nút khi đã thấy trọn, 0 khi còn phải cuộn, -1 khi không có gì để cuộn tới.
 func roll(name:String,text:String) -> int:
 	var line := named(name,text)

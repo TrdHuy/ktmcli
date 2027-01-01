@@ -190,11 +190,12 @@ func seek():
 		var line := spots.named(found,cue.text)
 		goal = str(line.get_instance_id()) if line else ""
 	elif found=="crafting.list":
-		goal = cue.id
-	if found!=target:
+		# Đổi nghề hay bộ lọc thì danh sách dựng lại từ đầu, phải cuộn lại.
+		goal = "%s %s"%[cue.id,spots.roster()]
+	if found!=target or not goal:
 		rolled = ""
-	if goal and goal!=rolled and spots.roll(found,cue.text)>0:
-		rolled = goal
+	elif goal!=rolled:
+		rolled = goal if spots.roll(found,cue.text)>0 else ""
 	if found!=target:
 		target = found
 		clock = 0.0
