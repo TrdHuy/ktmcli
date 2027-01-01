@@ -592,6 +592,10 @@ func bag() -> Dictionary:
 			slots[index] = describe_item(row,row[9])
 	return {"slots":slots,"capacity":capacity,"used":used}
 
+# Túi không còn ô trống. Món đang mặc không chiếm ô.
+func full() -> bool:
+	return capacity>0 and inventory.entries.reduce(func(sum,row): return sum+int(row[3]<0),0)>=capacity
+
 func is_seated() -> bool:
 	return posture.seated
 

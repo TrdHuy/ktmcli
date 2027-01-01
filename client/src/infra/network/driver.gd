@@ -620,7 +620,7 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0]==50059:
 				if craft_feedback.finish(frame[1],character):
-					production.append(50059)
+					production.append(craft_feedback.REFUSED if craft_feedback.refused(frame[1]) else 50059)
 				continue
 			if frame[0]==50140:
 				prompts.append({2:2,4:"Nhập mật khẩu cấp 2",5:[],"pin":true})
