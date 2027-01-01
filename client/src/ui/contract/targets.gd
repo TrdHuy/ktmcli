@@ -20,4 +20,6 @@ const NAMES := [
 	"item.use","item.wear",
 	"profile.points","profile.confirm","skills.points","skills.confirm",
 	"crafting.make",                            # nút Chế của món đang chọn
+	"crafting.filters","crafting.parts",        # bốn ô chọn nghề và loại; cột nguyên liệu
+	"crafting.close",
 ]

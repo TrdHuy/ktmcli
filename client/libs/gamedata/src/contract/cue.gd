@@ -9,4 +9,5 @@ var text := ""                  # một tới ba câu, thẻ màu như hội tho
 var targets := []
 var gesture := ""               # tay trỏ: "tap", "hold", "drag"; rỗng thì chỉ có vùng sáng và mũi tên
 var dim := false                # làm tối nhẹ ngoài vùng sáng. Không bao giờ chặn chạm; game đặt false khi đang đánh
+var called := false             # thuộc lượt người chơi tự bấm nút hướng dẫn: nút phụ là "Dừng", bấm là dừng ngay, không hỏi lại
 var next := false               # bước chỉ để đọc: khung có nút "Tiếp", bấm thì ra Intent guide_next

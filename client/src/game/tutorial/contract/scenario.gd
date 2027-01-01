@@ -44,6 +44,14 @@ const CONDITIONS := {
 	"panel": ["name"],                          # bảng đang mở, tên trong View.PANELS
 	"idle": ["seconds"],                        # không chạm màn hình và không đi, đánh trong từng này giây
 	"read": [],                                 # chỉ dùng trong done: người chơi bấm "Tiếp"
+	# Bảng Kỹ Năng Sống (KiemTheMobile#465)
+	"product": ["id"],                          # món đang chọn để chế
+	"crafted": [],                              # đã chế xong một món kể từ lúc bước hiện
+	# Chỉ dùng trong when: người chơi vừa bấm nút hướng dẫn tên này, xem start() ở tutorial.gd. Bước có điều kiện này chỉ hiện
+	# trong lượt đó, kể cả khi đã bỏ qua hướng dẫn. Lượt đi theo thứ tự: xong một bước thì không quay lại bước đó và các bước
+	# trước nó, "times" không tính. Xong bước cuối, hoặc 10 giây không bước nào hợp, thì hết lượt.
+	# Không lưu tiến độ, bấm lại thì xem từ đầu.
+	"started": ["name"],
 }
 # offered: bảng nhiệm vụ ghi "Tiếp theo", phải tới NPC để nhận. taken: đang làm. ready: đủ để trả. done: đã trả.
 const QUEST_STATES := ["offered","taken","ready","done"]
