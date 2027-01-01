@@ -47,6 +47,7 @@ var zoom := 1.0                                              # cỡ chữ so v�
 func dress(next):
 	kit = next
 	font = kit.font(kit.TEXT)
+	brush = kit.cut(kit.FORMER) if kit.cut(kit.FORMER) else font
 	town_fit = {}
 	zoom = 1.2
 	pad = preload("stick.gd").new()
@@ -82,6 +83,7 @@ func dress(next):
 
 const Fit = preload("fit_text.gd")
 var font := ThemeDB.fallback_font
+var brush := font                                            # font bút lông của riêng cụm nhân vật (KiemTheMobile#457)
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
 const TOWN_ROOM := Vector2(136,37)
@@ -93,11 +95,11 @@ func fit_town(town:String) -> Dictionary:
 		return Fit.plaque(font,town,PLAQUE[0],PLAQUE[1],PLAQUE[2],31)
 	return Fit.block(font,town,TOWN_ROOM,16)
 
-func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
+func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE,letters:=font):
 	var at := (p-Vector2(300,0)).round()
 	sz = roundi(sz*zoom)
-	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
-	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
+	draw_string_outline(letters,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
+	draw_string(letters,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
 var town_fit := {}                                           # đo một lần cho mỗi tên
 func draw_town(plaque:Rect2,town:String,cell:String):
@@ -266,10 +268,10 @@ func seat(view:Vector2,margin:float):
 # Chữ trên giấy màu mực. Màn chưa mặc bộ mới thì không có giấy, chữ trắng viền tối.
 func write(text:String,left:Vector2,width:float,points:int,align:=HORIZONTAL_ALIGNMENT_LEFT):
 	if kit:
-		draw_string(font,left,text,align,width,points,kit.INK)
+		draw_string(brush,left,text,align,width,points,kit.INK)
 	else:
-		draw_string_outline(font,left,text,align,width,points,6,Color("16120f"))
-		draw_string(font,left,text,align,width,points)
+		draw_string_outline(brush,left,text,align,width,points,6,Color("16120f"))
+		draw_string(brush,left,text,align,width,points)
 
 func draw_role(title:String,view:Vector2,pad_margin:float):
 	var factor := minf(view.x/2230,view.y/1080)
@@ -280,13 +282,13 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 	var place := SMALL_NAME if compact else NAME
 	if name_fit.get("title")!=title or name_fit.compact!=compact:
 		var text := Spans.plain(title)
-		name_fit = {"title":title,"text":text,"compact":compact,"points":Fit.points(font,text,place.size-Vector2(20,0),32 if compact else 40,18,false)}
-		name_fit.width = font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points).x
+		name_fit = {"title":title,"text":text,"compact":compact,"points":Fit.points(brush,text,place.size-Vector2(20,0),32 if compact else 40,18,false)}
+		name_fit.width = brush.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points).x
 	var line := place.position+Vector2(0,place.size.y/2+name_fit.points*0.36)
 	if kit:
 		draw_texture_rect(skins.stroke,Rect2(place.position-Vector2(52,0),Vector2(maxf(120 if compact else 240,name_fit.width)+150,place.size.y)),false)
-	draw_string_outline(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points,6,Color("16120f"))
-	draw_string(font,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points)
+	draw_string_outline(brush,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points,6,Color("16120f"))
+	draw_string(brush,line,name_fit.text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_fit.points)
 	for j in (3 if meters.connected else 2):
 		var box := gauge_box(j)
 		var picture = icons[j] if icons and not compact else null
@@ -304,7 +306,7 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 		draw_style_box(skins.level,badge)
 	else:
 		draw_rect(badge,INK)
-	label(("%d" if compact else "Cấp %d")%meters.level,badge.get_center()+Vector2(0,11),28,GOLD)
+	label(("%d" if compact else "Cấp %d")%meters.level,badge.get_center()+Vector2(0,11),28,GOLD,brush)
 	var element:String = state.get("element_icon","")
 	if element and textures.has(element):
 		sprite(element,Vector2(76,50) if compact else Vector2(82,66),34 if compact else 52)
