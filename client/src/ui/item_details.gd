@@ -117,13 +117,12 @@ func _ready():
 	layout(Vector2(1280,720))
 
 # Hình thay trong từng thẻ. Nút giữ nguyên chỗ và cỡ.
-# face là font của các bảng (panels.json), dùng cho hàng viên nhãn. Gói không có thì null.
-func dress(next,face:Font=null):
+func dress(next):
 	if kit or not next.ready(ART):
 		return
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var skin := Card.Look.new(kit,face)                             # hai thẻ dùng chung một kho chữ và khung
+	var skin := Card.Look.new(kit)                                  # hai thẻ dùng chung một kho chữ và khung
 	skin.warm()
 	for card in cards:
 		card.dress(skin)
@@ -162,6 +161,7 @@ static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,h
 func button(item:Dictionary):
 	var action:Button = spare.pop_back() if spare else make_button()
 	action.text = item.label
+	action.set_meta("action",item.intent.get("action",""))
 	action.tooltip_text = item.label
 	action.pressed.connect(func():
 		if visible and action.is_inside_tree():
@@ -235,6 +235,13 @@ func shine(again:=false):
 			if again:
 				card.shine.play(false)
 			card.shine.play(not calm and is_visible_in_tree() and card.box.visible and (card.stars.visible or card.forge.visible))
+
+# Nút của một thao tác ("use", "equip"), null khi món này không có.
+func action(op:String) -> Button:
+	for node in actions.get_children():
+		if node.get_meta("action")==op and not node.is_queued_for_deletion():
+			return node
+	return null
 
 func layout(view:Vector2):
 	size = view

@@ -101,7 +101,7 @@ func refresh(entries:Array,textures:Dictionary,margin:float,view:Vector2) -> Arr
 		if target.label.text!=effect.timer:
 			target.label.text = effect.timer
 			if kit:
-				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TEXT),effect.timer,target.label.size,23,14,false))
+				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.BRIGHT),effect.timer,target.label.size,23,14,false))
 	return added
 
 func hits() -> Array:

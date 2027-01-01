@@ -109,7 +109,7 @@ func dress(next):
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	kit.backdrop(self,"Hành Trang",Rect2(0,22,1090,1056))
-	kit.write(title,kit.TITLE,38)
+	kit.write(title,kit.TEXT,37)
 	kit.write(selected,kit.TEXT,33,kit.ACCENT)
 	kit.button(sort_button,"chung/nut_chinh",31)
 	kit.button(sell,"chung/nut_phu",31,kit.INK)
@@ -121,7 +121,7 @@ func dress(next):
 		kit.write(balances[i].value,kit.TEXT,37)
 	coins = kit.coins()
 	grid.rims = kit.rims()
-	grid.face = kit.font(kit.TEXT)
+	grid.face = kit.font(kit.BRIGHT)
 
 func style(rect:Rect2) -> StyleBoxTexture:
 	var result := StyleBoxTexture.new()

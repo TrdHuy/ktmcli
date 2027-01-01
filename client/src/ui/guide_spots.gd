@@ -1,0 +1,134 @@
+extends RefCounted
+# Tên trong Targets.NAMES (KiemTheMobile#437) -> chỗ trên màn hình lúc này. Đổi chỗ hay đổi tên một nút của HUD hoặc bảng thì sửa ở đây.
+# Món nhiệm vụ, món mặc được, dòng nhiệm vụ do game đánh dấu sẵn trong data của bảng ("goal", "wearable", "quest", "main").
+
+const Canvas = preload("canvas.gd")
+const LEAST := 0.5                                           # còn thấy ít nhất chừng này diện tích thì mới chỉ vào
+var view
+var layer:Control                                            # khung lời dẫn, không tính là che
+
+func _init(shared,own:Control):
+	view = shared
+	layer = own
+
+# {"rect": theo điểm của màn, "round": nút tròn, "choice": vùng có nhiều nút để tự chọn}. Rỗng khi ẩn, bị khóa, ngoài màn hoặc bị bảng khác che.
+func spot(name:String) -> Dictionary:
+	var found := seek(name)
+	if not found or not found[0] is CanvasItem or not found[0].is_visible_in_tree():
+		return {}
+	var node:CanvasItem = found[0]
+	if node is BaseButton and node.disabled:
+		return {}
+	var whole:Rect2 = found[1] if found.size()>1 else node.get_global_rect()
+	var seen := whole.intersection(view.layers.get_global_rect())
+	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or covered(node,seen.get_center()):
+		return {}
+	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs]}
+
+func covered(node:Node,point:Vector2) -> bool:
+	var top := Canvas.topmost(view.layers,point)
+	return top!=null and top!=node and not node.is_ancestor_of(top) and not top.is_ancestor_of(node) and not layer.is_ancestor_of(top)
+
+# Nút nằm trong một vùng cuộn: chỉ phần đang nhìn thấy, cuộn khuất quá nửa thì coi như không có.
+func inside(node:Control,scroll:Control) -> Array:
+	var whole := node.get_global_rect()
+	var seen := whole.intersection(scroll.get_global_rect())
+	return [node,seen] if whole.has_area() and seen.get_area()>=whole.get_area()*LEAST else []
+
+# [node], [node, vùng] hoặc [node, vùng, true] khi là nút tròn. Rỗng khi lúc này không có chỗ đó.
+func seek(name:String) -> Array:
+	match name:
+		"hud.stick":
+			var stick:Dictionary = view.hud.state.get("stick",{})
+			return disc(stick.center,stick.diameter/2) if stick else []
+		"hud.attack": return cell(0)
+		"hud.skill":
+			var keys:Array = view.hud.skill_bar.keys
+			for i in range(1,keys.size()):
+				if keys[i]:
+					return cell(i)
+			return []
+		"hud.auto": return cell(-2)                             # cột phải từ dưới lên: chọn mục tiêu, Auto Train, Auto PK
+		"hud.mount": return [view.mount]
+		"hud.jump": return [view.bottom.jump]
+		"hud.portrait": return [view.profile.portrait_hit]
+		"hud.map": return [view.radar,view.radar.plaque()] if view.radar.folded else [view.radar]
+		"hud.quick_item": return [view.quick_items.bar]
+		"hud.menu": return [view.bottom.toggle]
+		"hud.bag": return [view.bottom.bag]
+		"hud.profile": return [view.profile.launch]
+		"hud.skills": return [view.skill_tree.launch]
+		"hud.settings": return [view.settings.launch]
+		"hud.talk": return [view.npc_talk]
+		"quest.main": return quest()
+		"quest.tab": return [] if view.team.mini.quests.button_pressed else [view.team.mini.quests]
+		"quest.unfold": return [view.team.mini.expand]
+		"dialogue.quest":
+			var line:Button = view.dialogue.answers.get(view.dialogue.current.get("quest"))
+			return inside(line,view.dialogue.scroll) if line else []
+		"dialogue.answers": return answers()
+		"dialogue.close": return [view.dialogue.close]
+		"shop.goal":
+			for card in view.shop.rows.cards:
+				if card.row.get("goal",0)>0:
+					return inside(card.node,view.shop.rows)
+			return []
+		"shop.more": return [view.shop.more] if view.shop.lacking() else []
+		"shop.buy": return [view.shop.buy]
+		"bag.goal","bag.wearable":
+			for box in view.bag.grid.get_children():
+				if box.entry.get(name.get_slice(".",1),false):
+					return inside(box,view.bag.scroll)
+			return []
+		"item.use","item.wear": return [view.item_details.action("use" if name=="item.use" else "equip")]
+		"profile.points":
+			var allocation:Control = view.profile.allocation
+			if not allocation.visible:
+				return [view.profile.points]
+			for row in allocation.rows:
+				if not row[2].disabled:
+					return [row[2]]
+			return []
+		"profile.confirm": return [view.profile.allocation.accept]
+		"skills.points":
+			for row in view.skill_tree.cells:
+				if row.more.visible and not row.more.disabled:
+					return inside(row.more,view.skill_tree.list)
+			# Thẻ đầu là kỹ năng chung, không cộng được: chỉ các thẻ nhánh võ công bên cạnh.
+			var tabs:Array = view.skill_tree.tabs.get_children()
+			if view.skill_tree.selected==0 and tabs.size()>1:
+				return [view.skill_tree.tabs,tabs[1].get_global_rect().merge(tabs[-1].get_global_rect())]
+			return []
+		"skills.confirm": return [view.skill_tree.apply]
+		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
+		"item.close": return [view.item_details.close]
+		"bag.close": return [view.bag.close]
+		"shop.close": return [view.shop.close]
+		"skills.close": return [view.skill_tree.close]
+		"profile.close": return [view.profile.allocation.close if view.profile.allocation.visible else view.profile.leave]
+	return []
+
+func disc(center:Vector2,radius:float) -> Array:
+	return [view.hud,Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2),true]
+
+# Nút vẽ thẳng trên HUD, xem skill_bar.gd.
+func cell(index:int) -> Array:
+	var cells:Array = view.hud.skill_bar.cells
+	if not cells or view.bottom.controls or not view.hud.skill_bar.visible:
+		return []
+	var place:Array = cells[index]
+	return [view.hud,place[2]] if place.size()>2 else disc(place[0],place[1])
+
+func quest() -> Array:
+	var mini = view.team.mini
+	if not mini.tasks.is_visible_in_tree():
+		return []
+	for node in mini.task_nodes.values():
+		if node.item.get("main",false):
+			return inside(node.card,mini.tasks)
+	return []
+
+# Vùng chứa vừa các câu trả lời, không tính khoảng trống bên dưới.
+func answers() -> Array:
+	var scroll:ScrollContainer = view.dialogue.scroll
+	return [scroll,scroll.get_global_rect().intersection(view.dialogue.content.get_global_rect())] if scroll.is_visible_in_tree() else []

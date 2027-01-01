@@ -226,9 +226,10 @@ func show_group(index:int):
 	selected = index
 	for i in tabs.get_child_count():
 		highlight(tabs.get_child(i),i==index)
-	var bold := FontVariation.new()
-	bold.base_font = theme.default_font if paper else get_theme_default_font()
-	bold.variation_embolden = 0.6
+	var bold := theme.get_font("bold_font","RichTextLabel") if paper else FontVariation.new()
+	if not paper:
+		bold.base_font = get_theme_default_font()
+		bold.variation_embolden = 0.6
 	var points := 28 if paper else 24
 	var inset := 62 if paper else 0                             # chừa khóm trúc ở đầu tờ giấy
 	var rows:Array = groups[index].rows

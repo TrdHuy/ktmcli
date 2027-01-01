@@ -47,8 +47,20 @@ func take_assets() -> Data.Assets:
 	assets.tables = data.tables
 	assets.visuals = data.visuals
 	assets.travel = data.travel
+	assets.guides = guides(data.visuals.get("kit",{}))
 	assets.drop_pivots = data.get("drop_pivots",{})
 	return assets
+
+# Kịch bản hướng dẫn đi cùng gói hình huong-dan của bộ giao diện. Thiếu gói hay file hỏng thì rỗng.
+static func guides(kit:Dictionary) -> Dictionary:
+	var entry:Dictionary = kit.get("huong-dan",{}).get("tutorial.json",{})
+	if entry.is_empty():
+		return {}
+	var parser := JSON.new()
+	if parser.parse(entry.pack.bytes("tutorial.json").get_string_from_utf8())!=OK or not parser.data is Dictionary:
+		push_warning("Kịch bản hướng dẫn hỏng")
+		return {}
+	return parser.data
 
 func art(kind:Art,app_version:=0) -> Dictionary:
 	match kind:

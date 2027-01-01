@@ -36,7 +36,7 @@ func dress(next):
 	for box in bar.get_children():
 		box.rims = rims
 		box.text = ""
-		box.add_theme_font_override("font",kit.font(kit.TEXT))
+		box.add_theme_font_override("font",kit.font(kit.BRIGHT))
 		for state in kit.STATES+["disabled"]:
 			box.add_theme_stylebox_override(state,rims[0])
 		var mark:TextureRect = kit.picture("chung/nut_cong",Rect2(17,17,30,30))

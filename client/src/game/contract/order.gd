@@ -11,6 +11,8 @@ const SENDS := {
 	"stall": ["action"], "team": ["action","other"],
 	"profile": [], "distribute": ["route","changes"], "hotkey": [], "save_auto": ["values"], "save_settings": ["text"],
 	"talk": ["npc"], "abandon": ["db","id"], "shells": ["action"], "draw": ["action"],
+	# Không gửi server: infra ghi tiến độ hướng dẫn của nhân vật đang chơi vào máy
+	"save_guide": ["skipped","seen"],
 }
 
 var op := ""

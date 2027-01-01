@@ -132,7 +132,6 @@ Không cần port nào.
   `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
   dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
   (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
-  Viên nhãn dùng font của các bảng (`panels`), `view.windows()` đưa vào `item_details.dress()`; gói không có thì dùng font thường của thẻ.
 - Ánh sáng ở đầu thẻ là `item_shine.gd`, nhịp 5 giây, lúc nghỉ không vẽ. `item_details.shine()` là chỗ duy nhất bật tắt.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
@@ -161,6 +160,14 @@ Không cần port nào.
 
 `screen().draw()` xếp chỗ rồi mới trượt thanh nút, nên `layout()` sau nó chỉ xếp lại khi cỡ màn đổi. Chân dung của người
 đang xem và tin "đã cộng điểm" chờ tới `draw()`, vì bảng của cùng khung tới sau `update()`.
+
+## Hướng dẫn người chơi mới (KiemTheMobile#437)
+
+- `guide_layer.gd` vẽ `Hero.cue`: lời, vùng sáng, mũi tên, tay trỏ. Lớp này không chặn chạm, chỉ hai nút của khung lời nhận bấm.
+- Hình mũi tên và độ tối là hằng `ARROW`, `DIM` ở đầu file. Câu chữ, chân dung, thứ tự bước nằm trong `tutorial.json` của gói `huong-dan`.
+- `guide_spots.gd` đổi tên trong `Targets` thành chỗ trên màn. Thêm tên thì thêm ở cả hai nơi; `test_guide_layer.gd` kiểm.
+- Vài chỗ do game đánh dấu trong data của bảng, thiếu dấu thì coi như không có: `main` ở thẻ nhiệm vụ, `quest` ở hội thoại,
+  `goal` và `wearable` ở ô túi, `goal` (số còn thiếu) ở món của tiệm.
 
 ## Điều cấm
 
