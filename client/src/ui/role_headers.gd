@@ -6,6 +6,8 @@ const REFERENCE := Vector2(2230,1080)
 const OUTLINE := Color("16120f")
 const TEXT_COLORS := {"title":Color("58ff7a"),"guild":Color("00d3ff"),"personal":Color("ff58eb")}
 var font := ThemeDB.fallback_font
+var life_sheets := preload("life_sheets.gd").new()
+var canvas:RID                                               # chỗ _draw() đang vẽ
 var generation := -1
 var slots := preload("header_slots.gd").new()
 var admitted := []
@@ -163,8 +165,8 @@ func label(text:String,anchor:Vector2,size_px:int,color:Color):
 		x += widths[i]
 
 func draw_run(part:Array,at:Vector2,align:HorizontalAlignment,width:float,size_px:int):
-	draw_string_outline(font,at,part[0],align,width,size_px,4,Color(OUTLINE,part[1].a))
-	draw_string(font,at,part[0],align,width,size_px,part[1])
+	font.draw_string_outline(canvas,at,part[0],align,width,size_px,4,Color(OUTLINE,part[1].a))
+	font.draw_string(canvas,at,part[0],align,width,size_px,part[1])
 
 func scaling() -> float:
 	var view := get_viewport_rect().size
@@ -202,6 +204,12 @@ func life_box(row:Dictionary) -> Rect2:
 	var factor := minf(viewport_size.x/REFERENCE.x,viewport_size.y/REFERENCE.y)
 	return Rect2(row.point-Vector2(49,43.10898+(16 if row.mp>=0 else 9))*factor,Vector2(98,9)*factor)
 
+# Tờ vẽ hoạt ảnh máu, ngay trên hàng này và dưới các hàng sau.
+func life_sheet(row:Dictionary) -> RID:
+	if not life_sheets.sheets.has(row.id):
+		queue_redraw()
+	return life_sheets.take(row.id,get_canvas_item())
+
 # Bề dày viền của khung thanh máu.
 func life_rim() -> float:
 	return minf(viewport_size.x/REFERENCE.x,viewport_size.y/REFERENCE.y)
@@ -211,22 +219,22 @@ func bars(row:Dictionary,anchor:Vector2,factor:float) -> float:
 	if height:
 		var box := Rect2(anchor-Vector2(50,height)*factor,Vector2(100,height)*factor)
 		if textures.get("Background_TheLuc"):
-			draw_texture_rect(textures.Background_TheLuc,box,false)
+			textures.Background_TheLuc.draw_rect(canvas,box,false)
 		else:
-			draw_rect(box,OUTLINE)
+			RenderingServer.canvas_item_add_rect(canvas,box,OUTLINE)
 		if row.hp>0:
-			draw_rect(Rect2(box.position+Vector2.ONE*factor,Vector2(98*row.hp/100.0,9)*factor),row.hp_color)
+			RenderingServer.canvas_item_add_rect(canvas,Rect2(box.position+Vector2.ONE*factor,Vector2(98*row.hp/100.0,9)*factor),row.hp_color)
 		if row.mp>0:
 			var fill := Rect2(anchor-Vector2(49,5)*factor,Vector2(98*row.mp/100.0,4)*factor)
 			if textures.get("Scene_MPThumb"):
-				draw_texture_rect(textures.Scene_MPThumb,fill,false)
+				textures.Scene_MPThumb.draw_rect(canvas,fill,false)
 			else:
-				draw_rect(fill,Color("2192ff"))
+				RenderingServer.canvas_item_add_rect(canvas,fill,Color("2192ff"))
 	var middle := anchor-Vector2(0,9.7838)*factor
 	if textures.get(row.team):
-		draw_texture_rect(textures[row.team],Rect2(middle+Vector2(61.2,-12.5)*factor,Vector2(20,25)*factor),false)
+		textures[row.team].draw_rect(canvas,Rect2(middle+Vector2(61.2,-12.5)*factor,Vector2(20,25)*factor),false)
 	if textures.get(row.pk):
-		draw_texture_rect(textures[row.pk],Rect2(middle+Vector2(-86.1,-14)*factor,Vector2(25,28)*factor),false)
+		textures[row.pk].draw_rect(canvas,Rect2(middle+Vector2(-86.1,-14)*factor,Vector2(25,28)*factor),false)
 	return 19.5676 if height or row.team or row.pk else 0.0
 
 func chat_layout(chat:Dictionary,factor:float) -> Rect2:
@@ -244,12 +252,13 @@ func _draw():
 	var ratio := get_viewport_rect().size/REFERENCE
 	var factor := minf(ratio.x,ratio.y)
 	var px := maxi(1,roundi(24*factor))
+	canvas = life_sheets.begin(get_canvas_item())
 	for row in rows:
 		var anchor:Vector2 = row.point
 		if row.mantle_image:
 			var span:Vector2 = row.mantle_image.get_size()*row.mantle.Scale*factor
 			var origin:Vector2 = anchor-Vector2(143,20)*factor-Vector2(span.x/2,span.y)
-			draw_texture_rect(row.mantle_image,Rect2(origin,span),false)
+			row.mantle_image.draw_rect(canvas,Rect2(origin,span),false)
 		# The right column sits above the mantle and has its own bottom pivot.
 		anchor.y -= 43.10898*factor
 		anchor.y -= bars(row,anchor,factor)*factor
@@ -260,7 +269,8 @@ func _draw():
 				anchor.y -= 34*factor
 		if row.office_image:
 			var span:Vector2 = row.office_image.get_size()*row.office.Scale*factor
-			draw_texture_rect(row.office_image,Rect2(anchor-Vector2(span.x/2,span.y),span),false)
+			row.office_image.draw_rect(canvas,Rect2(anchor-Vector2(span.x/2,span.y),span),false)
+		canvas = life_sheets.after(row.id,canvas)
 	for id in bubbles:
 		var chat:Dictionary = bubbles[id]
 		if not chat.ready:
@@ -268,7 +278,7 @@ func _draw():
 		var area := chat_layout(chat,factor)
 		var color := Color(Color.WHITE,chat.alpha)
 		if textures.get("Background_Chat"):
-			draw_texture_rect(textures.Background_Chat,area,false,color)
+			textures.Background_Chat.draw_rect(canvas,area,false,color)
 		else:
-			draw_rect(area,Color(OUTLINE,chat.alpha))
-		chat.paragraph.draw(get_canvas_item(),area.position+Vector2.ONE*10*factor,color)
+			RenderingServer.canvas_item_add_rect(canvas,area,Color(OUTLINE,chat.alpha))
+		chat.paragraph.draw(canvas,area.position+Vector2.ONE*10*factor,color)

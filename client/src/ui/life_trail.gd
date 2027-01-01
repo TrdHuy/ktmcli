@@ -1,9 +1,9 @@
 extends RefCounted
 # Hoạt ảnh của các thanh máu trên đầu, của mình và của quái (KiemTheMobile#430): mất máu thì đoạn vừa mất hiện màu kem, nán lại rồi rút về; hồi máu
 # thì đoạn vừa hồi hiện màu kem rồi được lấp, ruột thanh ngả ngọc rồi về màu cũ; bị chí mạng thì viền thanh lóe sáng.
-# Mọi lớp nằm trọn trong hình của thanh (KiemTheMobile#456). Một node vẽ cho mọi thanh, cả loạt là một lưới màu phẳng nên chỉ tốn một lệnh vẽ, và nhãn trên đầu không phải vẽ lại. Thanh nào máu đứng yên thì chỉ
-# tốn một phép so sánh mỗi khung. Mỗi khung gọi touch() cho từng thanh, place() cho thanh touch() trả true, rồi settle(). Node vẽ chỉ tạo khi có thanh
-# chạy lần đầu, nằm ngay trên node nhãn đưa vào settle().
+# Mọi lớp nằm trọn trong hình của thanh (KiemTheMobile#456). Lớp nhãn đưa tờ vẽ nằm ngay trên thanh, xem life_sheets.gd. Các thanh chung một tờ là một lưới màu phẳng nên
+# chỉ tốn một lệnh vẽ, và nhãn trên đầu không phải vẽ lại. Thanh nào máu đứng yên thì chỉ tốn một phép so sánh mỗi khung. Mỗi khung gọi touch() cho
+# từng thanh, place() cho thanh touch() trả true, rồi settle().
 const TINT := Color("ffcf9a")
 const JADE := Color("d9ffe9")
 const EDGE := Color("4dff7e")
@@ -15,10 +15,8 @@ const FLASH := 130                                           # mili giây viền
 const RIM := 2.0                                             # bề dày viền lóe
 const SOFT := 0.5                                            # điểm mờ ở mép
 const LEAST := 2                                             # hồi từng giọt thì không có hoạt ảnh
-var layer:Control
 var tracks := {}
-var moving := []                                             # các thanh đang chạy của khung này
-var rows := []                                               # như moving, giữ lại cho paint()
+var moving := {}                                             # tờ vẽ -> các thanh đang chạy của khung này
 var points := PackedVector2Array()                           # lưới của paint()
 var colors := PackedColorArray()
 var corners := PackedInt32Array()
@@ -64,9 +62,9 @@ func touch(key,owner,percent:float,crit:bool,now:int) -> bool:
 		return false
 	return true
 
-# box: lòng thanh khi đầy, theo điểm của màn. rim: bề dày viền của khung, viền lóe không được rộng hơn. edge: đường viền của lòng, từng cột
+# sheet: tờ vẽ, RID() là nhãn đang ẩn. box: lòng thanh khi đầy, theo điểm của màn. rim: bề dày viền của khung, viền lóe không được rộng hơn. edge: đường viền của lòng, từng cột
 # (x, mép trên, mép dưới) tính từ góc trên trái của box; rỗng thì lòng là hình chữ nhật.
-func place(key,box:Rect2,now:int,rim:float,edge:=PackedVector3Array()):
+func place(key,sheet:RID,box:Rect2,now:int,rim:float,edge:=PackedVector3Array()):
 	var track:Dictionary = tracks[key]
 	var step:int = now-track.last
 	track.last = now
@@ -79,27 +77,21 @@ func place(key,box:Rect2,now:int,rim:float,edge:=PackedVector3Array()):
 		track.trail = maxf(track.life,track.trail-track.gap*step/DRAIN)
 	if absf(track.trail-track.life)*box.size.x<50:
 		track.trail = track.life
-	moving.append(track)
+	if sheet.is_valid():
+		moving.get_or_add(sheet,[]).append(track)
 
-func settle(below:Node):
+func settle():
 	if seen<tracks.size():
 		for key in tracks.keys():
 			if tracks[key].seen!=turn:
 				tracks.erase(key)
 	turn += 1
 	seen = 0
-	if moving and not layer:
-		layer = Control.new()
-		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.draw.connect(paint)
-		below.add_sibling(layer)
-	if moving or rows:
-		layer.visible = not moving.is_empty()
-		rows = moving
-		moving = []
-		layer.queue_redraw()
+	for sheet in moving:
+		paint(moving[sheet],sheet)
+	moving.clear()
 
-func paint():
+func paint(rows:Array,sheet:RID):
 	points.clear()
 	colors.clear()
 	corners.clear()
@@ -114,8 +106,9 @@ func paint():
 			pour(track,low,maxf(track.life,track.trail)/100,TINT)
 		if track.last<track.flash:
 			flash(track)
+	RenderingServer.canvas_item_clear(sheet)
 	if corners:
-		RenderingServer.canvas_item_add_triangle_array(layer.get_canvas_item(),corners,points,colors)
+		RenderingServer.canvas_item_add_triangle_array(sheet,corners,points,colors)
 
 # Đổ màu phần lòng thanh từ mức from tới mức to. Lòng có đầu vát thì mép mờ dần như hình ruột thanh, để khỏi răng cưa.
 func pour(track:Dictionary,from:float,to:float,tint:Color):

@@ -117,6 +117,8 @@ Không cần port nào.
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
 - Thanh máu lúc vừa đổi (KiemTheMobile#430): góc trái là `thanh_tre.gd` phủ lên ruột thanh, ruột và số vẽ theo `hien` của nó; trên đầu mình là
   `life_trail.gd`, đổ màu theo đường viền lòng khung (`life_edge()` của `name_plates.gd`) để không lòi ra hai đầu nhọn (KiemTheMobile#456). Cả hai ẩn khi máu đứng yên, và đặt thẳng ở mức mới khi giảm chuyển động. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
+  Hoạt ảnh trên đầu vẽ vào tờ do lớp nhãn đưa (`life_sheet()`, `life_sheets.gd`), nên bị nhãn đứng trước che (KiemTheMobile#472). Nhãn mới mỗi tầng
+  một tờ, nhãn cũ mỗi thanh đang chạy một tờ. Trong `_draw()` của nhãn cũ phải vẽ vào `canvas`, không gọi thẳng `draw_rect()`, `draw_string()`.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.

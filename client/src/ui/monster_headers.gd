@@ -19,6 +19,8 @@ var slots := preload("header_slots.gd").new()
 var active := {}
 var rows := []
 var font := ThemeDB.fallback_font
+var life_sheets := preload("life_sheets.gd").new()
+var canvas:RID                                               # chỗ _draw() đang vẽ
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -154,6 +156,12 @@ func life_box(row:Dictionary) -> Rect2:
 	var dimensions := (Vector2(120,15) if row.boss else Vector2(100,8))*factor
 	return Rect2((row.point-Vector2(dimensions.x*0.5,dimensions.y)).round(),dimensions.round()).grow(-factor)
 
+# Tờ vẽ hoạt ảnh máu, ngay trên hàng này và dưới các hàng sau.
+func life_sheet(row:Dictionary) -> RID:
+	if not life_sheets.sheets.has(row.id):
+		queue_redraw()
+	return life_sheets.take(row.id,get_canvas_item())
+
 # Bề dày viền của khung thanh máu.
 func life_rim() -> float:
 	return minf(viewport_size.x/REFERENCE.x,viewport_size.y/REFERENCE.y)
@@ -170,35 +178,37 @@ func label(text:String,anchor:Vector2,size_px:int,color:Color):
 		x += widths[i]
 
 func draw_run(part:Array,at:Vector2,align:HorizontalAlignment,width:float,size_px:int):
-	draw_string_outline(font,at,part[0],align,width,size_px,4,OUTLINE)
-	draw_string(font,at,part[0],align,width,size_px,part[1])
+	font.draw_string_outline(canvas,at,part[0],align,width,size_px,4,OUTLINE)
+	font.draw_string(canvas,at,part[0],align,width,size_px,part[1])
 
 func _draw():
 	var ratio := get_viewport_rect().size/REFERENCE
 	var factor := minf(ratio.x,ratio.y)
 	var text_size := maxi(1,roundi(26*factor))
+	canvas = life_sheets.begin(get_canvas_item())
 	for row in rows:
 		var anchor:Vector2 = row.point
 		if row.bar:
 			var dimensions := (Vector2(120,15) if row.boss else Vector2(100,8))*factor
 			var frame := Rect2((anchor-Vector2(dimensions.x*0.5,dimensions.y)).round(),dimensions.round())
 			if track:
-				draw_texture_rect(track,frame,false)
+				track.draw_rect(canvas,frame,false)
 			else:
-				draw_rect(frame,OUTLINE)
+				RenderingServer.canvas_item_add_rect(canvas,frame,OUTLINE)
 			var fill := frame.grow(-factor)
 			fill.size.x *= row.percent/100.0
 			if fill.has_area():
 				if hp and not row.boss:
-					draw_texture_rect(hp,fill,false)
+					hp.draw_rect(canvas,fill,false)
 				else:
-					draw_rect(fill,Color("f5ff00") if row.boss else Color("d73337"))
+					RenderingServer.canvas_item_add_rect(canvas,fill,Color("f5ff00") if row.boss else Color("d73337"))
 			if row.icon:
 				var side := 22*factor
 				var center := anchor+Vector2(dimensions.x*0.5+19.7*factor,-7.5*factor)
-				draw_texture_rect(row.icon,Rect2(center-Vector2.ONE*side*0.5,Vector2.ONE*side),false)
+				row.icon.draw_rect(canvas,Rect2(center-Vector2.ONE*side*0.5,Vector2.ONE*side),false)
 			anchor.y -= dimensions.y+10*factor
 		if row.name:
 			label(row.name,anchor-Vector2(0,4*factor),text_size,row.color)
 		if row.title:
 			label(row.title,anchor-Vector2(0,(45 if row.name else 4)*factor),text_size,TITLE)
+		canvas = life_sheets.after(row.id,canvas)

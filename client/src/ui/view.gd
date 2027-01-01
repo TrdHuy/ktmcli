@@ -545,14 +545,17 @@ func track_life(hits:Array,now:int):
 	for row in headers.rows:
 		if row.bar and life_trail.touch(row.id,row,row.percent,struck.has(row.owner[1]),now):
 			place_life(row.id,"q"+row.id,headers,row,now)
-	life_trail.settle(plates if plates else role_headers)
+	life_trail.settle()
+	for labels in [headers,role_headers,plates]:
+		if labels:
+			labels.life_sheets.settle()
 
-# Chỗ và hình của thanh máu lấy từ lớp nhãn đang vẽ nó. plate: khóa của nhãn mới, labels: node nhãn cũ.
+# Chỗ, hình và tờ vẽ của thanh máu lấy từ lớp nhãn đang vẽ nó. plate: khóa của nhãn mới, labels: node nhãn cũ.
 func place_life(key,plate:String,labels:Control,row:Dictionary,now:int):
 	if plates and plates.layer:
-		life_trail.place(key,plates.life_box(plate),now,plates.life_rim(plate),plates.life_edge(plate))
+		life_trail.place(key,plates.life_sheet(plate),plates.life_box(plate),now,plates.life_rim(plate),plates.life_edge(plate))
 	else:
-		life_trail.place(key,labels.life_box(row),now,labels.life_rim())
+		life_trail.place(key,labels.life_sheet(row),labels.life_box(row),now,labels.life_rim())
 
 # Các mảnh của màn chính mà bảng thông báo nên chừa.
 func hud_pieces() -> Array:
