@@ -59,7 +59,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 
 - Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) luôn có một món được chọn: `seek()` tìm món nhiệm vụ đang cần, không có thì `arrange()` điền nốt
   các ô còn thiếu theo thứ tự bảng công thức. Không có món thì `choices.reason` nói vì sao, `status.hint` nói còn thiếu gì. Gói nội dung không có bảng
-  hàng của NPC, nên `source()` chỉ nói "tiệm trong thôn và thành". Đổi món thì "Chế tất cả" dừng.
+  hàng của NPC, nên `source()` lấy tên tiệm từ mô tả của món. Đổi món thì "Chế tất cả" dừng.
 
 ## Quy ước dữ liệu ra
 

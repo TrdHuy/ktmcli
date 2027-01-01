@@ -2,7 +2,6 @@ extends RefCounted
 
 # Mở bảng hay đổi một ô chọn thì các ô sau được chọn tiếp luôn (KiemTheMobile#465). Thứ tự lấy theo bảng công thức: loại thường của mỗi
 # nghề đứng trước, loại "Nhiệm vụ" đứng sau.
-const SHOP := "Mua ở tiệm trong thôn và thành."
 var data := {}
 var items := {}
 # Mã nhiệm vụ -> dòng của bảng nhiệm vụ, để biết nguyên liệu nào do nhiệm vụ phát.
@@ -84,8 +83,7 @@ func shortage() -> Dictionary:
 			return row
 	return {}
 
-# Lấy một nguyên liệu ở đâu. Gói nội dung không có bảng hàng của NPC nên chỉ nói được tiệm nói chung: nguyên liệu thô của những loại
-# chỉ một nghề có thì bán ở tiệm, còn nguyên liệu của loại nghề nào cũng có (Nhiệm vụ, Tạp hóa, Đặc biệt) thì không chắc.
+# Lấy một nguyên liệu ở đâu. Gói nội dung không có bảng hàng của NPC, nhưng mô tả của món bán ở tiệm ghi rõ tiệm nào.
 func source(id:int) -> String:
 	if not sources.has(id):
 		sources[id] = find_source(id)
@@ -100,13 +98,9 @@ func find_source(id:int) -> String:
 		for award in str(row.get("Taskaward","")).split("|",false):
 			if award.get_slice(",",0)==str(id):
 				return "Nhận từ nhiệm vụ %s."%row.Title
-	var owners := {}
-	for row in data.get("TotalRecipe",[]):
-		if row.ListStuffRequest.any(func(part): return int(part.ItemTemplateID)==id):
-			for other in data.TotalRecipe:
-				if int(other.Kind)==int(row.Kind):
-					owners[int(other.Belong)] = true
-	return SHOP if owners.size()==1 else "Chạm vào món để xem mô tả."
+	var words:String = items.get(str(id),{}).get("Intro","")
+	var at := words.findn("bán tại tiệm")
+	return "Mua tại"+words.substr(at+7).get_slice(".",0)+"." if at>=0 else "Chạm vào món để xem mô tả."
 
 # Kèm phần đang chọn, và lý do khi không có món nào để hiện. Nghề không có công thức nào thì không đưa ra.
 func choices() -> Dictionary:

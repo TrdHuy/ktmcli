@@ -69,7 +69,7 @@ static func run(root,Model,View,Session):
 	craft.select(31)
 	ui.update_status(craft.status())
 	assert(ui.cost.get_theme_color("font_color")==Color.GREEN and ui.once.disabled)
-	assert(ui.hint.text=="Thiếu C: có 0/2. Mua ở tiệm trong thôn và thành.",ui.hint.text)
+	assert(ui.hint.text=="Thiếu C: có 0/2. Chạm vào món để xem mô tả.",ui.hint.text)
 	assert(ui.gain.text=="Kinh nghiệm nghề +80")
 	var components:Dictionary = craft.components()
 	assert(components.products.size()==2 and components.materials.size()==1)
