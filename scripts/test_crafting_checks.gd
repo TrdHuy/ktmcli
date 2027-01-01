@@ -92,7 +92,7 @@ func check_arrangement(craft,snapshot:Dictionary):
 	# Kết cánh (2265) là dược liệu quý, không tiệm nào bán.
 	assert(model.source(2184)=="Mua tại tiệm binh khí." and model.source(2264)=="Mua tại tiệm thuốc." and model.source(2265)=="Chạm vào món để xem mô tả.")
 	assert(model.source(2194)=="Gia công ở nghề Khoáng.")
-	assert(model.source(2384)=="Nhận từ nhiệm vụ Tầm Sư Học Nghệ." and model.source(2436)=="Chạm vào món để xem mô tả.")
+	assert(model.source(2384)=="Nhận từ nhiệm vụ Tầm Sư Học Nghệ, mất thì mua lại ở tiệm nguyên liệu." and model.source(2436)=="Chạm vào món để xem mô tả.")
 	# Mười nhiệm vụ chính dạy chế tạo đều mở đúng món. Nhiệm vụ Thương hội cần món không công thức nào làm ra, nên về mặc định.
 	var lessons := 0
 	for row in model.quests.values():

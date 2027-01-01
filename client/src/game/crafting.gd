@@ -97,7 +97,7 @@ func find_source(id:int) -> String:
 	for row in quests.values():
 		for award in str(row.get("Taskaward","")).split("|",false):
 			if award.get_slice(",",0)==str(id):
-				return "Nhận từ nhiệm vụ %s."%row.Title
+				return "Nhận từ nhiệm vụ %s, mất thì mua lại ở tiệm nguyên liệu."%row.Title
 	var words:String = items.get(str(id),{}).get("Intro","")
 	var at := words.findn("bán tại tiệm")
 	return "Mua tại"+words.substr(at+7).get_slice(".",0)+"." if at>=0 else "Chạm vào món để xem mô tả."

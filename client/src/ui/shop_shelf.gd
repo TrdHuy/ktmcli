@@ -33,6 +33,16 @@ func clear():
 	events.clear()
 	scroll_vertical = 0
 
+# Cuộn tới món của nhiệm vụ: món đó có thể nằm cuối tiệm, người mới mở ra không thấy.
+func show_goal():
+	if not cards.any(func(card): return card.row.get("goal",0)>0):
+		return
+	await get_tree().process_frame                              # lưới xếp xong mới biết chỗ của thẻ
+	for card in cards:
+		if card.row.get("goal",0)>0:
+			ensure_control_visible(card.node)
+			return
+
 func get_item_text(index:int) -> String:
 	var card:Dictionary = cards[index]
 	return card.price.get_parsed_text()+(" · "+card.limit.text if card.limit.text else "")

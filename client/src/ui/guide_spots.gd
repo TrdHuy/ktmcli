@@ -61,6 +61,7 @@ func seek(name:String) -> Array:
 		"hud.skills": return [view.skill_tree.launch]
 		"hud.settings": return [view.settings.launch]
 		"hud.talk": return [view.npc_talk]
+		"hud.crafting": return [view.crafting.launch]
 		"quest.main": return quest()
 		"quest.tab": return [] if view.team.mini.quests.button_pressed else [view.team.mini.quests]
 		"quest.unfold": return [view.team.mini.expand]
@@ -101,11 +102,13 @@ func seek(name:String) -> Array:
 				return [view.skill_tree.tabs,tabs[1].get_global_rect().merge(tabs[-1].get_global_rect())]
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
+		"crafting.make": return [view.crafting.once]
 		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
 		"item.close": return [view.item_details.close]
 		"bag.close": return [view.bag.close]
 		"shop.close": return [view.shop.close]
 		"skills.close": return [view.skill_tree.close]
+		"crafting.close": return [view.crafting.close]
 		"profile.close": return [view.profile.allocation.close if view.profile.allocation.visible else view.profile.leave]
 	return []
 

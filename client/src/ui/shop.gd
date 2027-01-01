@@ -259,6 +259,7 @@ func switch_to(index:int):
 			set_process(true)
 	next_tick = 0
 	select(-1)
+	rows.show_goal()
 
 # Hình món và hình tiền dùng trên kệ và trong hộp mua.
 func pictures() -> Dictionary:

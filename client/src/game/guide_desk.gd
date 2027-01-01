@@ -145,6 +145,7 @@ func mark():
 					cell.wearable = sight.wearable and cell.equip and not cell.blocked and vacant(item)
 			"shop":
 				var wanted := props(id,3)
+				wanted.merge(stuff(id))
 				for offer in view.data.state.offers:
 					var item := int(offer.get("source",{}).get(2,-1))
 					offer.goal = maxi(0,wanted.get(item,0)-sight.items.get(item,0))
@@ -164,7 +165,7 @@ func answer(state:Dictionary,id:int):
 			given = int(key)                                       # bảng "Tiếp nhận" hiện sau đó chỉ có mã, không có tên
 			return
 
-# Món mà nhiệm vụ chính bắt dùng (4) hoặc mua (3) -> số lượng.
+# Món mà nhiệm vụ chính bắt dùng (4), mua (3) hoặc chế tạo (10) -> số lượng.
 func props(id:int,kind:int) -> Dictionary:
 	var row:Dictionary = field.tasks.definitions.get(str(id),{})
 	var result := {}
@@ -172,6 +173,20 @@ func props(id:int,kind:int) -> Dictionary:
 		for code in str(row.get("PropsName","")).split(",",false):
 			if code.strip_edges().is_valid_int():
 				result[int(code)] = int(row.TargetNum)
+	return result
+
+# Nguyên liệu của món mà nhiệm vụ chính bắt chế tạo (10) -> số lượng. Món đã có trong túi thì thôi.
+func stuff(id:int) -> Dictionary:
+	var result := {}
+	var made := props(id,10)
+	for product in made:
+		if sight.items.get(product,0)>=made[product]:
+			continue
+		for recipe in field.tables.get("trades",{}).get("TotalRecipe",[]):
+			if recipe.ListProduceOut.any(func(row): return int(row.ItemTemplateID)==product):
+				for row in recipe.ListStuffRequest:
+					result[int(row.ItemTemplateID)] = int(row.Number)*made[product]
+				break
 	return result
 
 func vacant(id:int) -> bool:

@@ -158,5 +158,10 @@ func shelf(images:Dictionary):
 	assert(ui.shop.section==1 and ui.shop.counter.visible and not rows.visible)
 	await tap(middle(ui.shop.tabs[0]))
 	assert(ui.shop.section==0 and rows.is_visible_in_tree() and rows.item_count==20)
+	# Món nhiệm vụ nằm cuối tiệm (KiemTheMobile#465): mở ra là thấy ngay.
+	ui.shop.offers[19].goal = 1
+	ui.shop.switch_to(0)
+	await frames(4)
+	assert(rows.get_global_rect().encloses(rows.cards[-1].node.get_global_rect().grow(-1)),"món nhiệm vụ cuối tiệm")
 	await tap(middle(ui.shop.close))
 	assert(not ui.shop.visible and ui.shop.events.pop_back().action=="close")
