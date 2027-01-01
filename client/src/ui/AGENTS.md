@@ -147,6 +147,9 @@ Không cần port nào.
 - Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ
   đâu, nên đồ nhặt, đồ mua, thưởng nhiệm vụ và thư đều hiện như nhau.
 
+- Bảng Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) không tự chọn gì: ô chọn, món đang chọn, lý do trống và câu nhắc đều lấy từ game. Nút
+  Chế (`once`) tạo một lần và chỉ đổi `disabled`, lời dẫn chỉ vào được. Nút `guide` mở phần giải thích `help`, đó là việc riêng của ui.
+
 ## Các file bọc
 
 | File | Việc |

@@ -29,6 +29,7 @@ func check_production():
 	craft.observe(snapshot)
 	menu.refresh(craft.choices(),0)
 	assert(menu.menus[1].item_count>1)
+	check_arrangement(craft,snapshot)
 	craft.choose(1,5,1)
 	var list:Dictionary = craft.choices()
 	assert(list.levels.size()==1 and list.recipes[1]=="B")
@@ -59,6 +60,52 @@ func check_production():
 	assert(menu.experience.report.text.contains("100/"))
 	menu.free()
 	service.free()
+
+# Trên bảng công thức thật: nghề nào cũng mở ra là có món, không nghề nào mặc định vào loại "Nhiệm vụ", nghề không có công thức thì ẩn.
+func check_arrangement(craft,snapshot:Dictionary):
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	craft.items = JSON.parse_string(archive.read_file("items.json").get_string_from_utf8())
+	craft.quests = JSON.parse_string(archive.read_file("journal.json").get_string_from_utf8()).tasks
+	archive.close()
+	var model = preload("res://src/game/crafting.gd").new()
+	model.data = craft.data
+	model.items = craft.items
+	model.quests = craft.quests
+	craft.items = {"2184":{"Name":"A"},"2194":{"Name":"B"}}
+	var trades := {}
+	for group in range(1,12):
+		trades[group] = {2:25,3:0}
+	model.learn({"energy":[900,900],"trades":trades,"goods":[]})
+	var shown := []
+	for tab in [1,0]:
+		model.reset(tab)
+		for group in model.choices().categories:
+			model.arrange(group)
+			shown.append(group)
+			assert(model.selected and model.kind!=1 and not model.reason(),str(group))
+			assert(model.level==20 and model.components().materials.size()>0)
+	assert(shown==[1,2,3,4,5,6,7,8,9,10])
+	model.reset(1)
+	model.arrange()
+	assert([model.category,model.kind,model.level]==[1,5,20])
+	# Kết cánh (2265) là dược liệu quý, không tiệm nào bán.
+	assert(model.source(2184)=="Mua tại tiệm binh khí." and model.source(2264)=="Mua tại tiệm thuốc." and model.source(2265)=="Chạm vào món để xem mô tả.")
+	assert(model.source(2194)=="Gia công ở nghề Khoáng.")
+	assert(model.source(2384)=="Nhận từ nhiệm vụ Tầm Sư Học Nghệ." and model.source(2436)=="Chạm vào món để xem mô tả.")
+	# Mười nhiệm vụ chính dạy chế tạo đều mở đúng món. Nhiệm vụ Thương hội cần món không công thức nào làm ra, nên về mặc định.
+	var lessons := 0
+	for row in model.quests.values():
+		if int(row.TargetType)==10:
+			model.wanted = [int(row.PropsName)]
+			var found:bool = model.seek()
+			assert(found==(int(row.TaskClass)==0),row.Title)
+			if found:
+				lessons += 1
+				assert(model.makes(model.recipe,int(row.PropsName)) and not model.note,row.Title)
+	assert(lessons==10)
+	model.arrange(1,45)
+	assert(not model.selected and model.reason()=="Loại này cần nghề cấp 60. Nghề của bạn cấp 25.",model.reason())
 
 func check_sort():
 	var driver = preload("res://src/infra/network/driver.gd").new()

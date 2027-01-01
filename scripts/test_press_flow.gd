@@ -96,6 +96,9 @@ func check_split():
 
 func check_craft():
 	await push("Chế tạo",func(view): return view.crafting.launch)
+	await run(3)
+	var fresh = views[1].crafting
+	check(fresh.recipes.get_child(0).button_pressed and not fresh.once.disabled and fresh.materials.get_child_count()==1,"mở bảng là có món chọn sẵn, chế được")
 	# Danh sách xổ xuống của Godot mở cửa sổ riêng, nên chọn mục thẳng trên nút.
 	for pair in [[1,1],[2,4],[3,2]]:
 		both(func(_feed,view):

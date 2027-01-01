@@ -57,6 +57,10 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   khác thì truyền `other` là true, nếu không dáng đó được giữ khi sang bản đồ như của mình.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
+- Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) luôn có một món được chọn: `seek()` tìm món nhiệm vụ đang cần, không có thì `arrange()` điền nốt
+  các ô còn thiếu theo thứ tự bảng công thức. Không có món thì `choices.reason` nói vì sao, `status.hint` nói còn thiếu gì. Gói nội dung không có bảng
+  hàng của NPC, nên `source()` lấy tên tiệm từ mô tả của món. Đổi món thì "Chế tất cả" dừng.
+
 ## Quy ước dữ liệu ra
 
 - `View` mở bảng khi có thao tác hoặc server gửi; bảng đang mở (`Surface.panels`) thì gửi lại khi dữ liệu đổi. Không gửi mỗi
