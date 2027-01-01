@@ -29,7 +29,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	cell.icon.pressed.emit()
 	assert(panel.events.pop_front().action=="info")
 	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
-	var card:Dictionary = tip.cards[0]
+	var card = tip.cards[0]
 	assert(card.icon.texture and card.title.text==skill.Name)
 	assert(card.body.get_parsed_text().contains("Cấp học: 1/20"))
 	assert(not card.body.get_parsed_text().contains("Cấp kế tiếp"))
@@ -156,7 +156,7 @@ static func check_colors(model,spells,symbols:Dictionary,tip):
 		assert(spans.contains("Cấp hiện tại: <color=#ffdd00>1/"))
 		if id==21:
 			assert(spans.contains("<color=#ffff1a>50</color> (<color=#cccccc>Vô</color>)"))
-		data.main.lines.append(["","ffffff","<color=red>[url=ghost]x[/url]</color>"])
+		data.main.sections[-1].rows.append({"text":"<color=red>[url=ghost]x[/url]</color>","value":"","tint":"ffffff","change":0})
 		tip.display(data,{},{})
 		labels[id] = tip.cards[0].body.get_parsed_text()
 		assert(not labels[id].contains("<color") and labels[id].contains("[url=ghost]x[/url]"))

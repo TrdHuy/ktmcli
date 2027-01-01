@@ -87,7 +87,7 @@ func dress(next):
 	kit.button(send,"chung/nut_chinh",34)
 	kit.entry(code,28)
 	cells.rims = kit.rims()
-	cells.face = kit.font(Kit.TEXT)
+	cells.face = kit.font(Kit.BRIGHT)
 	for button in placed.get_children()+[equipment]:
 		kit.cell(button)
 	for i in funds.size():

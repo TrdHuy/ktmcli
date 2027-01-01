@@ -34,6 +34,7 @@ static func plan(without:="") -> Dictionary:
 	made.put(Window_.DRAFT.get_base_dir(),{"rect":[450,784,774,155]})
 	made.put(Window_.DRAFT,{"rect":[20,15,734,125],"clip":true})
 	made.button(Window_.CHANNEL,[43,864,281,74])
+	made.picture(Window_.CHANNEL+"/Background",[0,0,281,74])
 	made.words(Window_.CHANNEL+"/Text",[0,0,281,74],{"wrap":true})
 	made.button(Window_.STICKER,[344,864,74,74])
 	made.button(Window_.VOICE,[1244,868,74,74])

@@ -104,6 +104,8 @@ Không cần port nào.
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
+- Chữ trong cụm nhân vật góc trái (tên, cấp, ba thanh và số, cả lúc thu gọn) dùng `brush` của `overlay.gd`, là font bút lông `FORMER` (KiemTheMobile#457).
+  Chữ khác của màn chính dùng font nội dung.
 - Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở
   hai trạng thái là hai hằng số cạnh nhau (`FACE`, `SMALL`, `MODE`, `SMALL_MODE`...), chỗ của ba thanh hỏi `hud.gauge_box()`. Dải dài theo số
   hiệu ứng; `hud.fold_spot()` là tâm nút. Bảng nhiệm vụ, tổ đội và bảng sự kiện dời lên cùng `LIFT`. Chưa đủ bộ hình mới thì không có nút này.
@@ -114,7 +116,7 @@ Không cần port nào.
   tới tận mũi nhọn (KiemTheMobile#425). Khung thanh mới thì đo đường viền lòng của nó rồi thêm vào `HOLLOWS`. Thanh trên đầu nhân vật và quái không cần khai:
   `nhan_lop.gd` tự cắt ruột theo hình khung lúc nạp gói (`duc_ruot()`).
 - Thanh máu lúc vừa đổi (KiemTheMobile#430): góc trái là `thanh_tre.gd` phủ lên ruột thanh, ruột và số vẽ theo `hien` của nó; trên đầu mình là
-  `life_trail.gd`. Cả hai ẩn khi máu đứng yên, và đặt thẳng ở mức mới khi giảm chuyển động. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
+  `life_trail.gd`, đổ màu theo đường viền lòng khung (`life_edge()` của `name_plates.gd`) để không lòi ra hai đầu nhọn (KiemTheMobile#456). Cả hai ẩn khi máu đứng yên, và đặt thẳng ở mức mới khi giảm chuyển động. Nhịp ở `RHYTHM` của `overlay.gd`, đo từ video mẫu của Owner; ngưỡng máu thấp là `LOW` ở `meters.gd`.
 - Mọi câu báo (`view.notice()`) nằm chung một bảng của `notifications.gd` (KiemTheMobile#405): tối đa ba câu, câu trùng liền nhau gộp
   thành `xN`, bảng đầy thì câu mới chờ. `view.uncovered()` khai những chỗ bảng này phải tránh. Cửa sổ khai qua `add_window()` thì có sẵn
   trong đó cả khung, hộp khác thì thêm vào hàm này. Chỗ trống không đủ cao thì bảng hiện lần lượt từng câu.
@@ -127,6 +129,11 @@ Không cần port nào.
 - Vệt sáng lướt ở Hoạt động, Phúc lợi, Quà nạp đầu (KiemTheMobile#300) là `glint.gd`, chỉ có khi màn đã mặc bộ hình mới. `top_functions.shine()` là chỗ
   duy nhất cho chạy hay dừng: dừng khi cụm ẩn hoặc thu gọn, có cửa sổ mở (`covered`, `view.layout()` khai), app ở nền, hoặc `calm` là true
   (giảm chuyển động). Vệt vẽ ở node con, đừng gắn vào `material` của nút.
+- Khung chi tiết (`item_details.gd`) dựng theo `PanelView.CARD`, không dò chữ. `item_card.gd` là một thẻ, `item_sheet.gd` là phần cuộn chia mục,
+  `item_skin.gd` giữ tên hình, font, cỡ chữ và kiểu thay thế khi gói thiếu món. Thẻ chỉ có `lines` thì vẽ thành một mục không tiêu đề. Phần chia mục là các node
+  `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
+  dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
+  (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng

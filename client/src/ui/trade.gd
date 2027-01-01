@@ -81,7 +81,7 @@ func dress(next):
 	kit.symbol(cancel,"chung/nut_dong",46)
 	purse.dress(kit)
 	inventory.rims = kit.rims()
-	inventory.face = kit.font(kit.TEXT)
+	inventory.face = kit.font(kit.BRIGHT)
 
 func input_money():
 	if not change.disabled and is_visible_in_tree():

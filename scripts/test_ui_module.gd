@@ -551,6 +551,12 @@ func compare(a:Node,b:Node,where:String):
 		var owner := shell if key=="visible" else b
 		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
 			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
+	# Thẻ chi tiết đã dựng lại (KiemTheMobile#447), test_item_card.gd và test_tooltip.gd đo chỗ đặt. Ở đây chỉ so các nút.
+	if b==view.item_details:
+		var labels := [a,b].map(func(panel): return panel.actions.get_children().map(func(node): return node.text) if panel.visible else [])
+		if labels[0]!=labels[1]:
+			fail("%s: nút của chi tiết món: main %s, module %s"%[where,labels[0],labels[1]])
+		return
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	# Bản cũ không có: đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo) và hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo).

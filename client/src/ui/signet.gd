@@ -98,7 +98,7 @@ func dress(next):
 	for cell in [target]+slots.get_children():
 		kit.cell(cell)
 	bag.rims = kit.rims()
-	bag.face = kit.font(kit.TEXT)
+	bag.face = kit.font(kit.BRIGHT)
 	purse.dress(kit)
 
 func artwork(textures:Dictionary):

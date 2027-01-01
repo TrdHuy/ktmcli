@@ -36,8 +36,8 @@ func verify():
 	var row := {"name":"Test","icon":"item","color":Color.YELLOW,"quality":"blue","units":7,
 		"author":"Creator","price":"Price","lines":[["Item","abcdef"]]}
 	var card := {"main":row,"other":{},"actions":[]}
-	var a:Dictionary = tip.cards[0]
-	var b:Dictionary = tip.cards[1]
+	var a = tip.cards[0]
+	var b = tip.cards[1]
 	tip.display(card,icons,textures)
 	await process_frame
 	assert(not b.box.visible and not tip.actions.visible)
@@ -45,7 +45,7 @@ func verify():
 	assert(a.stars.style=="blue" and a.stars.full==3 and a.stars.half)
 	assert(a.author.text=="Creator" and a.price.text=="Price")
 	assert(absf(a.box.get_global_rect().get_center().x-SIZE.x/2)<0.1)
-	assert(a.body.size.y>=a.body.get_content_height())
+	assert(a.body.size.y>=a.body.bottom)
 	var first_height:float = a.box.size.y
 	var other:Dictionary = row.duplicate(true)
 	other.icon = "unknown"
@@ -58,7 +58,7 @@ func verify():
 	tip.display(card,icons,textures)
 	await process_frame
 	assert(b.box.visible and b.box.get_global_rect().end.x<a.box.get_global_rect().position.x)
-	assert(a.box.size.y>first_height and a.body.size.y==680 and a.body.get_content_height()>680)
+	assert(a.box.size.y>first_height and Rect2(Vector2.ZERO,SIZE).encloses(a.box.get_global_rect()) and a.body.size.y in a.body.stops and a.body.bottom>a.body.size.y)
 	assert(b.stars.style=="orange" and b.stars.full==2 and not b.stars.half)
 	assert(b.icon.size==Vector2(64,64))
 	assert(tip.actions.get_child_count()==2 and tip.actions.visible)
@@ -69,7 +69,8 @@ func verify():
 	assert(action.get_global_rect().position.x>a.box.get_global_rect().end.x)
 	assert(action.get_global_rect().end.y<tip.actions.get_child(1).get_global_rect().position.y)
 	var marker:Vector2 = tip.close_icon.get_global_rect().get_center()
-	assert(marker.distance_to(Vector2(1573,122)/1.5)<2)
+	var corner:Vector2 = (marker-a.box.get_global_rect().position)/tip.group.scale
+	assert(absf(marker.x-1573/1.5)<2 and corner.distance_to(Vector2(761.8,39.5))<2)
 	assert(action.get_global_rect().get_center().distance_to(marker+Vector2(98.2,107.44)*tip.group.scale)<1)
 	tap(action.get_global_rect().get_center())
 	assert(not tip.visible and ui.drain()==[{"op":"pick"}])
@@ -79,7 +80,7 @@ func verify():
 	await process_frame
 	assert(a.icon.texture and a.icon.size==Vector2(100,100) and not a.backing.visible)
 	assert(a.short.text=="Brief" and not a.stars.visible and not b.box.visible)
-	assert(a.box.size.y==first_height and tip.actions.get_child_count()==0)
+	assert(a.box.size.y<=first_height and tip.actions.get_child_count()==0)
 	assert(a.body.get_parsed_text().strip_edges()=="Effect")
 	tap(tip.close.get_global_rect().get_center())
 	assert(not tip.visible and ui.drain().is_empty())

@@ -25,7 +25,7 @@ func dress(kit):
 	if not kit.ready(["chung/tien_do_khung","chung/tien_do_ruot"]):
 		return
 	kit.write(caption,kit.TEXT,19,Color.WHITE)
-	battery.add_theme_font_override("font",kit.font(kit.TEXT))
+	battery.add_theme_font_override("font",kit.font(kit.BRIGHT))
 	for row in [["background","chung/tien_do_khung"],["fill","chung/tien_do_ruot"]]:
 		battery.add_theme_stylebox_override(row[0],kit.box(row[1]))
 

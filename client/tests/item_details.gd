@@ -201,7 +201,7 @@ static func check_shop(panel,details,items:Dictionary,symbols:Dictionary):
 		var data:Dictionary = details.details({2:2},{},items,symbols,role,offer)
 		panel.display(data,{},{})
 		assert(footer.text=="Danh vọng A (Cấp 2) - B")
-		assert(footer.get_theme_color("font_color")== (Color.RED if score<2 else Color("00ff0f")))
+		assert(footer.get_theme_color("font_color")== panel.cards[0].Look.tone(Color.RED if score<2 else Color("00ff0f")))
 		assert(panel.cards[0].body.get_parsed_text().contains("Item\nLine"))
 		assert(data.main.lines[-1][2]=="<color=yellow>Item</color>\nLine")
 	# An unknown reputation category falls through to the mantle level.
@@ -210,10 +210,10 @@ static func check_shop(panel,details,items:Dictionary,symbols:Dictionary):
 		role.wealth = wealth
 		panel.display(details.details({2:2},{},items,symbols,role,offer),{},{})
 		assert(footer.text=="Vinh dự tài phú cấp 2")
-		assert((footer.get_theme_color("font_color")==Color.RED)==(wealth<300000))
+		assert((footer.get_theme_color("font_color")==panel.cards[0].Look.tone(Color.RED))==(wealth<300000))
 	role.wealth = 0
 	panel.display(details.details({2:2,14:{3:"Maker"}},{},items,symbols,role,offer),{},{})
-	assert(footer.text=="Maker" and footer.get_theme_color("font_color")==Color("00ff0f"))
+	assert(footer.text=="Maker" and footer.get_theme_color("font_color")==panel.cards[0].Look.tone(Color("00ff0f")))
 	print("PASS item intro, maker and shop reputation before indexed mantle requirement")
 
 static func check_gear(panel,details,items:Dictionary,symbols:Dictionary):
@@ -298,12 +298,12 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 static func check_wrapped_labels(panel,result:Dictionary):
 	var data := result.duplicate(true)
 	panel.display(data,{},{})
-	var base:Dictionary = panel.cards[0]
+	var base = panel.cards[0]
 	var original := [base.title.size,base.stars.position,base.body.position,base.footer.size]
-	data.main.name = "Thủy Hoàng Chiến Thần Băng Tinh Hương Nang - Chí mạng - Chưa cường hóa"
+	data.main.title = "Thủy Hoàng Chiến Thần Băng Tinh Hương Nang - Chí mạng - Chưa cường hóa"
 	data.main.author = "Danh vọng Liên đấu liên server (Cấp 3) - Thân mật"
 	data.main.price = "Giá mua: 9 Vạn 1234 Huyền Tinh hoàn mỹ"
-	data.other.name = data.main.name
+	data.other.title = data.main.title
 	panel.display(data,{},{})
 	for card in panel.cards:
 		for label in [card.title,card.author,card.price]:

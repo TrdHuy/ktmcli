@@ -3,6 +3,7 @@ extends SceneTree
 const LifeTrail = preload("res://src/ui/life_trail.gd")
 const Trail = preload("res://src/ui/thanh_tre.gd")
 const Overlay = preload("res://src/ui/overlay.gd")
+const Plates = preload("res://src/ui/name_plates.gd")
 const Meters = preload("res://src/ui/meters.gd")
 var failures := 0
 
@@ -19,6 +20,7 @@ func vitals(hp:int,top:=20000) -> Dictionary:
 
 func run():
 	trail()
+	shape()
 	gauge()
 	print("PASS life bars: đoạn kem, số chạy, ánh ngọc, máu thấp" if failures==0 else "FAILED %d"%failures)
 	quit(mini(failures,1))
@@ -92,6 +94,58 @@ func gauge():
 	hud.free()
 	bar.free()
 
+# Mọi lớp nằm trong hình của thanh, ở mọi mức máu (KiemTheMobile#456). Khung giả nhọn hai đầu, cắt lòng bằng đúng đường của gói thật.
+func shape():
+	var sheet := Image.create_empty(256,40,false,Image.FORMAT_RGBA8)
+	for x in 64:
+		for y in 40:
+			var deep := minf(x+0.5,63.5-x)-absf(y-19.5)          # lùi vào trong từ hai cạnh vát
+			var inner := deep>7 and y>5 and y<34
+			sheet.set_pixel(x,y,Color(0.08,0.08,0.08) if inner else Color(1,0.9,0.5) if deep>=0 else Color(1,1,1,0))
+	sheet.fill_rect(Rect2i(100,0,40,16),Color.WHITE)
+	var skin := {"le":0,"trai":20,"phai":20,"chu":[0,0],"tam":20.0,"lan":[14.4,6,14.4,34],"cao":20.0,"o":[0,0,64,40]}
+	var frames := {"thanh_hp":skin,"ruot":{"le":0,"o":[100,0,16,16]},"bong":{"le":0,"o":[120,0,16,16]}}
+	Plates.Layer.duc_ruot(sheet,frames)
+	check(skin.has("duc"),"khung giả phải cắt được lòng")
+	skin.duc[0].edge = Plates.Reader.outline(sheet,skin.duc[0])
+	check(skin.duc[0].edge.size()<=8,"đường viền thừa cột: %d"%skin.duc[0].edge.size())
+	var plates := Plates.new()
+	plates.layer = Plates.Layer.new()
+	root.add_child(plates)
+	plates.add_child(plates.layer)
+	var line := LifeTrail.new()
+	line.layer = Control.new()
+	plates.add_child(line.layer)
+	for scale in [0.6,1.0,1.7]:
+		var factor:float = scale*0.5
+		var frame := Rect2(30,40,170*scale,20*scale)
+		var inner := Rect2(frame.position+Vector2(skin.long[0]*factor,6*factor),Vector2(frame.size.x-(skin.long[0]+skin.long[1])*factor,28*factor))
+		plates.layer.ty = scale
+		plates.layer.song["q1"] = {"goc":Vector2.ZERO,"o":{},"thanh":[[inner,Color.RED,[skin.duc,frame,factor]]]}
+		var inside := func(at:Vector2,depth:float) -> bool:      # cách mép ngoài của khung ít nhất depth điểm hình
+			var spot := (at-frame.position)/factor
+			spot.x = minf(spot.x,frame.size.x/factor-spot.x)
+			return spot.x-absf(spot.y-20)>=depth-1.0 and spot.y>=minf(depth,5)-0.5 and spot.y<=40.5-minf(depth,5)
+		for level in range(0,101,4):
+			for case in [[level,minf(100,level+20),0,-10000,7.0],[minf(100,level+20),level,0,1000,7.0],[level,level,2000,-10000,0.0]]:
+				line.rows = [{"life":case[0],"trail":case[1],"last":1000,"healed":case[3],"flash":case[2],"box":plates.life_box("q1"),
+					"rim":minf(line.RIM,plates.life_rim("q1")),"edge":plates.life_edge("q1")}]
+				line.paint()
+				check(level in [0,100] or not line.corners.is_empty(),"không vẽ gì ở mức %d"%level)
+				for at in line.points:
+					if not inside.call(at,case[4]):
+						check(false,"cỡ %s, mức %s: điểm %s lòi ra ngoài thanh"%[scale,case,at-frame.position])
+						break
+	# Gói thiếu hình, hoặc nhãn cũ: lòng là hình chữ nhật, viền lóe không rộng hơn viền của khung.
+	plates.layer.song["q1"].thanh[0][2] = []
+	check(plates.life_edge("q1").is_empty() and plates.life_edge("q9").is_empty() and plates.life_rim("q9")>0,"thanh không có hình thì không có đường viền")
+	line.tracks["q"] = {"life":50.0,"trail":80.0,"gap":30.0,"since":0,"last":0,"healed":-10000,"flash":100,"seen":0,"box":Rect2(),"busy":true}
+	line.place("q",Rect2(10,10,98,6),1,1.0)
+	line.rows = line.moving
+	line.paint()
+	check(Array(line.points).all(func(at): return Rect2(9,9,100.01,8.01).has_point(at)),"thanh kiểu cũ: có lớp lòi ra ngoài khung")
+	plates.free()
+
 func trail():
 	var line := LifeTrail.new()
 	var labels := Control.new()
@@ -105,7 +159,7 @@ func trail():
 		var busy := []
 		for row in rows:
 			if line.touch(row[0],row[1],row[2],row.size()>3,clock[0]):
-				line.place(row[0],box,clock[0])
+				line.place(row[0],box,clock[0],1.0)
 				busy.append(row[0])
 		line.settle(labels)
 		return busy

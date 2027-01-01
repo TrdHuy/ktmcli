@@ -62,6 +62,15 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 		return {}
 	return card(groups[selected].rows[index],source,route,spells,symbols,factions,faction)
 
+# Một mục của khung chi tiết từ dãy dòng [chữ, màu, chữ có thẻ màu]. Dòng trống chỉ để giãn, bỏ ở đầu và cuối mục.
+static func section(kind:String,title:String,value:String,lines:Array) -> Dictionary:
+	var rows := lines.map(func(line): return {"text":line[-1] if line.size()>2 else line[0],"value":"","tint":line[1],"change":0})
+	while rows and rows[-1].text=="":
+		rows.pop_back()
+	while rows and rows[0].text=="":
+		rows.pop_front()
+	return {"kind":kind,"title":title,"value":value,"rows":rows}
+
 # Khung chi tiết của một kỹ năng. row gồm id, name, icon, short, level, bonus.
 static func card(row:Dictionary,learned,branch:int,spells,symbols:Dictionary,factions:Dictionary,faction:int) -> Dictionary:
 	var skill:Dictionary = spells.skill(row.id)
@@ -95,6 +104,7 @@ static func card(row:Dictionary,learned,branch:int,spells,symbols:Dictionary,fac
 				lines.append(["Yêu cầu hệ phái: "+label,"ff0000"])
 			else:
 				lines.append(formatter.colored_row("Yêu cầu hệ phái: "+Details.tinted(label,color)))
+	var parts := [section("intro","Mô tả","",lines.slice(0,1)),section("basic","Thông tin cơ bản","",lines.slice(2))]
 	if lines.size()>2:
 		lines.append(["","ffffff"])
 	var maximum:int = skill.MaxSkillLevel
@@ -102,15 +112,20 @@ static func card(row:Dictionary,learned,branch:int,spells,symbols:Dictionary,fac
 	if row.level>=0:
 		var first:int = 1 if row.level==0 else level
 		var caption := "Cấp học" if row.level==0 else "Cấp hiện tại"
+		var from := lines.size()+1
 		lines.append(formatter.colored_row(caption+": "+Details.tinted("%d/%d"%[first,maximum],"ffdd00"),"3dfff5"))
 		if row.level>0 and row.level>=maximum:
 			lines.append(["Đã đạt cấp cao nhất","ff0f0f"])
 		formatter.skill_lines(skill,spells.properties(row.id,first),first,spells,symbols,lines,support)
+		parts.append(section("skill",caption,Details.tinted("%d/%d"%[first,maximum],"ffdd00"),lines.slice(from)))
 		if row.level>0 and level<maximum:
 			lines.append(["","ffffff"])
+			from = lines.size()+1
 			lines.append(formatter.colored_row("Cấp kế tiếp: "+Details.tinted("%d/%d"%[level+1,maximum],"ffdd00"),"3dfff5"))
 			if skill.get("AttackRadius",0)>0:
 				lines.append(formatter.colored_row("Cự ly thi triển: "+Details.tinted(str(int(skill.AttackRadius)),"ffff1a"),"3d9eff"))
 			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines,support)
-	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
-		"icon":row.icon,"skill":true,"short":row.short,"author":"","price":""},"other":{},"actions":[]}
+			parts.append(section("skill","Cấp kế tiếp",Details.tinted("%d/%d"%[level+1,maximum],"ffdd00"),lines.slice(from)))
+	return {"main":{"name":row.name,"title":row.name,"forge":0,"color":Color.WHITE,"lines":lines,"tags":[],
+		"sections":parts.filter(func(part): return part.rows or part.value),"units":0,"quality":"","icon":row.icon,"skill":true,
+		"short":row.short,"author":"","price":"","coin":-1},"other":{},"actions":[]}
