@@ -23,13 +23,38 @@ func check_craft(scene,driver):
 	alternate.ID = 4
 	alternate.Belong = 2
 	scene.field.tables = {"trades":{"TotalRecipe":[recipe,alternate],"TotalRecipeDesc":[],"TotalSkill":[],"TotalExp":[]}}
-	scene.field.items = {"11":{"Name":"Sample"}}
+	scene.field.items = {"11":{"Name":"Sample","IconBundleDir":"","Icon":"","IsEquip":false}}
 	var book = scene.view.crafting
 	var opening := {"op":"production","action":"open"}
 	await scene.act(opening)
 	var craft = scene.game.world.forge.crafting
 	await scene.act(opening)
 	assert(is_same(scene.game.world.forge.crafting,craft) and book.panel.visible)
+	assert(book.once.disabled and book.reason.text and not book.products.get_child_count())
+	await scene.act({"op":"production","action":"close"})
+	# Có nhiệm vụ cần chế thì mở đúng món đó, kể cả khi món nằm ở nghề khác. Nhiệm vụ đã đủ hàng thì không tính.
+	scene.field.tables.trades.TotalSkill = [{"Gene":1,"Belong":1,"Name":"A"},{"Gene":0,"Belong":2,"Name":"B"}]
+	alternate.ListProduceOut = [{"ItemTemplateID":12,"Rate":100}]
+	alternate.ListStuffRequest = [{"ItemTemplateID":11,"Number":1}]
+	scene.field.items["12"] = scene.field.items["11"].merged({"Name":"Quest"},true)
+	scene.game.desk.session.merge({"energy":[6,6],"goods":[],"trades":{1:{2:1,3:0},2:{2:7,3:82}},"production":[]},true)
+	var tasks = scene.field.tasks
+	var kept := [tasks.definitions,tasks.active]
+	tasks.definitions = {"90":{"ID":90,"TargetType":10,"PropsName":"12","TaskClass":0,"TargetNum":1}}
+	for working in [true,false]:
+		tasks.active = [{1:1,2:90,3:0 if working else 1}] if working else []
+		await scene.act(opening)
+		craft = scene.game.world.forge.crafting
+		assert(craft.recipe.ID==(4 if working else 2) and craft.gene==(0 if working else 1))
+		assert(book.menus[0].text==("Chế tạo" if working else "Gia công") and book.recipes.get_child(0).button_pressed)
+		assert(book.products.get_child_count()==1 and book.materials.get_child_count()==int(working))
+		await scene.act({"op":"production","action":"close"})
+	tasks.definitions = kept[0]
+	tasks.active = kept[1]
+	alternate.ListProduceOut = recipe.ListProduceOut
+	alternate.ListStuffRequest = []
+	await scene.act(opening)
+	craft = scene.game.world.forge.crafting
 	for first in [false,true]:
 		var skills := {1:{2:1,3:0},2:{2:7,3:82}}
 		driver.character[56] = skills

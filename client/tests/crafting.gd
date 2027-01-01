@@ -31,16 +31,28 @@ static func run(root,Model,View,Session):
 	ui.refresh(craft.choices(),0)
 	ui.update_status(craft.status())
 	assert(ui.summary.text.contains("Tinh lực 999") and ui.experience.report.text=="N/A")
-	assert(ui.menus[1].text=="--- Danh mục ---" and ui.menus[2].disabled and not ui.cost.visible)
-	ui.changed(ui.menus[1].item_count-1,1)
-	assert(ui.events.pop_front().id==-1)
+	# Nghề A không có công thức nào nên không hiện ra.
+	assert(ui.menus[1].disabled and ui.menus[1].text=="Trống" and ui.reason.text=="Chưa có công thức nào." and not ui.cost.visible)
 	craft.reset(0)
-	craft.choose(2)
+	craft.arrange()
+	assert([craft.category,craft.kind,craft.level,int(craft.recipe.ID)]==[2,4,2,31] and craft.selected)
+	ui.refresh(craft.choices(),0)
+	assert(ui.menus.map(func(menu): return menu.text)==["Chế tạo","B","Type","Cấp độ 2"])
+	assert(ui.recipes.get_child(0).button_pressed and not ui.reason.text and ui.menus[3].item_count==1)
+	ui.changed(0,1)
+	assert(ui.events.pop_front()=={"op":"production","id":2,"action":"category"})
+	# Nghề chưa tới bậc thấp nhất của loại.
+	craft.skills = {2:{2:1,3:0}}
+	craft.arrange(2)
 	ui.refresh(craft.choices(),1)
-	assert(not ui.menus[2].disabled and ui.menus[3].disabled)
-	craft.choose(2,4)
-	ui.refresh(craft.choices(),2)
-	assert(ui.menus[3].get_item_text(0)=="Cấp độ 2" and ui.menus[3].item_count==2)
+	assert(not craft.selected and ui.reason.text=="Loại này cần nghề cấp 2. Nghề của bạn cấp 1.")
+	assert(ui.menus[3].disabled and ui.menus[3].text=="Chưa mở")
+	# Nhiệm vụ cần món chưa mở, rồi món đã mở.
+	craft.wanted = [999,16]
+	assert(craft.seek() and craft.note=="Nhiệm vụ cần B: nghề B phải đạt cấp 2, hiện cấp 1." and craft.status().hint==craft.note)
+	craft.skills = state.trades
+	assert(craft.seek() and craft.recipe.ID==31 and not craft.note)
+	craft.wanted = []
 	craft.choose(2,4,2)
 	var choices:Dictionary = craft.choices()
 	assert(choices.recipes.keys()==[31] and choices.cards[0].element=="Hệ Thủy")
@@ -52,11 +64,13 @@ static func run(root,Model,View,Session):
 	ui.update_status(craft.status())
 	assert(ui.summary.text.contains("Hoạt lực 6") and ui.experience.report.text=="180/900")
 	assert(ui.cost.get_theme_color("font_color")==Color.RED and ui.once.disabled)
+	assert(ui.cost.text=="Tốn 7 hoạt lực (có 6)" and ui.hint.text=="Thiếu hoạt lực: cần 7, đang có 6.")
 	craft.energy[0] = 7
 	craft.select(31)
 	ui.update_status(craft.status())
-	assert(ui.cost.get_theme_color("font_color")==Color.GREEN and not ui.once.disabled)
-	assert(ui.gain.text.contains("80"))
+	assert(ui.cost.get_theme_color("font_color")==Color.GREEN and ui.once.disabled)
+	assert(ui.hint.text=="Thiếu C: có 0/2. Mua ở tiệm trong thôn và thành.",ui.hint.text)
+	assert(ui.gain.text=="Kinh nghiệm nghề +80")
 	var components:Dictionary = craft.components()
 	assert(components.products.size()==2 and components.materials.size()==1)
 	assert(components.products[0].source[13]==1 and components.products[0].source[12]==100)
@@ -65,12 +79,22 @@ static func run(root,Model,View,Session):
 	var product = ui.products.get_child(0)
 	assert(product.get_child(1).get_theme_color("font_color")==Color.YELLOW)
 	assert(product.get_child(2).text=="65%" and ui.products.get_child(1).get_child(2).text=="35%")
+	var short = ui.materials.get_child(0).get_child(2)
+	assert(short.text=="Có 0/2" and short.get_theme_color("font_color")==Color.RED)
 	ui.materials.get_child(0).get_child(0).pressed.emit()
 	var inspect:Dictionary = ui.events.pop_front()
 	assert(inspect.op=="inspect_item" and inspect.row[2]==18 and inspect.row[9]==2)
 	craft.automatic = true
 	assert(craft.request().warning=="Số lượng C không đủ!" and not craft.automatic)
 	craft.goods = [{2:18,9:1},{2:18,9:1}]
+	craft.count()
+	ui.update_status(craft.status())
+	assert(not ui.once.disabled and ui.hint.text.begins_with("Đủ nguyên liệu."))
+	ui.display_components(craft.components(),{})
+	assert(ui.materials.get_child(0).get_child(2).text=="Có 2/2")
+	craft.wanted = [15]
+	assert(craft.status().hint.begins_with("Nhiệm vụ đang cần món này."))
+	craft.wanted = []
 	craft.automatic = true
 	var session = Session.new()
 	session.driver.free()
@@ -94,10 +118,21 @@ static func run(root,Model,View,Session):
 	state.energy[0] = 0
 	craft.observe(state)
 	ui.update_status(craft.status())
-	# Unity FinishProgress re-enables both craft buttons even if points changed.
-	assert(not ui.close.disabled and ui.all.visible and not ui.once.disabled)
+	# Unity mở lại hai nút chế dù đã hết hoạt lực. Ở đây nút khóa và nói thiếu gì, hồi đủ thì tự mở (KiemTheMobile#465).
+	assert(not ui.close.disabled and ui.all.visible and ui.once.disabled and ui.hint.text.begins_with("Thiếu hoạt lực"))
+	var button = ui.once
+	state.production = []
+	state.energy[0] = 7
+	state.goods = [{2:18,9:2}]
+	craft.observe(state)
+	ui.update_status(craft.status())
+	assert(not ui.once.disabled and ui.once==button)
+	ui.guide.pressed.emit()
+	assert(ui.help.visible)
+	ui.panel.hide()
+	assert(not ui.help.visible)
 	assert(ui.experience.report.text=="Cấp tối đa")
-	craft.choose(-1)
+	craft.choose(2,77)
 	ui.refresh(craft.choices(),1)
 	ui.update_status(craft.status())
 	assert(not ui.cost.visible and ui.once.disabled and not ui.products.get_child_count())
