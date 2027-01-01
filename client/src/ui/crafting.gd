@@ -87,6 +87,7 @@ var bubble_look := Button.new()
 var bubble_row := {}
 var headings := []
 var middle := Control.new()
+var seal:TextureRect            # dấu hệ trên đài đá, null khi chưa có bộ hình
 
 func _ready():
 	hide()
@@ -389,12 +390,11 @@ func dress_middle():
 		scenery.append_array([gorge,veil])
 	var stand := picture("dai_da",Rect2(62,472,490,141),TextureRect.STRETCH_SCALE,middle)
 	stage.emblem = null
-	var seal := TextureRect.new()
+	seal = TextureRect.new()
 	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	seal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	seal.mouse_filter = MOUSE_FILTER_IGNORE
 	put(seal,Rect2(275,545,64,63),"",middle)
-	middle.set_meta("seal",seal)
 	var base := ColorRect.new()
 	base.color = Color("f4ecd9")
 	base.mouse_filter = MOUSE_FILTER_IGNORE
@@ -688,7 +688,6 @@ func display_components(data:Dictionary,images:Dictionary):
 	about.text = " · ".join([choices.get("kinds",{}).get(row.get("kind",-1),"")]+([row.note] if row else []))
 	if row.get("locked",false):
 		about.text = "%s · Cấp %d"%[choices.kinds.get(row.kind,""),row.level]
-	var seal = middle.get_meta("seal",null)
 	if seal:
 		seal.texture = kit.image("che-tao/"+EMBLEMS[row.series-1]) if row.get("series",0)>0 else null
 	var chance := PackedStringArray()
