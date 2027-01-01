@@ -50,6 +50,8 @@ var clock := 0.0
 var calm := false                                            # giảm chuyển động: tay và mũi tên đứng yên
 var choice := false                                         # chỗ đang chỉ có nhiều nút để chọn
 var asking := false                                          # đang hỏi có bỏ qua cả hướng dẫn không
+var aim := Rect2()                                           # câu trả lời được gọi tên: tay chỉ thẳng vào đó, không cần mũi tên
+var rolled := 0                                              # câu trả lời đã cuộn tới, mỗi lần mở hội thoại một lần
 var led := {}                                                 # bảng lời dẫn đã đưa người chơi vào
 var ring:TextureRect
 var frame:Panel
@@ -182,6 +184,13 @@ func seek():
 		if led.has(name) and spots.spot(name+".close"):
 			found = name+".close"
 			break
+	var line := spots.named(cue.text) if found=="dialogue.answers" else null
+	# Hội thoại vừa mở thì danh sách chưa xếp xong, cuộn lại tới khi thấy. Thấy rồi thì để người chơi tự kéo.
+	if line and line.get_instance_id()!=rolled and (line.get_index()==0 or line.position.y>0):
+		if view.dialogue.scroll.get_global_rect().grow(2).encloses(line.get_global_rect()):
+			rolled = line.get_instance_id()
+		else:
+			view.dialogue.scroll.ensure_control_visible(line)
 	if found!=target:
 		target = found
 		clock = 0.0
@@ -196,7 +205,9 @@ func follow():
 	choice = spot.get("choice",false)
 	ring.visible = pointing and circle
 	frame.visible = pointing and not circle
-	arrow.visible = pointing
+	var line := spots.named(cue.text) if pointing and target=="dialogue.answers" else null
+	aim = line.get_global_rect().intersection(next_lit) if line else Rect2()
+	arrow.visible = pointing and not aim.has_area()
 	hand.visible = pointing and HANDS.has(cue.gesture)
 	if next_lit==lit:
 		return
@@ -303,9 +314,10 @@ func animate(delta:float):
 	if not hand.visible:
 		return
 	var phase := 0.6 if calm else fmod(clock,PERIOD)/PERIOD   # 0.6: ngón tay đang ở trên nút
-	var tip := lit.get_center()
+	var spot := aim if aim.has_area() else lit
+	var tip := spot.get_center()
 	if choice:                                                  # nhiều nút để chọn: tay đứng bên phải, không che chữ, không chỉ vào khe giữa
-		tip.x = lit.end.x-lit.size.x*0.14
+		tip.x = spot.end.x-spot.size.x*0.14
 	var key:String = HANDS[cue.gesture][1]
 	hand.modulate.a = 1.0
 	match cue.gesture:

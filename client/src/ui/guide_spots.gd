@@ -73,7 +73,11 @@ func seek(name:String) -> Array:
 		"shop.goal":
 			for card in view.shop.rows.cards:
 				if card.row.get("goal",0)>0:
-					return inside(card.node,view.shop.rows)
+					var found := inside(card.node,view.shop.rows)
+					if found:                                       # nửa dưới của thẻ là mua, hình ở nửa trên chỉ mở mô tả
+						var whole:Rect2 = card.node.get_global_rect()
+						found[1] = found[1].intersection(Rect2(whole.position+whole.size*Vector2(0,0.5),whole.size*Vector2(1,0.5)))
+					return found
 			return []
 		"shop.more": return [view.shop.more] if view.shop.lacking() else []
 		"shop.buy": return [view.shop.buy]
@@ -133,6 +137,17 @@ func quest() -> Array:
 		if node.item.get("main",false):
 			return inside(node.card,mini.tasks)
 	return []
+
+# Câu trả lời mà lời dẫn gọi đúng tên, lấy tên dài nhất. null khi lời dẫn không nhắc câu nào.
+func named(text:String) -> Button:
+	var found:Button = null
+	var longest := 2                                             # chữ quá ngắn thì dễ trùng ngẫu nhiên
+	for line in view.dialogue.answers.values():
+		var label:String = line.get_child(-1).get_parsed_text().strip_edges()
+		if label.length()>longest and label in text:
+			longest = label.length()
+			found = line
+	return found
 
 # Vùng chứa vừa các câu trả lời, không tính khoảng trống bên dưới.
 func answers() -> Array:

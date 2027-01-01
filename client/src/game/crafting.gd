@@ -77,12 +77,11 @@ func count():
 		if held.has(int(row[2])):
 			held[int(row[2])] += int(row[9])
 
-# Mọi nguyên liệu còn thiếu của món đang chọn -> số cần có.
-func lacking() -> Dictionary:
+# Mọi nguyên liệu của món đang chọn -> số cần có.
+func needs() -> Dictionary:
 	var result := {}
 	for row in recipe.get("ListStuffRequest",[]) if selected else []:
-		if held.get(int(row.ItemTemplateID),0)<int(row.Number):
-			result[int(row.ItemTemplateID)] = int(row.Number)
+		result[int(row.ItemTemplateID)] = int(row.Number)
 	return result
 
 # Nguyên liệu đầu tiên còn thiếu, {} khi đã đủ.
@@ -106,7 +105,7 @@ func find_source(id:int) -> String:
 	for row in quests.values():
 		for award in str(row.get("Taskaward","")).split("|",false):
 			if award.get_slice(",",0)==str(id):
-				return "Nhận từ nhiệm vụ %s, mất thì mua lại ở tiệm nguyên liệu."%row.Title
+				return "Nhận từ nhiệm vụ %s, mất thì mua lại ở tiệm Tạp Hóa."%row.Title
 	var words:String = items.get(str(id),{}).get("Intro","")
 	for clue in [["bán tại tiệm","Mua tại tiệm"],["rơi từ quái","Rơi từ quái"]]:
 		var at := words.findn(clue[0])

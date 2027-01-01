@@ -135,6 +135,20 @@ func run():
 		await process_frame
 	show_cue(cue("d",["quest.main","dialogue.quest"],"tap"),extent)
 	check(layer.target=="dialogue.quest" and layer.lit.encloses(ui.dialogue.answers[101].get_global_rect()),"dòng nhiệm vụ trong hội thoại: "+layer.target)
+	# Lời dẫn gọi tên một câu trả lời: cuộn tới, tay chỉ đúng dòng đó chứ không chỉ đầu danh sách.
+	var lines := {}
+	for i in 12:
+		lines[i+1] = "Món %d"%(i+1)
+	lines[11] = "<color=yellow>Khoáng thạch</color>"
+	ui.show_dialog({"title":"Chủ tiệm","body":"Mua gì?","items":[],"selectable":false,"id":1,"npc":2,"choices":lines})
+	var named := cue("ten",["dialogue.answers"],"tap")
+	named.text = "Chọn Khoáng thạch."
+	for i in 4:
+		show_cue(named,extent)
+		await process_frame
+	var row:Rect2 = ui.dialogue.answers[11].get_global_rect()
+	check(ui.dialogue.scroll.get_global_rect().grow(2).encloses(row) and not layer.arrow.visible and layer.hand.visible,"chưa cuộn tới dòng được gọi tên")
+	check(row.grow(4).intersects(layer.aim) and absf(layer.aim.get_center().y-row.get_center().y)<8,"tay chỉ sai dòng: %s %s"%[layer.aim,row])
 	ui.show_dialog({"close":true})
 
 	# Không chặn chạm: chỉ hai nút nhận bấm.
