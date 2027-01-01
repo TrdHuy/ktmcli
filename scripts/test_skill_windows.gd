@@ -31,7 +31,7 @@ func check_craft(scene,driver):
 	var craft = scene.game.world.forge.crafting
 	await scene.act(opening)
 	assert(is_same(scene.game.world.forge.crafting,craft) and book.panel.visible)
-	assert(book.once.disabled and book.reason.text and not book.products.get_child_count())
+	assert(book.once.disabled and book.empty.visible and book.empty.text and not book.title.text)
 	await scene.act({"op":"production","action":"close"})
 	# Có nhiệm vụ cần chế thì mở đúng món đó, kể cả khi món nằm ở nghề khác. Nhiệm vụ đã đủ hàng thì không tính.
 	scene.field.tables.trades.TotalSkill = [{"Gene":1,"Belong":1,"Name":"A"},{"Gene":0,"Belong":2,"Name":"B"}]
@@ -47,8 +47,8 @@ func check_craft(scene,driver):
 		await scene.act(opening)
 		craft = scene.game.world.forge.crafting
 		assert(craft.recipe.ID==(4 if working else 2) and craft.gene==(0 if working else 1))
-		assert(book.menus[0].text==("Chế tạo" if working else "Gia công") and book.recipes.get_child(0).button_pressed)
-		assert(book.products.get_child_count()==1 and book.materials.get_child_count()==int(working))
+		assert(book.modes[int(working)].button_pressed and book.list.lines[0].node.button_pressed)
+		assert(book.title.text==("Quest" if working else "Sample") and book.materials.get_child_count()==int(working))
 		await scene.act({"op":"production","action":"close"})
 	tasks.definitions = kept[0]
 	tasks.active = kept[1]
@@ -64,14 +64,19 @@ func check_craft(scene,driver):
 		craft.choose(1,5,1)
 		craft.select(2)
 		assert(craft.ready)
-		await scene.act({"op":"production","action":"once"})
+		await scene.act({"op":"production","action":"make","times":1})
 		assert(driver.sent.pop_front()==[50058,"2".to_utf8_buffer()])
+		# Đang chế mà bấm đóng hay chọn món khác thì bảng vẫn giữ nguyên, làm xong mới đóng.
+		await scene.act({"op":"production","action":"select","id":4})
+		assert(craft.recipe.ID==2)
 		await scene.act({"op":"production","action":"close"})
+		assert(scene.game.world.forge.leaving)
+		scene.game.world.forge.leaving = false
 		assert(book.panel.visible and craft.pending)
 		driver.ingest(WireFrame.frame(50058,""))
 		craft.choose(2,5,1)
 		craft.select(4)
-		await scene.act({"op":"production","action":"once"})
+		await scene.act({"op":"production","action":"make","times":1})
 		assert(craft.recipe.ID==4 and not craft.ready and not driver.sent)
 		var detail := WireFrame.frame(50057,"1:2:9")
 		var done := WireFrame.frame(50059,"2:2:9")
@@ -84,7 +89,7 @@ func check_craft(scene,driver):
 		assert(not craft.pending and craft.ready)
 	await check_refusal(scene,driver,craft)
 	await scene.act({"op":"production","action":"close"})
-	await scene.act({"op":"production","action":"once"})
+	await scene.act({"op":"production","action":"make","times":1})
 	assert(not book.panel.visible and not driver.sent)
 	# Without a matching local selection, the first field is the profession.
 	driver.ingest(WireFrame.frame(50059,"2:8:70"))
@@ -111,7 +116,7 @@ func check_refusal(scene,driver,craft):
 	driver.craft_feedback.clear()
 	driver.sent.clear()
 	var made:int = forge.made
-	await scene.act({"op":"production","action":"all"})
+	await scene.act({"op":"production","action":"make","times":0})
 	for i in 3:
 		forge.craft(0.1)
 	forge.desk.orders.clear()
@@ -132,7 +137,7 @@ func check_refusal(scene,driver,craft):
 	var kept := [scene.field.capacity,scene.field.inventory.entries]
 	scene.field.capacity = 1
 	scene.field.inventory.entries = [{2:11,3:-1,9:1}]
-	craft.automatic = true
+	craft.start(0)
 	for i in 5:
 		forge.craft(0.1)
 	assert(forge.desk.orders.is_empty() and not craft.automatic and craft.status().hint.begins_with("Túi đầy"))

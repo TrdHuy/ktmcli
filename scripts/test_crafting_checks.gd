@@ -27,21 +27,22 @@ func check_production():
 	craft.items = {"2184":{"Name":"A"},"2194":{"Name":"B"}}
 	var snapshot := {"energy":[0,4],"trades":service.character[56],"goods":[],"production":service.production}
 	craft.observe(snapshot)
-	menu.refresh(craft.choices(),0)
-	assert(menu.menus[1].item_count>1)
 	check_arrangement(craft,snapshot)
 	craft.choose(1,5,1)
-	var list:Dictionary = craft.choices()
-	assert(list.levels.size()==1 and list.recipes[1]=="B")
-	menu.refresh(list,3)
 	craft.select(1)
+	var list:Dictionary = craft.choices()
+	assert(list.trades.size()==5 and list.trades[0]=={"id":1,"name":craft.trade(1).Name,"level":1} and list.chosen==1)
+	assert(craft.listing(craft.recipe).name=="B" and craft.listing(craft.recipe).level==1)
+	list.rows = [craft.listing(craft.recipe)]
+	menu.refresh(list,0)
 	assert(not craft.ready)
 	craft.energy[1] = 5
 	craft.select(1)
 	craft.automatic = true
 	assert(craft.request().has("warning") and not craft.automatic)
 	craft.goods = [{2:2184,9:1},{2:2184,9:2}]
-	assert(craft.quantity(2184)==3 and craft.details().contains("3/1"))
+	craft.count()
+	assert(craft.stock[2184]==3 and craft.components().materials[0].owned==3 and craft.times(craft.recipe)==1)
 	assert(craft.request()=={"op":"craft","id":1})
 	service.ingest(server_frame(50058,"1"))
 	craft.begin()
@@ -52,12 +53,12 @@ func check_production():
 	service.ingest(server_frame(50059,"1:2:100"))
 	assert(service.production==[50058,50059])
 	craft.observe(snapshot)
-	assert(craft.ready and not craft.pending and craft.rank()==2)
+	assert(craft.ready and not craft.pending and craft.trade_level(1)==2)
 	assert(craft.status().text.contains("100/"))
 	service.ingest(server_frame(50059,"-1"))
-	assert(service.production.size()==3 and craft.rank()==2)
+	assert(service.production.size()==3 and craft.trade_level(1)==2)
 	menu.update_status(craft.status())
-	assert(menu.experience.report.text.contains("100/"))
+	assert(menu.tally.text.begins_with("EXP 100/") and menu.rank.text.ends_with("cấp 2"))
 	menu.free()
 	service.free()
 
@@ -80,11 +81,14 @@ func check_arrangement(craft,snapshot:Dictionary):
 	var shown := []
 	for tab in [1,0]:
 		model.reset(tab)
-		for group in model.choices().categories:
+		for group in model.choices().trades.map(func(row): return row.id):
 			model.arrange(group)
 			shown.append(group)
 			assert(model.selected and model.kind!=1 and not model.reason(),str(group))
 			assert(model.level==20 and model.components().materials.size()>0)
+			# Dòng nào của nghề cũng đủ tên và cấp, món nghề chưa tới thì mang khóa.
+			var rows:Array = model.rows_of(group).map(model.listing).filter(func(row): return not row.is_empty())
+			assert(rows.size()==model.rows_of(group).size() and rows.all(func(row): return row.locked==(row.level>25) and row.name),str(group))
 	assert(shown==[1,2,3,4,5,6,7,8,9,10])
 	model.reset(1)
 	model.arrange()
@@ -107,7 +111,16 @@ func check_arrangement(craft,snapshot:Dictionary):
 				assert(model.makes(model.recipe,int(row.PropsName)) and not model.note,row.Title)
 	assert(lessons==10)
 	model.arrange(1,45)
-	assert(not model.selected and model.reason()=="Loại này cần nghề cấp 60. Nghề của bạn cấp 25.",model.reason())
+	assert(not model.selected and model.locked and not model.reason())
+	assert(model.status().hint=="Cần nghề %s cấp 60, hiện cấp 25."%model.trade(1).Name,model.status().hint)
+	# Từ vũ khí sang công thức của nguyên liệu, rồi quay lại đúng món.
+	model.reset(0)
+	model.arrange(6)
+	var first := int(model.recipe.ID)
+	var stuff := int(model.recipe.ListStuffRequest[0].ItemTemplateID)
+	assert(model.follow(stuff) and model.gene==1 and model.makes(model.recipe,stuff) and model.choices().back)
+	model.back()
+	assert(int(model.recipe.ID)==first and model.gene==0 and not model.choices().back)
 
 func check_sort():
 	var driver = preload("res://src/infra/network/driver.gd").new()

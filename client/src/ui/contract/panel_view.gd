@@ -46,7 +46,7 @@ const PANELS := {
 #   back: tên món của công thức sẽ quay lại sau khi sang công thức của một nguyên liệu, rỗng thì không có nút quay lại.
 # - row: series: 1-5 theo ngũ hành, 0 là không có hệ. locked: nghề chưa đủ cấp.
 #   ui tự tìm và lọc trên rows, không hỏi lại game.
-# - part: một nguyên liệu. owned: số đang có, need: số cho một lần. source: câu chỉ chỗ lấy. recipe: công thức làm ra nó, -1 là không có.
+# - part: một nguyên liệu. owned: số đang có, need: số cho một lần. where: câu chỉ chỗ lấy. recipe: công thức làm ra nó, -1 là không có.
 # - status: most là số lần làm được lúc này theo nguyên liệu và điểm, 0 khi túi đầy. made, total: đợt đang chạy, total 0 là không có đợt.
 #   stopping: người chơi đã bấm Dừng, lần đang chế vẫn chạy nốt. warnings: mọi thứ đang thiếu, mỗi dòng một câu. refill: câu chỉ cách hồi điểm.
 #   exp, goal: kinh nghiệm nghề và mốc lên cấp; goal 0 là đã cao nhất.
@@ -55,7 +55,7 @@ const PANELS := {
 const CRAFTING := {
 	"choices": ["gene","trades","trade","kinds","rows","chosen","back"],
 	"row": ["id","name","kind","level","series","icon","color","locked"],
-	"part": ["owned","need","source","recipe"],
+	"part": ["owned","need","where","recipe"],
 	"status": ["most","made","total","stopping","warnings","refill","exp","goal"],
 }
 

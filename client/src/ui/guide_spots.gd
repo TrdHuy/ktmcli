@@ -107,8 +107,24 @@ func seek(name:String) -> Array:
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
 		"crafting.make": return [view.crafting.once]
-		"crafting.filters": return [view.crafting.panel,view.crafting.menus[0].get_global_rect().merge(view.crafting.menus[3].get_global_rect())]
-		"crafting.parts": return [view.crafting.parts]
+		"crafting.filters":
+			var open:Array = [view.crafting.kinds,view.crafting.levels]+([view.crafting.series] if view.crafting.series.visible else [])
+			var area:Rect2 = view.crafting.search.get_global_rect()
+			for menu in open:
+				area = area.merge(menu.get_global_rect())
+			return [view.crafting.panel,area]
+		"crafting.parts": return [view.crafting.column]
+		"crafting.refine": return [view.crafting.modes[0]]
+		"crafting.forge": return [view.crafting.modes[1]]
+		"crafting.trades": return [view.crafting.trade_row]
+		"crafting.list": return [view.crafting.list]
+		"crafting.goal":
+			for line in view.crafting.list.lines:
+				if line.node.visible and line.row.id==view.crafting.choices.chosen:
+					return inside(line.node,view.crafting.list)
+			return []
+		"crafting.stage": return [view.crafting.middle]
+		"crafting.amount": return [view.crafting.panel,view.crafting.less.get_global_rect().merge(view.crafting.most.get_global_rect())]
 		"crafting.close": return [view.crafting.close]
 		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
 		"item.close": return [view.item_details.close]

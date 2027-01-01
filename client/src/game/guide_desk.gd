@@ -71,6 +71,9 @@ func advance(delta:float,ready:bool,bench:Dictionary):
 	look(delta,ready)
 	sight.product = bench.product
 	sight.crafted = bench.made
+	sight.craft_gene = bench.gene
+	sight.craft_trade = bench.trade
+	sight.crafting = bench.running
 	needs = bench.needs
 	mark()
 	cue = tutorial.step(sight)

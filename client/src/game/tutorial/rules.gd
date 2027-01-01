@@ -73,5 +73,8 @@ func test(rule:Dictionary,sight:Sight) -> bool:
 		"idle": return idle>=rule.seconds
 		"product": return sight.product==int(rule.id)
 		"crafted": return sight.crafted>made
+		"craft_gene": return sight.craft_gene==int(rule.gene)
+		"craft_trade": return sight.craft_trade==int(rule.id)
+		"crafting": return sight.crafting
 	# read: chỉ xong khi bấm Tiếp, xem next(). started: bước chỉ hiện trong lượt của start().
 	return false

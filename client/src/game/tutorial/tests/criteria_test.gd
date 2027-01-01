@@ -65,6 +65,9 @@ func kinds():
 		"panel":[{"name":"bag"},func(s): s.panels = {"bag":true},func(s): s.panels = {"shop":true}],
 		"product":[{"id":7.0},func(s): s.product = 7,func(s): s.product = 8],
 		"crafted":[{},func(s): s.crafted = 1,func(_s): pass],
+		"craft_gene":[{"gene":1.0},func(s): s.craft_gene = 1,func(s): s.craft_gene = 0],
+		"craft_trade":[{"id":6.0},func(s): s.craft_trade = 6,func(s): s.craft_trade = 7],
+		"crafting":[{},func(s): s.crafting = true,func(_s): pass],
 		"idle":[{"seconds":1.0},func(_s): pass,func(s): s.touched = true],
 	}
 	check(cases.size()==Tutorial.Scenario.CONDITIONS.size()-2,"phải thử mọi loại điều kiện trừ read, started")
