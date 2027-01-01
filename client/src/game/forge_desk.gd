@@ -271,7 +271,9 @@ func bench() -> Dictionary:
 	return {"product":int(products[0].ItemTemplateID) if products and desk.showing("crafting") else 0,"made":made,"needs":crafting.needs()}
 
 func send_recipe():
-	if crafting.ready and not crafting.status().sufficient:
+	crafting.full = field.full()
+	# Biết trước server sẽ từ chối thì không gửi.
+	if crafting.ready and (crafting.full or not crafting.status().sufficient):
 		crafting.automatic = false
 		crafting.done = -1                                     # dừng giữa chừng thì phải nói vì sao
 		desk.notice(crafting.status().hint)
@@ -288,6 +290,7 @@ func craft(delta:float):
 		return
 	# Trả lời bắt đầu của server đưa thanh tiến độ về 0 trong một khung.
 	crafting.advance(delta)
+	crafting.full = field.full()
 	crafting.observe(desk.session)
 	made += desk.session.production.count(50059)
 	# Nghề vừa lên cấp có thể mở bậc mới; chế xong, mua hay bán thì số nguyên liệu đổi.

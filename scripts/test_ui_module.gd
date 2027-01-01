@@ -309,7 +309,7 @@ func to_views(rows:Array) -> Array:
 			"crystals.display": out.append(["crystals",{"state":a[0],"opening":a[2]}])
 			"crafting.refresh": out.append(["crafting",{"choices":a[0].merged({"category":-1,"kind":-1,"level":-1,"chosen":-1,"reason":""}),"depth":a[1]}])
 			"crafting.display_components": out.append(["crafting_parts",{"parts":a[0]}])
-			"crafting.update_status": out.append(["crafting_status",{"status":a[0].merged({"unit":"","points":0,"able":a[0].ready,"hint":""})}])
+			"crafting.update_status": out.append(["crafting_status",{"status":a[0].merged({"unit":"","points":0,"able":a[0].ready,"hint":"","finished":false,"refused":false})}])
 			"profile.receive":
 				if a[0].has(1) and (a[0][2] or old.ui.profile.panel.visible):
 					out.append(["profile",{"attributes":a[0][1]}])
