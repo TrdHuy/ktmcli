@@ -21,6 +21,7 @@ var submission = Submission.new()
 var gift := false
 var crafting = Crafting.new()
 var crafting_status := {}
+var made := 0                   # số lần chế xong từ lúc vào game
 # Cấp nghề và số nguyên liệu mà bảng đang hiện.
 var crafting_level := -1
 var crafting_held := {}
@@ -212,6 +213,7 @@ func produce(data:Dictionary):
 			depth = 3
 		"select":
 			crafting.note = ""
+			crafting.done = -1
 			crafting.select(data.id)
 			show_parts()
 		"once":
@@ -263,9 +265,15 @@ func describe(rows:Array):
 		card.name = field.rating.label(field.items[str(card.id)],0,false)
 	Bag.decorate(cells,field.items,desk.item_context())
 
+# Những gì phần hướng dẫn cần biết về bảng chế tạo: món đang chọn, số lần đã chế, nguyên liệu còn thiếu.
+func bench() -> Dictionary:
+	var products:Array = crafting.recipe.get("ListProduceOut",[]) if crafting.selected else []
+	return {"product":int(products[0].ItemTemplateID) if products and desk.showing("crafting") else 0,"made":made,"short":crafting.lacking()}
+
 func send_recipe():
 	if crafting.ready and not crafting.status().sufficient:
 		crafting.automatic = false
+		crafting.done = -1                                     # dừng giữa chừng thì phải nói vì sao
 		desk.notice(crafting.status().hint)
 		return
 	var order:Dictionary = crafting.request()
@@ -281,6 +289,7 @@ func craft(delta:float):
 	# Trả lời bắt đầu của server đưa thanh tiến độ về 0 trong một khung.
 	crafting.advance(delta)
 	crafting.observe(desk.session)
+	made += desk.session.production.count(50059)
 	# Nghề vừa lên cấp có thể mở bậc mới; chế xong, mua hay bán thì số nguyên liệu đổi.
 	if crafting_level!=crafting.trade_level(crafting.category):
 		if not crafting.selected and not crafting.note:

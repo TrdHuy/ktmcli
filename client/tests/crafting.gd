@@ -119,7 +119,8 @@ static func run(root,Model,View,Session):
 	craft.observe(state)
 	ui.update_status(craft.status())
 	# Unity mở lại hai nút chế dù đã hết hoạt lực. Ở đây nút khóa và nói thiếu gì, hồi đủ thì tự mở (KiemTheMobile#465).
-	assert(not ui.close.disabled and ui.all.visible and ui.once.disabled and ui.hint.text.begins_with("Thiếu hoạt lực"))
+	assert(not ui.close.disabled and ui.all.visible and ui.once.disabled and ui.hint.text=="Chế xong, món mới đã vào túi. Muốn làm thêm thì gom đủ nguyên liệu và hoạt lực.")
+	assert(ui.hint.get_theme_color("font_color")==Color.GREEN)
 	var button = ui.once
 	state.production = []
 	state.energy[0] = 7
@@ -127,10 +128,9 @@ static func run(root,Model,View,Session):
 	craft.observe(state)
 	ui.update_status(craft.status())
 	assert(not ui.once.disabled and ui.once==button)
+	ui.events = []
 	ui.guide.pressed.emit()
-	assert(ui.help.visible)
-	ui.panel.hide()
-	assert(not ui.help.visible)
+	assert(ui.events==[{"op":"guide_start","name":"crafting"}])
 	assert(ui.experience.report.text=="Cấp tối đa")
 	craft.choose(2,77)
 	ui.refresh(craft.choices(),1)

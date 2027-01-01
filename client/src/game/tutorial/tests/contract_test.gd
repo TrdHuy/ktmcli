@@ -53,6 +53,8 @@ class FakeTutorial extends Tutorial.Tutorial:
 	func next(id: String) -> void:
 		if cue and cue.id==id and cue.next:
 			finish()
+	func start(name: String) -> bool:
+		return steps.any(func(row): return row.when.any(func(rule): return rule["is"]=="started" and rule.name==name))
 	func skip() -> void:
 		off = true
 		cue = null
@@ -103,6 +105,7 @@ func run():
 	check(tutorial.step(sight)==null and tutorial.skipped() and tutorial.take_progress().skipped,"bỏ qua thì im và phải lưu")
 	tutorial.restart()
 	check(tutorial.step(sight).id=="chao" and not tutorial.skipped(),"bật lại thì chỉ lại từ đầu")
+	check(not tutorial.start("crafting"),"kịch bản không có lượt này thì trả false")
 	tutorial.close()
 	check(tutorial.step(sight)==null,"rời game thì thôi")
 	return problems

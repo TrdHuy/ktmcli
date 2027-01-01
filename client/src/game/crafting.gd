@@ -26,6 +26,7 @@ var selected := false
 var sufficient := false
 var displayed_skill := -1
 var pending := false
+var done := -1                  # công thức vừa chế xong, -1 khi đã chuyển sang món khác
 var automatic := false
 var duration := -1.0
 var elapsed := 0.0
@@ -75,6 +76,14 @@ func count():
 	for row in goods:
 		if held.has(int(row[2])):
 			held[int(row[2])] += int(row[9])
+
+# Mọi nguyên liệu còn thiếu của món đang chọn -> số cần có.
+func lacking() -> Dictionary:
+	var result := {}
+	for row in recipe.get("ListStuffRequest",[]) if selected else []:
+		if held.get(int(row.ItemTemplateID),0)<int(row.Number):
+			result[int(row.ItemTemplateID)] = int(row.Number)
+	return result
 
 # Nguyên liệu đầu tiên còn thiếu, {} khi đã đủ.
 func shortage() -> Dictionary:
@@ -216,6 +225,7 @@ func advance(delta:float):
 		percent = progress[2]
 
 func finish():
+	done = int(recipe.ID) if selected else -1
 	bridge().finish()
 	sync_selection()
 
@@ -246,12 +256,18 @@ func points() -> int:
 func able() -> bool:
 	return selected and ready and not pending and points()>=int(recipe.Cost) and not shortage()
 
+# Món đang xem vừa chế xong: chưa vội nói thiếu nguyên liệu, người mới dễ tưởng là hỏng.
+func finished() -> bool:
+	return selected and not pending and done==int(recipe.ID)
+
 # Một câu cho người chơi biết còn thiếu gì, hoặc làm gì tiếp.
 func hint(unit:String) -> String:
 	if note or not selected:
 		return note
 	if pending:
 		return "Đang chế."
+	if finished():
+		return "Chế xong, món mới đã vào túi."+(" Bấm Chế để làm thêm." if able() else " Muốn làm thêm thì gom đủ nguyên liệu và %s."%unit)
 	if points()<int(recipe.Cost):
 		return "Thiếu %s: cần %d, đang có %d."%[unit,int(recipe.Cost),points()]
 	var short := shortage()
@@ -265,7 +281,7 @@ func hint(unit:String) -> String:
 func status() -> Dictionary:
 	var result:Dictionary = bridge().status(skills,energy,automatic)
 	var unit := "tinh lực" if gene==1 else "hoạt lực"
-	result.merge({"unit":unit,"points":points(),"able":able(),"hint":hint(unit),"sufficient":selected and points()>=int(recipe.Cost),
+	result.merge({"unit":unit,"points":points(),"able":able(),"finished":finished(),"hint":hint(unit),"sufficient":selected and points()>=int(recipe.Cost),
 		"summary":"%s %d · Nghề %s cấp %s"%["Tinh lực" if gene==1 else "Hoạt lực",points(),trade(category).get("Name",""),
 			str(trade_level(category)) if trade_level(category)>=0 else "N/A"]},true)
 	return result

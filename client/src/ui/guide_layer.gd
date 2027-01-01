@@ -118,10 +118,12 @@ func forward():
 	elif cue:
 		events.append({"op":"guide_next","id":cue.id})
 
-# Nút phụ: hỏi trước, đồng ý rồi mới bỏ cả hướng dẫn.
+# Nút phụ: hỏi trước, đồng ý rồi mới bỏ cả hướng dẫn. Lượt người chơi tự gọi thì dừng ngay.
 func back():
-	if asking:
+	if asking or cue and cue.called:
 		events.append({"op":"guide_skip"})
+	if cue and cue.called:
+		return
 	ask(not asking)
 
 func ask(on:bool):
@@ -156,6 +158,7 @@ func refresh(following:Data.Cue,extent:Vector2,inset:float):
 		clock = 0.0
 		look_at = 0
 		write()
+		queue_redraw()                                        # vùng sáng đứng yên nhưng bước mới có thể không làm tối
 	visible = true
 	var now := Time.get_ticks_msec()
 	if now>=look_at:
@@ -231,7 +234,7 @@ func write():
 	y += maxf(words.get_content_height(),POINTS*1.2)+14
 	next.visible = cue.next or asking
 	next.text = "Chơi tiếp" if asking else "Tiếp"
-	skip.text = "Bỏ qua"
+	skip.text = "Dừng" if cue.called else "Bỏ qua"
 	skip.position = Vector2(wide-PAD-KEY.x*(2 if next.visible else 1)-(16 if next.visible else 0),y)
 	next.position = Vector2(wide-PAD-KEY.x,y)
 	y += KEY.y+PAD
