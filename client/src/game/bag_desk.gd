@@ -145,6 +145,9 @@ func shops():
 		else:
 			desk.view("shop",{"state":state})
 			keep_limits(state.offers)
+	elif shop and session.bag_events and desk.showing("shop"):
+		# Túi đổi sau trả lời của tiệm, và món bán giá 0 thì tiền cũng không đổi: báo lại để dấu "món cần mua" tính theo túi mới.
+		desk.view("shop",{"state":shop.merged({"open":false},true)})
 
 # Trả lời bán và mua lại chỉ đổi số mua được của bảng đang mở.
 func keep_limits(offers:Array):

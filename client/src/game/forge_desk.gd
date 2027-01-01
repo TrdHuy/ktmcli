@@ -265,10 +265,10 @@ func describe(rows:Array):
 		card.name = field.rating.label(field.items[str(card.id)],0,false)
 	Bag.decorate(cells,field.items,desk.item_context())
 
-# Những gì phần hướng dẫn cần biết về bảng chế tạo: món đang chọn, số lần đã chế, nguyên liệu còn thiếu.
+# Những gì phần hướng dẫn cần biết về bảng chế tạo: món đang chọn, số lần đã chế, nguyên liệu của món đó.
 func bench() -> Dictionary:
 	var products:Array = crafting.recipe.get("ListProduceOut",[]) if crafting.selected else []
-	return {"product":int(products[0].ItemTemplateID) if products and desk.showing("crafting") else 0,"made":made,"short":crafting.lacking()}
+	return {"product":int(products[0].ItemTemplateID) if products and desk.showing("crafting") else 0,"made":made,"needs":crafting.needs()}
 
 func send_recipe():
 	if crafting.ready and not crafting.status().sufficient:

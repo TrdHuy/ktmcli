@@ -24,7 +24,7 @@ var cue:Data.Cue = null
 var spare := 0
 # Túi đếm lại khi đổi món, cấp, phái hoặc bộ đồ.
 var bag_seen := []
-var short := {}                 # nguyên liệu còn thiếu của món xem gần nhất trong Kỹ Năng Sống -> số cần có
+var needs := {}                 # nguyên liệu của món xem gần nhất trong Kỹ Năng Sống -> số cần có
 var given := -1                 # nhiệm vụ chính server vừa đưa ra mà bảng của client không ngờ tới
 
 func _init(shared:Desk):
@@ -71,7 +71,7 @@ func advance(delta:float,ready:bool,bench:Dictionary):
 	look(delta,ready)
 	sight.product = bench.product
 	sight.crafted = bench.made
-	short = bench.short
+	needs = bench.needs
 	mark()
 	cue = tutorial.step(sight)
 	var progress := tutorial.take_progress()
@@ -154,7 +154,7 @@ func mark():
 				var wanted := props(id,3)
 				wanted.merge(stuff(id))
 				if not wanted:
-					wanted = short
+					wanted = needs
 				for offer in view.data.state.offers:
 					var item := int(offer.get("source",{}).get(2,-1))
 					offer.goal = maxi(0,wanted.get(item,0)-sight.items.get(item,0))
