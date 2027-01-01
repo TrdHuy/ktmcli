@@ -44,7 +44,7 @@ const PANELS := {
 # - choices: cả nghề đang mở. gene: 1 là Gia công (tốn tinh lực), 0 là Chế tạo (tốn hoạt lực). trades: [{"id", "name", "level"}], level -1 là chưa có nghề.
 #   trade: nghề đang mở. kinds: mã loại -> tên. rows: mọi công thức của nghề, kể cả chưa đủ cấp. chosen: mã công thức đang chọn, -1 là chưa có.
 #   back: tên món của công thức sẽ quay lại sau khi sang công thức của một nguyên liệu, rỗng thì không có nút quay lại.
-# - row: find là tên đã bỏ dấu, chữ thường. series: 1-5 theo ngũ hành, 0 là không có hệ. locked: nghề chưa đủ cấp.
+# - row: series: 1-5 theo ngũ hành, 0 là không có hệ. locked: nghề chưa đủ cấp.
 #   ui tự tìm và lọc trên rows, không hỏi lại game.
 # - part: một nguyên liệu. owned: số đang có, need: số cho một lần. source: câu chỉ chỗ lấy. recipe: công thức làm ra nó, -1 là không có.
 # - status: most là số lần làm được lúc này theo nguyên liệu và điểm, 0 khi túi đầy. made, total: đợt đang chạy, total 0 là không có đợt.
@@ -54,7 +54,7 @@ const PANELS := {
 # - crafting_result: món thật sự vừa vào túi sau một lần chế, và đó là lần thứ mấy của đợt. Không nhận ra món thì items rỗng, ui không đoán theo tỷ lệ.
 const CRAFTING := {
 	"choices": ["gene","trades","trade","kinds","rows","chosen","back"],
-	"row": ["id","name","find","kind","level","series","icon","color","locked"],
+	"row": ["id","name","kind","level","series","icon","color","locked"],
 	"part": ["owned","need","source","recipe"],
 	"status": ["most","made","total","stopping","warnings","refill","exp","goal"],
 }
