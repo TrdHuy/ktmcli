@@ -250,3 +250,53 @@ static func ring(root,Field,Spells,config:Dictionary):
 	assert(play.call(2)==[1,1])
 	game.free()
 	print("PASS auto fight uses the skill ring when its own list is empty")
+
+# Không có quái đánh được trong tầm: người chơi bấm thì được báo, tự đánh thì im (KiemTheMobile#528).
+static func untargeted(root,Field,Spells,Notices,config:Dictionary):
+	const NOBODY := "Không tìm thấy mục tiêu xung quanh!"
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.hero = Vector2(100,100)
+	game.bar = [1]
+	var far := {6:5000,7:100,9:100,11:99,12:2,17:0}
+	var state := {"role":20,"auto_config":config,"camp":1,"faction":0,"route":0,"goods":[],"monsters":{},"now":100,
+		"learned":[{2:1,3:1,4:0,5:0,6:0}],"vitals":{"values":[25,50,50]},"hits":[],"casts":[],"riding":false}
+	game.spells = Spells.new({"skills":{"1":{"ID":1,"Type":5,"WeaponLimit":0,"FactionID":0,"TargetType":"enemy",
+		"RawPropertiesConfig":"","SkillCostType":1,"IsSkillNoTarget":false,"AttackRadius":100}},"curves":{}})
+	for monsters in [{},{7:far}]:
+		state.monsters = monsters
+		game.queue_cast(0)
+		var answer:Dictionary = game.attack_step(state)
+		assert(answer=={"warning":NOBODY} and game.casting.pending==-1 and not game.casting.waiting,str(answer))
+	# Giữ nút hai giây rồi nhả: nhiều lượt bấm nhưng chỉ một dòng báo.
+	var board = Notices.new()
+	root.add_child(board)
+	board.layout(Vector2(1280,720))
+	var tries := 0
+	game.skill_buttons.press(0,0,1)
+	for i in 120:
+		for action in game.skill_buttons.advance(1.0/60):
+			game.queue_cast(action.slot,action.directional)
+			tries += 1
+		board.push(game.attack_step(state).get("warning",""))
+		board._process(1.0/60)
+	game.skill_buttons.release(0,0,false)
+	assert(tries>10 and board.messages.size()==1 and board.pending.is_empty() and board.messages[0].text==NOBODY,"%d lượt, %s"%[tries,board.messages])
+	# Tự đánh không có quái: không báo câu nào.
+	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK]:
+		game.interrupt_activity()
+		game.skill_buttons.mode = mode
+		for i in 20:
+			game.tick_auto_button(state,20000+i*200)
+			assert(not game.attack_step(state).has("warning"))
+	# Quái vào tầm thì ra chiêu như trước.
+	game.interrupt_activity()
+	game.skill_buttons.mode = 0
+	state.monsters = {7:far.merged({6:110},true)}
+	game.queue_cast(0)
+	var strike:Dictionary = game.attack_step(state)
+	assert(strike.get("skill")==1 and strike.target==7,str(strike))
+	board.free()
+	game.free()
