@@ -58,6 +58,9 @@ var enhance = preload("enhance.gd").new()
 var signet = preload("signet.gd").new()
 var crystals = preload("crystals.gd").new()
 var crafting = preload("crafting.gd").new()
+var dojo = preload("dojo.gd").new()
+var dojo_hud = preload("dojo_hud.gd").new()
+var dojo_rite = preload("dojo_rite.gd").new()
 var profile = preload("profile.gd").new()
 var book = preload("quest_book.gd").new()
 var shells = preload("shells.gd").new()
@@ -178,16 +181,17 @@ func _ready():
 	layers.add_ui(chat)
 	layers.add_ui(settings,true)
 	settings.plates.toggled.connect(switch_plates)
-	settings.add_child(mount)
-	mount.position = Vector2(800,130)
-	mount.size = Vector2(126,45)
-	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	bottom.quick.friends.pressed.connect(friends.launch.pressed.emit)
 	bottom.quick.guild.pressed.connect(guild.launch.pressed.emit)
 	layers.add_ui(quick_items)
 	layers.add_main(top_functions)
 	top_functions.hide()
 	layers.add_main(bottom)
+	# Thuộc vòng kỹ năng. Nằm trong settings thì theo lớp on_top, vẽ đè mọi cửa sổ (KiemTheMobile#517).
+	bottom.add_child(mount)
+	mount.position = Vector2(800,130)
+	mount.size = Vector2(126,45)
+	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	bottom.hide()
 	layers.add_ui(auto_panel)
 	layers.add_ui(shells)
@@ -205,6 +209,9 @@ func _ready():
 	profile.portrait_hit.set_meta("picture",hud.portrait)       # nút trong suốt, chân dung mới là thứ nhúc nhích
 	profile.fold.pressed.connect(func(): fold_role(not hud.compact))
 	layers.add_ui(crafting)
+	layers.add_ui(dojo)
+	layers.add_window(dojo.panel)
+	dojo.panel.visibility_changed.connect(update_launchers)
 	layers.add_ui(rounds)
 	layers.add_ui(draw_panel)
 	layers.add_ui(shop)
@@ -232,6 +239,7 @@ func _ready():
 	layers.add_ui(local_map)
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
+	layers.add_main(dojo_hud)
 	layers.add_main(gains)                                   # trên màn chính, dưới mọi cửa sổ
 	layers.add_main(rewards)
 	layers.add_ui(dialogue)
@@ -247,6 +255,7 @@ func _ready():
 	notifications.placing.connect(survey)
 	layers.add_static(query_progress)
 	layers.add_static(cover)
+	layers.add_static(dojo_rite)
 	layers.add_static(first_screen)
 	layers.add_static(startup)
 	layers.add_static(access)
@@ -279,7 +288,7 @@ func fold_role(compact:bool):
 	update_launchers()
 
 func update_launchers():
-	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or dojo.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	top_functions.visible = settings.visible and available
 	bottom.available = available
 	settings.launch.visible = available
@@ -373,6 +382,8 @@ func layout(view:Vector2,margin:=0.0):
 	book.layout(view)
 	profile.layout(view)
 	crafting.size = view
+	dojo.layout(view)
+	dojo_rite.layout(view)
 	rounds.layout(view)
 	draw_panel.position = (view-draw_panel.size)/2
 	shop.position = (view-shop.size)/2
@@ -562,7 +573,7 @@ func hud_pieces() -> Array:
 	if not hud.is_visible_in_tree():
 		return []
 	var result := [hud.cluster()]
-	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,profile.fold,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
+	for piece in [hud.strip,team.launcher,team.mini.frame,dojo_hud.change,dojo_hud.strip,profile.mode,profile.fold,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
 			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
 		if piece.is_visible_in_tree():
 			result.append(piece.get_global_rect())
@@ -619,7 +630,7 @@ func drain() -> Array:
 	events.append_array(bottom.drain())
 	events.append_array(watch_bar.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+forgetting(client_dialog.events)+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+guide.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+dojo.events+dojo_hud.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+forgetting(client_dialog.events)+local_map.world_map.events+local_map.events+servers.drain()+signing(form.drain())+choose_account()+guide.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -649,6 +660,8 @@ func drain() -> Array:
 	profile.gear.events = []
 	profile.titles.events = []
 	crafting.events = []
+	dojo.events = []
+	dojo_hud.events = []
 	rounds.events = []
 	if rounds.warning:
 		notifications.push(rounds.warning)
@@ -762,6 +775,7 @@ func show_session(data:Dictionary):
 		book.panel.hide()
 		profile.panel.hide()
 		crafting.panel.hide()
+		dojo.panel.hide()
 		rounds.hide()
 		draw_panel.hide()
 		shop.hide()
@@ -793,6 +807,7 @@ func show_session(data:Dictionary):
 	team.me = data.role
 	if data.phase in ["disconnected","guest","lost"]:
 		team.reset()
+		dojo_rite.hide()
 	chat.visible = data.phase=="playing"
 	if chat.visible:
 		chat.me = data.name
@@ -1001,7 +1016,7 @@ func fit(paced:=true):
 
 func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 	var result := []
-	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
+	for window in [bag,profile.picker,skill_tree,hotkeys,crafting,dojo,dojo_hud,dojo_rite,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
 			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
 			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,hit_labels,network,dialogue,item_details,offline,revival,notifications,rewards,guide]:
@@ -1015,7 +1030,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 # Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút và của thẻ chi tiết, huy hiệu nhiệm vụ, rìa đỏ. Mảnh tạo muộn thì lúc tạo lấy theo radar.
 func calm(on:bool):
 	clicks.calm(on)
-	for piece in [top_functions,radar,local_map,guide,item_details,quest_marks,hurt_edge,life_trail,crafting]:
+	for piece in [top_functions,radar,local_map,guide,item_details,quest_marks,hurt_edge,life_trail,crafting,dojo,dojo_rite]:
 		if piece:
 			piece.calm = on
 

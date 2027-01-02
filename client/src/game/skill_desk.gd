@@ -4,6 +4,7 @@ extends RefCounted
 const Desk = preload("desk.gd")
 const Load = preload("contract/load.gd")
 const Quickbar = preload("quickbar.gd")
+const Consumables = preload("consumables.gd")
 
 var desk:Desk
 var field
@@ -153,7 +154,7 @@ func quick_card(data:Dictionary) -> Dictionary:
 		return {}
 	var row := Quickbar.known(context.learned,data.id)
 	var tip := tree.card({"id":data.id,"name":skill.Name,"icon":skill.get("Icon",""),"short":skill.get("ShortDesc",""),
-		"level":row.get(3,1),"bonus":row.get(6,0)},context.learned,context.route,field.spells,field.symbols,field.visuals.factions,context.faction)
+		"level":row.get(3,1)-row.get(9,0),"lent":row.get(9,0),"bonus":row.get(6,0)},context.learned,context.route,field.spells,field.symbols,field.visuals.factions,context.faction)
 	if tip and data.slot>=0:
 		tip.actions = [{"label":"Đặt vào ô","intent":{"op":"hotkey","index":data.slot,"id":data.id}}]
 	return tip
@@ -223,9 +224,20 @@ func own_boxes():
 			boxes = session.auto_config[4].duplicate()
 		session.auto_config = session.auto_config.merged({4:boxes},true)
 
+# Người mới được thưởng thuốc mà chưa biết hai ô thuốc nhanh (KiemTheMobile#517): ô 1 trống thì chọn giúp bình máu đầu tiên, như khi bấm chọn.
+func offer_potion():
+	var session := desk.session
+	if not Consumables.novice(session) or not boxes or boxes[1]>0 or not session.goods is Array:
+		return
+	for row in session.goods:
+		if Consumables.potion(field.items.get(str(int(row[2])),{})):
+			quick_events.append({"slot":1,"select":row[2],"binding":row.get(10,0)})
+			return
+
 # Thuốc nhanh và tự dùng thuốc.
 func use_medicine():
 	var session := desk.session
+	offer_potion()
 	var events := quick_events
 	quick_events = []
 	quick = quick_items.tick(session,field.items,field.icons,field.alive and field.conditions.action_allowed(),events)

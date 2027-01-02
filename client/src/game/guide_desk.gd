@@ -86,10 +86,13 @@ func look(delta:float,ready:bool):
 	var level := int(session.vitals.get("level",0))
 	sight.elapsed = delta
 	sight.ready = ready and field.alive
-	sight.quest = quest(level)
+	# Trong chuỗi tân thủ thì chặng thay cho nhiệm vụ chính, nhiệm vụ cũ không được chỉ vào.
+	var dojo:Data.Dojo = session.get("dojo")
+	sight.dojo = dojo.stage if dojo else 0
+	sight.quest = {} if sight.dojo else quest(level)
 	sight.completed = field.tasks.completed
 	sight.level = level
-	sight.joined = session.faction>0
+	sight.joined = session.faction>0 and sight.dojo==0
 	for row in session.profiles:
 		if row.get(1) is Dictionary:
 			spare = int(row[1].get(1,0))

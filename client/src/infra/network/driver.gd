@@ -501,6 +501,44 @@ func receive_specials(data:PackedByteArray):
 		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
 	print("LOCAL_SPECIALS ",specials.size())
 
+# Chuỗi tân thủ (KiemTheMobile#517). Danh sách phái và danh sách nơi chỉ tới một lần, nên giữ cả khi nối lại.
+const Dojo = preload("../../../libs/gamedata/src/module.gd").Dojo
+var dojo:Dojo = null
+var dojo_kits := []
+var dojo_places := []
+
+func receive_dojo(data:PackedByteArray):
+	var row = Proto.decode("dojo",Proto.unwrap(data))
+	if row==null:
+		return
+	var next := Dojo.new()
+	for i in Dojo.FIELDS.size():
+		next.set(Dojo.FIELDS[i],row[i+1])
+	if next.kits:
+		dojo_kits = next.kits.map(func(kit): return [kit[1],kit[2],kit[3]])
+	next.kits = dojo_kits
+	if next.places:
+		dojo_places = next.places.map(func(place): return [place[1],place[2]])
+	next.places = dojo_places
+	var before := dojo
+	dojo = next
+	# Gói đầu sau khi vào game thì thanh chiêu đã có trong dữ liệu nhân vật, có thể người chơi đã tự xếp.
+	if before!=null and (before.faction!=next.faction or before.route!=next.route or (before.stage>0 and next.stage==0)):
+		arrange_dojo()
+
+# Server xếp thanh chiêu theo bộ của nhánh lúc đổi phái thử và lúc bái sư (DojoManager.GetQuickKeys) mà không gửi lại, nên ở đây xếp y như vậy.
+# Không đợi danh sách kỹ năng 45000. Server đã lưu rồi nên bỏ luôn thanh cũ đang chờ gửi.
+func arrange_dojo():
+	for kit in dojo_kits:
+		if kit[0]==dojo.faction and kit[1]==dojo.route and not character.is_empty():
+			var slots:Array = kit[2].slice(0,10)
+			while slots.size()<10:
+				slots.append(-1)
+			character[30] = "|".join(slots)
+			if dojo.stage>0:
+				character[31] = "-1_0"
+			hotkeys.clear()
+
 func receive_owners(data:PackedByteArray):
 	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
 	if list!=null:
@@ -611,6 +649,9 @@ func dispatch(frames:Array,expected:=-1):
 				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50003 and changed:
 					hotkeys.clear()
+					# Gói đổi phái xóa thanh chiêu, tới sau gói 50155 thì xếp lại. Lúc bái sư cũng vậy, khi đó stage đã về 0.
+					if dojo!=null and dojo.faction==character.get(4,-1) and dojo.route==character.get(45,-1):
+						arrange_dojo()
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
 					population.changed = true
@@ -718,6 +759,9 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0]==50153:
 				receive_challenge(frame[1])
+				continue
+			if frame[0]==Dojo.COMMAND:
+				receive_dojo(frame[1])
 				continue
 			if frame[0]==50150:
 				receive_specials(frame[1])
@@ -1138,6 +1182,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	challenge = null
 	specials = null
 	owners = null
+	dojo = null
 	territory_replies.clear()
 	resume_state = {}
 	uid = ""
@@ -1391,6 +1436,7 @@ func enter(in_game:=false) -> bool:
 	early_items.clear()
 	held.clear()
 	entered = false
+	dojo = null
 	character.clear()
 	entry = Entry.new()
 	var attempt := entry
@@ -2255,6 +2301,7 @@ func spectate_enter(body:PackedByteArray):
 	role_name = role[2]
 	map_id = role[12]
 	spawn = Vector2(role[13],role[14])
+	dojo = null
 	bind_goods(role)
 	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],

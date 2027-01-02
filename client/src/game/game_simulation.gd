@@ -23,6 +23,7 @@ var forge
 var hero
 var events
 var guide
+var dojo
 var scenery
 var entry = preload("entry_gate.gd").new()
 var scene_shown := false
@@ -84,6 +85,7 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	windows(delta)
 	walk(ready)
 	move(delta,surface)
+	dojo.advance(delta,ready and not revival_open)
 	guide.advance(delta,ready and not revival_open,forge.bench())
 	wanted.bare = scenery.update(wanted.bare_shown)
 	return wanted
@@ -118,13 +120,15 @@ func answer():
 	var pending := desk.intents
 	desk.intents = []
 	for intent in pending:
-		for part in [travel,skills,targets,bag,forge,hero,events,guide]:
+		for part in [dojo,travel,skills,targets,bag,forge,hero,events,guide]:
 			if part.handle(intent[0],intent[1]):
 				break
 
 func receive(surface:Surface):
 	var session := desk.session
 	field.own_hits.calm = surface.calm
+	field.warnings.calm = surface.calm
+	field.warnings.zones = session.zones
 	if desk.phase=="playing" and not desk.playing():
 		forge.leave()
 	if session.phase not in ["playing","loading_region"] and desk.phase in ["playing","loading_region"]:
@@ -372,7 +376,7 @@ func draw(tiles:Dictionary) -> Scene:
 	if session.vitals:
 		state.portrait = hero.portrait()
 		state.element_icon = hero.element_icon()
-	state.tasks = field.tracked if playing else []
+	state.tasks = dojo.tasks(field.tracked) if playing else []
 	var scene := Scene.new()
 	var rules:Dictionary = field.tables.get("rules",{}).get(str(field.map_id),{})
 	var maps:Dictionary = field.tables.get("maps",{}).get(str(field.map_id),{})
@@ -408,6 +412,7 @@ func draw(tiles:Dictionary) -> Scene:
 	desk.entering = entry.started>=0
 	scene.entering = desk.entering
 	scene.cue = guide.cue
+	scene.dojo = dojo.seen if playing else null
 	scene.guide_off = guide.off()
 	scene.entry_blocker = entry.blocker if desk.entering else ""
 	return scene

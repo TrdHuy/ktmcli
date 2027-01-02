@@ -72,6 +72,9 @@ func kinds():
 		"idle":[{"seconds":1.0},func(_s): pass,func(s): s.touched = true],
 	}
 	check(cases.size()==Tutorial.Scenario.CONDITIONS.size()-2,"phải thử mọi loại điều kiện trừ read, started")
+	var busy := scene()
+	busy.dojo = 2
+	check(shown(play([row("a",[{"is":"level","min":1.0}],[])],{"skipped":false,"seen":{}}),busy)!="a","trong chuỗi tân thủ thì bước chung phải im")
 	for kind in cases:
 		var rule:Dictionary = {"is":kind}.merged(cases[kind][0])
 		var good := scene()

@@ -67,7 +67,7 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 		147,148:
 			packs.receive(command,payload)
 		50050:
-			areas.receive(payload)
+			receive_area(payload)
 		50039:
 			plants.receive(payload)
 		408:
@@ -100,6 +100,26 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 				if monsters.erase(id):
 					stage.depart(id)
 					changed = true
+
+# Vùng có bán kính là vệt báo đòn (KiemTheMobile#517): vào bảng zones ngay, không xếp hàng theo khung vì đồng hồ nổ đã chạy. Nó không nằm
+# trong areas.rows nên cảnh không vẽ hình hay tên. born là lúc gói tới, theo đồng hồ máy.
+func receive_area(payload:PackedByteArray):
+	# Vệt báo đòn không có hình nên trường 4 bằng 0, server bỏ hẳn khỏi gói. Vùng thường thì vẫn phải có.
+	var data := Proto.unwrap(payload)
+	var row = Proto.decode("dynamic_area",data,[1])
+	if row!=null and row[6]<=0:
+		row = Proto.decode("dynamic_area",data,[1,4])
+	if row==null:
+		return
+	if row[6]<=0:
+		if zones.get(row[1],{}).has("born"):
+			areas.forget(row[1])
+		areas.receive(payload)
+		return
+	changed = areas.rows.has(row[1]) or changed
+	areas.erase(row[1])
+	row.born = Time.get_ticks_msec()
+	areas.live[row[1]] = row
 
 func advance_objects(frame:int):
 	changed = plants.advance(frame) or changed

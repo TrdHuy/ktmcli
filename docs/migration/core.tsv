@@ -1229,3 +1229,13 @@ client/src/ui/thanh_tre.gd	M10	ktmcli/ui	TODO	-	-
 scripts/test_quest_feedback.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_head_marks.gd	M10	ktmcli/tests	TODO	-	-
 client/src/ui/life_sheets.gd	M10	ktmcli/ui	TODO	-	-
+client/src/game/dojo_desk.gd	M10	ktmcli/game	TODO	-	-
+client/src/ui/dojo.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/dojo_figure.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/dojo_rite.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/dojo_hud.gd	M10	ktmcli/ui	TODO	-	-
+scripts/test_dojo.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/strike_warning.gd	M10	ktmcli/game	TODO	-	-
+scripts/test_strike_warning.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_lent_skills.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_dojo_places.gd	M10	ktmcli/tests	TODO	-	-

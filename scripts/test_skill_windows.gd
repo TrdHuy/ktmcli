@@ -168,7 +168,7 @@ func check_book(scene,driver):
 	scene.field.effect_tables = {"icons":{}}
 	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10,"RawPropertiesConfig":""}},"curves":{}})
 	scene.field.spells.data.skills["107"].merge({"ID":107,"Type":1,"FactionID":5,"SubID":2,"IsArua":false,"TargetType":"enemy"})
-	var list := [{1:0,2:107,3:1,4:0,5:0,6:0,7:true}]
+	var list := [{1:0,2:107,3:1,4:0,5:0,6:0,7:true,9:0}]
 	driver.character[28] = list
 	var skills = scene.game.world.skills
 	scene.game.desk.context = {"aura":"-1_0","faction":5,"route":2,"level":10,"points":3,"learned":list}

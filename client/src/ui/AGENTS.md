@@ -151,6 +151,7 @@ Không cần port nào.
   đâu, nên đồ nhặt, đồ mua, thưởng nhiệm vụ và thư đều hiện như nhau.
 
 - Bảng Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465, #492) đặt theo khung 1640x960 của bản thiết kế rồi thu còn 2/3, sửa chỗ đặt thì dùng số của bản đó.
+- Chuỗi tân thủ (KiemTheMobile#517): `dojo.gd` là bảng chọn phái trên khung 2230x1080, `dojo_figure.gd` là nhân vật múa chiêu, `dojo_hud.gd` là nút và câu thoại trên màn chính, `dojo_rite.gd` là nghi lễ bái sư nằm trên cả màn chờ bản đồ.
   Món đang chọn, lý do trống, câu nhắc đều lấy từ game; ô tìm, bộ lọc và số lần chế là của ui. Hình riêng ở gói `che-tao`, thiếu món nào thì lùi về `SPARE`.
   Danh sách (`craft_list.gd`) chỉ dựng những dòng đang thấy. Hiệu ứng khu giữa ở `craft_stage.gd`, theo cờ `calm` của ô Giảm chuyển động.
 

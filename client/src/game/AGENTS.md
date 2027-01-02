@@ -38,6 +38,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `craft_delivery.gd` | Nhận ra món vừa chế được từ thay đổi của túi |
 | `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
+| `dojo_desk.gd` | Chuỗi tân thủ (KiemTheMobile#517): bảng chọn phái, dòng nhiệm vụ, nghi lễ bái sư |
 | `guide_desk.gd` | Hướng dẫn người chơi mới: điền `Sight` cho module con `tutorial`, xin lưu tiến độ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
@@ -108,6 +109,8 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
 - Trúng đòn thì cảnh rung vài px: `own_hits.jolt()` cộng vào `focus` trong `field.advance()`, chỉ của khung đang vẽ. Khung nhìn dời theo `sway` nên
   không gọi thêm ô map, `check_ground()` trừ lại nên tọa độ chạm không đổi. Thứ gì tính từ chỗ chạm ra tọa độ map cũng phải trừ `sway`.
   Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động (`Surface.calm`, `game_simulation.receive()` gán mỗi khung).
+- Vệt đỏ báo đòn của boss (KiemTheMobile#517) ở `strike_warning.gd`: dòng của `World.zones` có `born` (gói 50050 có bán kính). Gói không có
+  bán kính vẫn là vùng thường, vẽ hình và tên như cũ.
 - Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
   Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 

@@ -370,9 +370,11 @@ func verify_table(path:String):
 		else:
 			assert(Driver.Wire.text(body).split(":")==PackedStringArray(row.fields),"text ID %d"%id)
 	driver.free()
-	assert(accepted.size()==971 and not accepted.has(50079))
+	# Gói riêng của server dự án, client desktop không có.
+	var extensions := [50079,50155]
+	assert(accepted.size()==971 and not extensions.any(func(id): return accepted.has(id)))
 	for id in 65536:
-		assert(Driver.Wire.accepts(id,payload)==(id==50079 or accepted.has(id)),"inbound ID %s"%id)
+		assert(Driver.Wire.accepts(id,payload)==(id in extensions or accepted.has(id)),"inbound ID %s"%id)
 	print("PASS all 65536 inbound IDs")
 
 func verify():
