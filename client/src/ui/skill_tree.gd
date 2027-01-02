@@ -197,7 +197,7 @@ func build_cell(row:Dictionary,index:int):
 	if kit:
 		icon.add_theme_constant_override("icon_max_width",109)
 		icon.add_child(kit.picture("hud/vong_ky_nang",Rect2(0.4,-3,130,136)))
-	icon.modulate = Color.WHITE if row.learned else Color("797979")
+	icon.modulate = Color.WHITE if row.learned or row.has("lent") else Color("797979")
 	var texts := [label(bg,158,20,536,42,30,"fffc00"),label(bg,158,61,345,28,20,"bcbcbc"),label(bg,158,94,104,34,26,"d6c7a9")]
 	var level := label(bg,263,94,148,34,26,"3dff00")
 	var bonus := label(bg,315,94,100,34,26,"00fff5")
@@ -208,7 +208,7 @@ func build_cell(row:Dictionary,index:int):
 	Fit.fit(texts[0],row.name,36 if kit else 30)
 	Fit.fit(texts[1],row.short,25 if kit else 20)
 	texts[2].text = "Cấp độ:"
-	bonus.text = "+%d"%row.bonus if row.learned else ""
+	bonus.text = "+%d"%row.bonus if row.learned or row.has("lent") else ""
 	var less := Button.new()
 	var more := Button.new()
 	place(bg,less,517,66,70,70)
@@ -244,10 +244,21 @@ func display(data:Dictionary,index:=-1,restore:=false):
 		var state:Dictionary = data.rows[i]
 		var cell:Dictionary = cells[i]
 		cell.level.text = state.display
+		cell.level.size.x = 148
+		cell.bonus.position.x = 315
+		if state.has("lent"):
+			show_lent(cell,state)
 		cell.more.visible = state.buttons
 		cell.less.visible = state.buttons
 		cell.more.disabled = not state.more
 		cell.less.disabled = not state.less
+
+# Chiêu đang mượn sau bái sư: "1 · mượn 10". Chữ dài hơn nên số cấp cộng thêm dời ra sau.
+func show_lent(cell:Dictionary,state:Dictionary):
+	cell.level.text = "%d · mượn %d"%[state.level,state.lent]
+	var wide:float = cell.level.get_theme_font("font").get_string_size(cell.level.text,HORIZONTAL_ALIGNMENT_LEFT,-1,cell.level.get_theme_font_size("font_size")).x
+	cell.level.size.x = wide+4
+	cell.bonus.position.x = cell.level.position.x+wide+12
 
 func restore_scroll():
 	var bar := list.get_v_scroll_bar()

@@ -151,7 +151,8 @@ const TYPES := {
 	"shop_item": "int int int int int int int int int int int int int int",
 	"shop_tab": "text int *shop_item int int text text *goods_data",
 	"signet_enhance": "int *int int",
-	"skill_data": "int int int long int int bool",
+	# 3 là cấp đang dùng được, 9 là số cấp đang mượn nằm trong đó (KiemTheMobile#517). Server cũ không gửi 9.
+	"skill_data": "int int int long int int bool - int",
 	"skill_result": "int int int int int",
 	"song_jin_battle_ranking_info": "*song_jin_ranking text text",
 	"song_jin_ranking": "int text int int int int int text",

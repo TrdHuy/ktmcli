@@ -153,7 +153,7 @@ func quick_card(data:Dictionary) -> Dictionary:
 		return {}
 	var row := Quickbar.known(context.learned,data.id)
 	var tip := tree.card({"id":data.id,"name":skill.Name,"icon":skill.get("Icon",""),"short":skill.get("ShortDesc",""),
-		"level":row.get(3,1),"bonus":row.get(6,0)},context.learned,context.route,field.spells,field.symbols,field.visuals.factions,context.faction)
+		"level":row.get(3,1)-row.get(9,0),"lent":row.get(9,0),"bonus":row.get(6,0)},context.learned,context.route,field.spells,field.symbols,field.visuals.factions,context.faction)
 	if tip and data.slot>=0:
 		tip.actions = [{"label":"Đặt vào ô","intent":{"op":"hotkey","index":data.slot,"id":data.id}}]
 	return tip
