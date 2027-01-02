@@ -12,7 +12,8 @@ const MAX_PIXELS := 16777216
 # Khóa của bảng open() trả, và khóa của từng mục bên trong. Mọi vị trí là pixel của map, trục Y hướng lên, gốc ở góc dưới bên trái
 # như Ground.
 #   map     mã map
-#   props   Array vật lay. kind là loại ghi trong gói (cay, tre, lau, co), giữ nguyên chữ. box là Rect2, position là góc dưới bên trái.
+#   props   Array vật lay. kind là loại ghi trong gói (cay, tre, lau, co, che), giữ nguyên chữ;
+#           riêng che có dấu "ro" trong gói thì là che_manh. box là Rect2, position là góc dưới bên trái.
 #           foot là chỗ chân. hinge là khoảng cách từ mép trên của hình tới chỗ bắt đầu bay, chỉ loại co có, vật khác là -1.
 #           image là Texture2D có mipmap
 #   water   rỗng khi map không có nước. area là Rect2 của cả map. mask là ảnh R: độ phủ nước, G: tốc độ chảy. flow là ảnh R, G: cos, sin

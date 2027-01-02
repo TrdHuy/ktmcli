@@ -82,6 +82,8 @@ func read_props(zip:ZIPReader,rows:Array) -> String:
 		var row:Dictionary = value
 		var item := Item.new()
 		item.kind = word(row,"loai")
+		if item.kind=="che" and row.get("ro")==true:
+			item.kind = "che_manh"
 		item.file = word(row,"f")+".webp"
 		var span := Vector2(number(row,"w"),number(row,"h"))
 		if item.kind.is_empty() or not zip.file_exists(item.file):

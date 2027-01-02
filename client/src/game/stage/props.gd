@@ -55,6 +55,8 @@ func sample(frame:Dictionary):
 
 # Thứ tự của vật trong gói tạo pha lay, để hai cây cạnh nhau không lay giống nhau.
 func sway(prop:Prop,index:int) -> MultiMesh:
+	if prop.kind in Prop.STILL:
+		return null
 	if prop.kind not in Prop.KINDS:
 		if not strange.has(prop.kind):
 			strange[prop.kind] = true
