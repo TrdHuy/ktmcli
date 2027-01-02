@@ -32,6 +32,7 @@ var named := Label.new()
 var words := Label.new()
 var clip := Panel.new()
 var double := Figure.new()     # cũng nhân vật đó, nhỏ hơn để thấy hết hiệu ứng
+var loading := Label.new()     # hình của chiêu đang xem chưa về đủ
 var heading := Label.new()
 var tip := Label.new()
 var accept := Button.new()
@@ -46,6 +47,7 @@ var kit = null
 var textures := {}
 var state := {}
 var events := []
+var watched := []              # phái, nhánh, chiêu đang xem
 var calm := false:
 	set(value):
 		calm = value
@@ -91,6 +93,9 @@ func _ready():
 	double.clip_contents = true
 	double.feet = Vector2(303,232)
 	double.tall = 130
+	center(put(loading,Rect2(0,0,606,46),clip))
+	loading.text = "Đang tải…"
+	loading.add_theme_color_override("font_color",LIGHT)
 	put(tip,Rect2(60,940,800,112))
 	tip.add_theme_stylebox_override("normal",flat(Color("10181ccc"),10,30,14))
 	put(accept,Rect2(1570,930,550,112))
@@ -166,6 +171,7 @@ func dress(next):
 	kit.write(named,kit.VALUE,34)
 	kit.write(words,kit.TEXT,25)
 	kit.write(tip,kit.TEXT,30,LIGHT)
+	kit.write(loading,kit.TEXT,25,LIGHT)
 	kit.button(accept,"chung/nut_chinh",40)
 	kit.button(sure,"chung/nut_chinh",40)
 	kit.button(again,"chung/nut_phu",40,DARK)
@@ -221,6 +227,9 @@ func route() -> Dictionary:
 
 func display(next:Dictionary,pictures:Dictionary):
 	textures = pictures
+	if [next.faction,next.route,next.skill]!=watched:
+		watched = [next.faction,next.route,next.skill]
+		loading.show()
 	state = next
 	if state.mode!="join" or state.busy:
 		veil.hide()
@@ -339,3 +348,4 @@ func perform(data:Dictionary):
 	if panel.visible and data.skill==state.skill:
 		figure.play(data.poses,data.effect)
 		double.play(data.poses,data.effect)
+		loading.visible = not data.effect

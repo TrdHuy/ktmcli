@@ -49,10 +49,112 @@ func verify():
 	check_change()
 	check_line()
 	check_join()
+	check_bar()
+	check_food()
+	check_spare()
 	check_watching()
 	scene.free()
 	print("PASS chuỗi tân thủ")
 	quit()
+
+func skill_list(ids:Array):
+	var body := PackedByteArray()
+	Codec.append_value(body,1,"int",0)
+	for id in ids:
+		Codec.append_value(body,2,"skill_data",{1:0,2:id,3:10,4:0,5:0,6:0,7:true,9:10})
+	driver.ingest(WireFrame.frame(45000,body))
+
+func turn(faction:int,route:int):
+	driver.ingest(WireFrame.frame(50003,Codec.encode("role_faction_changed",{1:7,2:faction,3:route})))
+
+func bar(ids:Array):
+	scene.take_frame()
+	scene.field.shortcuts = scene.game.desk.session.shortcuts
+	scene.field.refresh_shortcuts()
+	var slots := ids.duplicate()
+	while slots.size()<10:
+		slots.append(-1)
+	assert(driver.character[30]=="|".join(slots),str(driver.character[30]))
+	assert(scene.field.bar.slice(0,ids.size())==ids and scene.field.bar.slice(ids.size()).all(func(id): return id==-1),str(scene.field.bar))
+	assert(not driver.hotkeys.pending and not driver.hotkeys.due(driver.character,Time.get_ticks_msec()+60000),"không gửi lại thanh chiêu")
+
+# Thanh chiêu theo bộ thử, dù gói 50155 tới trước hay sau danh sách kỹ năng và gói đổi phái.
+func check_bar():
+	driver.dojo = null
+	driver.character[30] = "50|21"
+	feed({2:2,3:2,16:KITS})
+	assert(driver.character[30]=="50|21","vừa vào game thì giữ thanh đã lưu")
+	feed({2:2,3:2,6:1})
+	assert(driver.character[30]=="50|21","đếm việc thì không xếp lại")
+	# Danh sách kỹ năng và đổi phái tới trước.
+	driver.hotkeys.change({"keys":"53|-1|-1|-1|-1|-1|-1|-1|-1|-1"},driver.character,Time.get_ticks_msec())
+	turn(1,1)
+	skill_list([21,24])
+	feed({2:1,3:1})
+	bar([21,24])
+	# Hai gói đó tới sau.
+	feed({2:2,3:1})
+	bar([38])
+	turn(2,1)
+	skill_list([38])
+	bar([38])
+	# Cùng phái, khác nhánh.
+	turn(2,2)
+	feed({2:2,3:2})
+	skill_list([50,53])
+	bar([50,53])
+	# Bái đúng nhánh đang thử: server xếp lại thanh.
+	driver.character[30] = "53|50|-1|-1|-1|-1|-1|-1|-1|-1"
+	turn(2,2)
+	feed({1:0,2:2,3:2,14:100})
+	bar([50,53])
+	# Đã bái sư thì thanh là của người chơi.
+	driver.character[30] = "53|50|-1|-1|-1|-1|-1|-1|-1|-1"
+	feed({1:0,2:2,3:2,14:50})
+	bar([53,50])
+	# Server bỏ mọi trường bằng 0: gói chỉ có stage, gói rỗng (đã bái sư, hết chiêu mượn), chiêu chưa học.
+	driver.ingest(WireFrame.frame(Data.COMMAND,PackedByteArray([8,3])))
+	assert([driver.dojo.stage,driver.dojo.faction,driver.dojo.x,driver.dojo.y,driver.dojo.next,driver.dojo.title]==[3,0,0,0,0,""])
+	driver.ingest(WireFrame.frame(Data.COMMAND,PackedByteArray()))
+	assert(driver.dojo.stage==0 and driver.dojo.fade==0 and driver.dojo.kits.size()==KITS.size())
+	driver.ingest(WireFrame.frame(45000,PackedByteArray([18,2,16,38])))
+	assert(driver.character[49]==0 and driver.character[28]==[{1:0,2:38,3:0,4:0,5:0,6:0,7:false,9:0}])
+	print("PASS thanh chiêu theo bộ thử")
+
+func check_food():
+	var worker = load("res://src/game/consumables.gd").new()
+	var session := {"auto_config":load("res://src/infra/network/preferences.gd").defaults(),"effects":null,"goods":[],"dojo":Data.new()}
+	var items := {"1":{"Name":"Bánh","MedicineProp":[{"MagicName":"lifegrow_v","Value":5}]}}
+	session.dojo.stage = 1
+	assert(worker.tick(0,session,items).get("messages",[]).is_empty(),"trong chuỗi tân thủ không báo thiếu thức ăn")
+	session.goods = [{1:9,2:1,9:1}]
+	assert(worker.tick(3000,session,items).uses==[[9]],"có thức ăn thì vẫn tự ăn")
+	session.goods = []
+	session.dojo.stage = 0
+	assert(worker.tick(9000,session,items).messages==["Không tìm thấy thức ăn!"])
+	print("PASS tự ăn trong chuỗi tân thủ")
+
+# Hình của nhánh chưa về thì hiện dáng đang mặc và báo đang tải, không để trống.
+func check_spare():
+	var field = scene.field
+	var box = scene.view.dojo
+	feed({2:1,3:1,16:KITS})
+	field.suit = {"Armor":"a","Weapon":"","Head":"h","Mantle":"","Rider":""}
+	field.visuals.parts = {}
+	var shape := [[0,PlaceholderTexture2D.new(),[0,0,1,1,0,0],5]]
+	field.wardrobe.cache[field.wardrobe.pose_key(field.suit,true,3,"NormalStand")] = [shape]
+	scene.act({"op":"dojo","action":"open"})
+	scene.settle()
+	dojo.advance(0.01,true)
+	scene.settle()
+	assert(box.panel.visible and box.loading.visible and box.figure.poses and box.figure.poses[0]==shape)
+	dojo.standing = dojo.Shown.STAND
+	dojo.perform_with([shape],[],[])
+	scene.settle()
+	assert(not box.loading.visible and box.figure.poses)
+	scene.act({"op":"dojo","action":"close"})
+	field.visuals.erase("parts")
+	print("PASS dáng có sẵn trong lúc tải")
 
 # Không có gói 50155 thì không có gì đổi.
 func check_silent():

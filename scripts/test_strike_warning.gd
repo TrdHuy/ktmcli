@@ -40,6 +40,18 @@ func run():
 	population.changed = true
 	check(population.drain().units.size()==1,"không vẽ hình và tên của vệt báo đòn")
 
+	# Gói thật của server, không có trường 4. Tọa độ hoặc giờ nổ bằng 0 cũng bị bỏ khỏi gói.
+	driver.ingest(Frames.frame(50050,"080110880E1880052A0F5472E1BB8D6E6720717579E1BB816E307838C90B".hex_decode()))
+	var real:Dictionary = population.zones.get(1,{})
+	check(real.has("born") and [real[2],real[3],real[4],real[5],real[6],real[7]]==[1800,640,0,"Trọng quyền",120,1481],"gói thật của server: %s"%real)
+	driver.ingest(Frames.frame(50050,PackedByteArray([8,1,48,120])))
+	real = population.zones[1]
+	check([real[2],real[3],real[6],real[7]]==[0,0,120,0],"tọa độ 0")
+	driver.ingest(Frames.frame(50050,PackedByteArray([8,1,16,75])))
+	check(population.zones[1].get(6)==120,"không có bán kính thì vẫn đòi trường 4")
+	driver.ingest(Frames.frame(50051,"1:55"))
+	population.changed = false
+
 	var mark := Warning.new()
 	root.add_child(mark)
 	mark.zones = population.zones

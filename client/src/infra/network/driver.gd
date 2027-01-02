@@ -516,7 +516,24 @@ func receive_dojo(data:PackedByteArray):
 	if next.kits:
 		dojo_kits = next.kits.map(func(kit): return [kit[1],kit[2],kit[3]])
 	next.kits = dojo_kits
+	var before := dojo
 	dojo = next
+	# Gói đầu sau khi vào game thì thanh chiêu đã có trong dữ liệu nhân vật, có thể người chơi đã tự xếp.
+	if before!=null and (before.faction!=next.faction or before.route!=next.route or (before.stage>0 and next.stage==0)):
+		arrange_dojo()
+
+# Server xếp thanh chiêu theo bộ của nhánh lúc đổi phái thử và lúc bái sư (DojoManager.GetQuickKeys) mà không gửi lại, nên ở đây xếp y như vậy.
+# Không đợi danh sách kỹ năng 45000. Server đã lưu rồi nên bỏ luôn thanh cũ đang chờ gửi.
+func arrange_dojo():
+	for kit in dojo_kits:
+		if kit[0]==dojo.faction and kit[1]==dojo.route and not character.is_empty():
+			var slots:Array = kit[2].slice(0,10)
+			while slots.size()<10:
+				slots.append(-1)
+			character[30] = "|".join(slots)
+			if dojo.stage>0:
+				character[31] = "-1_0"
+			hotkeys.clear()
 
 func receive_owners(data:PackedByteArray):
 	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
@@ -628,6 +645,9 @@ func dispatch(frames:Array,expected:=-1):
 				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50003 and changed:
 					hotkeys.clear()
+					# Gói đổi phái xóa thanh chiêu, tới sau gói 50155 thì xếp lại.
+					if dojo!=null and dojo.stage>0 and dojo.faction==character.get(4,-1) and dojo.route==character.get(45,-1):
+						arrange_dojo()
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
 					population.changed = true

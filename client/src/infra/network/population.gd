@@ -104,7 +104,11 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 # Vùng có bán kính là vệt báo đòn (KiemTheMobile#517): vào bảng zones ngay, không xếp hàng theo khung vì đồng hồ nổ đã chạy. Nó không nằm
 # trong areas.rows nên cảnh không vẽ hình hay tên. born là lúc gói tới, theo đồng hồ máy.
 func receive_area(payload:PackedByteArray):
-	var row = Proto.decode("dynamic_area",Proto.unwrap(payload),[1,4])
+	# Vệt báo đòn không có hình nên trường 4 bằng 0, server bỏ hẳn khỏi gói. Vùng thường thì vẫn phải có.
+	var data := Proto.unwrap(payload)
+	var row = Proto.decode("dynamic_area",data,[1])
+	if row!=null and row[6]<=0:
+		row = Proto.decode("dynamic_area",data,[1,4])
 	if row==null:
 		return
 	if row[6]<=0:

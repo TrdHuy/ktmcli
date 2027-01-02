@@ -29,7 +29,8 @@ var asked := ""                 # yêu cầu đang chờ trả lời
 var waited := 0.0
 var refreshed := false          # đã hỏi lại vì chưa có danh sách phái
 var showing := ""               # chiêu đang chờ hình để múa, rỗng là đã gửi đủ
-var standing := false           # đã gửi dáng đứng trong lúc chờ dáng ra chiêu
+enum Shown {NONE, SPARE, STAND}
+var standing := Shown.NONE      # dáng đã gửi trong lúc chờ đủ hình: dáng đang mặc ngoài bản đồ, rồi dáng đứng cầm vũ khí của nhánh
 var rite := -1.0                # giây còn lại tới nghi lễ, âm là không có
 var items := []
 var rows := []                  # bảng nhiệm vụ đã thay dòng chính, giữ nguyên khi không có gì đổi
@@ -205,7 +206,7 @@ func look(faction:int,route:int,skill:int):
 	if next!=view or not showing:
 		view = next
 		showing = "%d/%d"%[view.route,view.skill]
-		standing = false
+		standing = Shown.NONE
 
 func refresh(opening:=false):
 	var state := {"mode":mode,"factions":factions(),"busy":asked!="","refusal":refusal}.merged(view)
@@ -234,7 +235,7 @@ func describe(id:int) -> Dictionary:
 	return {"id":id,"name":skill.get("Name",""),"text":skill.get("FullDesc",""),"icon":field.effect_tables.icons.get(skill.get("Icon",""),[]),
 		"attack":skill.is_empty() or Quickbar.strikes(skill)}
 
-# Nhân vật múa chiêu đang xem: cầm vũ khí của nhánh, mặc áo của mình. Dáng đứng hiện trước, đủ hình ra chiêu thì gửi lại.
+# Nhân vật múa chiêu đang xem: cầm vũ khí của nhánh, mặc áo của mình. Hình nào có trước thì hiện trước, đủ hình ra chiêu thì gửi lại.
 func perform():
 	var skill:Dictionary = field.spells.skill(view.skill)
 	var skin := outfit()
@@ -242,9 +243,14 @@ func perform():
 		return
 	var male:bool = not field.female
 	var stand:String = field.wardrobe.select(skin,male,0,"NormalStand")
-	if stand and not standing:
-		standing = true
-		perform_with(field.wardrobe.cache[stand],[],[])
+	if stand and standing!=Shown.STAND:
+		standing = Shown.STAND
+		perform_with(field.wardrobe.cache[stand],[],null)
+	elif not stand and standing==Shown.NONE:
+		var spare := worn(male)
+		if spare:
+			standing = Shown.SPARE
+			perform_with(spare,[],null)
 	var action := "NormalAttack" if int(skill.get("CastActionID",0)) in [5,9] else "Magic"
 	var cast:String = field.wardrobe.select(skin,male,0,action)
 	var burst = effect(skill)
@@ -253,7 +259,17 @@ func perform():
 	showing = ""
 	perform_with(field.wardrobe.cache[stand],field.wardrobe.cache[cast] if cast else [],burst)
 
-func perform_with(stand:Array,cast:Array,burst:Array):
+# Dáng đứng đang có sẵn của bộ đồ đang mặc, rỗng khi chưa nạp dáng nào.
+func worn(male:bool) -> Array:
+	for action in ["NormalStand","FightStand"]:
+		for direction in 8:
+			var key:String = field.wardrobe.pose_key(field.suit,male,direction,action)
+			if field.wardrobe.cache.has(key):
+				return field.wardrobe.cache[key]
+	return []
+
+# burst null là hình của chiêu còn đang tải: gửi effect rỗng để bảng báo đang tải.
+func perform_with(stand:Array,cast:Array,burst):
 	var poses := []
 	var glow := []
 	for i in ROUND:
@@ -262,7 +278,7 @@ func perform_with(stand:Array,cast:Array,burst:Array):
 		else:
 			poses.append(stand[(i*stand.size()*2/RATE)%stand.size()])
 		glow.append(burst[i*burst.size()/GLOW] if burst and i<GLOW else [])
-	desk.view("dojo_show",{"skill":view.skill,"model":desk.session.role,"poses":poses,"glow":{},"effect":glow})
+	desk.view("dojo_show",{"skill":view.skill,"model":desk.session.role,"poses":poses,"glow":{},"effect":glow if burst!=null else []})
 
 # Khung hiệu ứng [hình, ô] của chiêu: quầng lúc ra chiêu, không có thì trạng thái nó để lại, rồi tới chỗ trúng. null khi hình đang tải.
 func effect(skill:Dictionary):
