@@ -109,6 +109,11 @@ func check_bar():
 	turn(2,2)
 	feed({1:0,2:2,3:2,14:100})
 	bar([50,53])
+	# Hai gói cùng đợt: 50155 được đọc trước, gói đổi phái xóa thanh sau đó.
+	feed({1:9,2:2,3:2})
+	feed({1:0,2:2,3:2,14:100})
+	turn(2,2)
+	bar([50,53])
 	# Đã bái sư thì thanh là của người chơi.
 	driver.character[30] = "53|50|-1|-1|-1|-1|-1|-1|-1|-1"
 	feed({1:0,2:2,3:2,14:50})
@@ -132,7 +137,10 @@ func check_food():
 	assert(worker.tick(3000,session,items).uses==[[9]],"có thức ăn thì vẫn tự ăn")
 	session.goods = []
 	session.dojo.stage = 0
-	assert(worker.tick(9000,session,items).messages==["Không tìm thấy thức ăn!"])
+	session.dojo.fade = 100
+	assert(worker.tick(9000,session,items).get("messages",[]).is_empty(),"vừa bái sư cũng chưa có thức ăn")
+	session.dojo.fade = 0
+	assert(worker.tick(12000,session,items).messages==["Không tìm thấy thức ăn!"])
 	print("PASS tự ăn trong chuỗi tân thủ")
 
 # Ô thuốc 1 còn trống mà túi có bình máu thì đặt giúp.

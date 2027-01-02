@@ -112,6 +112,9 @@ func pick(sight:Sight) -> void:
 		if rules.any(guide.stop,sight):
 			continue
 		for row in guide.steps:
+			# Trong chuỗi tân thủ chỉ bước viết riêng cho chặng được chỉ vào (KiemTheMobile#517).
+			if sight.dojo and not row.when.any(func(rule): return rule["is"]=="dojo"):
+				continue
 			if (row.times<=0 or seen.get(row.id,0)<row.times) and rules.all(row.when,sight):
 				show(row,guide.stop,sight)
 				return

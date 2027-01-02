@@ -162,8 +162,14 @@ func receive(next:Data.Dojo):
 
 func collect():
 	for event in desk.session.item_hints:
-		if field.items.has(str(event.item)):
-			items.append(field.describe_item(event.row,event.amount))
+		if field.items.has(str(event.item)) and suits(field.items[str(event.item)]):
+			items.append(field.describe_item(event.row,event.amount).merged({"name":field.items[str(event.item)].Name},true))
+
+# Môn phái phát binh khí của cả hai nhánh. Nghi lễ chỉ nhắc món của nhánh vừa chọn.
+func suits(item:Dictionary) -> bool:
+	if not item.get("IsEquip",false) or Equipment.slot(int(item.DetailType))!=3:
+		return true
+	return int(item.Category)==int(field.items.get(str(weapon()),{}).get("Category",-1))
 
 func open(next:String):
 	if not seen.kits:

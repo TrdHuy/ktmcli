@@ -649,8 +649,8 @@ func dispatch(frames:Array,expected:=-1):
 				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50003 and changed:
 					hotkeys.clear()
-					# Gói đổi phái xóa thanh chiêu, tới sau gói 50155 thì xếp lại.
-					if dojo!=null and dojo.stage>0 and dojo.faction==character.get(4,-1) and dojo.route==character.get(45,-1):
+					# Gói đổi phái xóa thanh chiêu, tới sau gói 50155 thì xếp lại. Lúc bái sư cũng vậy, khi đó stage đã về 0.
+					if dojo!=null and dojo.faction==character.get(4,-1) and dojo.route==character.get(45,-1):
 						arrange_dojo()
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
