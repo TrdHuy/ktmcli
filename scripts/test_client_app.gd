@@ -863,16 +863,22 @@ static func live_role(node:Node) -> Node:
 static func notices(node:Node) -> bool:
 	return node.get_script()!=null and node.get_script().resource_path.get_file()=="notifications.gd"
 
+static func said(node:Node) -> Array:
+	return node.messages.map(func(entry): return entry.node.text.trim_suffix(" x%d"%entry.get("count",0)))
+
+# Bản cũ báo hết thức ăn mỗi 5 giây cả khi tự đánh tắt, bản mới chỉ báo khi đang tự đánh (KiemTheMobile#543). So câu mới nhất
+# sau khi bỏ riêng câu này, và bản mới không được có nó lúc tự đánh tắt.
+const NO_FOOD := "Không tìm thấy thức ăn!"
 static func latest(node:Node) -> String:
-	if node.messages.is_empty():
-		return ""
-	var entry:Dictionary = node.messages[-1]
-	return entry.node.text.trim_suffix(" x%d"%entry.get("count",0))
+	var rows := said(node).filter(func(text): return text!=NO_FOOD)
+	return rows.back() if rows else ""
 
 func differences(a:Node,b:Node,where:String,out:Array):
 	if notices(a):
 		if latest(a)!=latest(b):
 			out.append("%s: câu mới nhất, cũ %s, mới %s"%[where,latest(a),latest(b)])
+		if now.game.field.combat_indicator()==0 and NO_FOOD in said(b):
+			out.append("%s: báo hết thức ăn khi tự đánh tắt"%where)
 		return
 	if options_box(a) or moved_map(a):
 		return

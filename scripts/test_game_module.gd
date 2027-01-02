@@ -705,6 +705,8 @@ class Pair:
 				fail("bảng lạ "+view.panel)
 			if not view.data.has_all(Game.View.PANELS[view.panel]):
 				fail("bảng %s thiếu trường %s"%[view.panel,view.data.keys()])
+			if view.panel=="notice" and view.data.text==NO_FOOD and game.field.combat_indicator()==0:
+				fail("báo hết thức ăn khi tự đánh tắt")
 			var data:Dictionary = view.data.duplicate(true)
 			if view.panel=="hotkeys" and data.bindings:                    # bản cũ không đưa cấp kỹ năng (KiemTheMobile#404), test_hand_skill.gd đo
 				for list in [data.bindings.slots]+data.bindings.groups:
@@ -854,12 +856,14 @@ class Pair:
 		return result
 
 	# Câu báo field.gd nhắc lại theo đồng hồ máy: chỉ so số lần, được lệch một. Mọi câu khác so đúng thứ tự.
-	const TIMED := ["Không tìm thấy thức ăn!","Dữ liệu kỹ năng không tồn tại!"]
+	# Bản cũ báo hết thức ăn mỗi 5 giây cả khi tự đánh tắt, module chỉ báo khi đang tự đánh, một lần mỗi lượt (KiemTheMobile#543).
+	const NO_FOOD := "Không tìm thấy thức ăn!"
+	const TIMED := [NO_FOOD,"Dữ liệu kỹ năng không tồn tại!"]
 
 	func timed_notices():
 		for text in TIMED:
 			var counts:Array = tables.notice.map(func(rows): return rows.filter(func(row): return row.text==text).size())
-			if absi(counts[0]-counts[1])>1:
+			if counts[1]>counts[0] if text==NO_FOOD else absi(counts[0]-counts[1])>1:
 				fail("câu báo \"%s\": main %d lần, module %d lần"%[text,counts[0],counts[1]])
 		tables.notice = tables.notice.map(func(rows): return rows.filter(func(row): return row.text not in TIMED))
 

@@ -30,7 +30,7 @@ static func catalogs(source:Dictionary,items:Dictionary,automation,food,camp,sto
 		# Food only, without the potion choices.
 		var offer := {"auto_config":{1:{4:true,1:false,12:-1,13:-1,2:0,3:0}},"goods":[row],"effects":[]}
 		clock += camp.Intervals.WINE
-		if food.tick(clock,offer,items).get("uses"):
+		if food.tick(clock,offer,items,true).get("uses"):
 			meals.append(id)
 		state.goods = [row]
 		# Each check comes after the wine interval, so every item is offered.
