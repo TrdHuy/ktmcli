@@ -41,7 +41,7 @@ static func run(root,Buttons,Bar):
 	assert(view.cells.size()==9 and view.cooldowns[0].remaining==0.5 and view.aura_since==1000)
 	for index in 9:
 		assert(view.at(view.cells[index][0])==index)
-	assert(view.at(view.hub(bounds,0)+Vector2(50,0))==0 and view.at(view.cells[6][0]+Vector2(45,10))==6)
+	assert(view.at(view.hub(bounds,0)+Vector2(50,0))==0 and view.at(view.cells[6][0]+Vector2(25,10))==6)
 	row.timer.left = 0
 	view.refresh(state,{},bounds,1200)
 	assert(view.cooldowns[0].done==1200 and view.aura_since==1000)

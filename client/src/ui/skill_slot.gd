@@ -15,6 +15,7 @@ var body := Node2D.new()                                     # phần lún và l
 var rim := Node2D.new()
 var light := Effect.new()
 var count := Node2D.new()
+var base:Node2D                                              # khung thoi dưới hình tròn nhỏ
 var plate:TextureButton                                      # nút chữ nhật. Chạm đi qua skill_bar.gd nên nút này không nhận chuột
 var seconds := 0
 var left := 0.0                                              # giây còn phải chờ ở khung trước, và chiêu của nó
@@ -40,7 +41,8 @@ func _init(next_kit,next_clicks,index:int):
 	count.draw.connect(write)
 	body.add_child(count)
 
-# next: {picture, extent, ring, words, dim, chosen, plate, badge}, từ khóa thứ ba trở đi có thể thiếu. Giống lần trước thì không vẽ lại.
+# next: {picture, extent, ring, words, dim, chosen, plate, badge, frame}, từ khóa thứ ba trở đi có thể thiếu. Giống lần trước thì không vẽ lại.
+# frame là cạnh của khung thoi nằm dưới hình, lấy từ nút thoi có sẵn.
 # Có plate là nút chữ nhật: nền, hình rộng badge ở đầu trái, chữ ở phần còn lại.
 func show_look(next:Dictionary):
 	show()
@@ -57,10 +59,22 @@ func show_look(next:Dictionary):
 		if not plate:
 			add_plate()
 		plate.queue_redraw()
+	if look.has("frame") and not base:
+		add_base()
 	if turned:
 		breathe(chosen)
 	for part in [body,rim,count]:
 		part.queue_redraw()
+
+func add_base():
+	base = Node2D.new()
+	base.show_behind_parent = true
+	base.material = ShaderMaterial.new()
+	base.material.shader = preload("cut_glyph.gdshader")
+	base.material.set_shader_parameter("glyph",false)
+	base.draw.connect(func():
+		base.draw_texture_rect(kit.image("hud/nut_khinh_cong"),Rect2(-Vector2.ONE*look.frame/2,Vector2.ONE*look.frame),false))
+	body.add_child(base)
 
 func add_plate():
 	plate = TextureButton.new()

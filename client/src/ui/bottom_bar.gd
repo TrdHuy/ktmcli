@@ -12,9 +12,11 @@ const OUTSIDE := Vector2(0,650)
 const SkillBar = preload("skill_bar.gd")
 const Hole = preload("camera_hole.gd")
 const Face = preload("bottom_skin.gd")
-const OUTER := 380.0
-const OUTER_FROM := 0.05
-const OUTER_STEP := 0.42
+const JumpFace = preload("jump_face.gd")
+# Nút mở bảng gán kỹ năng vào ô (KiemTheMobile#509): dưới nút đánh, bên phải hai ô dùng nhanh. Tâm tính từ góc dưới phải.
+const SETUP := Vector2(278,58)
+const SETUP_SIDE := 84.0
+const SETUP_INTENT := {"op":"tree","action":"keys"}
 const SLOTS := {
 	"profile":Vector2(660,-108),"bag":Vector2(660,7),"skills":Vector2(782,7),
 	"crafting":Vector2(660,116),"guild":Vector2(782,116),
@@ -42,7 +44,8 @@ var admin := Button.new()
 var mount_area := Rect2()
 var config_area := Rect2()
 var authorized := false
-var jump := Button.new()
+var jump := Disc.new()
+var setup := Disc.new()
 var sit := Button.new()
 var lock_move := Button.new()
 var lock_icons := []
@@ -65,6 +68,11 @@ var cells := {}
 var nearby := Rect2()
 var available := true
 
+# Nằm sát các ô kỹ năng tròn nên bốn góc của khung không nhận chạm.
+class Disc extends Button:
+	func _has_point(point:Vector2) -> bool:
+		return point.distance_to(size/2)<=size.x/2
+
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in [bag,admin]:
@@ -78,6 +86,7 @@ func _ready():
 	bag.text = "Túi đồ"
 	bag.pressed.connect(request_bag)
 	attach_action(jump,"jump","Khinh công")
+	attach_action(setup,"setup","Thiết lập")
 	attach_action(sit,"sit","Ngồi")
 	attach_action(lock_move,"lock_move","Khóa di chuyển")
 	for key in quick:
@@ -171,7 +180,7 @@ func action_input(event:InputEvent,button:Button,op:String):
 	elif fingers.get(op)==finger:
 		fingers.erase(op)
 		if not event.canceled and Rect2(Vector2.ZERO,button.size).has_point(event.position):
-			pending.append({"op":op})
+			pending.append(SETUP_INTENT.duplicate() if op=="setup" else {"op":op})
 			button.pressed.emit()
 		button.button_up.emit()
 
@@ -205,6 +214,10 @@ func dress(next):
 		kit.hush(quick[key])
 		skins[key].setup(null,kit.image(pair[0] if kit.ready([pair[0]]) else pair[1]),kit.image("chung/cham_do"))
 		skins[key].write(kit,{"friends":"Hảo Hữu","guild":"Bang Hội"}[key])
+	jump.add_child(JumpFace.new(kit,"hud/vong_phu" if kit.ready(["hud/vong_phu"]) else "hud/vong_ky_nang"))
+	jump.text = ""
+	jump.flat = true
+	kit.hush(jump)
 	skins.sit = Face.new()
 	sit.add_child(skins.sit)
 	skins.sit.write(kit,"Tu Luyện")
@@ -217,9 +230,10 @@ func artwork(textures:Dictionary):
 	admin.text = "" if admin.icon else "GM"
 	lock_icons = [textures.get("btn_dung"),textures.get("btn_dung_active")]
 	set_locked(false)
-	jump.icon = textures.get("Btn_Support_KhinhCong")
+	jump.icon = null if kit else textures.get("Btn_Support_KhinhCong")   # bộ mới vẽ bằng jump_face.gd
 	sit.icon = textures.get("Btn_Support_Thien")
-	for button in [jump,sit]:
+	setup.icon = textures.get("Bottom_Icon_CaiDat")
+	for button in [sit,setup] if kit else [jump,sit,setup]:
 		button.flat = button.icon!=null
 		button.text = "" if button.icon else button.tooltip_text.replace(" ","\n")
 	toggle.icon = textures.get("bottom_base")
@@ -267,9 +281,9 @@ func layout(view:Vector2,margin:float,delta:float):
 	admin.visible = available and authorized
 	admin.position = Vector2(margin,view.y)+Vector2(10,-325)*factor
 	admin.size = side
-	# Ba nút thoi nằm trên một cung ngoài cung kỹ năng: tự đánh, lên ngựa, khinh công.
+	# Hai nút thoi nằm trên một cung ngoài cung kỹ năng: tự đánh, lên ngựa. Khinh công là chỗ cuối của cung trong.
 	var hub := SkillBar.hub(view,margin)
-	var spots := range(3).map(func(i): return hub+Vector2.LEFT.rotated(OUTER_FROM+OUTER_STEP*i)*OUTER*factor)
+	var spots := range(2).map(func(i): return hub+SkillBar.outer(i)*factor)
 	var extent := Vector2.ONE*112*factor
 	config_area = Rect2(spots[0]-extent/2,extent)
 	mount_area = Rect2(spots[1]-extent/2,extent)
@@ -285,8 +299,11 @@ func layout(view:Vector2,margin:float,delta:float):
 	sit.size = places.sit.size
 	sit.position = places.sit.position
 	jump.visible = showing_skills()
-	jump.size = extent
-	jump.position = spots[2]+skill_shift-extent/2
+	jump.size = Vector2.ONE*2*SkillBar.REACH*factor
+	jump.position = hub+SkillBar.inner(4)*factor+skill_shift-jump.size/2
+	setup.visible = jump.visible
+	setup.size = Vector2.ONE*SETUP_SIDE*factor
+	setup.position = right+skill_shift-SETUP*factor-setup.size/2
 
 func showing_menu() -> bool:
 	return available and (controls or elapsed<DURATION)

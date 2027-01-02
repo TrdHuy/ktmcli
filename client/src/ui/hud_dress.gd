@@ -32,7 +32,7 @@ static func apply(view,kit,textures:Dictionary):
 	kit.hush(view.profile.fold)
 	view.profile.arrow.texture = kit.image("hud/nut_thu_gon")    # mini_team.gd đã khai món này
 	var bar = view.bottom
-	for row in [[bar.jump,"ngoc","thoi"],[view.mount,"ngoc","thoi"],[bar.lock_move,"bat","thoi"],[bar.sit,"menu","thoi"],[bar.quick.friends,"menu","tron"],
+	for row in [[bar.jump,"ngoc","tron"],[bar.setup,"menu","tron"],[view.mount,"ngoc","thoi"],[bar.lock_move,"bat","thoi"],[bar.sit,"menu","thoi"],[bar.quick.friends,"menu","tron"],
 			[bar.quick.guild,"menu","tron"],[bar.toggle,"menu","tron"],[view.nearby.launch,"menu","thoi"],[view.chat.preview.launcher,"menu","thoi"],
 			[view.profile.portrait_hit,"menu","tron"],[view.profile.fold,"menu","tron"]]:
 		row[0].set_meta("loai",row[1])                       # loại và dáng của nút, xem motion_table.gd

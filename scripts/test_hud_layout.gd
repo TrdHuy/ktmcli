@@ -35,6 +35,7 @@ func run():
 		scene.paint()
 		check_art(drawn)
 		await check_touch()
+		await check_ring()
 		check_links()
 		await check_fold()
 		scene.free()
@@ -63,7 +64,7 @@ func check_art(drawn:bool):
 	check(shows(chat.paper.get_theme_stylebox("panel").picture,"hud/bang_chat" if drawn else "chung/o_nhap_toi"),"nền khung chat, có mới %s"%drawn)
 	check(chat.background.get_rect().encloses(chat.scroll.get_rect()) and (chat.background.size.x-chat.scroll.get_rect().end.x+chat.background.position.x>150)==drawn,"chữ chat phải chừa lầu các, có mới %s"%drawn)
 	check(shows(ui.team.mini.frame.get_theme_stylebox("panel").picture,"hud/bang_nhiem_vu" if drawn else "chung/khung_hop_thoai"),"khung nhiệm vụ, có mới %s"%drawn)
-	check(ui.quick_items.bar.position.is_equal_approx(root.get_visible_rect().size-Vector2(698,126)*1280/2230),"hai ô vật phẩm nhanh sai chỗ")
+	check(ui.quick_items.bar.position.is_equal_approx(root.get_visible_rect().size-Vector2(608,126)*1280/2230),"hai ô vật phẩm nhanh sai chỗ")
 
 # Chân dung và nút chữ nhật phải nhúc nhích ngay lúc chạm.
 func check_touch():
@@ -87,6 +88,48 @@ func check_touch():
 		send(place,false)
 		await wait(0.5)
 		check(plate.offset_transform_scale==Vector2.ONE and not plate.material,"nút chữ nhật %d không trở lại"%i)
+
+# Cụm nút theo ảnh của KiemTheMobile#509: khinh công là chỗ cuối của cung trong, nút thiết lập ở dưới nút đánh,
+# vòng sáng chỉ hiện khi đã đặt.
+func check_ring():
+	var ui = scene.view
+	var hub:Vector2 = bar.cells[0][0]
+	var setup = ui.bottom.get("setup")
+	if not setup:
+		check(false,"chưa có nút thiết lập kỹ năng")
+		return
+	var aura:Dictionary = scene.data.aura
+	scene.data.aura = {}
+	scene.paint()
+	var jump:Vector2 = ui.bottom.jump.get_global_rect().get_center()
+	var place:Vector2 = (jump-hub)/bar.factor
+	check(place.distance_to(Vector2(191,-161))<2,"khinh công chưa ở chỗ cuối của cung trong: %s"%place)
+	place = (setup.get_global_rect().get_center()-hub)/bar.factor
+	check(place.distance_to(Vector2(0,163))<2,"nút thiết lập chưa ở dưới nút đánh: %s"%place)
+	ui.drain()
+	for row in [[jump,{"op":"jump"}],[setup.get_global_rect().get_center(),{"op":"tree","action":"keys"}]]:
+		check(bar.at(row[0])<0 and scene.ui.actions().hit(row[0]).slot<0,"chỗ của %s còn là ô kỹ năng"%row[1].op)
+		send(row[0],true,3)
+		await wait(0.05)
+		send(row[0],false,3)
+		await wait(0.05)
+		check(ui.drain().filter(func(event): return event.op in ["jump","tree"])==[row[1]],"bấm không ra %s"%row[1])
+	# Góc khung của nút tròn là chỗ của ô bên cạnh.
+	var corner:Vector2 = ui.bottom.jump.size*0.06
+	check(not ui.bottom.jump._has_point(corner) and ui.bottom.jump._has_point(ui.bottom.jump.size/2),"khinh công nhận chạm ở góc khung")
+	check(ui.guide.spots.seek("hud.jump")[1].get_center().is_equal_approx(jump),"hướng dẫn chỉ sai nút khinh công")
+	# Chỗ nút thoi cũ: trống tới khi có vòng sáng.
+	var old:Vector2 = hub+Vector2(-239,-295)*bar.factor
+	check(bar.at(old)<0 and not bar.slots[5].visible,"chưa đặt vòng sáng mà chỗ nút thoi cũ còn nhận chạm")
+	for on in [false,true]:
+		scene.data.aura = {"id":31,"icon":TILES["708-1"],"active":on}
+		scene.paint()
+		check(bar.slots[5].visible and bar.slots[5].look.chosen==on and scene.ui.actions().hit(old).slot==5,"đã đặt vòng sáng mà không bật tắt được, đang bật %s"%on)
+	scene.data.aura = {}
+	scene.paint()
+	check(not bar.slots[5].visible and bar.at(old)<0,"gỡ vòng sáng mà nút còn lại")
+	scene.data.aura = aura
+	scene.paint()
 
 func check_links():
 	var ui = scene.view

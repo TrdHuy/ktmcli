@@ -51,7 +51,7 @@ func layout(view:Vector2):
 # Hai ô nằm ngang, dưới nút kỹ năng ngoài cùng và bên trái nút đánh.
 func seat(view:Vector2,margin:float,shift:Vector2):
 	bar.scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)*1.45
-	bar.position = view-Vector2(margin,0)-Vector2(698,126)*bar.scale/1.45+shift
+	bar.position = view-Vector2(margin,0)-Vector2(608,126)*bar.scale/1.45+shift
 
 func start(index:int):
 	presses[index].press()

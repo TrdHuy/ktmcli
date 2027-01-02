@@ -1113,7 +1113,7 @@ func check_corner():
 					var spot:Vector2 = circles[key][0]
 					for other in names:
 						if other in ["tự đánh","lên ngựa","khinh công"]:
-							continue                             # hình thoi, bottom_bar.gd đo riêng
+							continue                             # hình thoi và hình tròn, bottom_bar.gd đo riêng
 						check(spot.distance_to(spot.clamp(pieces[other].position,pieces[other].end))>=circles[key][1]-1,"%s đè %s ở %s, lề %d"%[key,other,extent,margin])
 				for i in names.size():
 					for other in names.slice(i+1):
@@ -1149,7 +1149,7 @@ func around_edges(ui,margin:float) -> Dictionary:
 		"bang hội":bottom.quick.guild.get_global_rect(),"lân cận":bottom.nearby,"khóa":bottom.lock_move.get_global_rect(),
 		"nút chat":ui.chat.preview.launcher.get_global_rect(),"khung chat":ui.chat.preview.background.get_global_rect(),
 		"vật phẩm nhanh":ui.quick_items.bar.get_global_rect(),"tự đánh":bottom.config_area,"lên ngựa":bottom.mount_area,
-		"khinh công":bottom.jump.get_global_rect(),"menu":bottom.toggle.get_global_rect()})
+		"khinh công":bottom.jump.get_global_rect(),"thiết lập kỹ năng":bottom.setup.get_global_rect(),"menu":bottom.toggle.get_global_rect()})
 	for cell in hud.skill_bar.cells:
 		if cell.size()>2:
 			pieces["cột nút %d"%pieces.size()] = cell[2]

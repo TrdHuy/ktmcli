@@ -40,7 +40,7 @@ func dimmed(node:Node) -> bool:
 func controls() -> Array:
 	var bottom = view.bottom
 	var profile = view.profile
-	var result := [view.hud.skill_bar,view.quick_items.bar,view.auto_panel.launch,view.mount,bottom.jump,bottom.sit,bottom.lock_move,
+	var result := [view.hud.skill_bar,view.quick_items.bar,view.auto_panel.launch,view.mount,bottom.jump,bottom.setup,bottom.sit,bottom.lock_move,
 		bottom.quick.friends,bottom.quick.guild,view.crafting.launch,view.guild.launch,view.family.launch,view.friends.launch,
 		view.mail.launch,view.team.launcher,profile.mode]
 	if view.hud.pad:

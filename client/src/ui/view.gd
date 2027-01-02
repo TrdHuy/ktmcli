@@ -563,7 +563,7 @@ func hud_pieces() -> Array:
 		return []
 	var result := [hud.cluster()]
 	for piece in [hud.strip,team.launcher,team.mini.frame,profile.mode,profile.fold,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
-			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
+			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.setup,bottom.sit,bottom.lock_move]:
 		if piece.is_visible_in_tree():
 			result.append(piece.get_global_rect())
 	return result+[radar.plaque(),bottom.nearby,bottom.mount_area,bottom.config_area,chat_frame()].filter(func(place): return place.has_area())
