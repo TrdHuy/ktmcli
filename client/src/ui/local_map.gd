@@ -8,6 +8,9 @@ const COLORS := {"SpecialMonster":Color("c7ff55"),"SpecialBoss":Color("ff5581"),
 	"TrainArea":Color("00fff4"),"Zone":Color("ffc200"),"Teleport":Color("fffd00"),"TeamMember":Color("88ff00"),"NPC":Color("fbff00")}
 const GROUPS := {"monster":"TrainArea","zone":"Zone","portal":"Teleport","npc":"NPC"}
 var labels := []
+# Chữ của NPC và cổng đang vẽ: [vùng chữ tính từ góc hình bản đồ, chỗ đứng]. Chữ hay nằm trên mái nhà, chạm vào thì đi tới chính chỗ đó.
+var written := []
+const NAMED := ["NPC","Teleport"]
 var teammates := {}
 var map_name := ""
 const Marker = preload("quest_marker.gd")
@@ -365,6 +368,17 @@ func unproject(point:Vector2) -> Vector2:
 	var ratio := (point-bounds.position)/bounds.size
 	return world*Vector2(ratio.x,1-ratio.y)
 
+# Chỗ người chơi muốn tới: chạm trúng tên thì là nơi mang tên đó, hai tên đè nhau thì lấy tên gần ngón hơn.
+func aimed(point:Vector2) -> Vector2:
+	var best := INF
+	var result := unproject(point)
+	for row in written:
+		var distance:float = (row[0].get_center()+bounds.position).distance_to(point)
+		if row[0].has_point(point-bounds.position) and distance<best:
+			best = distance
+			result = row[1]
+	return result
+
 func handle_places():
 	for point in quick.destinations:
 		request(point)
@@ -394,7 +408,7 @@ func _gui_input(event):
 				accept_event()
 		elif event.index==scroll.pointer:
 			if scroll.release(event.index,event.position,event.canceled):
-				request(unproject(event.position))
+				request(aimed(event.position))
 			accept_event()
 	elif event is InputEventScreenDrag and event.index==scroll.pointer:
 		scroll.drag(event.index,event.position,get_viewport().get_screen_transform().get_scale())
@@ -427,6 +441,7 @@ func draw_map():
 	if not art:
 		return
 	surface.draw_texture_rect(art,bounds,false)
+	written.clear()
 	for marker in labels:
 		draw_marker(marker)
 	for marker in teammates.values():
@@ -481,7 +496,9 @@ func draw_marker(marker:Dictionary):
 	if not bounds.has_point(where):
 		return
 	if window:
-		window.mark(surface,marker.tag,where,marker.name,scroll.factor)
+		var box:Rect2 = window.mark(surface,marker.tag,where,marker.name,scroll.factor)
+		if marker.tag in NAMED and box.has_area():
+			written.append([Rect2(box.position-bounds.position,box.size).grow(6*scroll.factor),marker.point])   # nới cho vừa đầu ngón
 		return
 	var tint:Color = COLORS[marker.tag]
 	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)

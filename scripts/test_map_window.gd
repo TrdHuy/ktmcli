@@ -186,6 +186,27 @@ func local_page():
 	var before:Vector2 = ui.bounds.position
 	drag(middle,middle+Vector2(60,40))
 	check(acts(ui).is_empty() and ui.bounds.position!=before,"drag moves the map")
+	# Chạm trúng chữ của NPC thì tới chính NPC, kể cả sau khi kéo bản đồ. Cạnh chữ thì vẫn là điểm vừa chạm.
+	ui.surface.queue_redraw()
+	await process_frame
+	await process_frame
+	check(not ui.written.is_empty(),"names are remembered")
+	var tried := 0
+	for row in ui.written:
+		ui.scroll.move_to(ui.scroll.frame.get_center()-row[0].get_center())
+		ui.surface.position = ui.bounds.position-ui.clipper.position
+		var word := Rect2(row[0].position+ui.bounds.position,row[0].size)
+		if not ui.scroll.frame.encloses(word):
+			continue
+		tried += 1
+		for spot in [word.get_center(),word.position+word.size*Vector2(0.1,0.5)]:
+			ui.events.clear()
+			await tap_at(spot)
+			check(acts(ui).size()==1 and acts(ui)[0].position in ui.written.map(func(one): return one[1]),"tap a name %s"%[acts(ui)])
+		check(ui.aimed(word.get_center())==row[1],"each name leads to its own place")
+		var aside := Vector2(word.get_center().x,word.position.y-40)
+		check(ui.aimed(aside)==ui.unproject(aside) or ui.written.any(func(one): return Rect2(one[0].position+ui.bounds.position,one[0].size).has_point(aside)),"beside a name is the ground")
+	check(tried>0,"some name is on screen: %s %s"%[ui.written,ui.scroll.frame])
 	# Nhập tọa độ rồi bấm nút.
 	await tap(ui.x_input)
 	check(ui.x_input.has_focus() and ui.x_input.virtual_keyboard_type==LineEdit.KEYBOARD_TYPE_NUMBER,"tap X")

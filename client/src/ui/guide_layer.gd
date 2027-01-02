@@ -54,6 +54,7 @@ var aim := Rect2()                                           # nút được g�
 var rolled := ""                                             # thứ đã cuộn tới, mỗi lần mở bảng hay hội thoại một lần
 var led := {}                                                 # bảng lời dẫn đã đưa người chơi vào
 var ring:TextureRect
+var sought := ""                                             # bước đã thấy dòng nhiệm vụ chính, từ đó để người chơi tự kéo
 var frame:Panel
 var arrow:TextureRect
 var hand:TextureRect
@@ -177,6 +178,11 @@ func seek():
 		if spots.spot(name):
 			found = name
 			break
+	if found=="quest.main":
+		if target==found:                                     # thấy hai lần liền: lần đầu danh sách có thể chưa xếp xong
+			sought = cue.id
+	elif not found and not asking and "quest.main" in cue.targets and sought!=cue.id:
+		spots.show_quest()
 	var room := found.get_slice(".",0)
 	if room in ROOMS:
 		led[room] = true
