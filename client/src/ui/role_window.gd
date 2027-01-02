@@ -81,6 +81,8 @@ const ART := Kit.RIMS+SHADOWS+["nhan-vat/tb_khoa","nhan-vat/san_khau","chung/nen
 	"chung/dau_muc","chung/duong_ke","chung/khung_noi_dung","hud/khung_chan_dung","hud/thanh_khung","hud/ruot_mau","hud/ruot_noi",
 	"hud/ruot_the","hud/the_muc","hud/the_muc_chon"]
 const SHEET := "MainGame/RoleInfo/"
+const LEAF := 32
+const LIFT := 4
 var page := ""
 
 # Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
@@ -118,6 +120,12 @@ func ink(next):
 func decorate():
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	kit.backdrop(at("Frame"),"Nhân Vật",Rect2(0,30,1588,1050))
+	# Chữ tránh lá tre ở đầu dòng, và nhích lên vì font của bộ nằm thấp trong ô.
+	for path in STATS.slice(1)+[ENERGY,POTENTIAL]:
+		nudge(path.get_base_dir().get_base_dir()+"/Label",LEAF if path in STATS else 0)
+		nudge(path,0)
+	nudge(INFO+"Remain Point Box/Label",LEAF-8)
+	nudge(STATS[0],LEAF-8)
 	at(FACE).add_child(kit.picture("hud/khung_chan_dung",Rect2(-18,-15,134,131)))
 	var stage:TextureRect = kit.picture("nhan-vat/san_khau",Rect2(0,-14,specs[MODEL].rect[2],specs[MODEL].rect[3]),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	at(MODEL).add_sibling(stage)
@@ -128,6 +136,10 @@ func decorate():
 		var shadow:TextureRect = kit.picture(SHADOWS[i],Rect2(20,-15,80,80))
 		shadow.modulate.a = 0.5
 		caption.add_child(shadow)
+
+func nudge(path:String,aside:int):
+	if at(path):
+		at(path).position += Vector2(aside,-LIFT)
 
 func build(panel:Dictionary) -> bool:
 	if not super(panel) or not complete():

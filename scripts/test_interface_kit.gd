@@ -1564,6 +1564,12 @@ func social(kit:Dictionary) -> Array:
 	if chat.kit:                                             # trong bảng dựng từ prefab: chữ trên nút giữ font của nút, dòng tin là nội dung
 		for row in [[chat.CHANNEL+"/Text",Kit.TITLE],[chat.CHOICE+"/Text",Kit.TEXT],[chat.DRAFT+"/Placeholder",Kit.TEXT]]:
 			check(chat.font_of([],row[0])==chat.kit.font(row[1]),"sai font: "+row[0])
+	var quests = ui.book.window
+	if quests.kit:                                           # tên ngắn, vừa khít hay hai dòng đều cùng một cỡ
+		var names := ["Bái Kiến Bác Ba Nếp","Bái Kiến Long Ngũ Thái Gia","Trả Lời Câu Hỏi Của Thẩm Hà Diệp"]
+		quests.show_quests([{"kind":0,"name":"Chính tuyến","open":true,"rows":range(3).map(func(i): return {"id":i,"name":names[i],"done":true})}],0)
+		var sizes:Array = quests.lines.filter(func(line): return line.row is Dictionary).map(func(line): return quests.at(line.path+"/Task Name").get_theme_font_size("font_size"))
+		check(sizes.size()==3 and sizes.min()==sizes.max(),"tên nhiệm vụ to nhỏ không đều: %s"%[sizes])
 	var data := {"id":1,"leader":9,"members":{9:{"name":"Sample","level":60,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":1},
 		10:{"name":LONG,"level":61,"map":1,"x":0,"y":0,"hp":1,"max_hp":2,"portrait":1,"faction":2}},"requests":{11:{"name":LONG,"level":9,"faction":1,"portrait":1}},"invite":{},"tip":""}
 	ui.team.me = 9
