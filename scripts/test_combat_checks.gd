@@ -521,6 +521,8 @@ func check_hotkeys():
 		preload("res://src/infra/network/preferences.gd").defaults())
 	preload("res://tests/combat_run.gd").steering(root,preload("res://src/game/field.gd"),preload("res://src/game/spells.gd"),
 		preload("res://src/infra/network/preferences.gd").defaults())
+	preload("res://tests/combat_run.gd").untargeted(root,preload("res://src/game/field.gd"),preload("res://src/game/spells.gd"),preload("res://src/ui/notifications.gd"),
+		preload("res://src/infra/network/preferences.gd").defaults())
 	preload("res://tests/skill_buttons.gd").integration(root,preload("res://src/game/field.gd"),preload("res://src/game/spells.gd"))
 	preload("res://tests/skill_buttons.gd").run(root,preload("res://src/game/skill_buttons.gd"),preload("res://src/ui/skill_bar.gd"))
 	const Quick = preload("res://src/game/quickbar.gd")
