@@ -8,6 +8,13 @@ class Mute extends "res://src/infra/network/driver.gd":
 	func write_frame(_packet:PackedByteArray) -> Error:
 		return OK
 
+func pull(point:Vector2,finger:int):
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.position = root.get_final_transform()*point
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 func enter(art:Dictionary):
 	scene = Scene.new()
 	scene.link.driver.free()
@@ -181,7 +188,8 @@ func check_route():
 	var stick:Vector2 = pad.presentation(root.get_visible_rect().size,0.0).center
 	send(stick,true,0)
 	await wait(0.05)
-	check(pad.owner_finger==0,"chạm cần điều khiển không ăn")
+	pull(stick+Vector2(60,0),0)
+	check(pad.owner_finger==0 and pad.intent.x>0,"chạm cần điều khiển không ăn")
 	for i in 3:
 		send(spot,true,1)
 		await wait(0.6)
@@ -192,9 +200,11 @@ func check_route():
 		send(place,false,1)
 		scene.flush()
 		check(skills.mode==[fight.TRAIN,fight.PK,0][i] and not fight.menu.visible,"đang giữ cần thì ngón hai không chọn được dòng %d, game ở chế độ %d"%[i,skills.mode])
+		check(pad.owner_finger==0 and pad.intent.x>0,"chọn dòng %d làm rơi cần điều khiển (KiemTheMobile#530)"%i)
 		skills.mode = 0
 		fight.menu.hide()
 	send(stick,false,0)
+	check(pad.owner_finger==-1 and pad.intent==Vector2.ZERO,"nhả ngón mà cần không về giữa")
 	for on in [true,false]:
 		scene.data.directional = skills.directional
 		scene.paint()

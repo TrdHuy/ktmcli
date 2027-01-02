@@ -252,3 +252,159 @@ static func ring(root,Field,Spells,config:Dictionary):
 	assert(play.call(2)==[1,1])
 	game.free()
 	print("PASS auto fight uses the skill ring when its own list is empty")
+
+# Chọn Train, PK hoặc Tắt lúc đang kéo cần: nhân vật vẫn đi theo tay, thả cần mới tự đánh (KiemTheMobile#530).
+static func steering(root,Field,Spells,config:Dictionary):
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.speed = 20
+	var mask := PackedByteArray()
+	mask.resize(65536)
+	mask.fill(1)
+	game.terrain.configure({"side":256,"bounds":[5120,5120,256,256],"mask":mask,"zones":mask},{"HorizontalCount":0,"VerticalCount":0})
+	game.bar = [1]
+	var state := {"role":20,"auto_config":config,"camp":1,"faction":0,"route":0,"goods":[],"monsters":{},"now":100,
+		"learned":[{2:1,3:1,4:0,5:0,6:0}],"vitals":{"values":[25,50,50]},"hits":[],"casts":[],"riding":false}
+	game.spells = Spells.new({"skills":{"1":{"ID":1,"Type":5,"WeaponLimit":0,"FactionID":0,"TargetType":"enemy",
+		"RawPropertiesConfig":"","SkillCostType":1,"IsSkillNoTarget":false,"AttackRadius":100}},"curves":{}})
+	var view:Vector2 = game.get_viewport_rect().size
+	var rest:Vector2 = game.pad.presentation(view).center
+	var now := 10000
+	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK,0]:
+		game.interrupt_activity()
+		game.skill_buttons.mode = 0 if mode else game.skill_buttons.FARM
+		game.hero = Vector2(1000,1000)
+		now += 2000
+		var touch := InputEventScreenTouch.new()
+		touch.index = 0
+		touch.pressed = true
+		touch.position = rest
+		game.accept(touch)
+		var drag := InputEventScreenDrag.new()
+		drag.index = 0
+		drag.position = rest+Vector2(100,0)
+		game.accept(drag)
+		game.advance_leader(now,0.1)
+		game.advance_leader(now+100,0.1)
+		assert(game.hero.x>1000 and game.motion.path)
+		game.set_combat(mode,true)
+		var half:float = game.hero.x
+		assert(game.skill_buttons.mode==mode and game.pad.owner_finger==0 and not game.pad.intent.is_zero_approx())
+		# Không dừng khung nào, và chưa đánh khi tay còn kéo.
+		state.monsters = {7:{6:int(half)+150,7:1000,9:100,11:99,12:2,17:0}}
+		game.advance_leader(now+200,0.1)
+		game.advance_leader(now+300,0.1)
+		assert(game.hero.x>=half+40,"đi %s rồi %s"%[half,game.hero.x])
+		game.tick_auto_button(state,now+300)
+		assert(game.casting.pending==-1)
+		# Thả ra: báo server dừng đúng chỗ, rồi mới tự đánh.
+		touch = touch.duplicate()
+		touch.pressed = false
+		game.accept(touch)
+		game.advance_leader(now+400,0.1)
+		assert(game.motion.packet.get("stop")==Vector2i(game.hero) and not game.motion.path,str(game.motion.packet))
+		game.tick_auto_button(state,now+400)
+		assert(game.casting.pending==(1 if mode==game.skill_buttons.FARM else -1),str([mode,game.casting.pending]))
+	# Các việc dừng nhân vật khác vẫn nhả cần.
+	for other in [func(): game.interrupt_activity(),func(): game.set_combat(game.skill_buttons.FARM),func(): game.pause()]:
+		game.pad.owner_finger = 0
+		game.pad.intent = Vector2.RIGHT
+		other.call()
+		assert(game.pad.owner_finger==-1 and game.pad.intent==Vector2.ZERO)
+	# Ngón đặt trên cần mà chưa kéo: đường tự đi vẫn dừng, cần vẫn thuộc ngón đó.
+	game.start_route({"path":[Vector2(1000,1000),Vector2(1200,1000)],"origin":Vector2(1000,1000),"target":Vector2(1200,1000)})
+	game.pad.owner_finger = 0
+	game.set_combat(0,true)
+	assert(not game.motion.path and game.pad.owner_finger==0)
+	game.free()
+
+# Không có quái đánh được trong tầm: người chơi bấm thì được báo, tự đánh thì im (KiemTheMobile#528).
+static func untargeted(root,Field,Spells,Notices,config:Dictionary):
+	const NOBODY := "Không tìm thấy mục tiêu xung quanh!"
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.hero = Vector2(100,100)
+	game.bar = [1]
+	var far := {6:5000,7:100,9:100,11:99,12:2,17:0}
+	var state := {"role":20,"auto_config":config,"camp":1,"faction":0,"route":0,"goods":[],"monsters":{},"now":100,
+		"learned":[{2:1,3:1,4:0,5:0,6:0}],"vitals":{"values":[25,50,50]},"hits":[],"casts":[],"riding":false}
+	game.spells = Spells.new({"skills":{"1":{"ID":1,"Type":5,"WeaponLimit":0,"FactionID":0,"TargetType":"enemy",
+		"RawPropertiesConfig":"","SkillCostType":1,"IsSkillNoTarget":false,"AttackRadius":100}},"curves":{}})
+	for monsters in [{},{7:far}]:
+		state.monsters = monsters
+		game.queue_cast(0)
+		var answer:Dictionary = game.attack_step(state)
+		assert(answer=={"warning":NOBODY} and game.casting.pending==-1 and not game.casting.waiting,str(answer))
+	# Giữ nút hai giây rồi nhả: thử nhiều lần, kể cả lần cuối lúc nhả, nhưng chỉ báo một lần.
+	var board = Notices.new()
+	root.add_child(board)
+	board.layout(Vector2(1280,720))
+	var tries := [0]
+	var step := func(actions:Array) -> Dictionary:
+		for action in actions:
+			if action:
+				game.queue_cast(action.slot,action.directional)
+				tries[0] += 1
+		var answer:Dictionary = game.attack_step(state)
+		board.push(answer.get("warning",""))
+		board._process(1.0/60)
+		return answer
+	var hold := func(frames:int):
+		game.skill_buttons.press(0,0,1)
+		for i in frames:
+			step.call(game.skill_buttons.advance(1.0/60))
+	var said := func() -> Array:
+		return board.messages.map(func(entry): return [entry.text,entry.count])
+	hold.call(120)
+	step.call([game.skill_buttons.release(0,false)])
+	assert(tries[0]>10 and said.call()==[[NOBODY,1]] and board.pending.is_empty(),"%d lần thử, %s"%[tries[0],said.call()])
+	# Bấm lại thì báo lại: giữ, chạm nhanh, và chạm nhanh ngay sau lượt giữ bị hủy.
+	hold.call(30)
+	step.call([game.skill_buttons.release(0,false)])
+	assert(said.call()==[[NOBODY,2]],str(said.call()))
+	for total in [3,4]:
+		game.skill_buttons.press(0,0,1)
+		step.call([game.skill_buttons.release(0,false)])
+		assert(said.call()==[[NOBODY,total]],str(said.call()))
+	hold.call(30)
+	game.skill_buttons.release(0,true)
+	step.call([])
+	game.skill_buttons.press(0,0,1)
+	step.call([game.skill_buttons.release(0,false)])
+	assert(said.call()==[[NOBODY,6]],str(said.call()))
+	# Đang giữ mà có lý do khác thì vẫn báo lý do đó.
+	board.reset()
+	hold.call(30)
+	state.has_stall = true
+	hold.call(30)
+	state.has_stall = false
+	assert(said.call().map(func(row): return row[0])==[NOBODY,game.casting.STALL],str(said.call()))
+	# Đang giữ mà quái vào tầm thì ra chiêu ở ngay lần thử kế tiếp.
+	state.monsters = {7:far.merged({6:110},true)}
+	var shots := 0
+	for i in 7:
+		shots += int(step.call(game.skill_buttons.advance(1.0/60)).get("target",-1)==7)
+	assert(shots==1,"%d chiêu"%shots)
+	game.casting.resolve(0)
+	game.skill_buttons.release(0,true)
+	state.monsters = {7:far}
+	# Tự đánh không có quái: không báo câu nào.
+	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK]:
+		game.interrupt_activity()
+		game.skill_buttons.mode = mode
+		for i in 20:
+			game.tick_auto_button(state,20000+i*200)
+			assert(not game.attack_step(state).has("warning"))
+	# Quái vào tầm thì ra chiêu như trước.
+	game.interrupt_activity()
+	game.skill_buttons.mode = 0
+	state.monsters = {7:far.merged({6:110},true)}
+	game.queue_cast(0)
+	var strike:Dictionary = game.attack_step(state)
+	assert(strike.get("skill")==1 and strike.target==7,str(strike))
+	board.free()
+	game.free()

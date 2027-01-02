@@ -45,7 +45,10 @@ static func check_wire(root,Field,book,Sender,codec):
 	assert(not game.auto_support(state,0) and game.aid.healer_at==0)
 	game.conditions.active.clear()
 	# A nearby teammate triggers the team-wide heal, but is not the wire target.
+	# Nga My đang kéo cần vẫn cứu đồng đội (KiemTheMobile#530).
+	game.pad.intent = Vector2.RIGHT
 	verify(transport,codec,game.auto_support(state,0),98,-1)
+	game.pad.intent = Vector2.ZERO
 	assert(game.aid.drain()==["Thực hiện buff máu cho đồng đội: A","Đã hồi sinh cho đồng đội: B"])
 	assert(game.casting.selected==56 and game.relations.target==90)
 	assert(not game.auto_support(state,999))
@@ -143,6 +146,10 @@ static func run(root,Field,Spells,Sender,codec):
 	state.effects = [{1:120}]
 	state.faction = 1
 	assert(not game.auto_support(state,9999))
+	# Đang kéo cần thì hoãn buff, thả ra là buff.
+	game.pad.intent = Vector2.RIGHT
+	assert(not game.auto_support(state,10000) and not game.casting.waiting)
+	game.pad.intent = Vector2.ZERO
 	var buff:Dictionary = game.auto_support(state,10000)
 	assert(buff.skill==121 and buff.target==-1 and game.casting.selected==56)
 	game.casting.resolve(0)

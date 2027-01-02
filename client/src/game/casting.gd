@@ -5,6 +5,7 @@ const Quick = preload("quickbar.gd")
 const Aid = preload("aid.gd")
 static var casting_core := KtmCasting.new()
 const DEAD := "Các hạ đã tử nạn, không thể sử dụng kỹ năng!"
+const NOBODY := "Không tìm thấy mục tiêu xung quanh!"            # câu của ktmcore
 const STALL := "Trong trạng thái bán hàng không thể sử dụng kỹ năng!"
 var directional := false
 var waiting := false
@@ -80,10 +81,11 @@ func choose_target(skill:Dictionary,data:Dictionary,hero:Vector2,players:Diction
 	return casting_core.choose_target(state(),skill.Type,skill.TargetType,mob_rows(data.get("monsters",{}),creatures),
 		people_rows(data,players,allowed),hero,data.get("camp",0),allowed,training,find_nearest)
 
+# Không có mục tiêu thì peer chỉ có id -1, không có point; ktmcore thấy id đó sẽ trả câu báo.
 func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1,peer:Dictionary={},ignore_target:=false) -> Dictionary:
 	var spells = book.core_book()
 	if not spells:
 		return {}
 	return applied(casting_core.prepare(state(),id,spells,Aid.school(session,weapon),session.get("learned"),
 		session.get("vitals",{}).get("values",[]),session.get("now",0),mob_rows(session.get("monsters",{})),pos,
-		session.get("camp",0),direction,again,session.get("has_stall",false),ally,[peer.id,peer.point] if peer else null,ignore_target))
+		session.get("camp",0),direction,again,session.get("has_stall",false),ally,[peer.id,peer.get("point",pos)] if peer else null,ignore_target))
