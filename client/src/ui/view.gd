@@ -189,6 +189,7 @@ func _ready():
 	layers.add_main(bottom)
 	# Thuộc vòng kỹ năng. Nằm trong settings thì theo lớp on_top, vẽ đè mọi cửa sổ (KiemTheMobile#517).
 	bottom.add_child(mount)
+	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	bottom.hide()
