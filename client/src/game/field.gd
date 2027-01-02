@@ -604,7 +604,8 @@ func is_seated() -> bool:
 func is_flying() -> bool:
 	return posture.flying
 
-func interrupt_activity():
+# keep_stick: ngón đang giữ cần thì không bị nhả, và đoạn đường do cần kéo vẫn chạy tiếp (KiemTheMobile#530).
+func interrupt_activity(keep_stick:=false):
 	combat.reset()
 	skill_buttons.mode = 0
 	skill_buttons.next_attack = 0
@@ -615,10 +616,12 @@ func interrupt_activity():
 	vendor = 0
 	merchant.stop()
 	trip.stop()
-	motion.cancel()
-	motion.packet = {}
+	if not keep_stick or lock_move or pad.intent.is_zero_approx():
+		motion.cancel()
+		motion.packet = {}
 	casting.cancel_input()
-	pad.clear_motion()
+	if not keep_stick:
+		pad.clear_motion()
 	clear_hunt()
 	objective = {}
 	seeking = 0
@@ -756,6 +759,9 @@ func auto_support(session:Dictionary,now:int) -> Dictionary:
 	if not farming and not skill_buttons.mode:
 		return {}
 	if now<aid.positive_at and (session.faction!=5 or now<aid.healer_at):
+		return {}
+	# Đang kéo cần thì chưa tự buff, vì ra chiêu làm nhân vật đứng lại; thả cần là buff. Nga My còn phải cứu đồng đội nên vẫn chạy (KiemTheMobile#530).
+	if session.faction!=5 and not pad.intent.is_zero_approx():
 		return {}
 	var gear:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if not gear else items.get(str(gear[2]),{"unknown":true})
@@ -1988,8 +1994,8 @@ func combat_indicator() -> int:
 	return skill_buttons.FARM if fighting_task() else skill_buttons.mode
 
 # next_mode: 0 là tắt, kể cả lúc đang đánh quái nhiệm vụ.
-func set_combat(next_mode:int):
-	interrupt_activity()
+func set_combat(next_mode:int,keep_stick:=false):
+	interrupt_activity(keep_stick)
 	skill_buttons.mode = next_mode
 	if next_mode:
 		combat.training = next_mode==skill_buttons.FARM

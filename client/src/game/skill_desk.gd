@@ -42,7 +42,7 @@ func handle(op:String,data:Dictionary) -> bool:
 		"auto_fight":
 			if can_act():
 				pick.stop()
-				field.set_combat({"train":field.skill_buttons.FARM,"pk":field.skill_buttons.PK}.get(data.mode,0))
+				field.set_combat({"train":field.skill_buttons.FARM,"pk":field.skill_buttons.PK}.get(data.mode,0),true)
 		"aim":
 			field.skill_buttons.directional = data.directional
 		"quick_item":
