@@ -132,15 +132,15 @@ func check_food():
 	var session := {"auto_config":load("res://src/infra/network/preferences.gd").defaults(),"effects":null,"goods":[],"dojo":Data.new()}
 	var items := {"1":{"Name":"Bánh","MedicineProp":[{"MagicName":"lifegrow_v","Value":5}]}}
 	session.dojo.stage = 1
-	assert(worker.tick(0,session,items).get("messages",[]).is_empty(),"trong chuỗi tân thủ không báo thiếu thức ăn")
+	assert(worker.tick(0,session,items,true).get("messages",[]).is_empty(),"trong chuỗi tân thủ không báo thiếu thức ăn")
 	session.goods = [{1:9,2:1,9:1}]
-	assert(worker.tick(3000,session,items).uses==[[9]],"có thức ăn thì vẫn tự ăn")
+	assert(worker.tick(3000,session,items,true).uses==[[9]],"có thức ăn thì vẫn tự ăn")
 	session.goods = []
 	session.dojo.stage = 0
 	session.dojo.fade = 100
-	assert(worker.tick(9000,session,items).get("messages",[]).is_empty(),"vừa bái sư cũng chưa có thức ăn")
+	assert(worker.tick(9000,session,items,true).get("messages",[]).is_empty(),"vừa bái sư cũng chưa có thức ăn")
 	session.dojo.fade = 0
-	assert(worker.tick(12000,session,items).messages==["Không tìm thấy thức ăn!"])
+	assert(worker.tick(12000,session,items,true).messages==["Không tìm thấy thức ăn!"])
 	print("PASS tự ăn trong chuỗi tân thủ")
 
 # Ô thuốc 1 còn trống mà túi có bình máu thì đặt giúp.

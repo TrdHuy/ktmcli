@@ -250,21 +250,35 @@ func check_supplies():
 			{"MagicName":"managrow_v","Value":pair[2]}]}
 	for id in [1,2,3,4,7,8]:
 		state.goods.append({1:id+100,2:id,9:1})
-	assert(worker.tick(0,state,items).uses==[[103],[107,108]])
-	assert(worker.tick(999,state,items).is_empty())
+	assert(worker.tick(0,state,items,true).uses==[[103],[107,108]])
+	assert(worker.tick(999,state,items,true).is_empty())
 	state.vitals.values[0] = 51
-	assert(worker.tick(1000,state,items).uses==[[108]])
+	assert(worker.tick(1000,state,items,true).uses==[[108]])
 	state.effects = [{1:100020}]
-	assert(worker.tick(2000,state,items).uses==[[108]])
+	assert(worker.tick(2000,state,items,true).uses==[[108]])
 	state.goods.clear()
-	assert(worker.tick(3000,state,items).messages==["Không tìm thấy B!"])
-	assert(worker.tick(4000,state,items).messages.is_empty())
+	assert(worker.tick(3000,state,items,true).messages==["Không tìm thấy B!"])
+	assert(worker.tick(4000,state,items,true).messages.is_empty())
 	state.effects = []
-	assert(worker.tick(6000,state,items).messages==["Không tìm thấy thức ăn!"])
+	assert(worker.tick(6000,state,items,true).messages==["Không tìm thấy thức ăn!"])
+	assert(worker.tick(14000,state,items,true).messages==["Không tìm thấy B!"],"mỗi lượt tự đánh chỉ báo hết thức ăn một lần")
+	# Tự đánh tắt: không báo, có thức ăn thì vẫn ăn (KiemTheMobile#543).
 	config[1][1] = false
+	for now in range(20000,80000,1000):
+		assert(worker.tick(now,state,items,false).get("messages",[]).is_empty(),"tự đánh tắt thì không báo hết thức ăn")
+	state.goods = [{1:101,2:1,9:1}]
+	assert(worker.tick(80000,state,items,false).uses==[[101]],"tự đánh tắt vẫn tự ăn")
+	state.goods = [{1:101,2:1,9:0}]
+	assert(worker.tick(90000,state,items,false).messages.is_empty(),"chồng đã hết không tính là có thức ăn")
+	# Lượt tự đánh mới, hoặc ăn hết phần vừa nhặt, thì báo lại một lần.
+	assert(worker.tick(100000,state,items,true).messages==["Không tìm thấy thức ăn!"])
+	state.goods[0][9] = 1
+	assert(worker.tick(110000,state,items,true).uses==[[101]])
+	state.goods.clear()
+	assert(worker.tick(120000,state,items,true).messages==["Không tìm thấy thức ăn!"])
 	config[1][4] = false
-	assert(worker.tick(14000,state,items).messages.is_empty())
-	print("PASS food buff, dual stat priority, HP/MP thresholds and notice throttle")
+	assert(worker.tick(130000,state,items,true).messages.is_empty())
+	print("PASS food buff, dual stat priority, HP/MP thresholds, notice throttle and automation off")
 
 func check_auto_panel():
 	var prefs = preload("res://src/infra/network/preferences.gd").new()

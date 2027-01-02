@@ -45,12 +45,13 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   `out/http/v2` để so từng lệnh, từng bảng với `main.gd` trước đợt 3b (`native/baseline.py` tách ra).
 - Cảnh nằm dưới lớp của module con `camera/`; chỗ gắn là `place()` trong `game_node.gd`, mức hậu kỳ do `game_simulation.gd`
   đặt mỗi khung.
-- Tự đánh khác Unity ở năm chỗ (KiemTheMobile#402, #409). Thiết Lập Tự Đánh không có chiêu đánh nào dùng được thì đánh luân phiên
+- Tự đánh khác Unity ở sáu chỗ (KiemTheMobile#402, #409, #543). Thiết Lập Tự Đánh không có chiêu đánh nào dùng được thì đánh luân phiên
   các chiêu đánh trên vòng nút (`Quickbar.attacks`), Unity chỉ dùng nút chính. Buff trong danh sách chỉ dùng khi người chưa
   có buff đó, Unity dùng lại mỗi khi hồi xong. Mọi chiêu cùng hồi thì nút chính chỉ đánh thay lúc đó, Unity giữ tới hết lượt.
   "Không tìm thấy rượu!" báo một lần mỗi lượt bật, Unity báo lại mỗi 5 giây. Chiêu không dùng được trên ngựa thì tự đánh xin xuống
   ngựa khi đã qua 15 giây kể từ lần đổi trước (`Field.RIDE_WAIT`, bằng `TickHorseStateChange` trong `KiemThe/KTGlobal.cs` của server), Unity xin lại mỗi 0,5 giây
-  và lần nào cũng bị server từ chối kèm một câu báo.
+  và lần nào cũng bị server từ chối kèm một câu báo. "Không tìm thấy thức ăn!" chỉ báo khi đang tự đánh, một lần mỗi lượt; Unity báo mỗi 5 giây
+  dù tự đánh tắt. Có thức ăn thì vẫn tự ăn cả khi tự đánh tắt, như Unity.
 - Rớt mạng rồi nối lại vào đúng nhân vật, đúng bản đồ và còn sống thì tự đánh chạy tiếp (KiemTheMobile#441): `field.rejoin()`. Unity tắt hẳn mỗi khi
   nạp cảnh. Đổi bản đồ thì vẫn tắt như Unity. Đang đi bán đồ hoặc đang đánh theo nhiệm vụ thì không bật lại.
 - `wardrobe.gd` giữ hình trang phục (KiemTheMobile#364). Dáng được hỏi trong 1 giây gần đây là đang vẽ và không bao giờ bị bỏ; cần chỗ thì bỏ

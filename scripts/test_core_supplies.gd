@@ -70,7 +70,13 @@ func _initialize():
 			if rng.randi_range(0,10)==0:
 				auto[1][4] = rng.randi_range(0,1)
 				auto[1][1] = rng.randi_range(0,1)
-			expect(tested.tick(now,session,items),plain.script_tick(now,session,items),"consumables")
+			# Câu báo hết thức ăn cố ý khác bản gốc (KiemTheMobile#543), test_combat_checks.gd kiểm riêng.
+			tested.hungry = false
+			var used := tested.tick(now,session,items,true)
+			var expected:Dictionary = plain.script_tick(now,session,items)
+			for result in [used,expected]:
+				result.get("messages",[]).erase(Consumables.NO_FOOD)
+			expect(used,expected,"consumables")
 			if rng.randi_range(0,30)==0:
 				role += 1
 			var events := []

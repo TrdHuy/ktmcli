@@ -250,7 +250,7 @@ func use_medicine():
 	if quick.has("save"):
 		desk.order("save_auto",{"values":quick.save.duplicate(true)})
 	desk.notice(quick.get("warning",""))
-	var supplies:Dictionary = field.supplies.tick(Time.get_ticks_msec(),session,field.items)
+	var supplies:Dictionary = field.supplies.tick(Time.get_ticks_msec(),session,field.items,field.combat_indicator()!=0)
 	for ids in supplies.get("uses",[]):
 		desk.order("use_items",{"ids":ids})
 	for text in supplies.get("messages",[]):

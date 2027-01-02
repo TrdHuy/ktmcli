@@ -3,7 +3,11 @@ extends RefCounted
 const Intervals = preload("combat_intervals.gd")
 const Inventory = preload("inventory.gd")
 
+const NO_FOOD := "Không tìm thấy thức ăn!"
+
 var next := 0
+# Đã báo hết thức ăn. Unity báo lại mỗi 5 giây, cả khi không tự đánh; ở đây báo một lần mỗi lượt tự đánh (KiemTheMobile#543).
+var hungry := false
 # ktmcore/gameplay: food and medicine choices come from ktmcore
 # gameplay/consumables. Item facts are read here.
 var mirror := KtmConsumables.new()
@@ -39,28 +43,37 @@ static func stock(goods) -> Variant:
 static func novice(session:Dictionary) -> bool:
 	return session.get("dojo")!=null and session.dojo.stage>0
 
-# Chuỗi tân thủ không phát thức ăn: tới khi hết thời gian mượn chiêu, tự ăn chỉ bật khi trong túi có.
+# Chuỗi tân thủ không phát thức ăn: tới khi hết thời gian mượn chiêu, hết thức ăn cũng không báo.
 static func unfed(session:Dictionary) -> bool:
 	return novice(session) or (session.get("dojo")!=null and session.dojo.fade>0)
 
-static func has_food(goods,items:Dictionary) -> bool:
-	return goods is Array and products(items,goods.map(func(row): return row[2])).any(func(row): return row[3]!=null or row[4]!=null)
+# rows: kết quả của products().
+static func has_food(goods,rows:Array) -> bool:
+	var food := rows.filter(func(row): return row[3]!=null or row[4]!=null).map(func(row): return row[0])
+	return goods is Array and goods.any(func(row): return row.get(9,0)>0 and food.has(row[2]))
 
 # Bình hồi sinh lực dùng được, không tính thức ăn.
 static func potion(item:Dictionary) -> bool:
 	return Inventory.usable(item) and item.get("MedicineProp") is Array and item.MedicineProp.any(func(stat): return stat.MagicName=="lifepotion_v")
 
-func tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
-	var config = null
-	var ids := []
-	if session.get("auto_config"):
-		var auto:Dictionary = session.auto_config[1]
-		config = [bool(auto[4]) and (not unfed(session) or has_food(session.goods,items)),bool(auto[1]),auto[12],auto[13],auto[2],auto[3]]
-		ids = [auto[12],auto[13]]
+# fighting: đang tự đánh, kể cả đánh quái nhiệm vụ. Có thức ăn thì luôn tự ăn, chỉ câu báo hết mới cần đang tự đánh.
+func tick(now:int,session:Dictionary,items:Dictionary,fighting:bool) -> Dictionary:
+	var auto:Dictionary = session.auto_config[1] if session.get("auto_config") else {}
+	var ids := [auto[12],auto[13]] if auto else []
 	if session.goods is Array:
 		for row in session.goods:
 			ids.append(row[2])
+	var rows := products(items,ids)
+	var fed := has_food(session.goods,rows)
+	if fed or not fighting:
+		hungry = false
+	var config = null
+	if auto:
+		config = [bool(auto[4]) and (fed or (fighting and not hungry and not unfed(session))),bool(auto[1]),auto[12],auto[13],auto[2],auto[3]]
 	var vitals:Dictionary = session.get("vitals",{})
 	var body = null if vitals.is_empty() else [vitals.values[0],vitals.values[1],vitals.limits[0],vitals.limits[1]]
 	var buffed:bool = session.get("effects") is Array and session.effects.any(func(buff): return buff[1]==100020)
-	return mirror.tick(now,config,stock(session.goods),products(items,ids),buffed,body)
+	var result:Dictionary = mirror.tick(now,config,stock(session.goods),rows,buffed,body)
+	if NO_FOOD in result.get("messages",[]):
+		hungry = true
+	return result
