@@ -94,9 +94,11 @@ func check_cut():
 		root.add_child(session)
 		await session.perform("login",{"user":"mock","password":"mock"})
 		session.phase = case[0]
+		# Đứng quá 15 phút mà máy chủ vẫn trả lời nhịp tim thì báo đứng lâu; nhịp tim không có trả lời thì báo mất kết nối.
+		var now := Time.get_ticks_msec()
+		driver.gate.start(now-driver.gate.STAY)
 		if case[1]:
-			driver.gate.start(0)
-			assert(driver.gate.check(120000)=="ping")
+			driver.gate.received = now
 		if case[2]:
 			driver.verified_account = {"uid":"7"}
 			driver.directory.groups = [{"title":"Cụm 1","rows":[]}]
@@ -110,7 +112,7 @@ func check_cut():
 		driver.verified_account = {}
 		session.phase = "guest"
 		await session.perform("login",{"user":"mock","password":"mock"})
-		assert(session.phase=="creation" and not driver.failure and not driver.gate.idle)
+		assert(session.phase=="creation" and not driver.failure)
 		session.free()
 
 class History:

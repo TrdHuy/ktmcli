@@ -4,6 +4,8 @@ var bridge := KtmRoles.new()
 
 const Proto = preload("proto.gd")
 const PERIOD := 120000
+# Máy chủ dọn phiên đứng ở màn nhân vật quá 15 phút.
+const STAY := 900000
 const INVALID := "Không thể khởi tạo dữ liệu đăng nhập hệ thống."
 
 var received := -1
@@ -11,21 +13,19 @@ var next_check := -1
 var message := ""
 var title := "Lỗi"
 var waiting := false
-# Hết PERIOD ở màn nhân vật thì client gửi gói nhịp tim để máy chủ ngắt kết nối, như PreGameTCPCmdHandler.CheckSocketStatus của
-# Unity: chưa vào nhân vật thì máy chủ coi gói đó là lỗi và đóng socket.
-var idle := false
+var opened := -1
 # Lỗi ở màn tạo nhân vật mà máy chủ vẫn giữ kết nối: báo xong thì ở lại màn đó.
 var village_error := ""
 var village_title := "Lỗi"
 
 func start(now:int):
 	bridge.start(now)
+	opened = now
 	received = now
 	next_check = now+PERIOD
 
 func acknowledge(now:int):
 	bridge.acknowledge(now)
-	idle = false
 	if next_check>=0:
 		received = now
 
@@ -33,8 +33,11 @@ func check(now:int) -> String:
 	var action:String = ["","ping","close"][bridge.check(now)]
 	if action!="":
 		next_check = now+PERIOD
-		idle = true
 	return action
+
+# Nhịp tim không có trả lời là rớt mạng, không phải đứng lâu.
+func overstayed(now:int) -> bool:
+	return now-opened>=STAY and now-received<=PERIOD+1000
 
 func reject(text:String,heading:="Lỗi"):
 	message = text
