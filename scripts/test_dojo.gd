@@ -135,7 +135,7 @@ func check_food():
 	assert(worker.tick(9000,session,items).messages==["Không tìm thấy thức ăn!"])
 	print("PASS tự ăn trong chuỗi tân thủ")
 
-# Ô thuốc 1 còn trống mà túi có bình máu thì đặt giúp, mỗi nhân vật một lần.
+# Ô thuốc 1 còn trống mà túi có bình máu thì đặt giúp.
 func check_potion():
 	var field = scene.field
 	var skills = scene.game.world.skills
@@ -181,7 +181,7 @@ func check_potion():
 	var kept = load("res://src/infra/network/preferences.gd").new()
 	kept.load_role(driver.character[52])
 	assert(driver.sent.filter(func(row): return row[0]==50015).size()==1 and kept.data[4]=={1:100,2:-1},str(kept.data.get(4)))
-	# Hết thuốc hoặc bỏ thuốc khỏi túi thì ô trống lại; có thuốc nữa cũng không đặt.
+	# Hết thuốc thì ô trống lại; được thưởng thêm thì đặt tiếp.
 	driver.character[27] = []
 	limit = Time.get_ticks_msec()+3000
 	while skills.boxes[1]!=-1 and Time.get_ticks_msec()<limit:
@@ -189,7 +189,7 @@ func check_potion():
 		OS.delay_msec(20)
 	assert(skills.boxes[1]==-1)
 	driver.character[27] = [potion]
-	assert(shown.call()==-1,"chỉ đặt một lần")
+	assert(shown.call()==100,"nhận thêm thuốc thì đặt lại")
 	# Ô đã có thì không đè.
 	bag.call(23,42,[potion,{1:10,2:42,9:3,10:1}],3)
 	assert(shown.call()==42,"ô đã có thì giữ")

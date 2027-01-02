@@ -224,22 +224,15 @@ func own_boxes():
 			boxes = session.auto_config[4].duplicate()
 		session.auto_config = session.auto_config.merged({4:boxes},true)
 
-# Nhân vật đã qua lượt đặt thuốc giúp: thuốc hết hay người chơi đổi ô thì không đặt lại.
-var potion_offered := {}
-
-# Người mới được thưởng thuốc mà chưa biết hai ô thuốc nhanh (KiemTheMobile#517): chọn giúp bình máu đầu tiên vào ô 1, như khi bấm chọn.
+# Người mới được thưởng thuốc mà chưa biết hai ô thuốc nhanh (KiemTheMobile#517): ô 1 trống thì chọn giúp bình máu đầu tiên, như khi bấm chọn.
 func offer_potion():
 	var session := desk.session
-	if not Consumables.novice(session) or potion_offered.has(session.role) or not boxes:
+	if not Consumables.novice(session) or not boxes or boxes[1]>0 or not session.goods is Array:
 		return
-	if boxes[1]>0:
-		potion_offered[session.role] = true
-	elif session.goods is Array:
-		for row in session.goods:
-			if Consumables.potion(field.items.get(str(int(row[2])),{})):
-				potion_offered[session.role] = true
-				quick_events.append({"slot":1,"select":row[2],"binding":row.get(10,0)})
-				return
+	for row in session.goods:
+		if Consumables.potion(field.items.get(str(int(row[2])),{})):
+			quick_events.append({"slot":1,"select":row[2],"binding":row.get(10,0)})
+			return
 
 # Thuốc nhanh và tự dùng thuốc.
 func use_medicine():
