@@ -42,6 +42,10 @@ static func novice(session:Dictionary) -> bool:
 static func has_food(goods,items:Dictionary) -> bool:
 	return goods is Array and products(items,goods.map(func(row): return row[2])).any(func(row): return row[3]!=null or row[4]!=null)
 
+# Bình hồi sinh lực dùng được, không tính thức ăn.
+static func potion(item:Dictionary) -> bool:
+	return Inventory.usable(item) and item.get("MedicineProp") is Array and item.MedicineProp.any(func(stat): return stat.MagicName=="lifepotion_v")
+
 func tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
 	var config = null
 	var ids := []

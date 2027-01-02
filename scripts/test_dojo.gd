@@ -51,6 +51,7 @@ func verify():
 	check_join()
 	check_bar()
 	check_food()
+	check_potion()
 	check_spare()
 	check_watching()
 	scene.free()
@@ -133,6 +134,74 @@ func check_food():
 	session.dojo.stage = 0
 	assert(worker.tick(9000,session,items).messages==["Không tìm thấy thức ăn!"])
 	print("PASS tự ăn trong chuỗi tân thủ")
+
+# Ô thuốc 1 còn trống mà túi có bình máu thì đặt giúp, mỗi nhân vật một lần.
+func check_potion():
+	var field = scene.field
+	var skills = scene.game.world.skills
+	var items:Dictionary = field.items
+	var before:Dictionary = driver.character.duplicate()
+	field.items = {"1":{"Name":"Bánh","IsMedicine":true,"MedicineProp":[{"MagicName":"lifegrow_v","Value":5}]},
+		"2":{"Name":"Hộp quà","IsScriptItem":true},"42":{"Name":"Dược khác","IsMedicine":true,"MedicineProp":[{"MagicName":"lifepotion_v","Value":200}]},
+		"100":{"Name":"Kim Sáng Dược","IsMedicine":true,"MedicineProp":[{"MagicName":"lifepotion_v","Value":100}]}}
+	var potion := {1:9,2:100,9:20,10:1}
+	var bag := func(role:int,slot:int,goods:Array,stage:int):
+		skills.quick_items.clear()
+		skills.boxes = {}
+		driver.character[1] = role
+		driver.role_id = role
+		driver.character[27] = goods
+		driver.preferences.data = driver.preferences.defaults()
+		driver.preferences.data[4][1] = slot
+		feed({1:stage})
+		driver.sent.clear()
+	# Phần thuốc nhanh của một khung, như game_simulation.gd.
+	var pass_frame := func():
+		scene.take_frame()
+		skills.own_boxes()
+		skills.use_medicine()
+		scene.settle()
+	var shown := func() -> int:
+		for i in 3:
+			pass_frame.call()
+		return skills.boxes[1]
+	# Ngoài chuỗi thì không đặt.
+	bag.call(21,-1,[potion],0)
+	assert(shown.call()==-1,"ngoài chuỗi không đặt")
+	# Bánh và hộp quà không phải bình máu. Nhận thuốc thì đặt.
+	bag.call(22,-1,[{1:7,2:1,9:5,10:1},{1:8,2:2,9:1,10:1}],3)
+	assert(shown.call()==-1)
+	driver.character[27] = driver.character[27]+[potion]
+	assert(shown.call()==100 and skills.boxes[2]==-1,"có thuốc thì đặt vào ô 1")
+	# Lưu bằng đường có sẵn: lệnh 50015, trường 52 nhóm 4.
+	var limit := Time.get_ticks_msec()+9000
+	while not driver.sent.any(func(row): return row[0]==50015) and Time.get_ticks_msec()<limit:
+		pass_frame.call()
+		OS.delay_msec(20)
+	var kept = load("res://src/infra/network/preferences.gd").new()
+	kept.load_role(driver.character[52])
+	assert(driver.sent.filter(func(row): return row[0]==50015).size()==1 and kept.data[4]=={1:100,2:-1},str(kept.data.get(4)))
+	# Hết thuốc hoặc bỏ thuốc khỏi túi thì ô trống lại; có thuốc nữa cũng không đặt.
+	driver.character[27] = []
+	limit = Time.get_ticks_msec()+3000
+	while skills.boxes[1]!=-1 and Time.get_ticks_msec()<limit:
+		pass_frame.call()
+		OS.delay_msec(20)
+	assert(skills.boxes[1]==-1)
+	driver.character[27] = [potion]
+	assert(shown.call()==-1,"chỉ đặt một lần")
+	# Ô đã có thì không đè.
+	bag.call(23,42,[potion,{1:10,2:42,9:3,10:1}],3)
+	assert(shown.call()==42,"ô đã có thì giữ")
+	field.items = items
+	driver.character = before
+	driver.role_id = 7
+	driver.preferences.data = driver.preferences.defaults()
+	skills.quick_items.clear()
+	skills.boxes = {}
+	driver.sent.clear()
+	scene.take_frame()
+	print("PASS đặt thuốc giúp người mới")
 
 # Hình của nhánh chưa về thì hiện dáng đang mặc và báo đang tải, không để trống.
 func check_spare():
