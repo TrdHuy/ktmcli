@@ -107,8 +107,9 @@ func area(path:String) -> Rect2:
 		above = above.get_base_dir()
 	return Rect2(corner*scale,at(path).size*scale)
 
-# Vẽ một mẫu: hình rồi chữ căn giữa, tâm của mẫu nằm tại where.
-func mark(board:Control,tag:String,where:Vector2,title:String,factor:float):
+# Vẽ một mẫu: hình rồi chữ căn giữa, tâm của mẫu nằm tại where. Trả về vùng chữ đã vẽ.
+func mark(board:Control,tag:String,where:Vector2,title:String,factor:float) -> Rect2:
+	var written := Rect2()
 	var spec:Dictionary = specs[MARKERS[tag]]
 	var center := Vector2(spec.rect[2],spec.rect[3])/2
 	for part in spec.children:
@@ -117,7 +118,8 @@ func mark(board:Control,tag:String,where:Vector2,title:String,factor:float):
 		if part.has("image"):
 			board.draw_texture_rect(sprite(part.image.sprite),rect,false,shade(part.image.color))
 		elif part.has("text"):
-			label(board,part.text,Vector2(rect.get_center().x,rect.position.y),title,factor)
+			written = label(board,part.text,Vector2(rect.get_center().x,rect.position.y),title,factor)
+	return written
 
 # Hình có chân nằm tại where, như vị trí người chơi và cờ đích.
 func pin(board:Control,path:String,where:Vector2,factor:float):
@@ -125,7 +127,7 @@ func pin(board:Control,path:String,where:Vector2,factor:float):
 	var span := Vector2(spec.rect[2],spec.rect[3])*factor
 	board.draw_texture_rect(sprite(spec.image.sprite),Rect2(where-Vector2(span.x/2,span.y),span),false,shade(spec.image.color))
 
-func label(board:Control,text:Dictionary,top:Vector2,title:String,factor:float):
+func label(board:Control,text:Dictionary,top:Vector2,title:String,factor:float) -> Rect2:
 	var own = [face,kit]                                     # tên trên bản đồ luôn theo font và cỡ của prefab
 	face = map_face
 	kit = null
@@ -141,3 +143,5 @@ func label(board:Control,text:Dictionary,top:Vector2,title:String,factor:float):
 			part[0] = part[0].to_upper()
 	var pixels := maxi(8,roundi(points*factor))
 	Spans.draw(board,font,parts,top+Vector2(0,font.get_ascent(pixels)),pixels,maxi(2,roundi(pixels*RIM_SIZE)),RIM)
+	var wide:float = parts.reduce(func(sum,part): return sum+font.get_string_size(part[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x,0.0)
+	return Rect2(top.x-wide/2,top.y,wide,font.get_height(pixels))

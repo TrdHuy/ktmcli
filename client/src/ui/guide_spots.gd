@@ -71,6 +71,8 @@ func seek(name:String) -> Array:
 		"dialogue.answers": return answers()
 		"dialogue.close": return [view.dialogue.close]
 		"shop.goal":
+			if view.shop.section==1:                               # đang ở tab Bán: về tab Mua trước
+				return [view.shop.tabs[0]] if view.shop.offers.any(func(offer): return offer.get("goal",0)>0) else []
 			for card in view.shop.rows.cards:
 				if card.row.get("goal",0)>0:
 					var found := inside(card.node,view.shop.rows)
@@ -153,3 +155,9 @@ func named(text:String) -> Button:
 func answers() -> Array:
 	var scroll:ScrollContainer = view.dialogue.scroll
 	return [scroll,scroll.get_global_rect().intersection(view.dialogue.content.get_global_rect())] if scroll.is_visible_in_tree() else []
+
+# Danh sách dài thì kéo dòng nhiệm vụ chính vào chỗ thấy được.
+func show_quest():
+	for node in view.team.mini.task_nodes.values():
+		if node.item.get("main",false):
+			view.team.mini.tasks.ensure_control_visible(node.card)

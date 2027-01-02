@@ -71,9 +71,9 @@ func window(art:Dictionary) -> CanvasLayer:
 	result.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
 	return result
 
-func show_cue(next:Cue,extent:Vector2):
+func show_cue(next:Cue,extent:Vector2,tasks:=[TASK]):
 	ui.layout(extent,0.0)
-	ui.draw_state({"title":"Sample","town":"","hero":Vector2.ZERO,"tasks":[TASK],"stick":Pad.new().presentation(extent),
+	ui.draw_state({"title":"Sample","town":"","hero":Vector2.ZERO,"tasks":tasks,"stick":Pad.new().presentation(extent),
 		"margin":0.0,"trial":{"actors":0,"window":0},"armed":false,"striking":false,"fraction":0.0,"radar_debug":"","bar":[{"id":1,"timer":{"duration":0,"left":0}},{"id":2,"timer":{"duration":0,"left":0}},{},{},{}]})
 	ui.guide.look_at = 0
 	ui.guide.refresh(next,extent,0.0)
@@ -207,6 +207,35 @@ func run():
 	ui.bag.hide()
 	show_cue(cue("i",["shop.goal"],"tap"),extent)
 	check(layer.target=="" and layer.visible and layer.led.is_empty(),"đóng rồi thì chỉ tiếp: "+layer.target)
+
+	# Đang ở tab Bán mà còn thiếu món thì chỉ về tab Mua, mua đủ rồi thì thôi.
+	ui.shop.show()
+	ui.shop.offers = [{"id":1,"goal":1}]
+	ui.shop.section = 1
+	for i in 2:
+		await process_frame
+	show_cue(cue("i2",["shop.goal"],"tap"),extent)
+	check(layer.target=="shop.goal" and layer.lit.grow(2).encloses(ui.shop.tabs[0].get_global_rect()),"tab Bán thì chỉ tab Mua: "+layer.target)
+	ui.shop.offers[0].goal = 0
+	check(layer.spots.spot("shop.goal").is_empty(),"mua đủ thì không chỉ tab Mua")
+	ui.shop.section = 0
+	ui.shop.hide()
+
+	# Dòng nhiệm vụ chính nằm dưới danh sách dài: kéo vào một lần, sau đó người chơi tự kéo thì để yên.
+	var rows := []
+	for i in 12:
+		rows.append(TASK.merged({"db":100+i,"id":100+i,"main":false},true))
+	rows.append(TASK)
+	for i in 6:
+		show_cue(cue("q",["quest.main","quest.tab","quest.unfold"],"tap"),extent,rows)
+		await process_frame
+	var tasks:ScrollContainer = ui.team.mini.tasks
+	check(layer.target=="quest.main" and tasks.scroll_vertical>0,"kéo tới nhiệm vụ chính: %s %s"%[layer.target,tasks.scroll_vertical])
+	tasks.scroll_vertical = 0
+	for i in 4:
+		show_cue(cue("q",["quest.main","quest.tab","quest.unfold"],"tap"),extent,rows)
+		await process_frame
+	check(tasks.scroll_vertical==0,"người chơi kéo đi thì không giật lại")
 
 	# Bảng kỹ năng mở ở thẻ chung, không cộng được gì: chỉ sang các thẻ nhánh.
 	ui.skill_tree.display({"names":["Chung","Đao","Côn"],"rows":[],"selected":0,"remaining":3,"changed":false})
