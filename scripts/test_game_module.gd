@@ -604,6 +604,12 @@ class Pair:
 			# Client thật tách tên thao tác ra khỏi data ở Intent, nên bài này cũng phải đưa data không có op.
 			var data:Dictionary = intent.duplicate()
 			data.erase("op")
+			# Bảng chế tạo mới gộp loại, cấp vào bộ lọc và chế theo số lần (KiemTheMobile#492).
+			if intent.op=="production":
+				if data.action in ["kind","level"]:
+					continue
+				if data.action in ["once","all"]:
+					data = {"action":"make","times":int(data.action=="once")}
 			controls.handle(intent.op,data)
 		for event in medicine:
 			controls.handle("quick_item",event)

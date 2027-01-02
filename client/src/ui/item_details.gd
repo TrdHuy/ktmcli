@@ -13,6 +13,10 @@ const WARM := 1500                                           # micro giây mỗi
 const SPARE := 3
 const PAUSE := 80                                            # mili giây đứng yên thì coi như đã dừng cuộn
 var kit = null
+var calm := false:                                           # người chơi chọn giảm chuyển động
+	set(value):
+		calm = value
+		shine()
 var events := []
 var cards := []
 var actions := Control.new()
@@ -101,6 +105,7 @@ func _ready():
 	hide()
 	set_process(false)
 	hidden.connect(clear_cards)
+	visibility_changed.connect(shine)                        # cả khi lớp cha ẩn
 	add_child(group)
 	group.mouse_filter = MOUSE_FILTER_IGNORE
 	cards.append(create_card(false))
@@ -221,6 +226,15 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 		rail.texture = Region.region(skin,Rect2(0,0,14,759))
 		tassel.texture = Region.region(skin,Rect2(16,0,65,171))
 	layout(size)
+	shine(true)
+
+# Ánh sáng ở đầu thẻ, chỉ cho món có sao hoặc đã cường hóa. again: mở món khác thì chạy lại từ đầu.
+func shine(again:=false):
+	for card in cards:
+		if card.shine:
+			if again:
+				card.shine.play(false)
+			card.shine.play(not calm and is_visible_in_tree() and card.box.visible and (card.stars.visible or card.forge.visible))
 
 # Nút của một thao tác ("use", "equip"), null khi món này không có.
 func action(op:String) -> Button:
@@ -250,6 +264,7 @@ func layout(view:Vector2):
 
 func clear_cards():
 	retire()
+	shine()
 	for card in cards:
 		card.clear()
 

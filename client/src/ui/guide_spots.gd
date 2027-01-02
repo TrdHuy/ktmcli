@@ -6,6 +6,9 @@ const Canvas = preload("canvas.gd")
 const LEAST := 0.5                                           # còn thấy ít nhất chừng này diện tích thì mới chỉ vào
 var view
 var layer:Control                                            # khung lời dẫn, không tính là che
+var asked := ""
+var searched := []
+var answer := -1
 
 func _init(shared,own:Control):
 	view = shared
@@ -107,8 +110,24 @@ func seek(name:String) -> Array:
 			return []
 		"skills.confirm": return [view.skill_tree.apply]
 		"crafting.make": return [view.crafting.once]
-		"crafting.filters": return [view.crafting.panel,view.crafting.menus[0].get_global_rect().merge(view.crafting.menus[3].get_global_rect())]
-		"crafting.parts": return [view.crafting.parts]
+		"crafting.filters":
+			var open:Array = [view.crafting.kinds,view.crafting.levels]+([view.crafting.series] if view.crafting.series.visible else [])
+			var area:Rect2 = view.crafting.search.get_global_rect()
+			for menu in open:
+				area = area.merge(menu.get_global_rect())
+			return [view.crafting.panel,area]
+		"crafting.parts": return [view.crafting.column]
+		"crafting.refine": return [view.crafting.modes[0]]
+		"crafting.forge": return [view.crafting.modes[1]]
+		"crafting.trades": return [view.crafting.trade_row]
+		"crafting.list": return [view.crafting.list]
+		"crafting.goal":
+			for line in view.crafting.list.lines:
+				if line.node.visible and line.row.id==view.crafting.choices.chosen:
+					return inside(line.node,view.crafting.list)
+			return []
+		"crafting.stage": return [view.crafting.middle]
+		"crafting.amount": return [view.crafting.panel,view.crafting.less.get_global_rect().merge(view.crafting.most.get_global_rect())]
 		"crafting.close": return [view.crafting.close]
 		# Không nằm trong Targets: guide_layer tự chỉ khi bảng nó dẫn vào đã xong việc.
 		"item.close": return [view.item_details.close]
@@ -138,16 +157,64 @@ func quest() -> Array:
 			return inside(node.card,mini.tasks)
 	return []
 
-# Câu trả lời mà lời dẫn gọi đúng tên, lấy tên dài nhất. null khi lời dẫn không nhắc câu nào.
-func named(text:String) -> Button:
-	var found:Button = null
+# Nút mà lời dẫn gọi đúng tên trong một vùng nhiều nút: câu trả lời, nghề, công thức. null khi không nhắc nút nào hoặc nó đang khuất.
+func named(name:String,text:String) -> Button:
+	match name:
+		"dialogue.answers":
+			var lines:Array = view.dialogue.answers.values()
+			return pick(lines,lines.map(func(line): return line.get_child(-1).get_parsed_text()),text)
+		"crafting.trades":
+			var tabs:Array = view.crafting.trades.filter(func(tab): return tab.visible)
+			return pick(tabs,tabs.map(func(tab): return tab.text),text)
+		"crafting.list":
+			var id := recipe(text)
+			return view.crafting.list.node_of(id) if id>=0 else null
+	return null
+
+# Tên dài nhất có trong lời dẫn.
+func pick(things:Array,names:Array,text:String):
+	var found = null
 	var longest := 2                                             # chữ quá ngắn thì dễ trùng ngẫu nhiên
-	for line in view.dialogue.answers.values():
-		var label:String = line.get_child(-1).get_parsed_text().strip_edges()
+	for i in things.size():
+		var label:String = names[i].strip_edges()
 		if label.length()>longest and label in text:
 			longest = label.length()
-			found = line
+			found = things[i]
 	return found
+
+# Công thức được gọi tên, -1 là không có. Nghề lớn có 729 dòng nên nhớ lại tới khi danh sách hoặc lời dẫn đổi.
+func recipe(text:String) -> int:
+	var rows:Array = view.crafting.list.rows
+	if text!=asked or not is_same(rows,searched):
+		asked = text
+		searched = rows
+		var row = pick(rows,rows.map(func(row): return row.name),text)
+		answer = row.id if row else -1
+	return answer
+
+# Danh sách công thức đang là danh sách nào: số dòng và dòng đầu đủ phân biệt nghề và bộ lọc.
+func roster() -> String:
+	var rows:Array = view.crafting.list.rows
+	return "%d %d"%[rows.size(),rows[0].id if rows else -1]
+
+# Cuộn tới nút được gọi tên. Trả về mã của nút khi đã thấy trọn, 0 khi còn phải cuộn, -1 khi không có gì để cuộn tới.
+func roll(name:String,text:String) -> int:
+	var line := named(name,text)
+	if name=="crafting.list":
+		var id := recipe(text)
+		if id<0:
+			return -1
+		if line and view.crafting.list.get_global_rect().grow(2).encloses(line.get_global_rect()):
+			return id
+		view.crafting.list.roll_to(id)
+		return 0
+	# Hội thoại vừa mở thì danh sách chưa xếp xong.
+	if name!="dialogue.answers" or not line or line.get_index()>0 and line.position.y<=0:
+		return -1
+	if view.dialogue.scroll.get_global_rect().grow(2).encloses(line.get_global_rect()):
+		return line.get_instance_id()
+	view.dialogue.scroll.ensure_control_visible(line)
+	return 0
 
 # Vùng chứa vừa các câu trả lời, không tính khoảng trống bên dưới.
 func answers() -> Array:

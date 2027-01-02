@@ -168,6 +168,12 @@ static func item(textures:Dictionary,box:Array) -> Texture2D:
 		return kit.ware(box,sheet)
 	return Region.region(sheet,Rect2(box[1],box[2],box[3],box[4]))
 
+# Icon vật phẩm ở cỡ gốc trong gói, cho chỗ hiện một món thật to.
+func portrait(textures:Dictionary,box:Array) -> Texture2D:
+	if box.size()!=5 or not goods.has(spot(box)):
+		return item(textures,box)
+	return image(goods[spot(box)][0])
+
 # Game có hơn một nghìn icon, mỗi cái một hình riêng, nên chỉ giữ SHELF cái hỏi gần nhất. Ô đang hiện tự giữ hình của nó.
 func ware(box:Array,sheet:Texture2D) -> Texture2D:
 	var key := spot(box)

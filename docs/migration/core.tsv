@@ -123,6 +123,7 @@ client/src/game/event_desk.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemV
 client/src/game/exchange.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/src/game/field.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Vars.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Map.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard.cs
 client/src/game/forge_desk.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/craft_delivery.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/forge_selection.gd	M9	ktmcore/gameplay	INTEGRATED	native/bag_grid.cpp KtmForgeSelection | native/check_runtime.sh forge_selection	-
 client/src/game/game_controls.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/game_loads.gd	M10	ktmcli/game	TODO	-	-
@@ -590,6 +591,8 @@ client/src/ui/contact_row.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/conversation.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_NPC.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog_ItemSelection.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog_Selection.cs
 client/src/ui/countdown.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/crafting.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_CraftingItem.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_ProductItem.cs
+client/src/ui/craft_list.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/craft_stage.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/crystals.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/daily_slot.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemSlotBox/UIItemSlotBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline_SlotItemBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin_SlotItemBox.cs
 client/src/ui/decision_popup.gd	M10	ktmcli/ui	TODO	-	-
@@ -644,6 +647,7 @@ client/src/ui/item_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/M
 client/src/ui/item_details.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_SuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip_Component.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/TargetContentSizeFitter.cs
 client/src/ui/item_card.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_sheet.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/item_shine.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_skin.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/item_stars.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs
 client/src/ui/layout_refresh.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ForceRebuildUILayout.cs
@@ -946,6 +950,7 @@ scripts/test_input_windows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_interaction_guards.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_item_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_item_card.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_item_shine.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_leader_motion.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_legacy_paths.gd	M10	ktmcli/tests	TODO	-	-

@@ -25,6 +25,13 @@ var made := 0                   # số lần chế xong từ lúc vào game
 # Cấp nghề và số nguyên liệu mà bảng đang hiện.
 var crafting_level := -1
 var crafting_held := {}
+# Danh sách công thức của nghề đang mở, và mã những công thức làm được ngay.
+var crafting_trade := -1
+var crafting_rows := []
+var crafting_enough := []
+var crafting_points := []
+var listed := {}
+var leaving := false           # đóng bảng khi lần đang chế xong
 # TargetType của nhiệm vụ chế tạo, PropsName là món phải chế.
 const CRAFT_GOAL := 10
 
@@ -182,10 +189,17 @@ func produce(data:Dictionary):
 	var open := desk.showing("crafting")
 	if not field.online or open==(data.action=="open"):
 		return
-	var depth := -1
+	# Đang chế thì giữ nguyên món, đổi món lúc này sẽ không biết món nào vừa xong.
+	# Bấm đóng thì làm nốt lần này rồi đóng.
+	if crafting.pending and data.action not in ["open","stop"]:
+		if data.action=="close":
+			crafting.stop()
+			leaving = true
+		return
 	match data.action:
 		"open":
 			crafting = Crafting.new()
+			leaving = false
 			crafting.data = field.tables.trades
 			crafting.items = field.items
 			crafting.quests = field.tasks.definitions
@@ -194,47 +208,69 @@ func produce(data:Dictionary):
 			crafting_status = {}
 			if not crafting.seek():
 				crafting.arrange()
-			depth = 0
+			show_choices(0)
 		"close":
-			if not crafting.pending:
-				desk.close("crafting")
-		"tab":
-			crafting.reset(data.id)
-			crafting.arrange()
-			depth = 0
-		"category":
-			crafting.arrange(data.id)
-			depth = 1
-		"kind":
-			crafting.arrange(crafting.category,data.id)
-			depth = 2
-		"level":
-			crafting.arrange(crafting.category,crafting.kind,data.id)
-			depth = 3
+			crafting.stop()
+			desk.close("crafting")
+		"tab","category":
+			crafting.stop()
+			crafting.trail = []
+			if data.action=="tab":
+				crafting.reset(data.id)
+				crafting.arrange()
+			else:
+				crafting.arrange(data.id)
+			show_choices(1)
 		"select":
-			crafting.note = ""
-			crafting.done = -1
-			crafting.select(data.id)
-			show_parts()
-		"once":
-			send_recipe()
-		"all":
-			crafting.automatic = true
+			crafting.stop()
+			crafting.trail = []
+			crafting.inspect(data.id)
+			show_choices(2)
+		"follow":
+			crafting.stop()
+			if crafting.follow(data.id):
+				show_choices(1)
+		"back":
+			crafting.stop()
+			crafting.back()
+			show_choices(1)
+		"make":
+			if crafting.locked:
+				desk.notice(crafting.status().hint)
+			else:
+				crafting.start(int(data.times))
+				send_recipe()
 		"stop":
-			crafting.automatic = false
-	# Chọn món khác thì dừng "Chế tất cả", không để nó chế sang món vừa chọn.
-	if data.action in ["tab","category","kind","level","select"]:
-		crafting.automatic = false
-	if depth>=0:
-		show_choices(depth)
+			crafting.stop()
 
+# depth: 0 là mở bảng, 1 là đổi nghề hoặc sang công thức khác nghề, 2 là chỉ đổi món đang chọn.
 func show_choices(depth:int):
 	var choices:Dictionary = crafting.choices()
-	describe(choices.cards)
+	if depth<2 or crafting_trade!=crafting.category:
+		crafting_trade = crafting.category
+		crafting_rows = []
+		for recipe in crafting.rows_of(crafting.category):
+			var card := listing(recipe)
+			if card:
+				crafting_rows.append(card)
+		crafting_enough = []
+	choices.rows = crafting_rows
 	crafting_level = crafting.trade_level(crafting.category)
 	desk.show("crafting",{"choices":choices,"depth":depth})
-	if crafting.selected:
-		show_parts()
+	show_parts()
+	show_enough()
+
+# Hình, tên và màu của một món không đổi trong lúc chơi nên chỉ tính một lần.
+func listing(recipe:Dictionary) -> Dictionary:
+	var card:Dictionary = crafting.listing(recipe)
+	if not card:
+		return card
+	var id := int(card.source[2])
+	if not listed.has(id):
+		var look:Dictionary = field.describe_item(card.source,1)
+		listed[id] = {"name":field.rating.label(field.items[str(id)],0,false).strip_edges(),"icon":look.icon,"color":look.color}
+	card.merge(listed[id],true)
+	return card
 
 func show_parts():
 	var parts:Dictionary = crafting.components()
@@ -242,6 +278,12 @@ func show_parts():
 	describe(parts.materials)
 	crafting_held = crafting.held
 	desk.view("crafting_parts",{"parts":parts})
+
+func show_enough():
+	var now:Array = crafting.enough()
+	if now!=crafting_enough or not now:
+		crafting_enough = now
+		desk.view("crafting_enough",{"recipes":now})
 
 # Món mà các nhiệm vụ đang làm cần chế, nhiệm vụ chính trước.
 func craft_goals() -> Array:
@@ -267,17 +309,24 @@ func describe(rows:Array):
 
 # Những gì phần hướng dẫn cần biết về bảng chế tạo: món đang chọn, số lần đã chế, nguyên liệu của món đó.
 func bench() -> Dictionary:
-	var products:Array = crafting.recipe.get("ListProduceOut",[]) if crafting.selected else []
-	return {"product":int(products[0].ItemTemplateID) if products and desk.showing("crafting") else 0,"made":made,"needs":crafting.needs()}
+	var products:Array = crafting.recipe.get("ListProduceOut",[]) if crafting.selected or crafting.locked else []
+	var open := desk.showing("crafting")
+	return {"product":int(products[0].ItemTemplateID) if products and open else 0,"made":made,"needs":crafting.needs(),
+		"gene":crafting.gene if open else -1,"trade":crafting.category if open else 0,"running":open and crafting.pending}
 
 func send_recipe():
-	if crafting.ready and not crafting.status().sufficient:
-		crafting.automatic = false
+	crafting.full = field.full()
+	# Biết trước server sẽ từ chối thì không gửi.
+	if crafting.ready and (crafting.full or not crafting.status().sufficient):
+		crafting.stop()
 		crafting.done = -1                                     # dừng giữa chừng thì phải nói vì sao
-		desk.notice(crafting.status().hint)
+		var blocked:Array = crafting.status().warnings
+		if blocked:
+			desk.notice(blocked[0])
 		return
 	var order:Dictionary = crafting.request()
 	if order.has("warning"):
+		crafting.stop()
 		desk.notice(order.warning)
 	elif order:
 		order.profession = int(crafting.recipe.get("Belong",0))
@@ -288,15 +337,27 @@ func craft(delta:float):
 		return
 	# Trả lời bắt đầu của server đưa thanh tiến độ về 0 trong một khung.
 	crafting.advance(delta)
+	crafting.full = field.full()
 	crafting.observe(desk.session)
 	made += desk.session.production.count(50059)
-	# Nghề vừa lên cấp có thể mở bậc mới; chế xong, mua hay bán thì số nguyên liệu đổi.
+	if leaving and not crafting.pending:
+		leaving = false
+		desk.close("crafting")
+		return
+	for result in crafting.delivery.take():
+		var cards:Array = result["items"].keys().map(func(id): return crafting.preview(id,result["items"][id]))
+		describe(cards)
+		desk.view("crafting_result",{"items":cards,"turn":result.turn})
+	# Nghề vừa lên cấp thì công thức mới mở khóa; chế xong, mua hay bán thì số nguyên liệu đổi.
 	if crafting_level!=crafting.trade_level(crafting.category):
-		if not crafting.selected and not crafting.note:
-			crafting.arrange(crafting.category,crafting.kind)
-		show_choices(2)
+		if crafting.locked:
+			crafting.inspect(int(crafting.recipe.ID))
+		show_choices(1)
 	elif crafting_held!=crafting.held:
 		show_parts()
+	if desk.session.bag_events or crafting_points!=crafting.energy:
+		crafting_points = crafting.energy.duplicate()
+		show_enough()
 	if crafting.automatic and crafting.ready and not desk.watching:
 		send_recipe()
 	var status:Dictionary = crafting.status()

@@ -35,6 +35,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `skill_desk.gd` | Kỹ năng, tự đánh, thuốc nhanh, thiết lập |
 | `bag_desk.gd` | Túi, chi tiết món, ví, kho, mua bán |
 | `forge_desk.gd` | Cường hóa, chế tạo, cửa sổ nhập đồ |
+| `craft_delivery.gd` | Nhận ra món vừa chế được từ thay đổi của túi |
 | `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
 | `guide_desk.gd` | Hướng dẫn người chơi mới: điền `Sight` cho module con `tutorial`, xin lưu tiến độ |
@@ -59,9 +60,15 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   gán, ô chính trống vẫn gửi -1 như client Unity. "Đặt lại" gửi vòng sáng "1_0" mà 1 là đòn đánh thường, nên ô vòng sáng chỉ nhận chiêu có `IsArua`.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
-- Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) luôn có một món được chọn: `seek()` tìm món nhiệm vụ đang cần, không có thì `arrange()` điền nốt
+- Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465, #492) luôn có một món được chọn: `seek()` tìm món nhiệm vụ đang cần, không có thì `arrange()` điền nốt
   các ô còn thiếu theo thứ tự bảng công thức. Không có món thì `choices.reason` nói vì sao, `status.hint` nói còn thiếu gì. Gói nội dung không có bảng
-  hàng của NPC, nên `source()` lấy tên tiệm từ mô tả của món. Đổi món thì "Chế tất cả" dừng.
+  hàng của NPC, nên `source()` lấy tên tiệm từ mô tả của món. Món nghề chưa đủ cấp chỉ xem được (`locked`), lõi không cho chọn nên `crafting.gd` tự giữ.
+- Game đưa cả nghề một lần (`choices.rows`, tới 729 dòng), tìm và lọc là việc của ui. Hình, tên của dòng được nhớ lại trong `forge_desk.listed`.
+- Chế theo đợt: `start(số lần)`, 0 là tới khi hết nguyên liệu. Đang chế thì không đổi món; đóng bảng thì làm nốt lần đang chế rồi mới đóng, vì server đã
+  trừ nguyên liệu. Server không trả lời thì sau `PATIENCE` giây thôi chờ.
+- Server không nói chế ra món nào. `craft_delivery.gd` so số lượng trong túi trước và sau để biết món thật, không thấy thì trả danh sách rỗng, không đoán.
+- Server không cho chế cũng trả 50059, nội dung `-1`. `infra` đổi thành `craft_feedback.REFUSED` trong `events.production`, `crafting.gd` dừng Chế tất cả và không
+  tính là chế xong (KiemTheMobile#485). Túi đầy thì không gửi yêu cầu, vì server luôn đòi 1 ô trống.
 
 ## Quy ước dữ liệu ra
 

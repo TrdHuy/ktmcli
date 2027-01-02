@@ -98,15 +98,18 @@ func check_craft():
 	await push("Chế tạo",func(view): return view.crafting.launch)
 	await run(3)
 	var fresh = views[1].crafting
-	check(fresh.recipes.get_child(0).button_pressed and not fresh.once.disabled and fresh.materials.get_child_count()==1,"mở bảng là có món chọn sẵn, chế được")
+	check(fresh.list.lines[0].node.button_pressed and not fresh.once.disabled and fresh.materials.get_child_count()==1,"mở bảng là có món chọn sẵn, chế được")
 	# Danh sách xổ xuống của Godot mở cửa sổ riêng, nên chọn mục thẳng trên nút.
+	# Bảng cũ chọn từng ô nghề, loại, cấp; bảng mới lọc trong danh sách (KiemTheMobile#492).
 	for pair in [[1,1],[2,4],[3,2]]:
-		both(func(_feed,view):
-			var menu:OptionButton = view.crafting.menus[pair[0]]
-			menu.select(menu.get_item_index(pair[1]))
-			menu.item_selected.emit(menu.selected))
+		var menu:OptionButton = views[0].crafting.menus[pair[0]]
+		menu.select(menu.get_item_index(pair[1]))
+		menu.item_selected.emit(menu.selected)
 		await run(3)
-	await push("công thức",func(view): return view.crafting.recipes.get_child(0))
+	fresh.kinds.select(1)
+	fresh.kinds.item_selected.emit(1)
+	check(fresh.list.rows.size()==1,"lọc theo loại")
+	await push("công thức",func(view): return view.crafting.list.lines[0].node if view==views[1] else view.crafting.recipes.get_child(0))
 	await direct("chế tạo: chế",func(view): return view.crafting.once,[["craft",{"id":31,"profession":1}]])
 	send(Frames.frame(50058,PackedByteArray()))
 	send(Frames.frame(50059,"1:5:100"))

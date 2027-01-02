@@ -136,6 +136,7 @@ Không cần port nào.
   `Page` tự vẽ: chữ nằm ở `page.texts` chứ không phải Label, mỗi mục phải đặt đúng `position` và `size` không thì Godot bỏ vẽ khi cuộn. Mép
   dừng cuộn (`stops`) và chiều cao dòng lấy từ nét chữ thật (`skin.ink`), đừng ghi cứng. Hình, khung, nét chữ và nút được dựng trước lúc rảnh
   (`skin.warm`, `item_details.warm`), thêm cỡ chữ mới thì thêm vào `skin.glyphs()`.
+- Ánh sáng ở đầu thẻ là `item_shine.gd`, nhịp 5 giây, lúc nghỉ không vẽ. `item_details.shine()` là chỗ duy nhất bật tắt.
 - Khung chi tiết kỹ năng do game dựng ở `skill_tree.card()`. Cửa sổ Kỹ Năng hỏi theo `index`, bảng Thiết Lập Kỹ Năng hỏi theo `id` kèm `slot`
   (KiemTheMobile#404); `slot` từ 0 thì khung có thêm nút đặt vào ô đó.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
@@ -149,8 +150,9 @@ Không cần port nào.
 - Món vừa nhận bay vào túi không có khung nền, chỉ có hình, tên và số lượng khi hơn một (KiemTheMobile#412). Gói tin không nói món tới từ
   đâu, nên đồ nhặt, đồ mua, thưởng nhiệm vụ và thư đều hiện như nhau.
 
-- Bảng Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465) không tự chọn gì: ô chọn, món đang chọn, lý do trống và câu nhắc đều lấy từ game. Nút
-  Chế (`once`) tạo một lần và chỉ đổi `disabled`, lời dẫn chỉ vào được. Nút `guide` mở phần giải thích `help`, đó là việc riêng của ui.
+- Bảng Kỹ Năng Sống (`crafting.gd`, KiemTheMobile#465, #492) đặt theo khung 1640x960 của bản thiết kế rồi thu còn 2/3, sửa chỗ đặt thì dùng số của bản đó.
+  Món đang chọn, lý do trống, câu nhắc đều lấy từ game; ô tìm, bộ lọc và số lần chế là của ui. Hình riêng ở gói `che-tao`, thiếu món nào thì lùi về `SPARE`.
+  Danh sách (`craft_list.gd`) chỉ dựng những dòng đang thấy. Hiệu ứng khu giữa ở `craft_stage.gd`, theo cờ `calm` của ô Giảm chuyển động.
 
 ## Các file bọc
 
