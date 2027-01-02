@@ -11,6 +11,7 @@ const Targets = preload("res://src/ui/contract/targets.gd")
 const HudDress = preload("res://src/ui/hud_dress.gd")
 const Pad = preload("res://src/game/pad.gd")
 const Cue = preload("res://libs/gamedata/src/module.gd").Cue
+const MapPlan = preload("test_map_window.gd")
 const SCREENS := [Vector2(2230,1080),Vector2(1600,900),Vector2(2400,1080),Vector2(1280,960)]
 const TASK := {"id":101,"db":4,"title":"[Chính] Gặp gỡ","detail":"Tìm gặp Bạch Thu Lâm.","progress":"","done":false,"goal":{"map":6},"main":true}
 var base := OS.get_temp_dir()+"/ktm-guide-layer-%d"%OS.get_process_id()
@@ -305,6 +306,8 @@ func run():
 		ui.settings.guide.pressed.emit()
 		check(ui.drain()==[{"op":"guide_restart" if off else "guide_skip"}] and not ui.settings.panel.visible,"nút trong Thiết Lập")
 
+	await avoid_names()
+
 	# Có ngón chạm màn hình, đọc một lần là hết.
 	var actions = Actions.new({"view":ui},null)
 	var touch := InputEventScreenTouch.new()
@@ -318,3 +321,55 @@ func run():
 	if not failures:
 		print("PASS lớp hướng dẫn chỉ đúng chỗ, không chặn chạm")
 	quit(1 if failures else 0)
+
+# Bản đồ thế giới đang mở: khung lời không che tên bấm được, vì người chơi phải chạm vào một trong các tên đó (KiemTheMobile#465).
+func avoid_names():
+	var source := MapPlan.new()
+	var map = ui.local_map
+	map.dress(source.plan())
+	var picture:Texture2D = source.art(1123,768)
+	source.free()
+	var atlas := {"current":90,"maps":{},"colonies":{},"cross":{"Maps":[]},
+		"atlas":{"WorldMap":{"ImageFileName":"all","Areas":[{"ID":3,"Name":"Vùng","PosX":350,"PosY":150}],"Places":[]},
+			"Areas":[{"ID":3,"ImageFileName":"all","Places":[{"MapCode":90}],"WayPorts":[]}]}}
+	# Tên rải khắp bản đồ. Thôn 1 sát khu vực đang đứng, nằm sát mép dưới bên trái.
+	for row in [[1,415,100],[2,140,200],[3,620,200],[4,770,150],[5,380,360],[6,860,490],[7,300,650],[8,760,640]]:
+		atlas.maps[str(row[0])] = {"Name":"Thôn Số %d"%row[0]}
+		atlas.atlas.WorldMap.Places.append({"MapCode":row[0],"IconPosX":row[1],"IconPosY":row[2],"IconName":"i","Type":0})
+	for size in [Vector2i(1280,720),Vector2i(1920,1200),Vector2i(2340,1080)]:
+		root.size = size
+		await process_frame
+		var extent := root.get_visible_rect().size
+		show_cue(cue("ban-do-0"),extent)
+		map.present({"id":1,"name":"Sample","hero":Vector2(400,400),"world":Vector2(800,800),"points":{}})
+		var ratio := minf(extent.x/2230,extent.y/1080)
+		map.position = ((extent-Vector2(2230,1080)*ratio)/2).round()   # khung mẫu neo ở góc, khung thật nằm giữa màn
+		map.choose_tab(map.window.Tab.WORLD)
+		map.show_world(map.revision,atlas,{"all":picture,"i":picture})
+		var world = map.world_map
+		for talker in ["","hd_bach_thu_lam_1"]:
+			var step := cue("ban-do"+talker)
+			step.portrait = talker
+			step.speaker = "Bạch Thu Lâm" if talker else ""
+			step.text = "Bấm Thế Giới, rồi chạm một tên chữ xanh. Nhân vật sẽ tự đi tới đó."
+			step.called = true
+			for i in 3:
+				show_cue(step,extent)
+				await process_frame
+			var body:Rect2 = ui.guide.box.get_global_rect()
+			check(ui.guide.visible and world.is_visible_in_tree() and Rect2(Vector2.ZERO,extent).encloses(body),"%s khung lời trên bản đồ: %s"%[size,body])
+			for item in world.spots.filter(func(spot): return spot.has("id")):
+				var at:Vector2 = world.get_global_transform()*world.project(item.point)
+				var words := Rect2(at+Vector2(-50,24)*world.factor,Vector2(100,24)*world.factor)
+				check(not body.intersects(words),"%s khung lời che %s: %s %s"%[size,item.name,body,words])
+			for button in [map.window.press(map.window.CLOSE),map.window.tab_button(map.window.Tab.WORLD)]:
+				check(not body.intersects(button.get_global_rect()),"%s khung lời che nút của bảng: %s %s"%[size,body,button.get_global_rect()])
+			# Đang kéo thì khung đứng yên.
+			world.scroll.begin(0,world.size/2)
+			world.scroll.drag(0,world.size/2+Vector2(60,-60),Vector2.ONE)
+			world.follow_scroll()
+			show_cue(step,extent)
+			check(ui.guide.box.get_global_rect()==body,"%s đang kéo bản đồ thì khung lời đứng yên"%size)
+			world.scroll.cancel()
+			world.center()
+		map.dismiss()

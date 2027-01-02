@@ -46,6 +46,7 @@ var lit := Rect2()
 var circle := false
 var look_at := 0
 var placed := []                                             # những thứ quyết định chỗ của khung lời
+var near := []                                               # chỗ bấm được mà bảng đang mở khai qua picks(), cần hơn đứng đầu
 var clock := 0.0
 var calm := false                                            # giảm chuyển động: tay và mũi tên đứng yên
 var choice := false                                         # chỗ đang chỉ có nhiều nút để chọn
@@ -177,6 +178,10 @@ func shelved() -> bool:
 	return "shop.goal" in cue.targets and spots.on_shelf()
 
 func seek():
+	near = []
+	for window in opened():
+		if window.has_method("picks"):
+			near.append_array(window.picks())
 	var found := ""
 	for name in cue.targets if not asking else []:
 		if spots.spot(name):
@@ -267,10 +272,10 @@ func write():
 	box.size = Vector2(wide,maxf(y,FACE+PAD*2 if picture else 0.0))
 	placed = []
 
-# Chỗ ít che nhất: không đè lên chỗ đang chỉ, rồi tới nhân vật, nút của HUD và bảng đang mở. Chỉ tính lại khi có gì đổi, để khung đứng yên.
+# Chỗ ít che nhất: không đè lên chỗ đang chỉ, rồi tới nhân vật, nút của HUD và bảng đang mở. Bảng khai chỗ bấm được thì tránh các chỗ đó. Chỉ tính lại khi có gì đổi, để khung đứng yên.
 func place():
 	var open := opened()
-	var state := [cue.id,target,area,(lit.position/60).round(),open,box.size]
+	var state := [cue.id,target,area,(lit.position/60).round(),open,box.size,near]
 	if state==placed:
 		return
 	placed = state
@@ -284,6 +289,8 @@ func place():
 		var spot := spots.spot(name)
 		if spot:
 			keep.append([spot.rect,200.0])
+	for i in near.size():                                       # không tránh được hết thì ưu tiên chỗ đứng đầu
+		keep.append([near[i],maxf(1000.0/(i+1),500.0)])
 	for window in open:
 		keep.append([view.drawn(window,area),2.0])
 	keep.append([view.own_figure(),6.0])

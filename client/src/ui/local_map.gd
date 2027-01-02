@@ -370,14 +370,13 @@ func unproject(point:Vector2) -> Vector2:
 
 # Chỗ người chơi muốn tới: chạm trúng tên thì là nơi mang tên đó, hai tên đè nhau thì lấy tên gần ngón hơn.
 func aimed(point:Vector2) -> Vector2:
-	var best := INF
-	var result := unproject(point)
-	for row in written:
-		var distance:float = (row[0].get_center()+bounds.position).distance_to(point)
-		if row[0].has_point(point-bounds.position) and distance<best:
-			best = distance
-			result = row[1]
-	return result
+	var place = Spans.under(written,point-bounds.position,6*scroll.factor)
+	return place if place!=null else unproject(point)
+
+# Chỗ bấm được mà lời dẫn không nên che (guide_layer.gd): tên trên bản đồ thế giới, gần nhân vật nhất đứng đầu, rồi nút đóng và các tab.
+func picks() -> Array:
+	var keys:Array = [window.press(window.CLOSE)]+range(window.PAGES.size()).map(window.tab_button) if window else [close,toggle]
+	return (world_map.picks() if world_map.visible else [])+keys.map(func(key): return key.get_global_rect())
 
 func handle_places():
 	for point in quick.destinations:
@@ -498,7 +497,7 @@ func draw_marker(marker:Dictionary):
 	if window:
 		var box:Rect2 = window.mark(surface,marker.tag,where,marker.name,scroll.factor)
 		if marker.tag in NAMED and box.has_area():
-			written.append([Rect2(box.position-bounds.position,box.size).grow(6*scroll.factor),marker.point])   # nới cho vừa đầu ngón
+			written.append([Rect2(box.position-bounds.position,box.size),marker.point])
 		return
 	var tint:Color = COLORS[marker.tag]
 	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)

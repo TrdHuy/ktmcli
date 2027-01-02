@@ -37,3 +37,16 @@ static func draw(canvas:CanvasItem,font:Font,parts:Array,at:Vector2,pixels:int,r
 		canvas.draw_string_outline(font,at,parts[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,rim_width,rim)
 		canvas.draw_string(font,at,parts[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,parts[i][1])
 		at.x += widths[i]
+
+# Chạm vào chữ: thứ gắn với tên ngay dưới ngón tay, null khi không trúng tên nào. rows là [vùng chữ, thứ trả về], reach nới cho vừa đầu ngón.
+# Hai tên đè nhau thì lấy chữ gần ngón hơn, ngón nằm trên cả hai chữ thì so với giữa chữ.
+static func under(rows:Array,point:Vector2,reach:float):
+	var best := Vector2(INF,INF)
+	var result = null
+	for row in rows:
+		var words:Rect2 = row[0]
+		var gap := Vector2(point.distance_to(point.clamp(words.position,words.end)),point.distance_to(words.get_center()))
+		if words.grow(reach).has_point(point) and gap<best:
+			best = gap
+			result = row[1]
+	return result
