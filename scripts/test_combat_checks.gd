@@ -10,6 +10,7 @@ func cases() -> Array[Callable]:
 		check_retarget,
 		check_preferences,
 		check_supplies,
+		check_medicine_notice,
 		check_auto_panel,
 		check_pickers,
 		check_mount_state,
@@ -261,7 +262,7 @@ func check_supplies():
 	assert(worker.tick(4000,state,items,true).messages.is_empty())
 	state.effects = []
 	assert(worker.tick(6000,state,items,true).messages==["Không tìm thấy thức ăn!"])
-	assert(worker.tick(14000,state,items,true).messages==["Không tìm thấy B!"],"mỗi lượt tự đánh chỉ báo hết thức ăn một lần")
+	assert(worker.tick(14000,state,items,true).messages.is_empty(),"mỗi lượt tự đánh chỉ báo hết thức ăn, hết thuốc một lần")
 	# Tự đánh tắt: không báo, có thức ăn thì vẫn ăn (KiemTheMobile#543).
 	config[1][1] = false
 	for now in range(20000,80000,1000):
@@ -279,6 +280,46 @@ func check_supplies():
 	config[1][4] = false
 	assert(worker.tick(130000,state,items,true).messages.is_empty())
 	print("PASS food buff, dual stat priority, HP/MP thresholds, notice throttle and automation off")
+
+# Hết thuốc chọn sẵn: mỗi loại báo một lần (KiemTheMobile#546).
+func check_medicine_notice():
+	var worker = preload("res://src/game/consumables.gd").new()
+	var config = preload("res://src/infra/network/preferences.gd").defaults()
+	config[1].merge({2:50,3:50,4:false,12:7,13:8},true)
+	var state := {"auto_config":config,"effects":null,"goods":[],"vitals":{"values":[10,60],"limits":[100,60]}}
+	var items := {"7":{"Name":"A"},"8":{"Name":"B"},"9":{"Name":"C"}}
+	var clock := [0]
+	# Mọi câu báo trong 60 giây, và số lần dùng thuốc.
+	var minute := func(fighting:bool) -> Array:
+		var words := []
+		var used := 0
+		for i in 60:
+			clock[0] += 1000
+			var result:Dictionary = worker.tick(clock[0],state,items,fighting)
+			words.append_array(result.messages)
+			used += result.uses.size()
+		return [words,used]
+	assert(minute.call(false)==[["Không tìm thấy A!"],0],"tự đánh tắt: hết thuốc báo một lần")
+	assert(minute.call(false)==[[],0],"tình trạng chưa đổi thì không báo lại")
+	state.vitals.values[0] = 90
+	minute.call(false)
+	state.vitals.values[0] = 10
+	assert(minute.call(false)==[[],0],"máu lên rồi lại tụt, vẫn chưa có thuốc")
+	state.vitals.values[1] = 10
+	assert(minute.call(false)==[["Không tìm thấy B!"],0],"loại kia hết thì chỉ báo loại đó")
+	state.goods = [{1:101,2:7,9:2}]
+	assert(minute.call(false)==[[],60],"có thuốc thì vẫn tự dùng khi tự đánh tắt")
+	state.goods[0][9] = 0
+	assert(minute.call(false)==[["Không tìm thấy A!"],0],"có lại rồi hết thì báo thêm một lần")
+	assert(minute.call(true)==[["Không tìm thấy A, B!"],0],"lượt tự đánh mới: câu gộp hai loại báo một lần")
+	assert(minute.call(false)==[[],0],"tắt tự đánh thì không báo lại")
+	config[1][12] = 9
+	assert(minute.call(false)==[["Không tìm thấy C!"],0],"đổi loại thuốc thì báo loại mới")
+	config[1][12] = 7
+	assert(minute.call(false)==[["Không tìm thấy A!"],0],"chọn lại loại cũ cũng là đổi loại")
+	config[1][1] = false
+	assert(minute.call(true)==[[],0],"không bật tự dùng thuốc thì không báo")
+	print("PASS hết thuốc mỗi loại báo một lần, báo lại khi có rồi hết, đổi loại hoặc lượt tự đánh mới")
 
 func check_auto_panel():
 	var prefs = preload("res://src/infra/network/preferences.gd").new()

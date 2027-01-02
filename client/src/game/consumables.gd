@@ -8,6 +8,9 @@ const NO_FOOD := "Không tìm thấy thức ăn!"
 var next := 0
 # Đã báo hết thức ăn. Unity báo lại mỗi 5 giây, cả khi không tự đánh; ở đây báo một lần mỗi lượt tự đánh (KiemTheMobile#543).
 var hungry := false
+# Loại thuốc đã báo hết. Unity báo lại mỗi 5 giây; ở đây mỗi loại báo một lần tới khi có lại, đổi loại hoặc bật lượt tự đánh mới (KiemTheMobile#546).
+var told := []
+var fought := false
 # ktmcore/gameplay: food and medicine choices come from ktmcore
 # gameplay/consumables. Item facts are read here.
 var mirror := KtmConsumables.new()
@@ -52,6 +55,13 @@ static func has_food(goods,rows:Array) -> bool:
 	var food := rows.filter(func(row): return row[3]!=null or row[4]!=null).map(func(row): return row[0])
 	return goods is Array and goods.any(func(row): return row.get(9,0)>0 and food.has(row[2]))
 
+# Loại thuốc nằm trong câu báo của ktmcore. lacking: các loại chọn sẵn đang hết, theo thứ tự ô; một câu có thể gộp cả hai.
+static func named(messages:Array,lacking:Array,items:Dictionary) -> Array:
+	for group in [lacking]+lacking.map(func(id): return [id]):
+		if group and "Không tìm thấy %s!"%", ".join(group.map(func(id): return items[str(id)].get("Name",""))) in messages:
+			return group
+	return []
+
 # Bình hồi sinh lực dùng được, không tính thức ăn.
 static func potion(item:Dictionary) -> bool:
 	return Inventory.usable(item) and item.get("MedicineProp") is Array and item.MedicineProp.any(func(stat): return stat.MagicName=="lifepotion_v")
@@ -67,13 +77,23 @@ func tick(now:int,session:Dictionary,items:Dictionary,fighting:bool) -> Dictiona
 	var fed := has_food(session.goods,rows)
 	if fed or not fighting:
 		hungry = false
+	var lacking := []
+	if auto and session.goods is Array:
+		lacking = [auto[12],auto[13]].filter(func(id): return items.has(str(id)) and not session.goods.any(func(row): return row[2]==id and row.get(9,0)>0))
+		told = told.filter(func(id): return id in lacking)
+	if fighting and not fought:
+		told = []
+	fought = fighting
 	var config = null
 	if auto:
-		config = [bool(auto[4]) and (fed or (fighting and not hungry and not unfed(session))),bool(auto[1]),auto[12],auto[13],auto[2],auto[3]]
+		# Loại đã báo hết thì đưa -1: trong túi không có nên việc dùng thuốc không đổi, ktmcore chỉ thôi nhắc.
+		var medicine := [auto[12],auto[13]].map(func(id): return -1 if id in told else id)
+		config = [bool(auto[4]) and (fed or (fighting and not hungry and not unfed(session))),bool(auto[1]),medicine[0],medicine[1],auto[2],auto[3]]
 	var vitals:Dictionary = session.get("vitals",{})
 	var body = null if vitals.is_empty() else [vitals.values[0],vitals.values[1],vitals.limits[0],vitals.limits[1]]
 	var buffed:bool = session.get("effects") is Array and session.effects.any(func(buff): return buff[1]==100020)
 	var result:Dictionary = mirror.tick(now,config,stock(session.goods),rows,buffed,body)
 	if NO_FOOD in result.get("messages",[]):
 		hungry = true
+	told.append_array(named(result.get("messages",[]),lacking.filter(func(id): return id not in told),items))
 	return result

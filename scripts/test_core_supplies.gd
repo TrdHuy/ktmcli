@@ -72,6 +72,8 @@ func _initialize():
 				auto[1][1] = rng.randi_range(0,1)
 			# Câu báo hết thức ăn cố ý khác bản gốc (KiemTheMobile#543), test_combat_checks.gd kiểm riêng.
 			tested.hungry = false
+			# Câu báo hết thuốc chỉ báo một lần (KiemTheMobile#546): quên đi để so việc chọn thuốc và lời báo của từng lượt.
+			tested.told = []
 			var used := tested.tick(now,session,items,true)
 			var expected:Dictionary = plain.script_tick(now,session,items)
 			for result in [used,expected]:
