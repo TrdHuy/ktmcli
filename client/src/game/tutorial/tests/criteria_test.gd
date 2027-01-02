@@ -68,6 +68,7 @@ func kinds():
 		"craft_gene":[{"gene":1.0},func(s): s.craft_gene = 1,func(s): s.craft_gene = 0],
 		"craft_trade":[{"id":6.0},func(s): s.craft_trade = 6,func(s): s.craft_trade = 7],
 		"crafting":[{},func(s): s.crafting = true,func(_s): pass],
+		"dojo":[{"stage":2.0},func(s): s.dojo = 2,func(s): s.dojo = 3],
 		"idle":[{"seconds":1.0},func(_s): pass,func(s): s.touched = true],
 	}
 	check(cases.size()==Tutorial.Scenario.CONDITIONS.size()-2,"phải thử mọi loại điều kiện trừ read, started")

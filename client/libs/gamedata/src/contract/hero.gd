@@ -1,4 +1,6 @@
 # Trạng thái hiện tại của nhân vật. Khóa số trong goods, learned, relation, role_extra là khóa của giao thức.
+const Dojo = preload("dojo.gd")
+
 var local_id := 0
 var vitals := {}                # level, sex, portrait, values, limits
 var direction := 0
@@ -42,6 +44,7 @@ var has_stall := false
 var own_stall := ""
 var duel_id := -1
 var hostile := {}
+var dojo:Dojo = null            # chuỗi tân thủ (KiemTheMobile#517); null khi nhân vật không ở trong chuỗi
 # Tiến độ hướng dẫn của nhân vật này, infra đọc từ máy, hình dạng ở Tutorial.take_progress(). null là chưa đọc xong hoặc đang xem
 # bot: không hiện hướng dẫn. {} là máy chưa có, kể cả khi file hỏng.
 var guide_progress = null

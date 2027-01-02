@@ -1325,6 +1325,9 @@ func check_watch(assets:Dictionary) -> Pair:
 		pair.fail("người xem gửi lệnh %s"%[pair.orders])
 	return pair
 
+# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
+const AWAITING := ["dojo"]
+
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():
 	var owned := []
@@ -1335,6 +1338,7 @@ func check_wiring():
 				for op in line.strip_edges().trim_suffix(":").split(","):
 					owned.append(op.strip_edges().trim_prefix("\"").trim_suffix("\""))
 	var known := Game.Controls.HANDLES.duplicate()
+	owned.append_array(AWAITING)
 	owned.sort()
 	known.sort()
 	assert(owned==known,str(owned))

@@ -28,7 +28,8 @@ const CONDITIONS := {
 	"quest_any": [],                            # có nhiệm vụ chính, kể cả mới chờ nhận
 	# Nhân vật
 	"level": ["min"],
-	"joined": [],                               # đã có môn phái
+	"joined": [],                               # đã bái sư; phái đang thử không tính
+	"dojo": ["stage"],                          # đang ở chặng tân thủ này; 0 là không ở trong chuỗi (KiemTheMobile#517)
 	"points": [],                               # còn điểm tiềm năng chưa cộng
 	"skill_points": [],                         # còn điểm kỹ năng chưa cộng
 	"wearable": [],                             # trong túi có món mặc được mà ô đó đang trống

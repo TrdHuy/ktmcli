@@ -34,5 +34,8 @@ func run():
 	# Các trường có thể chưa có.
 	for pair in [[frame.hero,"goods"],[frame.hero,"learned"],[frame.events,"challenge"],[frame.events,"owners"]]:
 		check(pair[0].get(pair[1])==null,"%s mặc định là null"%pair[1])
+	var dojo := Data.Dojo.new()
+	check(Data.Dojo.LAYOUT.split(" ").size()==Data.Dojo.FIELDS.size() and Data.Dojo.FIELDS.all(func(name): return name in fields(dojo)),
+		"mỗi trường của gói tân thủ phải có một kiểu và một chỗ giữ")
 	check(Data.Assets.new().tables.is_empty(),"Assets mặc định rỗng")
 	return problems

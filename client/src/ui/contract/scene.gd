@@ -30,4 +30,5 @@ var fighting := false
 var entering := false
 var cue:Data.Cue = null         # lời chỉ dẫn cần vẽ, null thì ẩn lớp hướng dẫn
 var guide_off := true           # Thiết Lập hiện "Bật lại hướng dẫn" khi true, "Bỏ qua hướng dẫn" khi false
+var dojo:Data.Dojo = null       # chuỗi tân thủ, cho dòng nhiệm vụ, nút Đổi võ học và câu thoại; null khi không có
 var can_act := true
