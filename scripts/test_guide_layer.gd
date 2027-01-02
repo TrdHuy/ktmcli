@@ -18,6 +18,9 @@ var base := OS.get_temp_dir()+"/ktm-guide-layer-%d"%OS.get_process_id()
 var failures := 0
 var ui
 
+# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
+const AWAITING := ["hud.dojo","dojo.factions","dojo.skills","dojo.accept"]
+
 func _initialize():
 	run.call_deferred()
 
@@ -113,7 +116,7 @@ func run():
 		check(found.is_empty() or found.rect.has_area(),name)
 	var source := FileAccess.get_file_as_string("res://src/ui/guide_spots.gd")
 	for name in Targets.NAMES:
-		check(source.contains('"%s"'%name),"guide_spots.gd chưa biết "+name)
+		check(source.contains('"%s"'%name)!=(name in AWAITING),"guide_spots.gd chưa biết, hoặc AWAITING chưa xóa "+name)
 	show_cue(cue("b",["hud.bag","hud.menu"],"tap"),extent)
 	check(layer.target=="hud.menu","menu đang đóng thì chỉ nút mở menu")
 	ui.bottom.select(true,true)
