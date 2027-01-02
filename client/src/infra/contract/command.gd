@@ -40,6 +40,8 @@ const PLAY := {
 	# Hoạt động
 	"welfare": ["action","kind"], "bonus_claim": [], "shells": ["action"], "draw": ["action"], "prayer": ["action"],
 	"rounds": ["action"], "standings": ["event"], "specials": [], "territories": [],
+	# Chuỗi tân thủ: action là tên trong Dojo.ACTIONS (KiemTheMobile#517)
+	"dojo": ["action","faction","route"],
 	# Hướng dẫn người chơi mới. Không gửi server: ghi vào máy theo server và nhân vật; Hero.guide_progress đổi theo
 	"save_guide": ["skipped","seen"],
 }

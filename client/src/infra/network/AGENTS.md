@@ -21,6 +21,8 @@ Hàm tạo khi cài xong: `static func make() -> Gateway`.
 
 Không. Luật giao thức gọi thẳng lớp `Ktm*` của ktmcore.
 
+Gói 50155 của chuỗi tân thủ (KiemTheMobile#517): hình dạng và cách gọi ghi ở `libs/gamedata/src/contract/dojo.gd`.
+
 ## Khi cài đặt
 
 - Gộp folder `driver/` vào `network/` (quy tắc 6): `driver` chỉ `network` dùng và hai bên chung mọi trạng thái, nên không có

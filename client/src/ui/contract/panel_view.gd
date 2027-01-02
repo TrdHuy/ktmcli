@@ -38,6 +38,23 @@ const PANELS := {
 	"shells": ["state","opening"], "draw": ["state","opening"], "rounds": ["state","gear","guide"],
 	"prayer": ["state","result","angle","selected"], "prayer_spin": ["angle","selected"],
 	"bonus": ["award","missing","gear"], "bonus_progress": ["token","percent","verifying"], "bonus_result": ["token","outcome"],
+	# Chuỗi tân thủ
+	"dojo": ["state"], "dojo_show": ["skill","model","poses","glow","effect"], "dojo_joined": ["faction","route","items"],
+}
+
+# Bảng chọn phái (KiemTheMobile#517). Các khóa dưới đây luôn có trong phần cùng tên.
+# - state.mode: một tên trong DOJO_MODES. first không đóng được. busy: đang chờ server, khóa nút. refusal: lý do server từ chối, rỗng khi không có.
+#   faction, route, skill: phần đang xem, skill là mã chiêu.
+# - faction: element 1-5 theo ngũ hành. locked: lý do không chọn được (sai giới tính), rỗng là chọn được.
+# - skill: chiêu thử của nhánh, theo thứ tự ô. attack: đòn đánh, false là chiêu hỗ trợ.
+# - dojo_show: nhân vật biểu diễn chiêu đang xem, cùng dạng preview_pose, kèm effect là dãy khung hiệu ứng. Đổi chiêu thì gửi lại từ đầu.
+# - dojo_joined: vừa bái sư xong, ui chạy nghi lễ một lần. items: món vừa nhận, cùng dạng reward.item.
+const DOJO_MODES := ["first","change","join"]
+const DOJO := {
+	"state": ["mode","factions","faction","route","skill","busy","refusal"],
+	"faction": ["id","name","element","locked","routes"],
+	"route": ["id","name","skills"],
+	"skill": ["id","name","text","icon","attack"],
 }
 
 # Kỹ Năng Sống (KiemTheMobile#492). Các khóa dưới đây luôn có trong phần cùng tên; khóa cũ của ba bảng crafting vẫn còn tới khi bảng mới thay xong.

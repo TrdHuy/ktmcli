@@ -42,4 +42,5 @@ var entering := false           # cảnh map chưa đủ, còn che màn
 var entry_blocker := ""         # còn thiếu gì nên chưa mở màn, cho Device.mark("blocked"); rỗng khi không che
 var cue:Data.Cue = null         # lời chỉ dẫn đang hiện, null khi không có
 var guide_off := true           # đã bỏ qua hướng dẫn hoặc gói không có kịch bản, cho nút trong Thiết Lập
+var dojo:Data.Dojo = null       # chuỗi tân thủ, cho dòng nhiệm vụ, nút Đổi võ học và câu thoại; null khi không có
 var can_act := true             # false khi đã chết hoặc bị khống chế: túi từ chối dùng, mặc, vứt đồ và báo lý do

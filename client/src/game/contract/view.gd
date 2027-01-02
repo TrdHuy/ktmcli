@@ -43,6 +43,17 @@ const PANELS := {
 	"shells": ["state","opening"], "draw": ["state","opening"], "rounds": ["state","gear","guide"],
 	"prayer": ["state","result","angle","selected"], "prayer_spin": ["angle","selected"],
 	"bonus": ["award","missing","gear"], "bonus_progress": ["token","percent","verifying"], "bonus_result": ["token","outcome"],
+	# Chuỗi tân thủ
+	"dojo": ["state"], "dojo_show": ["skill","model","poses","glow","effect"], "dojo_joined": ["faction","route","items"],
+}
+
+# Hình dạng của bảng dojo ghi ở ui/contract/panel_view.gd.
+const DOJO_MODES := ["first","change","join"]
+const DOJO := {
+	"state": ["mode","factions","faction","route","skill","busy","refusal"],
+	"faction": ["id","name","element","locked","routes"],
+	"route": ["id","name","skills"],
+	"skill": ["id","name","text","icon","attack"],
 }
 
 # Khung chi tiết: bảng "item" mang card = {"main": thẻ, "other": thẻ của món đang mặc hoặc {}, "actions": nút}. Thẻ có đủ khóa của CARD.

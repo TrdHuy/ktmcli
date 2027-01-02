@@ -27,7 +27,7 @@ const HANDLES := [
 	# Thiết lập
 	"settings","save_settings","outfit",
 	# Hướng dẫn người chơi mới
-	"guide_next","guide_skip","guide_restart","guide_start",
+	"guide_next","guide_skip","guide_restart","guide_start","dojo",
 ]
 
 # Sự kiện chạm, kể cả nhấc tay trên một bảng. false: game không dùng, sự kiện đi tiếp.

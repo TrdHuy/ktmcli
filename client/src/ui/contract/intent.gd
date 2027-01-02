@@ -49,6 +49,10 @@ const OPS := {
 	# Hướng dẫn người chơi mới. id là Cue.id; guide_skip chỉ phát sau khi người chơi xác nhận, trừ khi Cue.called
 	"guide_next": ["id"], "guide_skip": [], "guide_restart": [],
 	"guide_start": ["name"],                    # nút hướng dẫn trong một bảng; name là tên bảng, như "crafting"
+	# Chuỗi tân thủ (KiemTheMobile#517), action:
+	# open: mở bảng chọn phái. look (faction, route, skill): đổi phần đang xem trong bảng, không gửi server.
+	# choose, join (faction, route): thử phái này, hoặc bái sư; join chỉ phát sau hộp xác nhận. go: lên đường. close: đóng bảng.
+	"dojo": ["action"],
 	# Chỉ nhớ trên máy, không gửi server
 	"save_feel": ["vibration","calm"],
 }

@@ -26,4 +26,7 @@ const NAMES := [
 	"crafting.goal",                            # dòng công thức đang chọn
 	"crafting.stage","crafting.amount",         # khung giữa có món và linh trận; cụm số lần chế
 	"crafting.close",
+	# Chuỗi tân thủ (KiemTheMobile#517)
+	"hud.dojo",                                 # nút Đổi võ học
+	"dojo.factions","dojo.skills","dojo.accept", # danh sách phái; hàng chiêu; nút chính của bảng
 ]

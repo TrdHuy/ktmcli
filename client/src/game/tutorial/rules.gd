@@ -58,6 +58,7 @@ func test(rule:Dictionary,sight:Sight) -> bool:
 		"quest_any": return not sight.quest.is_empty()
 		"level": return sight.level>=rule.min
 		"joined": return sight.joined
+		"dojo": return sight.dojo==int(rule.stage)
 		"points": return sight.points>0
 		"skill_points": return sight.skill_points>0
 		"wearable": return sight.wearable
