@@ -44,7 +44,8 @@ const TYPES := {
 	"dialog_item_selection_info": "int int int",
 	"dojo": Dojo.LAYOUT,
 	"dojo_kit": Dojo.KIT_LAYOUT,
-	"dynamic_area": "int int int int text",
+	# Hai số cuối chỉ có ở vệt báo đòn (KiemTheMobile#517): bán kính theo điểm ảnh bản đồ, mili giây tới lúc nổ.
+	"dynamic_area": "int int int int text int int",
 	"elimination_scoreboard": "text text int int int",
 	"equip_enhance": "int *int int",
 	"every_day_on_line": "int int *award_item",

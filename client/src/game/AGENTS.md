@@ -109,6 +109,8 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
 - Trúng đòn thì cảnh rung vài px: `own_hits.jolt()` cộng vào `focus` trong `field.advance()`, chỉ của khung đang vẽ. Khung nhìn dời theo `sway` nên
   không gọi thêm ô map, `check_ground()` trừ lại nên tọa độ chạm không đổi. Thứ gì tính từ chỗ chạm ra tọa độ map cũng phải trừ `sway`.
   Quầng đỏ quanh thân ở `hurt_flush.gd`. Cả hai tắt khi giảm chuyển động (`Surface.calm`, `game_simulation.receive()` gán mỗi khung).
+- Vệt đỏ báo đòn của boss (KiemTheMobile#517) ở `strike_warning.gd`: dòng của `World.zones` có `born` (gói 50050 có bán kính). Gói không có
+  bán kính vẫn là vùng thường, vẽ hình và tên như cũ.
 - Chữ "Né", "Hóa giải", "Miễn dịch" của mình cũng do `own_hits.gd` làm: mỗi loại nhiều nhất một chữ mỗi 300 ms, bay hai bên người, dưới chỗ của số.
   Chữ trên quái và trên người khác vẫn qua hàng đợi của ktmcore. `field.gd` hỏi `owns()` để không hiện hai lần.
 

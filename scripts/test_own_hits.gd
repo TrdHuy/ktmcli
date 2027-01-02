@@ -65,7 +65,7 @@ func run():
 	var field = Field.new()
 	root.add_child(field)
 	var before := field.get_child_count()
-	check(before==4,"chưa hồi máu thì chưa có vòng sáng")
+	check(before==5,"chưa hồi máu thì chưa có vòng sáng")
 	field.receive_casts({"hits":[],"vitals":vitals(9000),"casts":[],"rate":60,"now":0})
 	field.receive_casts({"hits":[],"vitals":vitals(14500),"casts":[],"rate":60,"now":0})
 	var wave:Dictionary = field.heal_ring.waves[0] if field.heal_ring.waves else {}

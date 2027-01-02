@@ -1235,3 +1235,5 @@ client/src/ui/dojo_figure.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/dojo_rite.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/dojo_hud.gd	M10	ktmcli/ui	TODO	-	-
 scripts/test_dojo.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/strike_warning.gd	M10	ktmcli/game	TODO	-	-
+scripts/test_strike_warning.gd	M10	ktmcli/tests	TODO	-	-
