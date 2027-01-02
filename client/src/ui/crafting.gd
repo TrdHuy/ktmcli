@@ -41,8 +41,6 @@ var outcome := []
 var batch := 0                 # số lần của đợt đang chạy, 0 là không có đợt
 var holding := {}
 
-var scene := Control.new()
-var hills := TextureRect.new()
 var host := Control.new()
 var stage := preload("craft_stage.gd").new()
 var list := preload("craft_list.gd").new()
@@ -97,17 +95,10 @@ func _ready():
 	launch.position = Vector2(1190,180)
 	launch.size = Vector2(86,45)
 	launch.pressed.connect(action.bind("open",1))
-	scene.hide()
-	scene.mouse_filter = MOUSE_FILTER_IGNORE
-	scene.set_anchors_preset(PRESET_FULL_RECT)
-	scene.clip_contents = true
-	scene.add_child(hills)
-	add_child(scene)
 	add_child(panel)
 	panel.size = Vector2(1640,960)*SCALE
 	panel.hide()
 	panel.visibility_changed.connect(func():
-		scene.visible = panel.visible and kit!=null
 		bubble_shade.hide()
 		holding = {})
 	panel.add_child(host)
@@ -304,16 +295,6 @@ func dress(next):
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	# Phóng thêm và neo đáy để mặt trời của nền không lặp lại ngay trên mặt trời ở đầu bảng.
-	hills.texture = kit.image("che-tao/nen_ngoai")
-	hills.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hills.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	hills.anchor_left = -0.125
-	hills.anchor_right = 1.125
-	hills.anchor_top = -0.25
-	hills.anchor_bottom = 1
-	hills.mouse_filter = MOUSE_FILTER_IGNORE
-	scene.visible = panel.visible
 	var under := []
 	var fill := ColorRect.new()
 	fill.color = Color("18232c")
