@@ -96,7 +96,7 @@ Vật lay, nước, khói, đèn, cánh hoa viết theo loại, không theo map 
 - Vào map mà đang bật thì ra phiếu `Load.Kind.SCENERY`. Có kết quả thì đặt `Wanted.bare`. Chỉ vẽ vật lay, nước, khói, đèn, cánh hoa ở khung có
   `Wanted.bare_shown`: ô nền còn cây mà vẽ thêm vật lay thì thành hai lớp cây, ngược lại thì mất cây.
 - Tắt giữa chừng: đặt `bare` về false, vẫn vẽ tới khi `bare_shown` là false, rồi `close()` và bỏ `Prop`. Đổi map hay rời game thì bỏ ngay.
-- `game` quyết định tán nào mờ (`Prop.faded`), chỉ theo nhân vật của người chơi, và không mờ khi nhân vật đang ẩn. Vật thuộc `Prop.COVERS`,
+- `game` quyết định tán, nhà, tường nào mờ (`Prop.faded`), chỉ theo nhân vật của người chơi, và không mờ khi nhân vật đang ẩn. Vật thuộc `Prop.COVERS`,
   nhân vật đứng sau chân cây, trong bề ngang của hình trừ 15 px mỗi bên, thấp hơn mép trên của hình ít nhất 20 px, và đầu (99 px trên chân)
   cao hơn mức một phần tư chiều cao hình tính từ chân cây.
 - Đang được một tán mờ che thì nhân vật mình vẽ rõ, bỏ phần làm mờ của vùng khuất; tàng hình vẫn giữ. Người, quái, NPC khác không đổi.

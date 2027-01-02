@@ -11,6 +11,7 @@ const Sprites = preload("res://src/game/stage/sprites.gd")
 const Opacity = preload("res://src/game/opacity.gd")
 const Radar = preload("res://src/ui/radar.gd")
 const HERE := 5
+const THERE := 118
 const OTHER := 6
 const QUALITY := 14
 const STEP := 1.0/60.0
@@ -144,6 +145,11 @@ func reading():
 	assert(first.kind=="cay" and first.box==Rect2(1000,HIGH-1200,200,200) and first.foot==Vector2(1100,HIGH-1180) and first.hinge==-1.0)
 	assert(first.image.get_size()==Vector2(200,200) and first.image.get_image().has_mipmaps())
 	assert(data.props[1].kind=="co" and data.props[1].hinge==30.0)
+	offer(store,THERE,pack(document({"lay":[tree({"loai":"che"}),tree({"loai":"che","ro":true}),tree({"ro":true})]})))
+	var walls:Array = (await layers.open(THERE)).props.map(func(row): return row.kind)
+	assert(walls==["che","che_manh","cay"],str(walls))
+	data = await layers.open(HERE)
+	first = data.props[0]
 	assert(data.water.keys()==Content.MapLayers.KEYS.water and data.water.area==Rect2(0,0,4000,HIGH))
 	assert(data.water.cells==[Rect2(0,HIGH-256,256,256)],"bỏ ô chỉ có lá")
 	assert(data.water.flow_area==Rect2(0,HIGH-2000,4000,2000))
@@ -241,6 +247,8 @@ func covering():
 			[Vector2(1100,1180),false],[Vector2(1016,1100),true],[Vector2(1015,1100),false],[Vector2(1184,1100),true],[Vector2(1185,1100),false]]:
 		assert(Scenery.covers(canopy,row[0])==row[1],str(row))
 	assert(not Scenery.covers(prop("lau",canopy.box,canopy.foot),Vector2(1100,1100)) and not Scenery.covers(prop("co",canopy.box,canopy.foot),Vector2(1100,1100)))
+	# Nhà, tường mờ như tán cây; rào, cột đèn thì không.
+	assert(Scenery.covers(prop("che",canopy.box,canopy.foot),Vector2(1100,1100)) and not Scenery.covers(prop("che_manh",canopy.box,canopy.foot),Vector2(1100,1100)))
 	# Cây cao: đầu còn thấp hơn tán thì chưa mờ.
 	var tall := prop("tre",Rect2(1000,1000,200,600),Vector2(1100,1020))
 	assert(not Scenery.covers(tall,Vector2(1100,1070)) and Scenery.covers(tall,Vector2(1100,1072)))
@@ -308,12 +316,15 @@ func swaying():
 	var flag := prop("co",Rect2(300,50,60,90),Vector2(330,60))
 	flag.hinge = 12.0
 	var tower := prop("thap",Rect2(500,50,60,90),Vector2(530,60))
-	var frame := {"scenery":[bamboo,flag,tower],"origin":Vector2.ZERO,"area":Rect2(-1000,-1000,3000,3000),"elapsed":3.0,"display":[]}
+	var wall := prop("che",Rect2(600,50,60,90),Vector2(630,60))
+	var fence := prop("che_manh",Rect2(700,50,60,90),Vector2(730,60))
+	var frame := {"scenery":[bamboo,flag,tower,wall,fence],"origin":Vector2.ZERO,"area":Rect2(-1000,-1000,3000,3000),"elapsed":3.0,"display":[]}
 	stage.render(frame)
 	assert(stage.material==stage.shine.material and stage.material.get_shader_parameter("wind_time")==3.0)
 	assert(props.sent[bamboo]==Color(0,280,-1,2),"thứ tự, chỗ chân tính từ mép trên, không bản lề")
 	assert(props.sent[flag]==Color(1,80,12,2))
 	assert(props.meshes[tower]==null and preload("res://src/game/stage/props.gd").strange.has("thap"),"loại lạ vẽ đứng yên và ghi log")
+	assert(props.meshes[wall]==null and props.meshes[fence]==null and preload("res://src/game/stage/props.gd").strange.size()==1,"nhà và rào đứng yên, không ghi log")
 	var mesh:MultiMesh = props.meshes[bamboo]
 	# Vật khác ra khỏi khung không làm đổi pha của vật còn lại.
 	props.sent.clear()
