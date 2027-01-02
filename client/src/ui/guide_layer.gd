@@ -167,10 +167,14 @@ func refresh(following:Data.Cue,extent:Vector2,inset:float):
 	if now>=look_at:
 		look_at = now+LOOK
 		seek()
-	visible = asking or target!="" or cue.targets.is_empty() or opened().is_empty()   # bảng đang mở không liên quan thì nhường chỗ
+	visible = asking or target!="" or cue.targets.is_empty() or opened().is_empty() or shelved()   # bảng đang mở không liên quan thì nhường chỗ
 	follow()
 	place()
 	animate(get_process_delta_time())
+
+# Món cần mua có trong tiệm nhưng người chơi kéo kệ cho khuất: giữ lời, không chỉ đâu cả.
+func shelved() -> bool:
+	return "shop.goal" in cue.targets and spots.on_shelf()
 
 func seek():
 	var found := ""
@@ -187,7 +191,7 @@ func seek():
 	if room in ROOMS:
 		led[room] = true
 	for name in ROOMS if not found and not asking and cue.targets else []:
-		if led.has(name) and spots.spot(name+".close"):
+		if led.has(name) and spots.spot(name+".close") and not shelved():
 			found = name+".close"
 			break
 	# Cuộn lại tới khi thấy, vì bảng vừa mở chưa xếp xong. Thấy rồi thì để người chơi tự kéo.

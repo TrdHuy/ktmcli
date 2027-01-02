@@ -228,3 +228,7 @@ func show_quest():
 	for node in view.team.mini.task_nodes.values():
 		if node.item.get("main",false):
 			view.team.mini.tasks.ensure_control_visible(node.card)
+
+# Món cần mua có trong tiệm đang mở, kể cả khi người chơi kéo kệ cho nó khuất đi.
+func on_shelf() -> bool:
+	return view.shop.is_visible_in_tree() and view.shop.offers.any(func(offer): return offer.get("goal",0)>0)
