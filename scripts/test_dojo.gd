@@ -87,6 +87,11 @@ func check_bar():
 	assert(driver.character[30]=="50|21","vừa vào game thì giữ thanh đã lưu")
 	feed({2:2,3:2,6:1})
 	assert(driver.character[30]=="50|21","đếm việc thì không xếp lại")
+	# Trang xem mở giữa chừng: dữ liệu nhân vật có từ trước khi chọn phái nên thanh trống.
+	driver.dojo = null
+	driver.character[30] = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
+	feed({1:8,2:2,3:2,16:KITS})
+	bar([50,53])
 	# Danh sách kỹ năng và đổi phái tới trước.
 	driver.hotkeys.change({"keys":"53|-1|-1|-1|-1|-1|-1|-1|-1|-1"},driver.character,Time.get_ticks_msec())
 	turn(1,1)
