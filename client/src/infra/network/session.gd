@@ -72,7 +72,7 @@ func role_failure() -> String:
 	return leave_roles(cut_off())
 
 func cut_off() -> String:
-	return IDLE if driver.gate.idle else LOST
+	return IDLE if driver.gate.overstayed(Time.get_ticks_msec()) else LOST
 
 func take_switch() -> bool:
 	var pending:bool = driver.route.pending

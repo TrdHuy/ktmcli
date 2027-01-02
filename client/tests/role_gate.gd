@@ -8,6 +8,14 @@ static func check(network,proto,flow):
 	assert(gate.check(120500)=="ping")
 	gate.acknowledge(120502)
 	assert(gate.check(240500)=="ping" and gate.check(360500)=="close")
+	# Mỗi nhịp đều có trả lời thì đứng bao lâu cũng không tự ngắt. Quá 15 phút mới báo đứng lâu.
+	gate.start(0)
+	for beat in range(1,8):
+		var now:int = beat*gate.PERIOD
+		assert(gate.check(now)=="ping" and gate.next_check==now+gate.PERIOD and not gate.overstayed(now))
+		gate.acknowledge(now+50)
+	assert(not gate.overstayed(899999) and gate.overstayed(900000))
+	assert(gate.overstayed(960000) and not gate.overstayed(962000))
 	gate.start(0)
 	assert(gate.check(120999)=="ping")
 	gate.start(0)

@@ -302,6 +302,7 @@ func lobby_heartbeat():
 		peer.bytes = Frames.frame(23,"")
 		driver.timing.half_trip = -1
 		assert(driver.check_role_connection() and driver.timing.half_trip>=0)
+		assert(driver.gate.received>=before)
 		assert(driver.timing.half_trip<=(Time.get_ticks_msec()-before)/2)
 		driver.timing.started.clear()
 		driver.gate.start(Time.get_ticks_msec()-driver.gate.PERIOD)
