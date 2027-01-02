@@ -21,6 +21,7 @@ func _init(source=null):
 
 func _ready():
 	services.trace.boot(services.browser_query())
+	machine.keep_bright()
 
 func _process(_delta:float):
 	packs.measure_bonus()
