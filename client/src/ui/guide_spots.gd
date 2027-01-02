@@ -231,4 +231,4 @@ func show_quest():
 
 # Món cần mua có trong tiệm đang mở, kể cả khi người chơi kéo kệ cho nó khuất đi.
 func on_shelf() -> bool:
-	return view.shop.offers.any(func(offer): return offer.get("goal",0)>0)
+	return view.shop.is_visible_in_tree() and view.shop.offers.any(func(offer): return offer.get("goal",0)>0)
