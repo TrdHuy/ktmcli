@@ -102,6 +102,9 @@ class Tape:
 	var depth := 0
 	var rows := []
 	func enter(key:String,values:Array):
+		if key.begins_with("hotkeys.") and values[0].get("slots",[]).size()==6:    # bản cũ chưa có ba ô thêm (KiemTheMobile#509)
+			for i in 3:
+				values[0].slots.insert(5,{})
 		if armed and depth==0:
 			rows.append([key,values.map(Tape.copy)])
 		depth += 1
@@ -814,7 +817,15 @@ func check_settings():
 	await press("thiet-lap",["settings","launch"],{},"settings")
 	await step({},[func(tree): tree.settings.finish(true)])
 	await settle("luu-thiet-lap")
-	await press("tu-danh",["auto_panel","launch"],{},"auto_panel")
+	await step({},[func(tree):
+		var fight = tree.auto_panel.launch
+		if not fight.has_method("choose"):                       # bản cũ mở thẳng bảng
+			fight.pressed.emit()
+			return
+		fight.menu.show()
+		fight.choose(3)])
+	await settle("tu-danh")
+	check(ui.actions().surface().panels.has("auto_panel"),"dòng Thiết lập của nút tự đánh mở bảng")
 	await step({},[func(tree): tree.auto_panel.finish(true)])
 	await settle("luu-tu-danh")
 	await step({},[func(tree): tree.bottom.pending.append({"op":"lock_move"})])

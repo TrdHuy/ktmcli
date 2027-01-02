@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Equipment = preload("equipment.gd")
+const SKILLS := 8                                            # ô kỹ năng trên vòng nút. Chuỗi lưu có 10 chỗ, hai chỗ cuối để trống
+const AURA := 8                                              # số của ô Vòng sáng, đi sau các ô kỹ năng và lưu ở khóa riêng
 
 static func basic(skills:Dictionary,category:int) -> int:
 	# The skill tree may still match a weapon when the hand entry is absent.
@@ -65,7 +67,7 @@ static func quiet(skill:Dictionary) -> bool:
 
 # Chiêu đánh trên vòng nút, theo thứ tự nút. Đòn đánh thường của vũ khí không tính.
 static func attacks(skills:Dictionary,bar:Array) -> Array:
-	return bar.slice(0,5).filter(func(id):
+	return bar.slice(0,SKILLS).filter(func(id):
 		var skill:Dictionary = skills.get(str(id),{})
 		return strikes(skill) and basic(skills,skill.WeaponLimit)!=id)
 
@@ -116,10 +118,10 @@ static func aura_id(key:String,skills:Dictionary) -> int:
 static func editor(bar:Array,aura:String,learned,skills:Dictionary,weapon:Dictionary,faction:int,route:int,icons:Dictionary) -> Dictionary:
 	var held := aura_id(aura,skills)
 	var slots := []
-	for i in 6:
-		var id:int = held if i==5 else (bar[i] if i<bar.size() else -1)
+	for i in AURA+1:
+		var id:int = held if i==AURA else (bar[i] if i<bar.size() else -1)
 		slots.append(slot(skills.get(str(id),{}),id,icons,learned))
-	return {"slots":slots,"groups":choices(learned,skills,bar,held,weapon,faction,route,icons)}
+	return {"slots":slots,"groups":choices(learned,skills,bar.slice(0,SKILLS),held,weapon,faction,route,icons)}
 
 static func parsed_key(value:String) -> int:
 	var key := value.strip_edges()
@@ -147,9 +149,9 @@ static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictiona
 static func assign(bar:Array,aura:String,index:int,id:int) -> Dictionary:
 	if index==-1:
 		return {"keys":"-1|-1|-1|-1|-1|-1|-1|-1|-1|-1","aura":"1_0"}
-	if id<=0 or index<0 or index>5 or bar.size()!=10:
+	if id<=0 or index<0 or index>AURA or bar.size()!=10:
 		return {}
-	if index==5:
+	if index==AURA:
 		return {"aura":"%d_%d"%[id,int(aura.get_slice("_",1)=="1") if "_" in aura else 0]}
 	var keys := bar.duplicate()
 	keys[index] = id

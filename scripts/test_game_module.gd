@@ -183,6 +183,9 @@ class Tape:
 	var rows := []
 	var view
 	func enter(key:String,values:Array):
+		if key.begins_with("hotkeys.") and values[0].get("slots",[]).size()==6:    # bản cũ chưa có ba ô thêm (KiemTheMobile#509)
+			for i in 3:
+				values[0].slots.insert(5,{})
 		if armed and depth==0:
 			rows.append_array(Expected.rows(key,values,view))
 		depth += 1
@@ -294,7 +297,7 @@ class Expected:
 			"skill_tree.display": return [["skills",{"state":a[0],"index":a[1],"restore":a[2]}]]
 			"skill_tree.ask": return [["skills_confirm",{"intent":a[0],"group":a[2]}]]
 			"hotkeys.open": return [["hotkeys",{"bindings":a[0],"changed":-2}]]
-			"hotkeys.refresh": return [["hotkeys",{"bindings":a[0],"changed":a[1]}]]
+			"hotkeys.refresh": return [["hotkeys",{"bindings":a[0],"changed":8 if a[1]==5 else a[1]}]]
 			"auto_panel.open": return [["auto_panel",{"options":a[0],"choices":a[1]}]]
 			"auto_panel.refresh": return [["auto_panel",{"choices":view.auto_panel.choices.duplicate(true)}]]
 			"settings.open": return [["settings",{"values":a[0]}]]
@@ -515,7 +518,27 @@ class Pair:
 		elif event is InputEventScreenTouch and event.pressed and old.ui.bottom.blocks_attack(event.position,view,old.game.pad_margin):
 			touch.where = Game.Touch.Where.CONTROL
 		old.touch(event,touch.where==Game.Touch.Where.CONTROL)
+		if event is InputEventScreenTouch and touch.slot>=5:                       # bản cũ: 5 vòng sáng, 6 cách nhắm, 7 và 8 tự đánh
+			relay(touch)
 		game.controls().touch(touch)
+
+	# Ô vòng sáng đổi số, cách nhắm và tự đánh thành thao tác của ui (KiemTheMobile#509).
+	var pressed := {}
+	func relay(touch):
+		var button:int = touch.slot
+		touch.slot = 8
+		if button==5:
+			return
+		touch.slot = -1
+		touch.where = Game.Touch.Where.CONTROL
+		if touch.event.pressed:
+			pressed[touch.event.index] = button
+		elif pressed.get(touch.event.index)==button:
+			var fighting = game.field.skill_buttons
+			if button==6:
+				game.controls().handle("aim",{"directional":not fighting.directional})
+			else:
+				game.controls().handle("auto_fight",{"mode":"" if game.field.combat_indicator()==button else ("train" if button==7 else "pk")})
 
 	# Đóng mọi bảng trên màn hình, như người chơi bấm nút đóng.
 	func hide_all():
@@ -610,6 +633,8 @@ class Pair:
 					continue
 				if data.action in ["once","all"]:
 					data = {"action":"make","times":int(data.action=="once")}
+			if intent.op=="hotkey" and data.index==5:          # số mới của ô vòng sáng (KiemTheMobile#509)
+				data.index = 8
 			controls.handle(intent.op,data)
 		for event in medicine:
 			controls.handle("quick_item",event)
@@ -777,7 +802,7 @@ class Pair:
 			slot.erase("short")
 			slot.erase("blocked")
 			slot.erase("quiet")
-		return result
+		return result.slice(0,5) if result is Array else result    # ba ô thêm (KiemTheMobile#509) do test_skill_windows.gd đo
 
 	# Radar chỉ hỏi một chấm có còn là con quái cũ không, nên so số lần con quái ở mỗi chấm đổi sang con khác.
 	func visits(radar,side:int):
@@ -1270,7 +1295,7 @@ func check_fight(pair:Pair):
 			await pair.run({"wire":[Frames.frame(131,Direct.write("item_delta",[0,1,820,3,0,1,-1,0]))]})
 		for on in [true,false]:
 			pair.old.handle_skill_button({"mode":7})
-			pair.game.simulation().skills.press({"mode":7})
+			pair.game.simulation().skills.handle("auto_fight",{"mode":"" if pair.game.field.fighting_task() else "train"})
 			for i in 80 if on else 5:
 				# Server trả lời lần ra chiêu của khung trước.
 				var casts:int = pair.orders[0].filter(func(row): return row[0]=="cast").size()
@@ -1325,8 +1350,8 @@ func check_watch(assets:Dictionary) -> Pair:
 		pair.fail("người xem gửi lệnh %s"%[pair.orders])
 	return pair
 
-# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517 và #509. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
-const AWAITING := ["dojo","auto_fight","aim"]
+# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
+const AWAITING := ["dojo"]
 
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():

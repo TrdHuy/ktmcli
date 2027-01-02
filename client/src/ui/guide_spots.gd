@@ -52,7 +52,7 @@ func seek(name:String) -> Array:
 				if keys[i]:
 					return cell(i)
 			return []
-		"hud.auto": return cell(-2)                             # cột phải từ dưới lên: chọn mục tiêu, Auto Train, Auto PK
+		"hud.auto": return [view.auto_panel.launch]
 		"hud.mount": return [view.mount]
 		"hud.jump": return [view.bottom.jump,view.bottom.jump.get_global_rect(),true]
 		"hud.portrait": return [view.profile.portrait_hit]

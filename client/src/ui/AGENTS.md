@@ -104,10 +104,13 @@ Không cần port nào.
   trừ `margin`. Chỗ và cỡ là hằng số ở đầu file của từng cụm. Đổi chỗ nút đánh thì đổi cả `HUB` ở `skill_bar.gd` và `ATTACK` ở `game/pad.gd`.
   `margin` bằng 0 khi lỗ camera nằm giữa cạnh trái, phải (KiemTheMobile#427); mảnh HUD ở giữa mép thì hỏi `camera_hole.gd` để tự lui khỏi lỗ.
   Đỉnh màn ở giữa để trống cho bảng thông báo. `test_interface_kit.gd` kiểm các mảnh không đè nhau ở bốn cỡ màn.
-- Cụm nút kỹ năng (KiemTheMobile#509): tâm nút đánh là `HUB` của `skill_bar.gd`, phải trùng `ATTACK` của `game/pad.gd`. Cung trong là bốn ô kỹ năng rồi Khinh công (`bottom.jump`, mặt nút ở `jump_face.gd`); cung ngoài là tự đánh,
-  lên ngựa rồi vòng sáng. Chỗ trên hai cung hỏi `inner()`, `outer()` của `skill_bar.gd`. Ô vòng sáng vẫn là ô 5 của `cells`, nhưng nhân vật chưa đặt
-  vòng sáng thì ẩn và không nhận chạm. Nút bánh răng (`bottom.setup`) mở bảng gán kỹ năng bằng thao tác `tree` với `action` là `keys`.
+- Cụm nút kỹ năng (KiemTheMobile#509): tâm nút đánh là `HUB` của `skill_bar.gd`, phải trùng `ATTACK` của `game/pad.gd`. Cung trong là bốn ô kỹ năng
+  rồi Khinh công (`bottom.jump`, mặt nút ở `jump_face.gd`); cung ngoài là tự đánh, lên ngựa rồi vòng sáng, chỗ trên hai cung hỏi `inner()`, `outer()`.
+  Ô 5–7 ở cột sát cạnh phải. Số ô dùng chung mọi nơi: 0–7 kỹ năng, 8 vòng sáng. Ô trống và vòng sáng chưa đặt thì ẩn, không nhận chạm; nút đánh luôn hiện.
+  Nút bánh răng (`bottom.setup`) mở bảng gán kỹ năng bằng thao tác `tree` với `action` là `keys`.
   `cut_glyph.gdshader` tách nét vẽ hoặc khung ra khỏi hình nút thoi có sẵn, nên không cần thêm hình vào gói.
+- Nút tự đánh là `auto_fight.gd`: chạm bật hoặc tắt theo chế độ chọn gần nhất (nhớ tới khi thoát game), giữ nửa giây mở bảng chọn. Cách nhắm khi tự bấm
+  chiêu nằm trong bảng Thiết Lập Tự Đánh, tab Luyện công, gửi bằng thao tác `aim`, không thuộc bộ thiết lập lưu lên server.
 - Chữ trong cụm nhân vật góc trái (tên, cấp, ba thanh và số, cả lúc thu gọn) dùng `brush` của `overlay.gd`, là font bút lông `FORMER` (KiemTheMobile#457).
   Chữ khác của màn chính dùng font nội dung.
 - Cụm nhân vật thu gọn (KiemTheMobile#429): `view.fold_role()` là chỗ duy nhất đổi trạng thái, trạng thái giữ tới khi thoát game. Chỗ của từng mảnh ở

@@ -71,7 +71,7 @@ static func actions(bar):
 			var sit:Rect2 = bar.sit.get_rect()
 			var factor := minf(view.x/2230,view.y/1080)
 			var skills = bar.SkillBar.new()
-			skills.refresh({"bar":[{"id":1,"timer":{"duration":0.0,"left":0.0}},{},{},{},{}],"margin":margin,"aura":{"id":4}},{},view,0)
+			skills.refresh({"bar":range(8).map(func(_i): return {"id":1,"timer":{"duration":0.0,"left":0.0}}),"margin":margin,"aura":{"id":4}},{},view,0)
 			var stick := Vector2(margin,view.y)+Vector2(300,-300)*factor
 			var quick := Rect2(view-Vector2(margin,0)-Vector2(608,126)*factor,Vector2(197,93)*factor)
 			var pieces := [bar.mount_area,bar.config_area,bar.setup.get_global_rect(),sit,bar.quick.friends.get_rect(),bar.quick.guild.get_rect(),bar.nearby,
@@ -83,9 +83,7 @@ static func actions(bar):
 				for other in pieces.slice(i+1):
 					assert(not piece.grow(-0.5).intersects(other),"%d %s %s"%[i,piece,other])
 				for cell in skills.cells:
-					if cell.size()>2:
-						assert(not piece.intersects(cell[2]),"%d đè cột nút"%i)
-					elif i>1:
+					if i>1:
 						assert(cell[0].distance_to(cell[0].clamp(piece.position,piece.end))>cell[1],"%d đè nút kỹ năng"%i)
 					else:                                    # hai nút thoi: chỉ góc trống của vùng chạm được sát nút tròn
 						assert(cell[0].distance_to(piece.get_center())>cell[1]+piece.size.x*0.42,"%d đè nút kỹ năng"%i)
@@ -94,11 +92,7 @@ static func actions(bar):
 			assert(Rect2(Vector2.ZERO,view).encloses(jump))
 			for i in skills.cells.size():
 				for other in skills.cells.slice(i+1):
-					var one:Array = skills.cells[i]
-					if other.size()>2:
-						assert(one.size()>2 and not one[2].grow(-0.5).intersects(other[2]) or one.size()==2 and one[0].distance_to(one[0].clamp(other[2].position,other[2].end))>=one[1])
-					else:
-						assert(one[0].distance_to(other[0])>=one[1]+other[1])
+					assert(skills.cells[i][0].distance_to(other[0])>=skills.cells[i][1]+other[1]-0.01)
 			skills.free()
 			bar.select(true,true)
 			bar.layout(view,margin,0)

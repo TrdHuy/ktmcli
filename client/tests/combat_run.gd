@@ -106,7 +106,7 @@ static func run(root,Field,Spells,config:Dictionary):
 	state.learned[1][5] = 0
 	game.quest_action(state,3200)
 	assert(game.casting.pending==3 and game.combat_indicator()==game.skill_buttons.FARM)
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(0)
 	assert(not game.combat_indicator() and not game.reached and not game.casting.quest)
 	assert(not game.combat.mode and not game.casting.quest and not game.skill_buttons.mode)
 	state.monsters.clear()
@@ -137,25 +137,25 @@ static func run(root,Field,Spells,config:Dictionary):
 	assert(not game.combat.before_attack(20001,false,false,Vector2(950,0),config))
 	game.combat.start(8,6,Vector2.ZERO,0)
 	assert(not game.combat.before_attack(10001,false,false,Vector2(900,0),config))
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(game.skill_buttons.FARM)
 	var main:Dictionary = skills["1"]
 	skills.erase("1")
 	assert(game.quest_action(state,0).warning=="Dữ liệu kỹ năng tân thủ bị lỗi!" and not game.combat_indicator())
 	skills["1"] = main
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(game.skill_buttons.FARM)
 	assert(game.quest_action({},0).warning=="Chưa thiết lập chọn kỹ năng tự đánh!" and not game.combat_indicator())
 	config[3][10] = false
 	state.monsters = {7:{6:110,7:100,9:100,11:99,12:2,17:0}}
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(game.skill_buttons.FARM)
 	for i in 2:
 		game.tick_auto_button(state,i*200)
 		assert(game.casting.pending==2)
 		game.casting.reset()
-	game.toggle_combat(game.skill_buttons.PK)
+	game.set_combat(game.skill_buttons.PK)
 	assert(game.combat_indicator()==game.skill_buttons.PK)
 	game.update_auto(config)
 	assert(not game.combat_indicator() and not game.combat.mode)
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(game.skill_buttons.FARM)
 	game.quest_action(state,0)
 	game.combat.return_at = 500
 	game.session({"phase":"loading_region"})
@@ -180,8 +180,10 @@ static func ring(root,Field,Spells,config:Dictionary):
 			"RawPropertiesConfig":"","SkillCostType":1,"IsSkillNoTarget":row[0] in [26,10,78],"AttackRadius":100}
 		state.learned.append({2:row[0],3:1,4:0,5:0,6:0})
 	game.spells = Spells.new({"skills":skills,"curves":{}})
-	assert(game.combat.Quick.attacks(skills,[1,26,10,78,31,21])==[31] and game.combat.Quick.attacks(skills,[-1,99,21,24,27,31])==[21,24,27])
-	game.bar = [27,24,10,26,78,21,-1,-1,-1,-1]
+	assert(game.combat.Quick.attacks(skills,[1,26,10,78,31,-1,-1,-1,21])==[31])
+	# Ba ô thêm theo cùng luật, hai chỗ cuối của chuỗi không có nút nên không tính (KiemTheMobile#509).
+	assert(game.combat.Quick.attacks(skills,[-1,99,21,24,27,31,26,-1,21,21])==[21,24,27,31])
+	game.bar = [27,24,10,26,78,-1,-1,-1,21,-1]
 	assert(config[3][4]==[-1,-1,-1,-1,-1] and not config[3][10] and not config[1][19])
 	var clock := [0]
 	var play := func(count:int) -> Array:

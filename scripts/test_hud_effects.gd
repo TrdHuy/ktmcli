@@ -68,7 +68,7 @@ func finish(name:String,parts:String):
 func run():
 	DirAccess.make_dir_recursive_absolute(base)
 	begin(main_art(),["antique_metal","wooden_knock","qi_release","energy_recharge"])
-	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true})]
+	scene.data.bar = [timed(),timed(),timed(5.0,10.0),timed(0.0,0.0,{"short":true}),timed(0.0,0.0,{"blocked":true}),timed(),timed(),{}]
 	scene.paint()
 	check(bar.slots.size()==9 and bar.cells.size()==9,"thanh nút phải theo bộ mới")
 	check_gains()
@@ -108,25 +108,26 @@ func check_gains():
 
 func check_press():
 	var place:Vector2 = bar.cells[0][0]
-	var plate = bar.slots[7].plate
+	scene.data.aura = {"id":31,"icon":TILES["708-1"],"active":false}
+	scene.paint()
 	heard()
 	send(place,true,2)
 	check(heard()==[[],12],"chạm nút đánh phải rung một lần và chưa kêu")
-	send(bar.cells[7][0],true,3)
-	check(heard()==[["antique_metal"],12],"chạm Auto Train phải kêu và rung")
+	send(bar.cells[8][0],true,3)
+	check(heard()==[["antique_metal"],12],"chạm vòng sáng phải kêu và rung")
 	await wait(0.25)
 	check(is_equal_approx(bar.slots[0].body.scale.x,0.9) and value(0,"giu")==1.0 and bar.slots[0].light.visible,"giữ nút mà không lún hoặc không sáng")
-	check(plate.offset_transform_scale.x<0.96 and bar.slots[1].body.scale.x==1,"ngón thứ hai: sai nút lún")
+	check(bar.slots[8].body.scale.x<0.96 and bar.slots[1].body.scale.x==1,"ngón thứ hai: sai nút lún")
 	check(bar.slots[0].position==place and bar.at(place)==0,"vùng chạm bị dời theo hiệu ứng")
 	send(bar.cells[0][0],true,4)
 	check(heard()==[[],0],"ngón thứ hai chạm cùng nút thì không rung lại")
 	send(place,false,4)
 	check(bar.slots[0].held,"nhả ngón thứ hai mà nút nhả theo")
 	send(place,false,2)
-	check(bar.slots[7].held and not bar.slots[0].held,"nhả ngón này làm nhả nút của ngón kia")
+	check(bar.slots[8].held and not bar.slots[0].held,"nhả ngón này làm nhả nút của ngón kia")
 	send(Vector2(640,300),false,3)
 	await wait(0.6)
-	check(bar.slots[0].body.scale==Vector2.ONE and not plate.material and not bar.slots[0].light.visible and not bar.slots[0].light.is_processing(),"nhả ra mà nút chưa về như cũ")
+	check(bar.slots[0].body.scale==Vector2.ONE and bar.slots[8].body.scale==Vector2.ONE and not bar.slots[0].light.visible and not bar.slots[0].light.is_processing(),"nhả ra mà nút chưa về như cũ")
 	check(heard()==[[],0],"nhả ra không được kêu hay rung thêm")
 	send(place,true,2)
 	send(place,false,2,true)
@@ -234,15 +235,15 @@ func check_casts():
 	scene.data.bar[1] = {}
 	scene.data.aura = {"id":0,"icon":[],"active":false}
 	scene.paint()
-	for index in [1,5]:
+	for index in [1,7,8]:
 		send(bar.cells[index][0],true)
 		send(bar.cells[index][0],false)
 	check(heard()==[[],0],"chạm ô trống không được rung hay kêu")
 	scene.data.bar[1] = full
 	scene.data.aura = {"id":31,"icon":TILES["708-1"],"active":false}
 	scene.paint()
-	send(bar.cells[5][0],true)
-	send(bar.cells[5][0],false)
+	send(bar.cells[8][0],true)
+	send(bar.cells[8][0],false)
 	check(heard()==[["antique_metal"],12],"bật vòng sáng phải kêu và rung")
 	scene.data.bar[1] = timed()
 	scene.data.bar[2] = timed()
@@ -296,7 +297,7 @@ func check_calm():
 	check(value(1,"giu")>0.5 and value(3,"loi")>0,"giảm chuyển động vẫn phải đổi màu")
 	bar.slots[1].cast()
 	check(value(1,"khi")==1,"giảm chuyển động mà còn vòng khí")
-	check(not bar.slots[5].pulse.is_valid() and not bar.slots[8].plate.material,"giảm chuyển động mà nút đang bật còn nhịp hoặc viền chạy")
+	check(not (bar.slots[8].pulse and bar.slots[8].pulse.is_valid()) and not scene.view.auto_panel.launch.material,"giảm chuyển động mà nút đang bật còn nhịp hoặc viền chạy")
 	send(bar.cells[1][0],false)
 	send(bar.cells[3][0],false,1)
 	var view = scene.view
@@ -311,11 +312,11 @@ func check_calm():
 	scene.ui.feel(true,true)
 	check(view.hurt_edge.calm,"đổi cài đặt lúc đang chơi mà rìa đỏ không nhận")
 	scene.ui.feel(true,false)
-	check(bar.slots[5].pulse.is_valid() and bar.slots[8].plate.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
+	check(bar.slots[8].pulse.is_valid() and scene.view.auto_panel.launch.material!=null,"bật lại chuyển động mà nút đang bật đứng yên")
 	scene.data.aura.active = false
 	scene.data.skill_mode = 0
 	scene.paint()
-	check(not bar.slots[8].plate.material,"tắt tự đánh mà viền còn chạy")
+	check(not scene.view.auto_panel.launch.material,"tắt tự đánh mà viền còn chạy")
 	heard()
 	await wait(0.6)
 
@@ -368,9 +369,9 @@ func check_bars():
 func check_quiet():
 	var drawn := [0]
 	for slot in bar.slots:
-		for part in [slot.body,slot.rim,slot.count,slot.plate]:
-			if part:
-				part.draw.connect(func(): drawn[0] += 1)
+		for part in [slot.body,slot.rim,slot.count]:
+			part.draw.connect(func(): drawn[0] += 1)
+	scene.view.auto_panel.launch.draw.connect(func(): drawn[0] += 1)
 	for i in 10:
 		scene.paint()
 		await process_frame
@@ -380,7 +381,7 @@ func check_quiet():
 	scene.data.skill_mode = 8
 	scene.paint()
 	await process_frame
-	check(drawn[0]==4,"bật tự đánh chỉ được vẽ lại một nút, đã vẽ %d"%drawn[0])
+	check(drawn[0]==1,"bật tự đánh chỉ được vẽ lại một nút, đã vẽ %d"%drawn[0])
 
 func check_stick():
 	var pad = scene.view.hud.pad

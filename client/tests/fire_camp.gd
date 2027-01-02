@@ -62,7 +62,7 @@ static func run(root,Field,config:Dictionary,Sender,codec,Session):
 	assert(not game.camp_support(state,5500).has("notice"))
 	# Hết rượu báo một lần, bật lại tự đánh thì báo lại; uống được rượu rồi hết thì cũng báo lại (#402).
 	assert(not game.camp_support(state,8500).has("notice"))
-	game.toggle_combat(game.skill_buttons.FARM)
+	game.set_combat(game.skill_buttons.FARM)
 	assert(game.camp_support(state,13500).notice=="Không tìm thấy rượu!")
 	state.goods.append({1:7,2:2,9:1})
 	assert(game.camp_support(state,18500).wine==7)
