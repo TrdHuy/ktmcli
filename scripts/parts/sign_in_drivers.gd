@@ -60,6 +60,10 @@ class SignInTransport:
 	var requests := []
 	var frame := ""
 	var game_status := "3"
+	var pauses := []
+
+	func wait_redirect(milliseconds:int):
+		pauses.append(milliseconds)
 	var game_user := ""
 	var game_flag := ""
 

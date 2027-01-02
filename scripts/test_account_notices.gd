@@ -115,6 +115,53 @@ func check_cut():
 		assert(session.phase=="creation" and not driver.failure)
 		session.free()
 
+# Máy chủ trả lời lệnh 100 lần lượt theo replies, như khi phiên cũ của cùng tài khoản còn treo.
+class Occupied extends Waiting:
+	signal paused
+	signal resume
+	var replies := []
+
+	func login(_account:String,_password:String) -> bool:
+		return await open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"})
+
+	func wait_redirect(_milliseconds:int):
+		paused.emit.call_deferred()
+		await resume
+
+	func request(command:int,body:String) -> PackedByteArray:
+		var reply := await super.request(command,body)
+		return replies.pop_front().to_utf8_buffer() if command==100 else reply
+
+# Rớt mạng rồi bấm Đăng nhập một lần là vào (KiemTheMobile#515).
+func check_takeover():
+	for case in ["accepted","refused","cancelled"]:
+		var session := preload("res://src/infra/network/session.gd").new()
+		session.driver.free()
+		var driver := Occupied.new()
+		driver.replies = ["-2","-2" if case=="refused" else "3"]
+		session.driver = driver
+		root.add_child(session)
+		session.perform("login",{"user":"mock","password":"mock"})
+		await driver.paused
+		var state:Dictionary = session.snapshot()
+		assert(state.phase=="authenticating" and not state.failure and driver.login_wait=="roster")
+		if case=="cancelled":
+			driver.drop()
+		driver.resume.emit()
+		while session.phase=="authenticating":
+			await process_frame
+		var sent:Array = driver.stages.map(func(step): return step[0])
+		state = session.snapshot() if case!="accepted" else {"phase":session.phase,"failure":driver.failure}
+		match case:
+			"accepted":
+				assert(sent==[20,100,20,100,101] and state.phase=="roster" and not state.failure)
+			"refused":
+				assert(sent==[20,100,20,100] and state.phase=="guest")
+				assert(state.failure=="Tài khoản đang được dùng. Hãy thử lại sau ít phút.")
+			"cancelled":
+				assert(sent==[20,100] and state.phase=="guest" and not state.failure)
+		session.free()
+
 class History:
 	func select(_id:int):
 		pass
@@ -248,6 +295,7 @@ func verify():
 	await check_waiting()
 	await check_villages()
 	await check_cut()
+	await check_takeover()
 	await check_back(101,true)
 	await check_back(40000,false)
 	var form := Form.new()

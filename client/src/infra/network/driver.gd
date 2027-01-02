@@ -1271,8 +1271,30 @@ func login(account: String, password: String) -> bool:
 
 const WorldLogin = preload("core_world_login.gd")
 
+# Gặp phiên cũ của cùng tài khoản thì máy chủ dọn phiên đó rồi trả -2, lần sau mới nhận.
+# Trước khi trả -2 phiên cũ đã được gỡ, dữ liệu nhân vật thì nằm trong hàng đợi ghi mỗi giây một lượt.
+# Chờ 2,5 giây như lúc đổi máy chủ.
+const TAKEOVER_MS := 2500
+var occupied := false
+
 func open_server(verified:Dictionary) -> bool:
 	login_wait = "server"
+	var opening_gate := gate
+	var accepted := await join_server(verified)
+	if not occupied or gate!=opening_gate:
+		return accepted
+	failure = ""
+	socket.close()
+	await wait_redirect(TAKEOVER_MS)
+	if gate!=opening_gate:
+		return false
+	accepted = await join_server(verified)
+	if occupied and gate==opening_gate:
+		drop()
+	return accepted
+
+func join_server(verified:Dictionary) -> bool:
+	occupied = false
 	failure_title = "Lỗi đăng nhập"
 	uid = verified.uid
 	var opening_gate := gate
@@ -1321,7 +1343,9 @@ func open_server(verified:Dictionary) -> bool:
 		if failure.is_empty():
 			failure = SignIn.INVALID
 		if session=="-2":
-			failure = "Tài khoản đã đăng nhập ở thiết bị khác."
+			failure = "Tài khoản đang được dùng. Hãy thử lại sau ít phút."
+			occupied = true
+			return false
 		drop()
 		return false
 	resume_state = identity_reply

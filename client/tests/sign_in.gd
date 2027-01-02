@@ -62,8 +62,10 @@ static func run(root,Session,Transport,Dialog):
 		driver.game_status = code
 		driver.requests.clear()
 		assert(not await driver.open_server(driver.verified_account))
-		assert(driver.requests==[20,100] and not driver.resume_state)
-		assert(driver.failure.contains({"-2":"thiết bị khác","-11006":"Online","-100":"đầy"}[code]))
+		assert(driver.requests==([20,100,20,100] if code=="-2" else [20,100]) and not driver.resume_state)
+		assert(driver.pauses==([2500] if code=="-2" else []))
+		driver.pauses.clear()
+		assert(driver.failure.contains({"-2":"đang được dùng","-11006":"Online","-100":"đầy"}[code]))
 		await request(session)
 	driver.game_status = "3"
 	for adult in ["0","1"]:
@@ -77,6 +79,13 @@ static func run(root,Session,Transport,Dialog):
 		driver.requests.clear()
 		assert(await driver.resume_role())
 		assert(driver.requests==[100,104,105] and driver.game_flag==adult and driver.game_user=="confirmed")
+		# Tự nối lại khi đang chơi mà gặp -2 thì chỉ gửi một lần, chờ người chơi bấm.
+		driver.interrupted()
+		driver.requests.clear()
+		driver.game_status = "-2"
+		assert(not await driver.resume_role() and driver.requests==[100] and not driver.pauses)
+		assert(driver.resume_state)
+		driver.game_status = "3"
 		driver.drop()
 		assert(not driver.uid and not driver.resume_state)
 		await request(session)
