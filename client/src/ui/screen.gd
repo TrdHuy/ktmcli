@@ -175,6 +175,7 @@ func draw(scene:Scene) -> void:
 	view.press_seal(now)
 	view.draw_state(picture)
 	view.settings.note_guide(scene.guide_off,playing and not state.watching)
+	show_dojo(scene.dojo,playing)
 	view.guide.refresh(scene.cue if playing and not state.watching else null,state.size,state.margin)
 	if playing and not scene.entering and not view.awaiting_plates(now):
 		view.cover.hide()
@@ -192,6 +193,13 @@ func watch_health(scene:Scene):
 		return
 	view.revival.sync_health(frame.hero.vitals.values[0]>0,state.tables.get("maps",{}),state.map_id,
 		scene.state.get("hero",Vector2.ZERO))
+
+# Nút đứng bên phải bảng nhiệm vụ, dời lên theo bảng. Người xem bot không có nút.
+func show_dojo(dojo,playing:bool):
+	var mini = view.team.mini
+	var fit := minf(state.size.x/2230,state.size.y/1080)
+	var place := Vector2(state.margin+mini.aside(state.size,state.margin)+548*fit,(mini.TOP-mini.lift+200)*fit)
+	view.dojo_hud.refresh(dojo,playing,playing and not state.watching,view.get_process_delta_time(),fit,place,view.chat_frame(),state.size)
 
 func show_target(scene:Scene):
 	var panel = view.nearby

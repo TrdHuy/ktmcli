@@ -143,6 +143,7 @@ func fill_hero(data:Dictionary):
 	hero.duel_id = data.duel_id
 	hero.hostile = data.hostile
 	hero.npc_states = data.npc_states
+	hero.dojo = data.get("dojo")
 	hero.guide_progress = data.get("guide_progress")
 
 # Bảng sống của driver, chỉ trỏ tới, không chép.

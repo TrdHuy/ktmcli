@@ -57,7 +57,7 @@ def run():
             env=dict(HOME=folder, PATH=os.environ["PATH"]), capture_output=True, timeout=30)
         if result.returncode or b"ERROR:" in result.stderr or b"PASS all 65536" not in result.stdout:
             raise RuntimeError(result.stderr.decode(errors="replace")[:512])
-        print(f"PASS 65536 inbound IDs, {len(commands)} desktop callbacks and one server extension")
+        print(f"PASS 65536 inbound IDs, {len(commands)} desktop callbacks and two server extensions")
 
 
 if __name__ == "__main__":

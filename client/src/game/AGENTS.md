@@ -38,6 +38,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `craft_delivery.gd` | Nhận ra món vừa chế được từ thay đổi của túi |
 | `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
+| `dojo_desk.gd` | Chuỗi tân thủ (KiemTheMobile#517): bảng chọn phái, dòng nhiệm vụ, nghi lễ bái sư |
 | `guide_desk.gd` | Hướng dẫn người chơi mới: điền `Sight` cho module con `tutorial`, xin lưu tiến độ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có

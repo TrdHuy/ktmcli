@@ -94,10 +94,10 @@ func step(sight: Sight) -> Data.Cue:
 		cue.dim = current.dim==true and not sight.fighting
 	return cue
 
-# Nhân vật cũ đã qua hết phần cho người mới thì coi như đã bỏ qua. Chưa thấy nhiệm vụ nào thì chờ, vì có thể server chưa gửi.
+# Nhân vật cũ đã qua hết phần cho người mới thì coi như đã bỏ qua. Chưa thấy nhiệm vụ hay chặng tân thủ nào thì chờ, vì có thể server chưa gửi.
 func decide(sight:Sight) -> void:
 	off = guides.all(func(guide): return not guide.newcomer or rules.any(guide.stop,sight))
-	if off or sight.quest:
+	if off or sight.quest or sight.dojo:
 		undecided = false
 		dirty = true
 

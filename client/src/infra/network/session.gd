@@ -183,7 +183,7 @@ func snapshot() -> Dictionary:
 		"family":driver.family.snapshot().merged({"member":driver.character.get(8,0)>0,"rank":driver.character.get(39,0),"role":driver.role_id}) if phase=="playing" and driver.family.pending else {},
 		"mail":driver.mail.snapshot() if phase=="playing" else {},
 		"drop_slots":driver.population.packs.slots,
-		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"auto_role_load":driver.preferences.role_load,"responses":driver.timing.samples,"ping":driver.timing.label(Time.get_ticks_msec()),"bonus_updates":bonus_updates,"icon_states":driver.icon_states,"npc_states":driver.character.get(29,[]),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
+		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"auto_role_load":driver.preferences.role_load,"responses":driver.timing.samples,"ping":driver.timing.label(Time.get_ticks_msec()),"bonus_updates":bonus_updates,"icon_states":driver.icon_states,"npc_states":driver.character.get(29,[]),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"dojo":driver.dojo,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"bot_headers":driver.bots,
 		"role_extra":{57:driver.character.get(57),58:driver.character.get(58),34:driver.character.get(34,-1),
 			35:driver.character.get(35,-1),62:driver.character.get(62,0)},"residents":driver.population.residents,"monsters":driver.population.stage.live,
@@ -501,6 +501,10 @@ func perform(op:String,data:Dictionary):
 				if not driver.send_text(50153,ascii):
 					driver.interrupted()
 					interrupt_play()
+		"dojo":
+			if phase=="playing" and not driver.send_text(driver.Dojo.COMMAND,"%d:%d:%d"%[driver.Dojo.ACTIONS[data.action],data.faction,data.route]):
+				driver.interrupted()
+				interrupt_play()
 		"specials":
 			if phase=="playing" and not driver.send_text(50150,""):
 				driver.interrupted()

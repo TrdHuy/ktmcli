@@ -184,6 +184,21 @@ func verify():
 	desk.watching = true
 	guide.advance(0.1,true,BENCH)
 	assert(guide.role==-1 and desk.take_orders().is_empty())
+	# Chuỗi tân thủ (KiemTheMobile#517): người mới chưa có nhiệm vụ nào vẫn thấy lời dẫn của chặng, phái thử không tính là đã vào phái.
+	desk.watching = false
+	desk.session.guide_progress = {}
+	game.tasks.start({},[],[])
+	guide.open({"schema":Scenario.SCHEMA,"speakers":{},"guides":[{"id":"d","newcomer":true,"stop":[{"is":"joined"}],"steps":[step("v",[{"is":"dojo","stage":3.0}])]}]})
+	var trial := preload("res://libs/gamedata/src/module.gd").Dojo.new()
+	trial.stage = 3
+	desk.session.dojo = trial
+	desk.session.faction = 2
+	guide.advance(0.1,true,BENCH)
+	guide.advance(0.1,true,BENCH)
+	assert(guide.cue and guide.cue.id=="v" and not guide.sight.joined,"lời dẫn theo chặng")
+	trial.stage = 0
+	guide.advance(0.1,true,BENCH)
+	assert(guide.sight.joined and guide.cue==null)
 	game.queue_free()
 	print("PASS hướng dẫn người mới đọc đúng dữ liệu của game")
 	quit()

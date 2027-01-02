@@ -501,6 +501,23 @@ func receive_specials(data:PackedByteArray):
 		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
 	print("LOCAL_SPECIALS ",specials.size())
 
+# Chuỗi tân thủ (KiemTheMobile#517). Danh sách phái chỉ tới một lần, nên giữ cả khi nối lại.
+const Dojo = preload("../../../libs/gamedata/src/module.gd").Dojo
+var dojo:Dojo = null
+var dojo_kits := []
+
+func receive_dojo(data:PackedByteArray):
+	var row = Proto.decode("dojo",Proto.unwrap(data))
+	if row==null:
+		return
+	var next := Dojo.new()
+	for i in Dojo.FIELDS.size():
+		next.set(Dojo.FIELDS[i],row[i+1])
+	if next.kits:
+		dojo_kits = next.kits.map(func(kit): return [kit[1],kit[2],kit[3]])
+	next.kits = dojo_kits
+	dojo = next
+
 func receive_owners(data:PackedByteArray):
 	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
 	if list!=null:
@@ -718,6 +735,9 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0]==50153:
 				receive_challenge(frame[1])
+				continue
+			if frame[0]==Dojo.COMMAND:
+				receive_dojo(frame[1])
 				continue
 			if frame[0]==50150:
 				receive_specials(frame[1])
@@ -1138,6 +1158,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	challenge = null
 	specials = null
 	owners = null
+	dojo = null
 	territory_replies.clear()
 	resume_state = {}
 	uid = ""
@@ -1391,6 +1412,7 @@ func enter(in_game:=false) -> bool:
 	early_items.clear()
 	held.clear()
 	entered = false
+	dojo = null
 	character.clear()
 	entry = Entry.new()
 	var attempt := entry
@@ -2255,6 +2277,7 @@ func spectate_enter(body:PackedByteArray):
 	role_name = role[2]
 	map_id = role[12]
 	spawn = Vector2(role[13],role[14])
+	dojo = null
 	bind_goods(role)
 	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
