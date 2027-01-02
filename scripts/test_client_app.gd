@@ -922,8 +922,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
 	left.erase(views[0].rewards)
 	right.erase(views[1].rewards)
-	# Bản cũ không có: hướng dẫn người mới (KiemTheMobile#437, test_guide_layer.gd đo), đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo), hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo), nền sau bảng Kỹ Năng Sống (KiemTheMobile#492).
-	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].settings.guide,views[1].guide,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar]+views[1].bottom.quick.values()+views[1].settings.feels.values():
+	# Bản cũ không có: hướng dẫn người mới (KiemTheMobile#437, test_guide_layer.gd đo), đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo), hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo), nền sau bảng Kỹ Năng Sống (KiemTheMobile#492), chuỗi tân thủ (KiemTheMobile#517, test_dojo.gd đo).
+	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].settings.guide,views[1].guide,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar,views[1].dojo,views[1].dojo_hud,views[1].dojo_rite]+views[1].bottom.quick.values()+views[1].settings.feels.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
@@ -957,11 +957,27 @@ func settle(name:String,apart:=[]):
 	if shots:
 		await shoot(name)
 
-func panels_of(view) -> Array:
+# Client trước đợt 3b không có các bảng làm sau này, như bảng chọn phái (KiemTheMobile#517): coi như không có node.
+class Seen:
+	var real
+	func _init(view):
+		real = view
+	func _get(name:StringName):
+		return real.get(name) if name in real else {"panel":null}
+
+func nodes_of(view) -> Dictionary:
 	var kept = now.ui.state.view
-	now.ui.state.view = view
+	now.ui.state.view = Seen.new(view)
 	var nodes:Dictionary = now.ui.state.collect_nodes()
 	now.ui.state.view = kept
+	for key in nodes.keys():
+		if nodes[key]==null:
+			nodes.erase(key)
+	check(view==views[0] or nodes.size()==now.ui.state.nodes().size(),"client mới thiếu bảng")
+	return nodes
+
+func panels_of(view) -> Array:
+	var nodes := nodes_of(view)
 	return nodes.keys().filter(func(key): return nodes[key].visible)
 
 func shoot(name:String):
@@ -1261,10 +1277,7 @@ func once(data:Dictionary):
 
 func hide_all():
 	both(func(_feed,view):
-		var kept = now.ui.state.view
-		now.ui.state.view = view
-		var nodes:Dictionary = now.ui.state.collect_nodes()
-		now.ui.state.view = kept
+		var nodes := nodes_of(view)
 		for key in nodes:
 			if key=="local_map":
 				view.local_map.dismiss()
