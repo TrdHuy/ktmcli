@@ -279,6 +279,7 @@ func other_pages():
 	world.events.clear()
 	await tap(window.tab_button(Frame.Tab.WORLD))
 	check(world.selected==-1,"the tab returns from an area to the world")
+	await place_names(ui)
 	await tap(window.tab_button(Frame.Tab.COLONY))
 	check(world.selected==-3 and world.events==[{"op":"territories"}],"territories")
 	world.populate([{1:7,2:"Bang",3:1,4:"#ff0000",5:0,6:8}])
@@ -310,6 +311,48 @@ func failed_world():
 	ui.show_world(token,atlas(),{})
 	check(ui.clipper.visible and ui.quick.visible and ui.window.at(Frame.PAGES[0]).visible and ui.info.text!="","missing pictures return to the first tab")
 	ui.free()
+
+# Chạm vào chữ tên thôn cũng đi, kể cả hai đầu chữ nằm ngoài vòng quanh chấm (KiemTheMobile#465).
+func place_names(ui):
+	var data := atlas()
+	for row in [[11,"Thôn Có Tên Rất Dài",300,420],[12,"Trấn Cũng Có Tên Dài",430,400],[13,"Phủ",700,300]]:
+		data.maps[str(row[0])] = {"Name":row[1]}
+		data.atlas.WorldMap.Places.append({"MapCode":row[0],"IconPosX":row[2],"IconPosY":row[3],"IconName":"i","Type":0})
+	ui.show_world(ui.revision,data,{"all":art(1300,1300),"i":art(20,20)})
+	var world = ui.world_map
+	var id := func(code): return world.spots.filter(func(item): return item.get("id",-1)==code)[0]
+	var wide := func(code) -> Rect2: return words_of(world,id.call(code))
+	var hit := func(point:Vector2):
+		world.events.clear()
+		await tap_at(world.get_global_transform()*point)
+		return world.events.map(func(item): return item.destination)
+	var long:Rect2 = wide.call(11)
+	var other:Rect2 = wide.call(12)
+	check(long.intersects(other),"two names overlap: %s %s"%[long,other])
+	check(await hit.call(Vector2(long.position.x+4,long.get_center().y))==[11],"left end of a name")
+	check(await hit.call(Vector2(other.end.x-4,other.get_center().y))==[12],"right end of a name")
+	var shared := long.intersection(other)
+	check(await hit.call(Vector2(shared.position.x+1,long.position.y+2))==[11],"overlapping names: the nearer one, above")
+	check(await hit.call(Vector2(shared.end.x-1,other.end.y-2))==[12],"overlapping names: the nearer one, below")
+	for code in [11,12,13]:                                  # chấm vẫn như cũ, kể cả phần vòng ngoài hình
+		var dot:Vector2 = world.project(id.call(code).point)
+		check(await hit.call(dot)==[code] and await hit.call(dot-Vector2(0,40)*world.factor)==[code],"dot %d"%code)
+	check(await hit.call(wide.call(13).get_center()+Vector2(0,70)*world.factor)==[],"beside a name nothing happens")
+	var start:Vector2 = world.get_global_transform()*long.get_center()
+	drag(start,start+Vector2(-40,-30))
+	check(world.events.is_empty(),"dragging from a name only moves the map")
+	world.center()
+	await tap_at(world.get_global_transform()*world.project(Vector2(600,600)))
+	check(world.selected==3,"areas open as before")
+	ui.show_world(ui.revision,atlas(),{"all":art(1300,1300),"cross":art(1300,1300),"i":art(20,20),"colony-Background":art(1300,1300)})
+	world.events.clear()
+
+# Vùng chữ đo độc lập với mã đang thử.
+func words_of(world,item:Dictionary) -> Rect2:
+	var font := ThemeDB.fallback_font
+	var pixels := maxi(12,roundi(24*world.factor))
+	var size := font.get_string_size(item.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels)
+	return Rect2(world.project(item.point)+Vector2(-size.x/2,42*world.factor-font.get_ascent(pixels)),Vector2(size.x,font.get_height(pixels)))
 
 # Bàn phím giả che nửa dưới. Lớp giao diện dùng chung như trong view.gd.
 func lifted() -> Array:

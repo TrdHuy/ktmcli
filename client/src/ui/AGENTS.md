@@ -176,6 +176,8 @@ Không cần port nào.
 - `guide_spots.gd` đổi tên trong `Targets` thành chỗ trên màn. Thêm tên thì thêm ở cả hai nơi; `test_guide_layer.gd` kiểm.
 - Vài chỗ do game đánh dấu trong data của bảng, thiếu dấu thì coi như không có: `main` ở thẻ nhiệm vụ, `quest` ở hội thoại,
   `goal` và `wearable` ở ô túi, `goal` (số còn thiếu) ở món của tiệm.
+- Bảng có chỗ bấm mà khung lời không được che (tên vẽ trên bản đồ, tab, nút đóng) thì viết `picks()` trả các vùng đó theo điểm của
+  màn, cần nhất đứng đầu. `guide_layer.gd` đặt khung lời tránh chúng (KiemTheMobile#465).
 
 ## Điều cấm
 

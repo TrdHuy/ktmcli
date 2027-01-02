@@ -2,6 +2,8 @@ extends Control
 
 # Logical canvas from the reference prefab, with its origin at bottom left.
 const CANVAS := Vector2(1123.1,767.8)
+const Spans = preload("name_spans.gd")
+const CHIP := Vector2(132,42)                                 # biển tên khu vực
 const COLORS := [Color("52ff33"),Color("33beff"),Color("ff66c4"),Color.WHITE]
 var catalog := {}
 var images := {}
@@ -31,6 +33,7 @@ var window
 var scroll := preload("local_scroll.gd").new()
 var clipper := Control.new()
 var surface := Control.new()
+var resting := []                                              # kết quả picks() lúc bản đồ đứng yên
 
 func _ready():
 	set_process(false)
@@ -308,6 +311,52 @@ func open_area(id:int):
 func project(point:Vector2) -> Vector2:
 	return frame.position+Vector2(point.x,canvas_size.y-point.y)*factor
 
+# Hình của một điểm: chấm của thôn, thành hoặc biển tên khu vực.
+func shape(item:Dictionary) -> Rect2:
+	var span := Vector2.ZERO
+	if item.has("area"):
+		span = CHIP*factor
+	elif item.has("id") and images.get(item.icon):
+		span = images[item.icon].get_size()*factor
+	return Rect2(project(item.point)-span/2,span)
+
+# Vùng chữ của một điểm có tên.
+func lettering(item:Dictionary) -> Rect2:
+	var font := ThemeDB.fallback_font
+	var pixels := letters()
+	var below := 42 if item.has("id") else (9 if item.has("area") else 0)
+	var wide := font.get_string_size(item.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
+	return Rect2(project(item.point)+Vector2(-wide/2,below*factor-font.get_ascent(pixels)),Vector2(wide,font.get_height(pixels)))
+
+func letters() -> int:
+	return maxi(12,roundi(24*factor))
+
+# Tên chạm vào là đi: [vùng chữ, điểm].
+func names() -> Array:
+	return spots.filter(func(item): return item.has("id")).map(func(item): return [lettering(item),item])
+
+# Các tên đang thấy trên màn, gần nơi đang đứng nhất đứng đầu. Đang kéo hay còn trôi thì giữ kết quả cũ để khung lời đứng yên.
+func picks() -> Array:
+	if scroll.pointer==-1 and scroll.velocity.is_zero_approx():
+		var home := project(standing())
+		var rows := names().filter(func(row): return Rect2(Vector2.ZERO,size).intersects(row[0]))
+		rows.sort_custom(func(a,b): return home.distance_squared_to(project(a[1].point))<home.distance_squared_to(project(b[1].point)))
+		resting = rows.map(func(row): return get_global_transform()*row[0].intersection(Rect2(Vector2.ZERO,size)))
+	return resting
+
+# Nơi đang đứng trên trang này. Trang thế giới không có thôn nhỏ thì lấy khu vực chứa nó, không biết nữa thì giữa vùng đang xem.
+func standing() -> Vector2:
+	for item in spots:
+		if item.get("id",-1)==catalog.get("current",0) and not item.has("npc"):
+			return item.point
+	for area in catalog.atlas.Areas:
+		if area.Places.any(func(row): return int(row.MapCode)==catalog.get("current",0)):
+			for item in spots:
+				if item.get("area",-1)==int(area.ID):
+					return item.point
+	var middle := (size/2-frame.position)/factor
+	return Vector2(middle.x,canvas_size.y-middle.y)
+
 func select_at(point:Vector2):
 	var best := (32 if selected==-3 else 48)*factor
 	var chosen := {}
@@ -316,6 +365,9 @@ func select_at(point:Vector2):
 		if distance<best and (item.has("area") or item.has("id") or item.has("node")):
 			best = distance
 			chosen = item
+	if not spots.any(func(item): return shape(item).has_point(point)):   # chạm đúng chấm hay biển khu vực thì theo nó, kể cả khi chữ khác đè lên
+		var named = Spans.under(names(),point,6*scroll.factor)
+		chosen = named if named else chosen
 	if chosen.has("node"):
 		selected_node = chosen.node
 		detail.text = territory.detail(chosen.node)
@@ -364,20 +416,17 @@ func draw_page():
 			draw_node(at,territory.spots[spot.node])
 			continue
 		var tint := Color("ffdf92")
-		var pixels := maxi(12,roundi(24*factor))
+		var pixels := letters()
 		if spot.has("id"):
 			tint = COLORS[clampi(spot.type,0,3)]
 			var icon:Texture2D = images.get(spot.icon)
 			if icon:
-				var extent := icon.get_size()*factor
-				surface.draw_texture_rect(icon,Rect2(at-extent/2,extent),false)
+				surface.draw_texture_rect(icon,shape(spot),false)
 			if not spot.has("npc") and catalog.current==spot.id:
 				surface.draw_arc(at,32*factor,0,TAU,40,Color("ffea68"),3,true)
-			at.y += 42*factor
 		elif spot.has("area"):
-			surface.draw_rect(Rect2(at-Vector2(66,21)*factor,Vector2(132,42)*factor),Color("271a0ed9"))
-			at.y += 9*factor
-		var origin := at-Vector2(font.get_string_size(spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x/2,0)
+			surface.draw_rect(shape(spot),Color("271a0ed9"))
+		var origin := lettering(spot).position+Vector2(0,font.get_ascent(pixels))
 		surface.draw_string_outline(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,5,Color.BLACK)
 		surface.draw_string(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint)
 
