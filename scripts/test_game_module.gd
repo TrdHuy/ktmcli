@@ -1350,8 +1350,8 @@ func check_watch(assets:Dictionary) -> Pair:
 		pair.fail("người xem gửi lệnh %s"%[pair.orders])
 	return pair
 
-# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517 và #509. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
-const AWAITING := ["dojo","auto_fight","aim"]
+# Contract đã có, phần chạy làm ở PR cài đặt của KiemTheMobile#517. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
+const AWAITING := ["dojo"]
 
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():
