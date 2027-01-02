@@ -93,6 +93,12 @@ func show(next:PanelView) -> void:
 		"crafting_status":
 			if view.crafting.panel.visible:
 				view.crafting.update_status(data.status)
+		"crafting_enough":
+			if view.crafting.panel.visible:
+				view.crafting.show_enough(data.recipes)
+		"crafting_result":
+			if view.crafting.panel.visible:
+				view.crafting.receive(data["items"],data.turn)
 		"profile": profile.show(data.attributes)
 		"profile_gear": profile.show_gear(data.card,data.state)
 		"preview_pose": answer_pose(data)

@@ -25,7 +25,7 @@ const PANELS := {
 	# Cường hóa, chế tạo
 	"level_up": ["result","cells"], "enhance": ["result","cells"], "signet": ["result","cells"],
 	"crystals": ["state","opening"], "crafting": ["choices","depth"], "crafting_parts": ["parts"],
-	"crafting_status": ["status"],
+	"crafting_status": ["status"], "crafting_enough": ["recipes"], "crafting_result": ["items","turn"],
 	# Nhân vật
 	"profile": ["attributes"], "profile_gear": ["card","state"], "preview_pose": ["model","poses","glow"],
 	"skills": ["state","index","restore"], "skills_confirm": ["intent","group"],

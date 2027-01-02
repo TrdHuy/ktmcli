@@ -1015,7 +1015,7 @@ func windows(kit:Kit,textures:Dictionary,panels:Dictionary) -> Array:
 # Giảm chuyển động: nút, cửa sổ, vệt sáng của 7 nút và của thẻ chi tiết, huy hiệu nhiệm vụ, rìa đỏ. Mảnh tạo muộn thì lúc tạo lấy theo radar.
 func calm(on:bool):
 	clicks.calm(on)
-	for piece in [top_functions,radar,local_map,guide,item_details,quest_marks,hurt_edge,life_trail]:
+	for piece in [top_functions,radar,local_map,guide,item_details,quest_marks,hurt_edge,life_trail,crafting]:
 		if piece:
 			piece.calm = on
 
