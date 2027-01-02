@@ -60,6 +60,7 @@ func verify():
 	scene.field.tables = tables
 	scene.ui.state.tables = tables
 	scene.field.map_id = 7
+	maps["7"].ShowMiniMap = false                            # như mê cung, bản đồ thôn bị cướp đang mượn
 	check_names(tables)
 	await check_ahead(packs)
 	check_mount()
@@ -74,7 +75,7 @@ func check_names(tables:Dictionary):
 	services.stocked = {8:true,9:true}                       # phần này chưa tải gì
 	feed({17:[{1:7,2:"Mộc Nhân Trang"},{1:8,2:"Trúc Lâm"},{1:99,2:"Không có"}]})
 	assert(scene.field.local_map().name=="Mộc Nhân Trang" and maps["8"].Name=="Trúc Lâm" and maps["9"].Name=="Cũ 9" and not maps.has("99"))
-	assert(maps["7"].Width==640,"chỉ thay tên")
+	assert(maps["7"].Width==640 and maps["7"].ShowMiniMap,"chỉ thay tên và bật bản đồ nhỏ")
 	# Gói sau không kèm danh sách thì giữ.
 	feed({6:1})
 	assert(maps["8"].Name=="Trúc Lâm" and driver.dojo.places==[[7,"Mộc Nhân Trang"],[8,"Trúc Lâm"],[99,"Không có"]])
@@ -89,7 +90,7 @@ func check_names(tables:Dictionary):
 	feed({17:[{1:8,2:"Rừng Trúc"}]})
 	assert(maps["7"].Name=="Cũ 7" and maps["8"].Name=="Rừng Trúc")
 	feed({1:0,14:100})
-	assert(maps["7"].Name=="Cũ 7" and maps["8"].Name=="Cũ 8","ra khỏi chuỗi thì về tên cũ")
+	assert(maps["7"].Name=="Cũ 7" and maps["8"].Name=="Cũ 8" and not maps["7"].ShowMiniMap,"ra khỏi chuỗi thì về như cũ")
 	feed({1:2})
 	assert(maps["8"].Name=="Rừng Trúc")
 	driver.dojo = null

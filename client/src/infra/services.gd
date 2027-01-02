@@ -123,7 +123,7 @@ func name_places(dojo):
 		var key := str(int(place[0]))
 		if maps.has(key) and place[1] and not own_rows.has(key):
 			own_rows[key] = maps[key]
-			maps[key] = maps[key].merged({"Name":place[1]},true)
+			maps[key] = maps[key].merged({"Name":place[1],"ShowMiniMap":true},true)   # thôn bị cướp mượn bản đồ mê cung, vốn tắt bản đồ nhỏ
 
 # Tải trước gói của các nơi đó, mỗi lúc một bản đồ, chỉ khi đang chơi và cảnh không chờ hình nào. Mỗi bản đồ thử một lần.
 # Chuyển bản đồ thì thôi sau gói đang tải dở; đúng bản đồ đó thì lượt tải thường dùng chung gói ấy (updater.ensure).
