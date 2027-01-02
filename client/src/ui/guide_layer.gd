@@ -187,7 +187,7 @@ func seek():
 	if room in ROOMS:
 		led[room] = true
 	for name in ROOMS if not found and not asking and cue.targets else []:
-		if led.has(name) and spots.spot(name+".close"):
+		if led.has(name) and spots.spot(name+".close") and not (name=="shop" and "shop.goal" in cue.targets and spots.on_shelf()):
 			found = name+".close"
 			break
 	# Cuộn lại tới khi thấy, vì bảng vừa mở chưa xếp xong. Thấy rồi thì để người chơi tự kéo.

@@ -248,7 +248,13 @@ func run():
 		await process_frame
 	show_cue(cue("i2",["shop.goal"],"tap"),extent)
 	check(layer.target=="shop.goal" and layer.lit.grow(2).encloses(ui.shop.tabs[0].get_global_rect()),"tab Bán thì chỉ tab Mua: "+layer.target)
+	ui.shop.section = 0                                        # người chơi kéo kệ cho món khuất đi
+	show_cue(cue("i2",["shop.goal"],"tap"),extent)
+	check(layer.led.has("shop") and layer.target=="","món còn trong tiệm thì không giục đóng: "+layer.target)
 	ui.shop.offers[0].goal = 0
+	show_cue(cue("i2",["shop.goal"],"tap"),extent)
+	check(layer.target=="shop.close","tiệm không có món thì chỉ nút đóng: "+layer.target)
+	ui.shop.section = 1
 	check(layer.spots.spot("shop.goal").is_empty(),"mua đủ thì không chỉ tab Mua")
 	ui.shop.section = 0
 	ui.shop.hide()
