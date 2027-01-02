@@ -2,6 +2,7 @@
 # ui không sửa bảng nào ở đây.
 #
 # state giữ Dictionary để khỏi chép danh sách người chơi, hiệu ứng, đồ rơi mỗi khung hình. ui chỉ đọc các khóa này:
+# bar: 8 ô kỹ năng, ô trống là {}. skill_mode: 0 tắt, 7 tự luyện công, 8 tự PK (KiemTheMobile#509).
 const STATE_KEYS := ["hero","title","town","portrait","vitals","element_icon","bar","aura","directional","skill_mode",
 	"effects","progress","tasks","trial","armed","striking","stick","margin","zoom","focus","hits","loot",
 	"display","elapsed","fraction","radar_debug"]

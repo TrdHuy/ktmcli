@@ -9,7 +9,7 @@
 # - item: card.main.skill là true thì ảnh lấy ở Assets.effects.icons, còn lại ở Assets.icons.
 # - shop: state.open là false thì chỉ đổi số mua được, bảng giữ món đang chọn; bảng đang đóng thì vẫn đóng.
 # - auto_panel: bảng đang mở thì chỉ nhận choices, giữ phần người chơi đang sửa.
-# - hotkeys.changed: -2 là mở bảng hoặc không ô nào vừa đổi, -1 là vừa xóa hết phím, từ 0 là ô vừa gán.
+# - hotkeys.changed: -2 là mở bảng hoặc không ô nào vừa đổi, -1 là vừa xóa hết phím, từ 0 là ô vừa gán. bindings.slots: 0–7 kỹ năng, 8 Vòng sáng.
 # - prayer_spin: tin đầu của một vòng quay là lúc khóa nút.
 # - preview_pose: trả lời một Intent cùng tên. Hai bảng xem cùng một nhân vật thì hỏi lần lượt.
 # - map_image.token là state.id của local_map; world_map.token là token của thao tác open_world.
