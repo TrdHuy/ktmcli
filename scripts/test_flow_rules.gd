@@ -43,8 +43,6 @@ const BLOCKED := {
 	"reconnect":"chỉ khi mất kết nối","exit_game":"chỉ khi mất kết nối, lỗi tài nguyên hoặc bản cũ; đang chơi thì dùng confirm_quit",
 	"control_take":"chỉ khi xem bot","control_return":"chỉ khi xem bot",
 }
-# Contract đã có, phần chạy chưa làm. Cài xong mà chưa xóa khỏi đây thì bài hỏng.
-const AWAITING := {"dojo":"KiemTheMobile#517"}
 
 func check_play_ops():
 	var Flow = preload("res://src/flow/module.gd")
@@ -63,7 +61,7 @@ func check_play_ops():
 		# Các trường flow có đọc; các trường khác không ảnh hưởng.
 		if flow.judge(op,{"op":op,"accepted":true,"role":1,"serial":1,"user":"a"}).is_empty():
 			stopped.append(op)
-	var expected:Array = BLOCKED.keys()+AWAITING.keys()
+	var expected:Array = BLOCKED.keys()
 	for op in stopped:
 		assert(op in expected,"đang chơi mà flow bỏ rơi "+op)
 	for op in expected:

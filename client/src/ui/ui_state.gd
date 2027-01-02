@@ -4,7 +4,7 @@ extends RefCounted
 const Data = preload("../../libs/gamedata/src/module.gd")
 const ELEMENTS := ["Metal","Wood","Water","Fire","Earth"]
 # Bảng chặn cảnh, ngoài các bảng trong nodes().
-const BLOCKING := ["bonus","level_up","enhance","signet","warehouse","submission","crystals","crafting","profile","book",
+const BLOCKING := ["bonus","level_up","enhance","signet","warehouse","submission","crystals","crafting","dojo","profile","book",
 	"shells","rounds","draw","prayer","trade","stall","shop","skills","hotkeys","tokens","guild","mail","bag","local_map",
 	"confirm","auto_panel","settings","agenda","item","inspection","team"]
 
@@ -95,7 +95,7 @@ func collect_nodes() -> Dictionary:
 	return {"confirm":view.message_box,"bag":view.bag,"item":view.item_details,"warehouse":view.warehouse,
 		"submission":view.submission,"shop":view.shop,"tokens":view.tokens.panel,"stall":view.stalls,"trade":view.trade,
 		"level_up":view.level_up,"enhance":view.enhance,"signet":view.signet,"crystals":view.crystals,
-		"crafting":view.crafting.panel,"profile":view.profile.panel,"skills":view.skill_tree.panel,"hotkeys":view.hotkeys,
+		"crafting":view.crafting.panel,"dojo":view.dojo.panel,"profile":view.profile.panel,"skills":view.skill_tree.panel,"hotkeys":view.hotkeys,
 		"auto_panel":view.auto_panel.panel,"settings":view.settings.panel,"dialogue":view.dialogue,"book":view.book.panel,
 		"agenda":view.agenda.panel,"mail":view.mail.panel,"nearby":view.nearby.panel,"inspection":view.inspection,
 		"team":view.team.panel,"guild":view.guild.panel,"local_map":view.local_map,"world_map":view.local_map.world_map,
@@ -107,7 +107,7 @@ func click_ready() -> bool:
 	if not opened or watching or view.admin_visible() or view.cover.visible or not view.in_scene:
 		return false
 	for node in [view.quick_items.picker,view.board.chart,view.welfare.panel,view.family.panel,view.friends.panel,
-			view.client_dialog,view.offline,view.challenge,view.revival,view.pin_box,view.chat.panel,view.people.panel,
+			view.client_dialog,view.offline,view.challenge,view.revival,view.dojo_rite,view.pin_box,view.chat.panel,view.people.panel,
 			view.team.dialog]:
 		if node.visible:
 			return false

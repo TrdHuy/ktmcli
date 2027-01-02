@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Dojo = preload("../../../libs/gamedata/src/module.gd").Dojo
+
 # Field order is the wire tag, starting at one. A dash reserves an unused tag.
 # * repeats a type and % maps signed integer keys to the value type.
 const TYPES := {
@@ -40,7 +42,11 @@ const TYPES := {
 	"day_rechage": "*day_rechage_award text",
 	"day_rechage_award": "int int text",
 	"dialog_item_selection_info": "int int int",
-	"dynamic_area": "int int int int text",
+	"dojo": Dojo.LAYOUT,
+	"dojo_kit": Dojo.KIT_LAYOUT,
+	"dojo_place": Dojo.PLACE_LAYOUT,
+	# Hai số cuối chỉ có ở vệt báo đòn (KiemTheMobile#517): bán kính theo điểm ảnh bản đồ, mili giây tới lúc nổ.
+	"dynamic_area": "int int int int text int int",
 	"elimination_scoreboard": "text text int int int",
 	"equip_enhance": "int *int int",
 	"every_day_on_line": "int int *award_item",
@@ -146,7 +152,8 @@ const TYPES := {
 	"shop_item": "int int int int int int int int int int int int int int",
 	"shop_tab": "text int *shop_item int int text text *goods_data",
 	"signet_enhance": "int *int int",
-	"skill_data": "int int int long int int bool",
+	# 3 là cấp đang dùng được, 9 là số cấp đang mượn nằm trong đó (KiemTheMobile#517). Server cũ không gửi 9.
+	"skill_data": "int int int long int int bool - int",
 	"skill_result": "int int int int int",
 	"song_jin_battle_ranking_info": "*song_jin_ranking text text",
 	"song_jin_ranking": "int text int int int int int text",
@@ -189,6 +196,9 @@ const INITIAL := {
 	"client_exchange_order_result_data": {11: "", 12: "", 13: ""},
 	"client_server_list_data_ex": {2: ""},
 	"client_verify_siddata": {1: "", 3: ""},
+	"dojo": {4: "", 5: "", 12: "", 13: "", 15: "", 16: [], 17: []},
+	"dojo_kit": {3: []},
+	"dojo_place": {2: ""},
 	"kua_fu_server_login_data": {4: 1},
 	"line_data": {2: ""},
 	"login_rep": {2: "", 3: "", 4: "", 5: ""},

@@ -27,7 +27,7 @@ func spot(name:String,checked:=true) -> Dictionary:
 	var seen := whole.intersection(view.layers.get_global_rect())
 	if not whole.has_area() or seen.get_area()<whole.get_area()*LEAST or checked and covered(node,seen.get_center()):
 		return {}
-	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs,view.crafting.panel]}
+	return {"rect":seen,"round":found.size()>2,"choice":node in [view.dialogue.scroll,view.skill_tree.tabs,view.crafting.panel,view.dojo.list,view.dojo.skills]}
 
 func covered(node:Node,point:Vector2) -> bool:
 	var top := Canvas.topmost(view.layers,point)
@@ -65,6 +65,10 @@ func seek(name:String) -> Array:
 		"hud.settings": return [view.settings.launch]
 		"hud.talk": return [view.npc_talk]
 		"hud.crafting": return [view.crafting.launch]
+		"hud.dojo": return [view.dojo_hud.change]
+		"dojo.factions": return [view.dojo.list]
+		"dojo.skills": return [view.dojo.skills]
+		"dojo.accept": return [view.dojo.accept]
 		"quest.main": return quest()
 		"quest.tab": return [] if view.team.mini.quests.button_pressed else [view.team.mini.quests]
 		"quest.unfold": return [view.team.mini.expand]

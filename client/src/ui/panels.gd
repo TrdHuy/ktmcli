@@ -96,6 +96,9 @@ func show(next:PanelView) -> void:
 		"crafting_enough":
 			if view.crafting.panel.visible:
 				view.crafting.show_enough(data.recipes)
+		"dojo": view.dojo.display(data.state,view.hud.textures)
+		"dojo_show": view.dojo.perform(data)
+		"dojo_joined": view.dojo_rite.start(state.factions().get(str(data.faction),{}),data["items"],view.dojo.figure.poses)
 		"crafting_result":
 			if view.crafting.panel.visible:
 				view.crafting.receive(data["items"],data.turn)

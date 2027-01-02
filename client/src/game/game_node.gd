@@ -26,6 +26,7 @@ func _init():
 	world.forge = preload("forge_desk.gd").new(desk)
 	world.hero = preload("hero_desk.gd").new(desk)
 	world.events = events
+	world.dojo = preload("dojo_desk.gd").new(desk,travel)
 	world.guide = preload("guide_desk.gd").new(desk)
 	world.scenery = preload("scenery.gd").new(desk)
 	input.desk = desk

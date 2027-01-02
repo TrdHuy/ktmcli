@@ -7,7 +7,7 @@ const Outbox = preload("outbox.gd")
 const MAP_RETRY := "map_retry"
 const PACK_RETRY := "pack_retry"
 # ktmcore chưa biết các thao tác này: màn hình của game phát ra, chỉ dùng khi đang chơi.
-const PLAY_OPS := ["open_map","talk_npc","visit_stall","quick_item","auto_fight","aim","guide_next","guide_skip","guide_restart","guide_start"]
+const PLAY_OPS := ["open_map","talk_npc","visit_stall","quick_item","auto_fight","aim","guide_next","guide_skip","guide_restart","guide_start","dojo"]
 # Dùng được ở mọi phase, không gửi gì lên server.
 const LOCAL_OPS := ["preview_pose","toggle_trial"]
 # Lỗi tải mà thử lại trong cùng lần chạy không cứu được: nút trên màn hình là nút thoát.

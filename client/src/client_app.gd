@@ -379,6 +379,7 @@ func draw(scene:Game.Scene):
 	next.can_act = scene.can_act
 	next.cue = scene.cue
 	next.guide_off = scene.guide_off
+	next.dojo = scene.dojo
 	ui.screen().draw(next)
 
 func send_dialogs():

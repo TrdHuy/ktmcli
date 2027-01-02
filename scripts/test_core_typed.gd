@@ -13,7 +13,13 @@ func _initialize():
 		var data:Dictionary = sample[1]
 		var raw := ProtoOld.script_encode(name_,data)
 		assert(Proto.encode(name_,data)==raw)
-		assert(Proto.decode(name_,raw)==ProtoOld.script_decode(name_,raw))
+		var decoded = Proto.decode(name_,raw)
+		if name_=="role_data":
+			# Số cấp đang mượn (KiemTheMobile#517) là trường mới, bản cũ không biết.
+			for skill in decoded[28]:
+				assert(skill[9]==0)
+				skill.erase(9)
+		assert(decoded==ProtoOld.script_decode(name_,raw))
 		assert(Proto.codec().encode_message(name_,data)==raw)
 		data["display_only"] = true
 		assert(Proto.encode(name_,data)==raw)
