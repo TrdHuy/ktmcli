@@ -44,6 +44,7 @@ const TYPES := {
 	"dialog_item_selection_info": "int int int",
 	"dojo": Dojo.LAYOUT,
 	"dojo_kit": Dojo.KIT_LAYOUT,
+	"dojo_place": Dojo.PLACE_LAYOUT,
 	# Hai số cuối chỉ có ở vệt báo đòn (KiemTheMobile#517): bán kính theo điểm ảnh bản đồ, mili giây tới lúc nổ.
 	"dynamic_area": "int int int int text int int",
 	"elimination_scoreboard": "text text int int int",
@@ -195,8 +196,9 @@ const INITIAL := {
 	"client_exchange_order_result_data": {11: "", 12: "", 13: ""},
 	"client_server_list_data_ex": {2: ""},
 	"client_verify_siddata": {1: "", 3: ""},
-	"dojo": {4: "", 5: "", 12: "", 13: "", 15: "", 16: []},
+	"dojo": {4: "", 5: "", 12: "", 13: "", 15: "", 16: [], 17: []},
 	"dojo_kit": {3: []},
+	"dojo_place": {2: ""},
 	"kua_fu_server_login_data": {4: 1},
 	"line_data": {2: ""},
 	"login_rep": {2: "", 3: "", 4: "", 5: ""},

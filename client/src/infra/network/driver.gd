@@ -501,10 +501,11 @@ func receive_specials(data:PackedByteArray):
 		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
 	print("LOCAL_SPECIALS ",specials.size())
 
-# Chuỗi tân thủ (KiemTheMobile#517). Danh sách phái chỉ tới một lần, nên giữ cả khi nối lại.
+# Chuỗi tân thủ (KiemTheMobile#517). Danh sách phái và danh sách nơi chỉ tới một lần, nên giữ cả khi nối lại.
 const Dojo = preload("../../../libs/gamedata/src/module.gd").Dojo
 var dojo:Dojo = null
 var dojo_kits := []
+var dojo_places := []
 
 func receive_dojo(data:PackedByteArray):
 	var row = Proto.decode("dojo",Proto.unwrap(data))
@@ -516,6 +517,9 @@ func receive_dojo(data:PackedByteArray):
 	if next.kits:
 		dojo_kits = next.kits.map(func(kit): return [kit[1],kit[2],kit[3]])
 	next.kits = dojo_kits
+	if next.places:
+		dojo_places = next.places.map(func(place): return [place[1],place[2]])
+	next.places = dojo_places
 	var before := dojo
 	dojo = next
 	# Gói đầu sau khi vào game thì thanh chiêu đã có trong dữ liệu nhân vật, có thể người chơi đã tự xếp.

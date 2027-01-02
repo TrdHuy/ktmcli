@@ -72,6 +72,9 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 		# old request's failure to the next scene as its own retry prompt.
 		if owner.progress.has("scope") and owner.progress.scope.retired:
 			continue
+		# Lượt tải trước hỏng thì người đang chờ tự tải lấy, không nhận lỗi của nó.
+		if not owner.ok and owner.progress.has("ahead") and not progress.has("ahead"):
+			continue
 		if owner.size==item.size and owner.url==item.get("url",""):
 			if owner.has("response_code"):
 				progress.response_code = owner.response_code
@@ -512,8 +515,28 @@ func prepare_region(id:int,progress:Dictionary):
 # Mã map -> mục "layers" trong regions/<map>.json. Map không có gói lớp thì vắng.
 var region_layers := {}
 
+# Tải gói của một map vào máy mà không mở: không đụng map đang chơi, không giải nén, không giữ gì trong bộ nhớ.
+# Người gọi đặt progress.stop thì dừng sau gói đang tải.
+func stock_region(id:int,progress:Dictionary) -> Dictionary:
+	const Region = preload("region.gd")
+	var result := await fetch(settings.origin+"regions/%d.json"%id,4096,"",progress)
+	var doc = JSON.parse_string(result[0].get_string_from_utf8()) if result else null
+	if not Region.valid(doc,id):
+		return {}
+	var items := [doc.grid,doc.images]
+	var track = await music_entry(str(id),progress)
+	if track!=null:
+		items.append(track)
+	for item in items:
+		if progress.has("stop") or not await ensure(item,progress):
+			return {}
+	return {"id":id}
+
+# progress.ahead: chỉ tải trước, xem stock_region().
 func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
 	const Region = preload("region.gd")
+	if progress.has("ahead"):
+		return {} if active.is_empty() else await stock_region(id,progress)
 	if busy or active.is_empty() or definition.is_empty():
 		return {}
 	const MapRetry = preload("map_retry.gd")
@@ -865,12 +888,8 @@ var music_clip:AudioStreamWAV
 func soundtrack(id:int,measure=null,transfer:={}) -> AudioStreamWAV:
 	return await music_track(str(id),measure,transfer)
 
-# transfer nhận total khi bắt đầu tải gói nhạc, và số byte đã nhận như mọi lần tải gói.
-func music_track(key:String,measure=null,transfer:={}) -> AudioStreamWAV:
-	if not settings.has("origin"):
-		return null
-	if measure!=null:
-		transfer.measure = measure
+# Mục của bài nhạc trong regions/music.json, null khi không có.
+func music_entry(key:String,transfer:Dictionary) -> Variant:
 	if not music_index:
 		var response := await fetch(settings.origin+"regions/music.json",524288,"",transfer)
 		if not response:
@@ -880,7 +899,16 @@ func music_track(key:String,measure=null,transfer:={}) -> AudioStreamWAV:
 			return null
 		music_index = index
 	var entry = music_index.get(key)
-	if not preload("region.gd").item(entry):
+	return entry if preload("region.gd").item(entry) else null
+
+# transfer nhận total khi bắt đầu tải gói nhạc, và số byte đã nhận như mọi lần tải gói.
+func music_track(key:String,measure=null,transfer:={}) -> AudioStreamWAV:
+	if not settings.has("origin"):
+		return null
+	if measure!=null:
+		transfer.measure = measure
+	var entry = await music_entry(key,transfer)
+	if entry==null:
 		return null
 	if key!="login" and music_digest==entry.sha256:
 		if measure!=null:

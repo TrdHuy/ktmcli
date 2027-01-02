@@ -922,6 +922,11 @@ func differences(a:Node,b:Node,where:String,out:Array):
 	# Món vừa nhận đã dời theo, bỏ khung nền và nhanh hơn bản cũ (KiemTheMobile#412), test_events_checks.gd và test_panel_order.gd đo.
 	left.erase(views[0].rewards)
 	right.erase(views[1].rewards)
+	# Nút ngựa dời từ bảng Cài đặt (lớp trên cùng) về vòng kỹ năng (KiemTheMobile#517), test_dojo_places.gd đo thứ tự. Nội dung vẫn so ở đây.
+	if views[0].mount in left:
+		differences(views[0].mount,views[1].mount,where+"/mount",out)
+	left.erase(views[0].mount)
+	right.erase(views[1].mount)
 	# Bản cũ không có: hướng dẫn người mới (KiemTheMobile#437, test_guide_layer.gd đo), đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo), hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo), nền sau bảng Kỹ Năng Sống (KiemTheMobile#492), chuỗi tân thủ (KiemTheMobile#517, test_dojo.gd đo).
 	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].settings.guide,views[1].guide,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar,views[1].dojo,views[1].dojo_hud,views[1].dojo_rite]+views[1].bottom.quick.values()+views[1].settings.feels.values():
 		right.erase(extra)
@@ -934,7 +939,7 @@ func differences(a:Node,b:Node,where:String,out:Array):
 
 # Mở Hành Trang thì bản mới ẩn nút lên ngựa, bản cũ để nút đè lên túi (KiemTheMobile#348).
 func settle_bag(name:String,apart:=[]):
-	await settle(name,["/settings[0]/Button[2].visible"]+apart)
+	await settle(name,["/mount.visible"]+apart)
 	check(views[1].bag.visible,"mở túi")
 	check(views[0].mount.visible and not views[1].mount.visible,"nút lên ngựa đè Hành Trang")
 

@@ -104,8 +104,48 @@ func take_assets() -> Dictionary:
 	var result := library.take()
 	speakers.bind(result.get("sounds",{}),result.get("cues",{}))
 	gateway.bind_names(result.tables.titles,result.items)
-	maps = result.tables.maps.duplicate(true)
+	# Cùng một bảng với game và ui, nên name_places() đổi tên một chỗ là mọi màn theo.
+	maps = result.tables.maps
 	return result
+
+# Trong chuỗi tân thủ, tên nơi do server đặt thay tên bản đồ (KiemTheMobile#517). Đổi dòng trong bảng, giữ dòng gốc để trả lại khi ra khỏi chuỗi.
+var places := []
+var own_rows := {}
+
+func name_places(dojo):
+	var next:Array = dojo.places if dojo!=null and dojo.stage>0 else []
+	if next==places or maps.is_empty():
+		return
+	maps.merge(own_rows,true)
+	own_rows = {}
+	places = next
+	for place in places:
+		var key := str(int(place[0]))
+		if maps.has(key) and place[1] and not own_rows.has(key):
+			own_rows[key] = maps[key]
+			maps[key] = maps[key].merged({"Name":place[1]},true)
+
+# Tải trước gói của các nơi đó, mỗi lúc một bản đồ, chỉ khi đang chơi và cảnh không chờ hình nào. Mỗi bản đồ thử một lần.
+# Chuyển bản đồ thì thôi sau gói đang tải dở; đúng bản đồ đó thì lượt tải thường dùng chung gói ấy (updater.ensure).
+var ahead := {}
+var stocked := {}
+
+func stock_places():
+	if ahead or loading or gateway.spectating() or library.reading_scene():
+		return
+	for place in places:
+		var id := int(place[0])
+		if id!=loaded_map and not stocked.has(id) and maps.has(str(id)):
+			stock(id)
+			return
+
+func stock(id:int):
+	var job := {"ahead":true,"optional":true}
+	ahead = job
+	await library.load_region(id,maps[str(id)],job)
+	if not job.has("stop"):
+		stocked[id] = true
+	ahead = {}
 
 # The library keeps the tile window until clear_tiles(). Outside a map it is cleared once, so the
 # frozen scene of a lost session is not decoded again every frame.
@@ -237,6 +277,9 @@ func session() -> Dictionary:
 			gm_help = AdminCommands.rows()
 		data.gm_help = gm_help
 	player = data.role
+	name_places(data.dojo)
+	if data.phase=="playing":
+		stock_places()
 	if data.has("spectator"):
 		follow_control(data.spectator)
 	elif data.phase=="playing":
@@ -388,6 +431,8 @@ func load_pending():
 		await get_tree().process_frame
 		if gateway.pending_map()!=id:
 			return
+	if ahead:
+		ahead.stop = true
 	trace.loading(id)
 	library.retire_scene()
 	clear_tiles()
