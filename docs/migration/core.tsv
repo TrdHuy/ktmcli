@@ -64,6 +64,7 @@ client/src/infra/content/interface_kit.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/kit_check.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/live_role.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/ink_box.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/jump_face.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/kit.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/name_plates.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/nhan_lop.gd	M10	ktmcli/ui	TODO	-	-
