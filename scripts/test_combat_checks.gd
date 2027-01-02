@@ -538,7 +538,7 @@ func check_hotkeys():
 	assert(groups[0].size()==2 and groups[1].size()==2 and groups[2][0].id==24)
 	var panel = preload("res://src/ui/hotkeys.gd").new()
 	root.add_child(panel)
-	panel.open({"slots":[{},{},{},{},{},{}],"groups":groups})
+	panel.open({"slots":[{},{},{},{},{},{},{},{},{}],"groups":groups})
 	assert(not panel.chooser.visible)
 	panel.buttons[1].pressed.emit()
 	panel.row.get_child(0).find_children("*","Button",true,false)[0].pressed.emit()
@@ -548,7 +548,7 @@ func check_hotkeys():
 	var save = driver.hotkeys
 	save.change(Quick.assign(bar,"-1_0",1,22),driver.character,100)
 	save.change(Quick.assign(bar,"-1_0",1,23),driver.character,900)
-	save.change(Quick.assign(bar,"20_1",5,24),driver.character,1000)
+	save.change(Quick.assign(bar,"20_1",8,24),driver.character,1000)
 	assert(not save.due(driver.character,1899))
 	assert(save.due(driver.character,1900)==[[45002,"1|23|-1|21|-1|-1|-1|-1|-1|-1"]])
 	assert(save.due(driver.character,2000)==[[45003,"24_1"]])

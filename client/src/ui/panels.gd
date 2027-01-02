@@ -224,7 +224,7 @@ func show_auto(data:Dictionary):
 		view.auto_panel.choices = keep_medicines(data.choices)
 		view.auto_panel.refresh()
 	else:
-		view.auto_panel.open(data.options,data.choices)
+		view.auto_panel.open(data.options,data.choices,view.hud.state.get("directional",false))
 
 # Thuốc vừa chọn mà chưa lưu thì game không biết. Uống hết viên cuối thì danh sách mới thiếu nó, ô vẫn giữ ảnh cũ.
 func keep_medicines(next:Dictionary) -> Dictionary:

@@ -6,25 +6,24 @@ static func run(root,Buttons,Bar):
 	assert(inputs.advance(0.09).is_empty())
 	assert(inputs.advance(0.011)==[{"slot":0,"skill":10,"directional":false}])
 	assert(inputs.advance(0.41).size()==1)
-	assert(inputs.release(3,-1,false).skill==10 and not inputs.release(3,0,false))
+	assert(inputs.release(3,false).skill==10 and not inputs.release(3,false))
 	inputs.press(2,1,-1)
-	assert(not inputs.advance(1.0) and inputs.release(2,1,false)=={"edit":true})
-	inputs.press(0,5,9)
-	assert(not inputs.advance(2.0) and inputs.release(0,5,false).skill==9)
-	inputs.press(0,5,-1)
-	assert(inputs.release(0,5,false).edit)
-	inputs.press(0,6,-1)
-	inputs.release(0,6,false)
+	assert(not inputs.advance(1.0) and inputs.release(2,false)=={"edit":true})
+	inputs.press(0,Buttons.Quick.AURA,9)
+	assert(not inputs.advance(2.0) and inputs.release(0,false).skill==9)
+	# Ba ô thêm đánh và giữ như các ô khác, kể cả ô 5 trước đây là Vòng sáng (KiemTheMobile#509).
+	for slot in [5,6,7]:
+		inputs.press(0,slot,9)
+		assert(inputs.advance(0.11)==[{"slot":slot,"skill":9,"directional":false}] and inputs.release(0,false).slot==slot)
+	inputs.directional = true
 	inputs.press(0,3,20)
 	inputs.press(1,4,21)
-	assert(inputs.advance(0.11).size()==2 and inputs.release(1,4,false).directional)
-	assert(not inputs.release(0,3,true) and not inputs.fingers)
-	inputs.press(7,7,-1)
-	assert(inputs.advance(1.0)==[{"settings":true}] and not inputs.release(7,7,false))
-	for pair in [[7,7],[8,8],[8,0]]:
-		inputs.press(2,pair[0],-1)
-		assert(inputs.release(2,pair[0],false).mode==pair[1])
-		assert(inputs.due(10)==(pair[1]!=0) and not inputs.due(209))
+	assert(inputs.advance(0.11).size()==2 and inputs.release(1,false).directional)
+	assert(not inputs.release(0,true) and not inputs.fingers)
+	for mode in [Buttons.FARM,Buttons.PK,0]:
+		inputs.mode = mode
+		inputs.next_attack = 0
+		assert(inputs.due(10)==(mode!=0) and not inputs.due(209))
 	inputs.reset()
 	assert(not inputs.directional and not inputs.mode)
 	var session := {"learned":[{2:8,4:10,5:200}],"now":100,"faction":2,"route":1}
@@ -35,13 +34,14 @@ static func run(root,Buttons,Bar):
 	var view = Bar.new()
 	root.add_child(view)
 	var row := {"id":8,"icon":[],"timer":{"duration":3.0,"left":1.5}}
-	var state := {"bar":[row,{},{},{},{}],"margin":0,"aura":{"id":4,"active":true}}
+	var state := {"bar":[row,row,{},row,row,row,{},row],"margin":0,"aura":{"id":4,"active":true}}
 	var bounds := Vector2(1280,720)
 	view.refresh(state,{},bounds,1000)
 	assert(view.cells.size()==9 and view.cooldowns[0].remaining==0.5 and view.aura_since==1000)
+	# Ô trống không nhận chạm (KiemTheMobile#509).
 	for index in 9:
-		assert(view.at(view.cells[index][0])==index)
-	assert(view.at(view.hub(bounds,0)+Vector2(50,0))==0 and view.at(view.cells[6][0]+Vector2(25,10))==6)
+		assert(view.at(view.cells[index][0])==(-1 if index in [2,6] else index))
+	assert(view.at(view.hub(bounds,0)+Vector2(50,0))==0)
 	row.timer.left = 0
 	view.refresh(state,{},bounds,1200)
 	assert(view.cooldowns[0].done==1200 and view.aura_since==1000)

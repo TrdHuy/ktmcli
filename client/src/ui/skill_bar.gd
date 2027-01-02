@@ -6,6 +6,7 @@ const CELL := 96
 const HUB := Vector2(278,221)                                # tâm nút đánh. Trùng ATTACK của game/pad.gd
 const HUB_REACH := 114.0
 const ARC := 250.0                                           # bốn nút phụ và nút khinh công (bottom_bar.gd) nằm trên một cung quanh nút đánh
+const FIRST_SMALL := 5                                       # ô 1–4 nằm trên cung, từ ô này nằm ở cột sát cạnh phải
 const STEP := 0.61                                           # góc giữa hai nút cạnh nhau, đo từ hướng ngang trái
 const REACH := 70.0
 const OUTER := 380.0                                         # cung ngoài: tự đánh, lên ngựa (bottom_bar.gd), rồi vòng sáng
@@ -13,26 +14,21 @@ const OUTER_FROM := 0.05
 const OUTER_STEP := 0.42
 const AURA_SIDE := 112.0                                     # nút thoi vòng sáng, chỉ có khi đã đặt vòng sáng (KiemTheMobile#509)
 const AURA_REACH := 54.0
-const COLUMN := 78.0                                         # cột nút chọn mục tiêu, Auto Train, Auto PK từ dưới lên
-const ROWS := [58.0,160.0,262.0]
-const FACE := Vector2(146,74)                                # cỡ vẽ của nút chữ nhật, thu lại còn PLATE cho vừa cột
-const PLATE := FACE*94/146
+const COLUMN := 78.0                                         # cột ba ô kỹ năng sát cạnh phải, từ trên xuống
+const ROWS := [262.0,160.0,58.0]
+const SMALL_REACH := 50.0
 var textures := {}
 var cells := []
 var keys := []
 var aura := {}
 var cooldowns := {}
 var aura_since := -1
-var mode := 0
-var directional := false
 var clock := 0
 var factor := 1.0
 
 func refresh(data:Dictionary,images:Dictionary,viewport:Vector2,now:int):
 	textures = images
 	clock = now
-	mode = data.get("skill_mode",0)
-	directional = data.get("directional",false)
 	keys = data.get("bar",[])
 	cells.clear()
 	if not keys:
@@ -47,7 +43,14 @@ func refresh(data:Dictionary,images:Dictionary,viewport:Vector2,now:int):
 	var edge := viewport-Vector2(data.margin,0)+shift
 	var attack := hub(viewport,data.margin)+shift
 	for i in keys.size():
-		cells.append([attack,HUB_REACH*factor] if not i else [attack+inner(i-1)*factor,REACH*factor])
+		if i==0:
+			cells.append([attack,HUB_REACH*factor])
+		elif i<FIRST_SMALL:
+			cells.append([attack+inner(i-1)*factor,REACH*factor])
+		else:
+			cells.append([edge-Vector2(COLUMN,ROWS[i-FIRST_SMALL])*factor,SMALL_REACH*factor])
+		if i and not keys[i]:                                # ô trống không hiện, không nhận chạm, vẫn giữ chỗ để số ô không đổi
+			cells[i][1] = -1.0
 		if not keys[i]:
 			cooldowns.erase(i)
 			continue
@@ -68,12 +71,7 @@ func refresh(data:Dictionary,images:Dictionary,viewport:Vector2,now:int):
 	elif aura_since<0 or next.get("id")!=aura.get("id"):
 		aura_since = now
 	aura = next
-	# Chưa đặt vòng sáng thì ô này không hiện, không nhận chạm, nhưng vẫn giữ chỗ để số ô không đổi.
 	cells.append([attack+outer(2)*factor,AURA_REACH*factor if has_aura() else -1.0])
-	for y in ROWS:
-		var center := edge-Vector2(COLUMN,y)*factor
-		var touch := Vector2(PLATE.x+6,ROWS[1]-ROWS[0]-6)*factor    # vùng chạm rộng hơn hình, chừa chỗ cho nút khinh công ở trên
-		cells.append([center,PLATE.y/2*factor,Rect2(center-touch/2,touch)])
 	if slots:
 		arrange(data)
 	else:
@@ -94,7 +92,7 @@ static func outer(place:int) -> Vector2:
 
 func at(point:Vector2) -> int:
 	for i in cells.size():
-		if cells[i][2].has_point(point) if cells[i].size()>2 else point.distance_to(cells[i][0])<=cells[i][1]:
+		if point.distance_to(cells[i][0])<=cells[i][1]:
 			return i
 	return -1
 
@@ -111,27 +109,21 @@ func icon(row:Dictionary,center:Vector2,width:float):
 	if picture:
 		draw_texture_rect(picture,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),false)
 
-const ART := ["hud/vong_ky_nang","hud/vong_dang_chon","hud/nen_ky_nang_trong","hud/nut_muc_tieu_quai","hud/nut_doi_muc_tieu","hud/nut_auto","hud/nut_pk",
-	"chung/nut_nho","chung/nut_chinh"]
+const ART := ["hud/vong_ky_nang","hud/vong_dang_chon","hud/nen_ky_nang_trong"]
 const Slot = preload("skill_slot.gd")
 const PATIENCE := 1.0                                        # chiêu còn hồi lâu hơn mức này (giây) mới báo là chưa dùng được
 var kit = null
-var clicks = null                                            # button_audio.gd: báo tên tiếng, xin rung, hiệu ứng của nút chữ nhật
+var clicks = null                                            # button_audio.gd: báo tên tiếng, xin rung
 var slots := []                                              # cùng thứ tự với cells
 var fingers := {}                                            # ngón tay -> nút đang giữ
 const ECHO := 900                                            # tin ra chiêu tới trong khoảng này sau khi bấm là của nút vừa bấm
 var tapped := {"slot":-1,"at":-ECHO,"heard":true}          # heard: cú bấm này đã có tiếng ra chiêu, giữ tiếp thì im
 var atlas:Texture2D
 var pictures := {}                                           # ô trong ảnh ghép -> hình
-var plates := []                                             # nền nút chữ nhật lúc tắt và lúc bật
-var badges := []                                             # hình trên nút mục tiêu, Auto Train, Auto PK
 var ring := "hud/vong_ky_nang"                               # vòng của các nút nhỏ
 
 func dress(next):
 	kit = next
-	plates = [kit.box("chung/nut_nho",0.3),kit.box("chung/nut_chinh")]
-	for pair in [["hud/bt_quai","hud/nut_muc_tieu_quai"],["hud/bt_auto_train","hud/nut_auto"],["hud/bt_auto_pk","hud/nut_pk"]]:
-		badges.append(kit.image(pair[0] if kit.ready([pair[0]]) else pair[1]))
 	if kit.ready(["hud/vong_phu"]):
 		ring = "hud/vong_phu"
 	for i in 9:
@@ -155,30 +147,26 @@ func arrange(data:Dictionary):
 		if i>=cells.size():
 			slots[i].hide()
 			continue
-		var zoom := factor*(PLATE.x/FACE.x if cells[i].size()>2 else 1.0)
-		if slots[i].position!=cells[i][0] or slots[i].scale.x!=zoom:
-			slots[i].position = cells[i][0]
-			slots[i].scale = Vector2.ONE*zoom
-			slots[i].moved()
+		slots[i].position = cells[i][0]
+		slots[i].scale = Vector2.ONE*factor
 	for i in keys.size():
 		var row:Dictionary = keys[i]
+		if i and not row:
+			slots[i].reset()
+			continue
 		slots[i].show_look({"picture":disc(row.get("icon",[])),"ring":"hud/vong_ky_nang" if i==0 else ring,
-			"extent":196.0 if i==0 else 108.0,"dim":row.get("short",false)})
+			"extent":196.0 if i==0 else (108.0 if i<FIRST_SMALL else 85.0),"dim":row.get("short",false)})
 		var timer:Dictionary = row.get("timer",{"left":0.0,"duration":0.0})
 		slots[i].know(row.get("id",-1))
 		if timer.duration>0 and timer.left>slots[i].left+0.05:
 			slots[i].cast()
 		slots[i].cool(timer.left,timer.duration)
-	var after := keys.size()                                 # nút vòng sáng, rồi tới nút mục tiêu và hai nút tự đánh
+	var after := keys.size()                                 # nút vòng sáng
 	if has_aura():
 		slots[after].show_look({"picture":disc(aura.get("icon",[])),"extent":62.0,"chosen":aura_since>=0,
 			"ring":"hud/vong_dang_chon" if aura_since>=0 else ring,"frame":AURA_SIDE})
 	else:
 		slots[after].reset()
-	for i in 3:
-		var chosen:bool = mode==after+1+i
-		slots[after+1+i].show_look({"picture":kit.image("hud/nut_doi_muc_tieu") if i==0 and directional else badges[i],"extent":FACE.y,
-			"plate":plates[int(chosen)],"chosen":chosen,"badge":88.0 if i==0 else 54.0,"words":["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")})
 	if fingers.values().has(tapped.slot):                    # còn giữ thì vẫn là cú bấm đó
 		tapped.at = clock
 
@@ -200,19 +188,18 @@ func press(finger:int,point:Vector2):
 	tapped = {"slot":index,"at":clock,"heard":false}
 	var row:Dictionary = keys[index] if index<keys.size() else {}
 	var usable:bool = not row or not (row.get("short",false) or row.get("blocked",false) or row.timer.left>PATIENCE)
-	slots[index].press(usable,point)
+	slots[index].press(usable)
 	if index==keys.size() and aura.get("id",0)>0:
 		clicks.tap("bat")
-	elif row and usable:                                     # nút chữ nhật tự xin rung, ô trống thì không
+	elif row and usable:
 		clicks.buzz = clicks.table.chung.rung_ms
 
-# point là chỗ nhấc ngón tay, INF khi cú chạm bị hủy.
-func release(finger:int,point:=Vector2.INF):
+func release(finger:int):
 	if fingers.has(finger):
 		var index:int = fingers[finger]
 		fingers.erase(finger)
 		if not fingers.values().has(index):
-			slots[index].release(at(point)==index)
+			slots[index].release()
 
 # Server vừa cho mình ra chiêu này. Chỉ lần đầu sau cú bấm mới có tiếng: tự đánh và giữ nút thì im.
 func accept(skill:int):
@@ -245,8 +232,10 @@ func _draw():
 	if slots or not cells:
 		return
 	for i in keys.size():
+		if i and not keys[i]:
+			continue
 		var center:Vector2 = cells[i][0]
-		var width := (204.0 if i==0 else 116.0)*factor
+		var width := (204.0 if i==0 else (116.0 if i<FIRST_SMALL else 92.0))*factor
 		icon(keys[i],center,width*(170.0/180 if i==0 else 124.0/134))
 		tile(0 if i==0 else 1,center,width)
 		if cooldowns.has(i):
@@ -261,14 +250,3 @@ func _draw():
 		icon(aura,point,82*factor)
 	if aura_since>=0:
 		tile(24+int(((clock-aura_since)%2000)*62/2000.0),point,136*factor)
-	for i in range(keys.size()+1,cells.size()):
-		var anchor:Vector2 = cells[i][0]
-		var radius:float = cells[i][1]
-		var offset:int = i-keys.size()-1
-		if offset==0:
-			tile(7+int(directional),anchor,radius*2.1)
-		else:
-			tile(3+(offset-1)*2+int(mode==i),anchor,radius*2)
-		if offset==0 or not textures.has("skill_bar"):
-			var text := ("Không" if directional else "Quái") if not offset else ("Auto" if offset==1 else "PK")
-			draw_string(ThemeDB.fallback_font,anchor+Vector2(-radius,radius*0.22),text,HORIZONTAL_ALIGNMENT_CENTER,radius*2,maxi(10,int(radius*0.55)))

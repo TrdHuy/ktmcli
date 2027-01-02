@@ -137,8 +137,8 @@ static func check_manual(game,data:Dictionary):
 	game.queue_cast(0)
 	assert(game.cast_step(data).target==3 and game.relations.target==3)
 	cast.resolve(0)
-	game.toggle_combat(game.skill_buttons.FARM)
-	game.toggle_combat(0)
+	game.set_combat(game.skill_buttons.FARM)
+	game.set_combat(0)
 	assert(game.combat.training and not game.skill_buttons.mode)
 	cast.selected = 21
 	game.queue_cast(0)
@@ -179,8 +179,8 @@ static func check_manual(game,data:Dictionary):
 	data.nearby[3][16] = 10
 	assert(cast.choose_target(revive,data,game.hero,game.players,true,false,true,{}).id==3)
 	game.players = people()
-	game.toggle_combat(game.skill_buttons.PK)
-	game.toggle_combat(0)
+	game.set_combat(game.skill_buttons.PK)
+	game.set_combat(0)
 	assert(not game.combat.training)
 	print("PASS manual target recheck, training memory, live HP, 800-unit range and revive")
 

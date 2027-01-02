@@ -307,7 +307,7 @@ func session(data:Dictionary):
 		place_leader(data.spawn,motion.facing,data)
 		title = data.name
 		if fight:
-			toggle_combat(fight)
+			set_combat(fight)
 
 func place_leader(point:Vector2,direction:int,data:Dictionary):
 	hero = point
@@ -541,7 +541,7 @@ func arrange_bar():
 
 func quick_slots(learned,now:int) -> Array:
 	var result := []
-	for i in mini(bar.size(),5):
+	for i in mini(bar.size(),Quick.SKILLS):
 		var skill:Dictionary = spells.skill(bar[i])
 		if skill.is_empty():
 			result.append({})
@@ -1984,10 +1984,8 @@ func combat_indicator() -> int:
 		return 0
 	return skill_buttons.FARM if fighting_task() else skill_buttons.mode
 
-func toggle_combat(button:int):
-	# An active quest lights the farm toggle even though the button did
-	# not start it. Pressing that lit toggle cancels the quest and farm.
-	var next_mode:int = 0 if fighting_task() and button==skill_buttons.FARM else button
+# next_mode: 0 là tắt, kể cả lúc đang đánh quái nhiệm vụ.
+func set_combat(next_mode:int):
 	interrupt_activity()
 	skill_buttons.mode = next_mode
 	if next_mode:
