@@ -15,6 +15,9 @@ const OPS := {
 	# Chiến đấu, mục tiêu, tự đánh
 	"select_peer": ["role","enemy"], "fight": ["role"], "duel": ["role"], "pk_mode": ["mode"], "revive": ["method"],
 	"auto_panel": [], "save_auto": ["values"], "hotkey": ["index","id"], "tree": ["action"], "quick_item": ["slot"],
+	# hotkey.index: -1 xóa hết, 0–7 là ô kỹ năng, 8 là Vòng sáng (cùng số với Hit.slot). auto_fight.mode: "train", "pk", hoặc "" để tắt.
+	# aim.directional: true thì đánh theo hướng, không tự chọn mục tiêu (KiemTheMobile#509).
+	"auto_fight": ["mode"], "aim": ["directional"],
 	# NPC, gian hàng, mua bán
 	"talk_npc": ["npc"], "visit_stall": ["id"], "answer": [], "stall": ["action"], "shop": ["action"], "trade": ["action"],
 	# Túi đồ, cường hóa, chế tạo

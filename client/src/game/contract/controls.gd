@@ -14,7 +14,7 @@ const HANDLES := [
 	# Bản đồ
 	"open_map","open_world",
 	# Chiến đấu, mục tiêu
-	"select_peer","fight","auto_panel","save_auto","hotkey","tree","quick_item",
+	"select_peer","fight","auto_panel","save_auto","hotkey","tree","quick_item","auto_fight","aim",
 	# NPC, gian hàng
 	"talk_npc","visit_stall",
 	# Túi đồ, cường hóa, chế tạo
