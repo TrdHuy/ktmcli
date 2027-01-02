@@ -270,20 +270,59 @@ static func untargeted(root,Field,Spells,Notices,config:Dictionary):
 		game.queue_cast(0)
 		var answer:Dictionary = game.attack_step(state)
 		assert(answer=={"warning":NOBODY} and game.casting.pending==-1 and not game.casting.waiting,str(answer))
-	# Giữ nút hai giây rồi nhả: nhiều lượt bấm nhưng chỉ một dòng báo.
+	# Giữ nút hai giây rồi nhả: thử nhiều lần, kể cả lần cuối lúc nhả, nhưng chỉ báo một lần.
 	var board = Notices.new()
 	root.add_child(board)
 	board.layout(Vector2(1280,720))
-	var tries := 0
-	game.skill_buttons.press(0,0,1)
-	for i in 120:
-		for action in game.skill_buttons.advance(1.0/60):
-			game.queue_cast(action.slot,action.directional)
-			tries += 1
-		board.push(game.attack_step(state).get("warning",""))
+	var tries := [0]
+	var step := func(actions:Array) -> Dictionary:
+		for action in actions:
+			if action:
+				game.queue_cast(action.slot,action.directional)
+				tries[0] += 1
+		var answer:Dictionary = game.attack_step(state)
+		board.push(answer.get("warning",""))
 		board._process(1.0/60)
-	game.skill_buttons.release(0,0,false)
-	assert(tries>10 and board.messages.size()==1 and board.pending.is_empty() and board.messages[0].text==NOBODY,"%d lượt, %s"%[tries,board.messages])
+		return answer
+	var hold := func(frames:int):
+		game.skill_buttons.press(0,0,1)
+		for i in frames:
+			step.call(game.skill_buttons.advance(1.0/60))
+	var said := func() -> Array:
+		return board.messages.map(func(entry): return [entry.text,entry.count])
+	hold.call(120)
+	step.call([game.skill_buttons.release(0,0,false)])
+	assert(tries[0]>10 and said.call()==[[NOBODY,1]] and board.pending.is_empty(),"%d lần thử, %s"%[tries[0],said.call()])
+	# Bấm lại thì báo lại: giữ, chạm nhanh, và chạm nhanh ngay sau lượt giữ bị hủy.
+	hold.call(30)
+	step.call([game.skill_buttons.release(0,0,false)])
+	assert(said.call()==[[NOBODY,2]],str(said.call()))
+	for total in [3,4]:
+		game.skill_buttons.press(0,0,1)
+		step.call([game.skill_buttons.release(0,0,false)])
+		assert(said.call()==[[NOBODY,total]],str(said.call()))
+	hold.call(30)
+	game.skill_buttons.release(0,0,true)
+	step.call([])
+	game.skill_buttons.press(0,0,1)
+	step.call([game.skill_buttons.release(0,0,false)])
+	assert(said.call()==[[NOBODY,6]],str(said.call()))
+	# Đang giữ mà có lý do khác thì vẫn báo lý do đó.
+	board.reset()
+	hold.call(30)
+	state.has_stall = true
+	hold.call(30)
+	state.has_stall = false
+	assert(said.call().map(func(row): return row[0])==[NOBODY,game.casting.STALL],str(said.call()))
+	# Đang giữ mà quái vào tầm thì ra chiêu ở ngay lần thử kế tiếp.
+	state.monsters = {7:far.merged({6:110},true)}
+	var shots := 0
+	for i in 7:
+		shots += int(step.call(game.skill_buttons.advance(1.0/60)).get("target",-1)==7)
+	assert(shots==1,"%d chiêu"%shots)
+	game.casting.resolve(0)
+	game.skill_buttons.release(0,0,true)
+	state.monsters = {7:far}
 	# Tự đánh không có quái: không báo câu nào.
 	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK]:
 		game.interrupt_activity()

@@ -5,6 +5,7 @@ const Quick = preload("quickbar.gd")
 const Aid = preload("aid.gd")
 static var casting_core := KtmCasting.new()
 const DEAD := "Các hạ đã tử nạn, không thể sử dụng kỹ năng!"
+const NOBODY := "Không tìm thấy mục tiêu xung quanh!"            # câu của ktmcore
 const STALL := "Trong trạng thái bán hàng không thể sử dụng kỹ năng!"
 var directional := false
 var waiting := false
