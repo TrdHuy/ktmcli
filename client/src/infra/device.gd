@@ -66,6 +66,19 @@ func reachability() -> String:
 	# NetworkCapabilities.TRANSPORT_CELLULAR
 	return "carrier" if capabilities.hasTransport(0) else "local"
 
+# Android phủ một lớp mờ lên view đang giữ focus khi máy rời chế độ chạm (phím rời, tay cầm). Khung vẽ của Godot chiếm cả
+# màn hình nên cả game tối đi 14% (KiemTheMobile#547). View chỉ được sửa trên luồng giao diện của Android.
+func keep_bright() -> void:
+	if OS.get_name()!="Android" or not Engine.has_singleton("AndroidRuntime"):
+		return
+	var runtime = Engine.get_singleton("AndroidRuntime")
+	var activity = runtime.getActivity()
+	var canvas = activity.getGodot().getRenderView() if activity else null
+	# Android 7 chưa có lớp mờ này, cũng chưa có hàm tắt.
+	if canvas==null or not canvas.has_java_method("setDefaultFocusHighlightEnabled"):
+		return
+	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func(): canvas.setDefaultFocusHighlightEnabled(false)))
+
 func saved_account() -> Dictionary:
 	return services.accounts.read()
 
