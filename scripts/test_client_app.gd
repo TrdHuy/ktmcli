@@ -927,8 +927,8 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(views[0].mount,views[1].mount,where+"/mount",out)
 	left.erase(views[0].mount)
 	right.erase(views[1].mount)
-	# Bản cũ không có: hướng dẫn người mới (KiemTheMobile#437, test_guide_layer.gd đo), đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo), hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo), nền sau bảng Kỹ Năng Sống (KiemTheMobile#492), chuỗi tân thủ (KiemTheMobile#517, test_dojo.gd đo).
-	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].settings.guide,views[1].guide,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar,views[1].dojo,views[1].dojo_hud,views[1].dojo_rite]+views[1].bottom.quick.values()+views[1].settings.feels.values():
+	# Bản cũ không có: hướng dẫn người mới (KiemTheMobile#437, test_guide_layer.gd đo), đệm cuối danh sách nhiệm vụ (KiemTheMobile#374), thẻ Tài khoản nhanh (KiemTheMobile#433, test_interface_kit.gd đo), chân dung và hai lối tắt của #409, nút thu gọn nhân vật (KiemTheMobile#429, test_hud_layout.gd đo), số bản (KiemTheMobile#313, test_build_name.gd đo), nút Nhãn mới (KiemTheMobile#335, test_name_plates.gd đo), hai ô Rung, Giảm chuyển động (KiemTheMobile#416, test_settings_layout.gd đo), nền sau bảng Kỹ Năng Sống (KiemTheMobile#492), nút thiết lập kỹ năng, bảng chọn và cách nhắm của tự đánh (KiemTheMobile#509, test_hud_layout.gd đo), chuỗi tân thủ (KiemTheMobile#517, test_dojo.gd đo).
+	for extra in [views[1].quick,views[1].build,views[1].settings.build,views[1].settings.plates,views[1].settings.guide,views[1].guide,views[1].hud.portrait,views[1].profile.fold,views[1].team.mini.tail,views[1].watch_bar,views[1].dojo,views[1].dojo_hud,views[1].dojo_rite,views[1].bottom.setup,views[1].auto_panel.launch.menu,views[1].auto_panel.aim]+views[1].bottom.quick.values()+views[1].settings.feels.values():
 		right.erase(extra)
 	if left.size()!=right.size():
 		out.append("%s: cũ %d nút con, mới %d"%[where,left.size(),right.size()])
@@ -1347,7 +1347,7 @@ func check_fingers():
 	press(stick,false,3)
 	await run(5)
 	label = "nút kỹ năng"
-	for slot in [0,1,2]:
+	for slot in [0,1]:                                         # ô 2 trống: bản mới ẩn ô trống (KiemTheMobile#509)
 		press_skill(slot,true)
 		await run()
 		press_skill(slot,false)

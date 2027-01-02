@@ -6,17 +6,20 @@ const Fit = preload("fit_text.gd")
 const SLOTS := [
 	Rect2(985.78,521.5,180,180),Rect2(825.78,624.5,134,134),
 	Rect2(825.78,470.9,134,134),Rect2(945.78,363.5,134,134),
-	Rect2(1107.78,363.5,134,134),Rect2(301.29,587,140,140)]
-const LABELS := ["Đánh chính","Ô 1","Ô 2","Ô 3","Ô 4","Vòng sáng"]
-# Tên kỹ năng của từng ô: dưới ô đánh chính và vòng sáng, bên trái hai ô trái, trên hai ô trên.
+	Rect2(1107.78,363.5,134,134),
+	Rect2(743,824,88,88),Rect2(940,824,88,88),Rect2(1137,824,88,88),Rect2(301.29,587,140,140)]
+const AURA := 8                                              # ô Vòng sáng, các ô trước nó là ô kỹ năng
+const LABELS := ["Đánh chính","Ô 1","Ô 2","Ô 3","Ô 4","Ô 5","Ô 6","Ô 7","Vòng sáng"]
+# Tên kỹ năng của từng ô: dưới ô đánh chính và vòng sáng, bên trái hai ô trái, trên hai ô trên, dưới ba ô của cột sát cạnh phải màn.
 const NAMES := [
 	[Rect2(965,704,212,64),VERTICAL_ALIGNMENT_TOP],[Rect2(676,652,146,80),VERTICAL_ALIGNMENT_CENTER],
 	[Rect2(676,498,146,80),VERTICAL_ALIGNMENT_CENTER],[Rect2(933,290,158,70),VERTICAL_ALIGNMENT_BOTTOM],
-	[Rect2(1097,290,158,70),VERTICAL_ALIGNMENT_BOTTOM],[Rect2(171,729,400,42),VERTICAL_ALIGNMENT_TOP]]
+	[Rect2(1097,290,158,70),VERTICAL_ALIGNMENT_BOTTOM],
+	[Rect2(694,912,186,64),VERTICAL_ALIGNMENT_TOP],[Rect2(891,912,186,64),VERTICAL_ALIGNMENT_TOP],[Rect2(1088,912,186,64),VERTICAL_ALIGNMENT_TOP],[Rect2(171,729,400,42),VERTICAL_ALIGNMENT_TOP]]
 const LINE := Vector2(580,118)                               # một dòng của danh sách chọn
 const MAIN := Rect2(0,953,177,178)
 const SUB := Rect2(177,953,133,134)
-const AURA := Rect2(310,953,138,140)
+const HALO := Rect2(310,953,138,140)
 var textures := {}
 var events := []
 var frame := Panel.new()
@@ -89,11 +92,12 @@ func _ready():
 	frame.size = Vector2(1337,1000)
 	description(frame,Rect2(35.4,303,590.6,95.2),"     <color=yellow>Vòng sáng</color> hỗ trợ <color=green>bản thân và đồng đội</color>, cũng có thể gây hiệu quả xấu lên <color=green>kẻ địch</color>. Có thể <color=orange>bật/tắt</color> tùy ý.",30)
 	description(frame,Rect2(678.2,170,562.6,100.4),"     Kỹ năng <color=yellow>tay trái</color>, tấn công về phía <color=green>mục tiêu chỉ định</color> hoặc <color=green>tự chọn mục tiêu</color> nếu <color=orange>không có</color> mục tiêu chỉ định.",30,true)
-	for i in 6:
-		var control := button(frame,SLOTS[i],LABELS[i],MAIN if i==0 else (AURA if i==5 else SUB))
+	description(frame,Rect2(706,788,574,36),"Ba ô ở cạnh phải màn hình, từ trên xuống",24)
+	for i in SLOTS.size():
+		var control := button(frame,SLOTS[i],LABELS[i],MAIN if i==0 else (HALO if i==AURA else SUB))
 		control.pressed.connect(show_group.bind(i))
 		buttons.append(control)
-		var inset := 20 if i==0 else (12 if i==5 else 7)
+		var inset := 20 if i==0 else (12 if i==AURA else 7)
 		icons.append(picture(control,Rect2(Vector2.ONE*inset,control.size-Vector2.ONE*2*inset)))
 		var caption := Label.new()
 		place(frame,caption,NAMES[i][0])
@@ -184,7 +188,7 @@ func layout(view:Vector2):
 
 # Hộp chọn nằm ở nửa bên kia của bảng, ô đang đặt luôn thấy được.
 func settle():
-	popup.position = frame.position+Vector2(684 if selected==5 else 12,104)*frame.scale
+	popup.position = frame.position+Vector2(684 if selected==AURA else 12,104)*frame.scale
 
 func region(atlas:Texture2D,box:Rect2) -> AtlasTexture:
 	var image := AtlasTexture.new()
@@ -222,7 +226,7 @@ func refresh(data:Dictionary,changed:int=-2):
 	slots = data.slots
 	if changed>=0:                                           # vừa đặt từ khung chi tiết kỹ năng
 		dismiss()
-	for i in 6:
+	for i in SLOTS.size():
 		var entry:Dictionary = data.slots[i]
 		icons[i].texture = skill_icon(entry)
 		icons[i].visible = icons[i].texture!=null
@@ -235,7 +239,7 @@ func show_group(index:int):
 	if not visible or chooser.visible:
 		return
 	selected = index
-	var group:Array = options[0 if index==0 else (2 if index==5 else 1)]
+	var group:Array = options[0 if index==0 else (2 if index==AURA else 1)]
 	for child in row.get_children():
 		row.remove_child(child)
 		child.queue_free()

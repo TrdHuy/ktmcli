@@ -14,6 +14,7 @@ func verify():
 		await compare_validation(args[1])
 		return
 	check_phases()
+	check_play_ops()
 	check_access()
 	await check_login()
 	await check_creation()
@@ -32,6 +33,39 @@ func check_phases():
 		flow.observe({"phase":window})
 		assert(flow.decide({"op":"role_back"})=="role_back")
 		assert(flow.phase=="guest" and flow.decide({"op":"role_exit"})=="")
+
+# Lúc đang chơi flow chặn các thao tác này, kèm lý do. Thao tác nào khác trong Intent.OPS cũng phải qua: bị chặn thì người chơi
+# bấm mà không có gì xảy ra, như nút tự đánh ở KiemTheMobile#509.
+const BLOCKED := {
+	"login":"chỉ ở màn đăng nhập","access":"chỉ ở màn đăng nhập","login_saved":"chỉ ở màn đăng nhập","forget_account":"chỉ ở màn đăng nhập",
+	"server":"chỉ ở màn chọn server","back_login":"chỉ ở màn chọn server",
+	"new_role":"chỉ ở màn nhân vật","select":"chỉ ở màn nhân vật","create":"chỉ ở màn nhân vật","role_back":"chỉ ở màn nhân vật","role_exit":"chỉ ở màn nhân vật",
+	"reconnect":"chỉ khi mất kết nối","exit_game":"chỉ khi mất kết nối, lỗi tài nguyên hoặc bản cũ; đang chơi thì dùng confirm_quit",
+	"control_take":"chỉ khi xem bot","control_return":"chỉ khi xem bot",
+}
+
+func check_play_ops():
+	var Flow = preload("res://src/flow/module.gd")
+	var Data = preload("res://libs/gamedata/src/module.gd")
+	var ops:Dictionary = preload("res://src/ui/contract/intent.gd").OPS
+	var stopped := []
+	for op in ops:
+		var flow = Flow.make()
+		var setup = Flow.Setup.new()
+		setup.origin = "http://127.0.0.1"
+		flow.start(setup)
+		var now = Data.Frame.new()
+		now.phase = "playing"
+		now.link.role = 1
+		flow.observe(now,0)
+		# Các trường flow có đọc; các trường khác không ảnh hưởng.
+		if flow.judge(op,{"op":op,"accepted":true,"role":1,"serial":1,"user":"a"}).is_empty():
+			stopped.append(op)
+	var expected:Array = BLOCKED.keys()
+	for op in stopped:
+		assert(op in expected,"đang chơi mà flow bỏ rơi "+op)
+	for op in expected:
+		assert(op in ops and op in stopped,"flow cho qua, hoặc không còn trong Intent.OPS: "+op)
 
 func check_boxes():
 	preload("res://tests/control_buttons.gd").run(root,preload("res://src/ui/view.gd").new(),preload("res://src/flow/session_rules.gd").new())

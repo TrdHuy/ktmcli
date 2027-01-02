@@ -225,7 +225,7 @@ func check_rejoin(game):
 		game.session(hero)
 		game.interrupt_activity()
 		if row[0]:
-			game.toggle_combat(row[0])
+			game.set_combat(row[0])
 		for phase in row[1]:
 			game.session({"phase":phase})
 			assert(phase=="loading_region" or not game.skill_buttons.mode,"%s: chưa nối xong mà đã đánh"%row[5])
@@ -238,7 +238,7 @@ func check_rejoin(game):
 		game.session(hero)
 		assert(not game.skill_buttons.mode,row[5])
 	# Đang đi bán đồ thì chuyến đi đã bỏ, không đánh giữa thành.
-	game.toggle_combat(7)
+	game.set_combat(7)
 	var full := range(100).map(func(i): return {1:i+1,3:-1})
 	assert(game.merchant.start(1000000,{8:true},full,game.map_id,Vector2.ZERO))
 	for phase in back:

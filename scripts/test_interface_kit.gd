@@ -481,7 +481,7 @@ func check_notice_room(ui):
 		"lines":range(40).map(func(i): return ["Dòng %d"%i,"ffffff"])}
 	var opening := {"Trọng Thương":[ui.revival,func(): ui.revival.update_prompt({"message":text,"allowed":true})],
 		"chi tiết vật phẩm":[ui.item_details,func(): ui.item_details.display({"main":row,"other":{},"actions":[]},{},ui.hud.textures)],
-		"Thiết Lập Kỹ Năng":[ui.hotkeys,func(): ui.hotkeys.open({"slots":[{},{},{},{},{},{}],"groups":[[],[],[]]})]}
+		"Thiết Lập Kỹ Năng":[ui.hotkeys,func(): ui.hotkeys.open({"slots":[{},{},{},{},{},{},{},{},{}],"groups":[[],[],[]]})]}
 	for name in opening:
 		var window:Control = opening[name][0]
 		for extent in [Vector2(1280,800),Vector2(1560,720)]:
@@ -1107,13 +1107,12 @@ func check_corner():
 				# Nút tròn: đo từ tâm tới mép của mảnh kia.
 				var circles := {"cần điều khiển":[Vector2(margin,extent.y)+Vector2(300,-300)*ui.team.launcher.scale.x,175*ui.team.launcher.scale.x]}
 				for i in ui.hud.skill_bar.cells.size():
-					if ui.hud.skill_bar.cells[i].size()==2:
-						circles["kỹ năng %d"%i] = ui.hud.skill_bar.cells[i]
+					circles["kỹ năng %d"%i] = ui.hud.skill_bar.cells[i]
 				for key in circles:
 					var spot:Vector2 = circles[key][0]
 					for other in names:
 						if other in ["tự đánh","lên ngựa","khinh công"]:
-							continue                             # hình thoi, bottom_bar.gd đo riêng
+							continue                             # hình thoi và hình tròn, bottom_bar.gd đo riêng
 						check(spot.distance_to(spot.clamp(pieces[other].position,pieces[other].end))>=circles[key][1]-1,"%s đè %s ở %s, lề %d"%[key,other,extent,margin])
 				for i in names.size():
 					for other in names.slice(i+1):
@@ -1149,10 +1148,7 @@ func around_edges(ui,margin:float) -> Dictionary:
 		"bang hội":bottom.quick.guild.get_global_rect(),"lân cận":bottom.nearby,"khóa":bottom.lock_move.get_global_rect(),
 		"nút chat":ui.chat.preview.launcher.get_global_rect(),"khung chat":ui.chat.preview.background.get_global_rect(),
 		"vật phẩm nhanh":ui.quick_items.bar.get_global_rect(),"tự đánh":bottom.config_area,"lên ngựa":bottom.mount_area,
-		"khinh công":bottom.jump.get_global_rect(),"menu":bottom.toggle.get_global_rect()})
-	for cell in hud.skill_bar.cells:
-		if cell.size()>2:
-			pieces["cột nút %d"%pieces.size()] = cell[2]
+		"khinh công":bottom.jump.get_global_rect(),"thiết lập kỹ năng":bottom.setup.get_global_rect(),"menu":bottom.toggle.get_global_rect()})
 	return pieces
 
 # Server gửi chữ đậm, nghiêng: cỡ và font phải theo phần chữ thường. Ô rich_text.gd bỏ hết thẻ đậm nên không cần.
@@ -1452,7 +1448,7 @@ func tour(kit:Dictionary) -> Array:
 	ui.skill_tree.display({"names":["Chung","Nhánh"],"rows":skills,"selected":0,"remaining":1,"changed":false})
 	await note.call("kỹ năng",ui.skill_tree.panel,ui.skill_tree.kit!=null)
 	var choices := range(5).map(func(i): return {"id":i+1,"name":"Chiêu","icon":[]})
-	ui.hotkeys.open({"slots":[choices[0],{},choices[1],{},{},choices[2]],"groups":[choices,choices,[]]})
+	ui.hotkeys.open({"slots":[choices[0],{},choices[1],{},{},{},{},{},choices[2]],"groups":[choices,choices,[]]})
 	ui.hotkeys.show_group(0)
 	await note.call("phím tắt",ui.hotkeys,ui.hotkeys.kit!=null)
 	ui.crafting.panel.show()

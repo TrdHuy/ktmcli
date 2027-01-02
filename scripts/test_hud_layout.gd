@@ -1,10 +1,17 @@
 extends "test_hud_effects.gd"
 # Bố cục màn chính theo ảnh của KiemTheMobile#409: nút ở đúng chỗ thì chạm phải ăn, có hay chưa có 13 hình mới đều phải đủ mảnh.
 const NEW := ["hud/nen_vai","hud/bang_nhiem_vu","hud/bang_chat","hud/nen_ten_ban_do","hud/bt_mau","hud/bt_noi","hud/bt_the",
-	"hud/nut_hao_huu","hud/nut_bang_hoi","hud/vong_phu","hud/bt_auto_pk","hud/bt_auto_train","hud/bt_quai"]
+	"hud/nut_hao_huu","hud/nut_bang_hoi","hud/vong_phu"]
+
+# Không có server: gói gửi đi coi như đã gửi, không thì lưu thiết lập làm phiên bị coi là mất mạng.
+class Mute extends "res://src/infra/network/driver.gd":
+	func write_frame(_packet:PackedByteArray) -> Error:
+		return OK
 
 func enter(art:Dictionary):
 	scene = Scene.new()
+	scene.link.driver.free()
+	scene.link.driver = Mute.new()
 	root.add_child(scene)
 	var look := old_art()
 	for key in ["Avarta_Class","Background_Level","Joytick","Joytick_Click"]:
@@ -16,7 +23,7 @@ func enter(art:Dictionary):
 	scene.view.cover.hide()
 	bar = scene.view.hud.skill_bar
 	scene.data = SCREEN.duplicate(true)
-	scene.data.bar = [timed(),timed(),timed(),timed(),timed()]
+	scene.data.bar = [timed(),timed(),timed(),timed(),timed(),timed(),timed(),timed()]
 	scene.view.profile.update_mode(0,0,scene.view.hud.textures)
 	scene.paint()
 
@@ -35,6 +42,10 @@ func run():
 		scene.paint()
 		check_art(drawn)
 		await check_touch()
+		await check_ring()
+		await check_small()
+		await check_fight()
+		await check_route()
 		check_links()
 		await check_fold()
 		scene.free()
@@ -54,8 +65,6 @@ func check_art(drawn:bool):
 	check(hud.kit!=null and hud.kit.ready([NEW[0]])==drawn,"gói thử không đúng")
 	check((hud.paper.material==null)==drawn and (hud.town_paper.material==null)==drawn,"giấy sau tên phải theo gói hình, có mới %s"%drawn)
 	check(hud.icons.all(func(picture): return (picture!=null)==drawn),"hình đầu ba thanh, có mới %s"%drawn)
-	check(shows(bar.badges[1],"hud/bt_auto_train" if drawn else "hud/nut_auto") and shows(bar.badges[2],"hud/bt_auto_pk" if drawn else "hud/nut_pk")
-		and shows(bar.badges[0],"hud/bt_quai" if drawn else "hud/nut_muc_tieu_quai"),"hình ba nút chữ nhật, có mới %s"%drawn)
 	check(bar.ring==("hud/vong_phu" if drawn else "hud/vong_ky_nang"),"vòng nút phụ, có mới %s"%drawn)
 	check(shows(ui.bottom.skins.friends.picture,"hud/nut_hao_huu" if drawn else "hud/menu_hao_huu")
 		and shows(ui.bottom.skins.guild.picture,"hud/nut_bang_hoi" if drawn else "hud/menu_bang_hoi"),"hình Hảo Hữu, Bang Hội, có mới %s"%drawn)
@@ -63,9 +72,9 @@ func check_art(drawn:bool):
 	check(shows(chat.paper.get_theme_stylebox("panel").picture,"hud/bang_chat" if drawn else "chung/o_nhap_toi"),"nền khung chat, có mới %s"%drawn)
 	check(chat.background.get_rect().encloses(chat.scroll.get_rect()) and (chat.background.size.x-chat.scroll.get_rect().end.x+chat.background.position.x>150)==drawn,"chữ chat phải chừa lầu các, có mới %s"%drawn)
 	check(shows(ui.team.mini.frame.get_theme_stylebox("panel").picture,"hud/bang_nhiem_vu" if drawn else "chung/khung_hop_thoai"),"khung nhiệm vụ, có mới %s"%drawn)
-	check(ui.quick_items.bar.position.is_equal_approx(root.get_visible_rect().size-Vector2(698,126)*1280/2230),"hai ô vật phẩm nhanh sai chỗ")
+	check(ui.quick_items.bar.position.is_equal_approx(root.get_visible_rect().size-Vector2(608,126)*1280/2230),"hai ô vật phẩm nhanh sai chỗ")
 
-# Chân dung và nút chữ nhật phải nhúc nhích ngay lúc chạm.
+# Chân dung phải nhúc nhích ngay lúc chạm.
 func check_touch():
 	var portrait:Control = scene.view.hud.portrait
 	var spot:Vector2 = scene.view.profile.portrait_hit.get_global_rect().get_center()
@@ -76,17 +85,190 @@ func check_touch():
 	send(spot,false,0,true)
 	await wait(0.5)
 	check(is_equal_approx(portrait.offset_transform_scale.x,1.0),"chân dung không trở lại")
-	var first:int = bar.cells.size()-3
+
+# Cụm nút theo ảnh của KiemTheMobile#509: khinh công là chỗ cuối của cung trong, nút thiết lập ở dưới nút đánh,
+# vòng sáng chỉ hiện khi đã đặt.
+func check_ring():
+	var ui = scene.view
+	var hub:Vector2 = bar.cells[0][0]
+	var setup = ui.bottom.get("setup")
+	if not setup:
+		check(false,"chưa có nút thiết lập kỹ năng")
+		return
+	var aura:Dictionary = scene.data.aura
+	scene.data.aura = {}
+	scene.paint()
+	var jump:Vector2 = ui.bottom.jump.get_global_rect().get_center()
+	var place:Vector2 = (jump-hub)/bar.factor
+	check(place.distance_to(Vector2(191,-161))<2,"khinh công chưa ở chỗ cuối của cung trong: %s"%place)
+	place = (setup.get_global_rect().get_center()-hub)/bar.factor
+	check(place.distance_to(Vector2(0,163))<2,"nút thiết lập chưa ở dưới nút đánh: %s"%place)
+	ui.drain()
+	for row in [[jump,{"op":"jump"}],[setup.get_global_rect().get_center(),{"op":"tree","action":"keys"}]]:
+		check(bar.at(row[0])<0 and scene.ui.actions().hit(row[0]).slot<0,"chỗ của %s còn là ô kỹ năng"%row[1].op)
+		send(row[0],true,3)
+		await wait(0.05)
+		send(row[0],false,3)
+		await wait(0.05)
+		check(ui.drain().filter(func(event): return event.op in ["jump","tree"])==[row[1]],"bấm không ra %s"%row[1])
+	# Góc khung của nút tròn là chỗ của ô bên cạnh.
+	var corner:Vector2 = ui.bottom.jump.size*0.06
+	check(not ui.bottom.jump._has_point(corner) and ui.bottom.jump._has_point(ui.bottom.jump.size/2),"khinh công nhận chạm ở góc khung")
+	check(ui.guide.spots.seek("hud.jump")[1].get_center().is_equal_approx(jump),"hướng dẫn chỉ sai nút khinh công")
+	# Chỗ nút thoi cũ: trống tới khi có vòng sáng.
+	var old:Vector2 = hub+Vector2(-239,-295)*bar.factor
+	check(bar.at(old)<0 and not bar.slots[8].visible,"chưa đặt vòng sáng mà chỗ nút thoi cũ còn nhận chạm")
+	for on in [false,true]:
+		scene.data.aura = {"id":31,"icon":TILES["708-1"],"active":on}
+		scene.paint()
+		check(bar.slots[8].visible and bar.slots[8].look.chosen==on and scene.ui.actions().hit(old).slot==8,"đã đặt vòng sáng mà không bật tắt được, đang bật %s"%on)
+	scene.data.aura = {}
+	scene.paint()
+	check(not bar.slots[8].visible and bar.at(old)<0,"gỡ vòng sáng mà nút còn lại")
+	scene.data.aura = aura
+	scene.paint()
+
+# Ba ô kỹ năng sát cạnh phải (KiemTheMobile#509): bấm như các ô khác, ô trống ẩn và không nhận chạm, nút đánh luôn hiện.
+func check_small():
+	var kept:Array = scene.data.bar
+	var row:Dictionary = kept[0]
+	scene.data.bar = [row,row,{},{},{},row,{},row]
+	scene.paint()
+	var corner := root.get_visible_rect().size
+	for i in [[5,Vector2(78,262)],[6,Vector2(78,160)],[7,Vector2(78,58)]]:
+		check(bar.cells[i[0]][0].distance_to(corner-i[1]*bar.factor)<1,"ô %d sai chỗ"%i[0])
+	for i in 8:
+		var shown:bool = i in [0,1,5,7]
+		var hit = scene.ui.actions().hit(bar.cells[i][0])
+		check(bar.slots[i].visible==shown and (hit.slot==i)==shown and (bar.at(bar.cells[i][0])==i)==shown,"ô %d: trống thì ẩn, có chiêu thì hiện"%i)
+	scene.data.bar = [{},{},{},{},{},{},{},{}]
+	scene.paint()
+	check(bar.slots[0].visible and bar.at(bar.cells[0][0])==0,"nút đánh phải luôn hiện")
+	scene.data.bar = kept
+	scene.paint()
+
+# Trọn đường từ ngón tay tới game: ui, flow rồi game. Gọi thẳng controls().handle() thì không thấy flow chặn (KiemTheMobile#509).
+func check_route():
+	var ui = scene.view
+	var fight = ui.auto_panel.launch
+	var skills = scene.field.skill_buttons
+	scene.take_frame()
+	scene.field.online = true
+	scene.field.alive = true
+	scene.game.desk.context = {"aura":"-1_0","faction":0,"route":0,"level":87,"points":0,"learned":[]}
+	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{},"curves":{}})
+	scene.field.effect_tables = {"icons":{}}
+	scene.game.desk.options = preload("res://src/infra/network/preferences.gd").defaults()
+	var spot:Vector2 = fight.get_global_rect().get_center()
+	var tap := func(place:Vector2):
+		send(place,true,3)
+		await wait(0.05)
+		send(place,false,3)
+		scene.flush()
+		scene.data.skill_mode = scene.field.combat_indicator()
+		scene.paint()
+	skills.mode = 0
+	fight.last = fight.TRAIN
+	for mode in [fight.TRAIN,0]:
+		await tap.call(spot)
+		check(skills.mode==mode,"chạm nút tự đánh: game ở chế độ %d, cần %d"%[skills.mode,mode])
+	for i in 3:                                                   # Train, PK, Tắt trong bảng chọn
+		fight.menu.show()
+		await tap.call(fight.options[i].get_global_rect().get_center())
+		check(skills.mode==[fight.TRAIN,fight.PK,0][i],"bảng chọn dòng %d: game ở chế độ %d"%[i,skills.mode])
+	# Ngón đầu đang giữ cần điều khiển: ngón hai vẫn mở được bảng và chọn được từng dòng.
+	var pad = scene.field.pad
+	var stick:Vector2 = pad.presentation(root.get_visible_rect().size,0.0).center
+	send(stick,true,0)
+	await wait(0.05)
+	check(pad.owner_finger==0,"chạm cần điều khiển không ăn")
 	for i in 3:
-		var place:Vector2 = bar.cells[first+i][0]+Vector2(bar.PLATE.x/2,0)*bar.factor*0.95
-		check(bar.at(place)==first+i,"mép nút chữ nhật %d không ăn"%i)
+		send(spot,true,1)
+		await wait(0.6)
+		send(spot,false,1)
+		var place:Vector2 = fight.options[i].get_global_rect().get_center()
+		send(place,true,1)
+		await wait(0.05)
+		send(place,false,1)
+		scene.flush()
+		check(skills.mode==[fight.TRAIN,fight.PK,0][i] and not fight.menu.visible,"đang giữ cần thì ngón hai không chọn được dòng %d, game ở chế độ %d"%[i,skills.mode])
+		skills.mode = 0
+		fight.menu.hide()
+	send(stick,false,0)
+	for on in [true,false]:
+		scene.data.directional = skills.directional
+		scene.paint()
+		scene.act({"op":"auto_panel"})
+		check(ui.auto_panel.panel.visible and ui.auto_panel.aim.button_pressed!=on,"bảng Tự Đánh không mở, hoặc hiện sai cách nhắm")
+		ui.auto_panel.aim.button_pressed = on
+		ui.auto_panel.finish(true)
+		scene.flush()
+		check(skills.directional==on,"đổi cách nhắm trong bảng Tự Đánh mà game không đổi")
+	# Xem bot: chỉ người đang giữ quyền điều khiển mới bật được.
+	var rules = scene.flow.rules
+	rules.spectating = true
+	for grip in rules.Grip.values():
+		rules.grip = grip
+		var mine:bool = grip==rules.Grip.MINE
+		skills.mode = 0
+		skills.directional = false
+		scene.route("auto_fight",{"mode":"pk"})
+		scene.route("aim",{"directional":true})
+		scene.settle()
+		check((skills.mode==fight.PK)==mine and skills.directional==mine,"xem bot, quyền %d: tự đánh và cách nhắm %s"%[grip,"phải chạy" if mine else "phải bị chặn"])
+	rules.spectating = false
+	rules.grip = rules.Grip.NONE
+	skills.mode = 0
+	skills.directional = false
+	scene.data.skill_mode = 0
+	scene.paint()
+
+# Nút tự đánh (KiemTheMobile#509): chạm bật tắt theo chế độ chọn gần nhất, giữ nửa giây mở bảng chọn.
+func check_fight():
+	var ui = scene.view
+	var fight = ui.auto_panel.launch
+	var fresh = fight.get_script().new()                       # nút vừa dựng, chưa ai chạm
+	root.add_child(fresh)
+	await wait(0.7)
+	check(not fresh.menu.visible,"chưa ai chạm mà bảng chọn đã mở")
+	fresh.menu.free()
+	fresh.free()
+	var spot:Vector2 = fight.get_global_rect().get_center()
+	var corner := root.get_visible_rect().size
+	check(spot.distance_to(corner-Vector2(657.5,240)*bar.factor)<1.5,"nút tự đánh sai chỗ: %s"%((corner-spot)/bar.factor))
+	check(ui.guide.spots.seek("hud.auto")==[fight],"hướng dẫn chưa chỉ vào nút tự đánh")
+	var orders := func(): return ui.drain().filter(func(event): return event.op in ["auto_fight","auto_panel"])
+	orders.call()
+	for step in [[0,"train","Tắt"],[7,"","Train"],[8,"","PK"],[0,"pk","Tắt"],[7,"","Train"],[0,"train","Tắt"]]:
+		scene.data.skill_mode = step[0]
+		scene.paint()
+		check(fight.NAMES[fight.mode]==step[2] and scene.view.clicks.lit.get(fight,false)==(step[0]!=0),"chế độ %d: sai chữ hoặc sai sáng"%step[0])
+		send(spot,true,3)
+		await wait(0.05)
+		send(spot,false,3)
+		check(orders.call()==[{"op":"auto_fight","mode":step[1]}] and not fight.menu.visible,"chạm lúc chế độ %d không ra '%s'"%step.slice(0,2))
+	for i in 4:
+		send(spot,true,3)
+		await wait(0.4)
+		check(not fight.menu.visible,"chưa giữ đủ nửa giây mà bảng chọn đã mở")
+		await wait(0.2)
+		check(fight.menu.visible,"giữ nửa giây mà bảng chọn không mở")
+		send(spot,false,3)
+		check(orders.call().is_empty() and fight.menu.visible,"nhấc tay sau khi giữ không được bật tắt tự đánh")
+		check(root.get_visible_rect().encloses(fight.menu.get_global_rect()) and not fight.menu.get_global_rect().intersects(fight.get_global_rect()),"bảng chọn ra ngoài màn hoặc đè nút")
+		var place:Vector2 = fight.options[i].get_global_rect().get_center()
 		send(place,true)
-		await wait(0.15)
-		var plate = bar.slots[first+i].plate
-		check(plate.offset_transform_scale.x<0.96 and plate.material.get_shader_parameter("giu")>0.9,"nút chữ nhật %d không lún, sáng"%i)
 		send(place,false)
-		await wait(0.5)
-		check(plate.offset_transform_scale==Vector2.ONE and not plate.material,"nút chữ nhật %d không trở lại"%i)
+		await wait(0.05)
+		check(orders.call()==[fight.ROWS[i][1]] and not fight.menu.visible,"bảng chọn: dòng %d không ăn"%i)
+	send(spot,true,3)
+	await wait(0.6)
+	send(spot,false,3)
+	send(Vector2(corner.x/2,corner.y/3),true)
+	send(Vector2(corner.x/2,corner.y/3),false)
+	check(not fight.menu.visible,"chạm ra ngoài mà bảng chọn còn mở")
+	scene.data.skill_mode = 0
+	scene.paint()
 
 func check_links():
 	var ui = scene.view

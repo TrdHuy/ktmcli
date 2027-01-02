@@ -11,7 +11,8 @@ var controls = preload("actions.gd").new(state,profile)
 func _init():
 	add_child(state.view)
 	state.view.clicks.follow(state.view.layers)
-	state.view.bottom.lit.connect(state.view.clicks.glow)
+	for part in [state.view.bottom,state.view.auto_panel.launch]:
+		part.lit.connect(state.view.clicks.glow)
 	state.view.notifications.appeared.connect(state.view.clicks.bloom.turn.bind(false,"thong_bao"))
 	state.view.clicks.bloom.landed.connect(result.bind(state.view.clicks.table.hien.con_dau.am))
 	state.view.rewards.began.connect(result.bind(state.view.clicks.table.nut.thuong.am))

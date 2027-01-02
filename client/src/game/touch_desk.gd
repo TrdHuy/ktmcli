@@ -56,7 +56,7 @@ func track(event:InputEventScreenTouch,sample:Touch) -> bool:
 	field.ground.observe(event)
 	if event.index in field.skill_buttons.fingers:
 		var cancelled:bool = event.canceled or event.pressed or not field.online or not desk.surface.skills_shown
-		skills.press(field.skill_buttons.release(event.index,slot_of(sample),cancelled))
+		skills.press(field.skill_buttons.release(event.index,cancelled))
 		if not event.pressed:
 			return true
 	if event.pressed or event.canceled or (holds(event.index) and sample.where==Touch.Where.CONTROL):

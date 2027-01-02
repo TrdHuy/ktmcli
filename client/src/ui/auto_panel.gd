@@ -32,7 +32,9 @@ class SettingNumber extends Button:
 var numbers := preload("number_popup.gd").new()
 var selected_number:SettingNumber
 var events := []
-var launch := Button.new()
+var launch := preload("auto_fight.gd").new()
+var aim := CheckButton.new()                                 # cách nhắm khi tự bấm chiêu, game giữ riêng ngoài bộ thiết lập (KiemTheMobile#509)
+var aimed := false
 var panel := Panel.new()
 var pages := []
 var buttons := []
@@ -59,8 +61,8 @@ func _ready():
 	add_child(launch)
 	launch.position = Vector2(670,130)
 	launch.size = Vector2(126,45)
-	launch.text = "Tự đánh"
-	launch.pressed.connect(func(): events.append({"op":"auto_panel"}))
+	launch.asked.connect(func(intent): events.append(intent))
+	add_child(launch.menu)
 	add_child(panel)
 	panel.hide()
 	add_child(numbers)
@@ -106,6 +108,11 @@ func _ready():
 				widget.position = pos+Vector2(244,0)
 			page.add_child(widget)
 			fields.append([group[1],spec[0],widget])
+	pages[2].add_child(aim)
+	aim.text = "Đánh theo hướng, không nhắm"
+	aim.tooltip_text = "Bật thì chiêu tự bấm đánh về hướng nhân vật đang nhìn, không tự chọn mục tiêu."
+	aim.size = Vector2(404,45)
+	aim.position = Vector2(478,258)
 	build_slots()
 	for save in [false,true]:
 		var button := Button.new()
@@ -130,6 +137,7 @@ func dress(next:Kit):
 			kit.choice(field[2],21,30,Kit.INK,["chung/cong_tac_tat","chung/cong_tac_bat"])
 		else:
 			kit.button(field[2],"chung/o_nhap",24,Kit.INK)
+	kit.choice(aim,21,30,Kit.INK,["chung/cong_tac_tat","chung/cong_tac_bat"])
 	for page in pages:
 		for line in page.get_children():
 			if line is Label:
@@ -183,7 +191,7 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
-func open(data:Dictionary,options:Dictionary={}):
+func open(data:Dictionary,options:Dictionary={},directional:=false):
 	if not data or panel.visible:
 		return
 	draft = data.duplicate(true)
@@ -196,6 +204,8 @@ func open(data:Dictionary,options:Dictionary={}):
 	# The unrelated quick slots may change while this dialog is open.
 	draft[4] = data[4]
 	choices = options
+	aimed = directional
+	aim.button_pressed = directional
 	picker.hide()
 	refresh()
 	for slot in fields:
@@ -223,6 +233,8 @@ func finish(save:bool):
 			else:
 				draft[slot[0]][slot[1]] = int(widget.value)
 		events.append({"op":"save_auto","values":draft.duplicate(true),"from_panel":true})
+		if aim.button_pressed!=aimed:
+			events.append({"op":"aim","directional":aim.button_pressed})
 	panel.hide()
 
 var textures := {}

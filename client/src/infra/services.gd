@@ -197,7 +197,7 @@ func margin(width:float) -> float:
 
 # Khoảng chiều cao mà các cụm ở bốn góc HUD không chạm tới. Lỗ camera nằm trọn trong đó thì HUD sát mép, vài mảnh ở giữa mép
 # tự né lỗ (ui/camera_hole.gd). scripts/test_screen_edges.gd giữ con số này khớp với HUD.
-const CLEAR := Vector2(0.28,0.7)
+const CLEAR := Vector2(0.28,0.58)                            # dưới mức này là nút Khinh công (KiemTheMobile#509)
 
 # Lề chung cho hai bên. Tai thỏ rộng, lỗ ở góc, và iOS (không báo vị trí lỗ) vẫn thụt cả hai bên như trước.
 static func inset(screen:Vector2,safe:Rect2,holes:Array) -> float:

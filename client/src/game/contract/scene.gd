@@ -3,6 +3,7 @@
 # state giữ Dictionary: khoảng 50 khóa, trong đó có danh sách người chơi, hiệu ứng, đồ rơi đổi mỗi khung hình.
 # Tách thành kiểu riêng buộc phải chép các danh sách đó 60 lần mỗi giây. Khóa bên ngoài được đọc ghi ở STATE_KEYS;
 # khóa khác là việc riêng của game.
+# bar: 8 ô kỹ năng, ô trống là {}. skill_mode: 0 tắt, 7 tự luyện công, 8 tự PK (KiemTheMobile#509).
 const STATE_KEYS := [
 	# HUD
 	"hero","title","town","portrait","vitals","element_icon","bar","aura","directional","skill_mode","effects",

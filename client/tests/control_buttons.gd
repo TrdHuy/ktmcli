@@ -60,7 +60,7 @@ static func run(root,ui,flow):
 		bar.authorize(1)
 		bar.layout(Vector2(2230,1080),0,0)
 		assert(bar.admin.visible and bar.admin.get_rect().get_center()==Vector2(60,805))
-		assert(bar.mount_area.has_point(Vector2(1518,715)) and bar.config_area.has_point(Vector2(1488,840)))
+		assert(bar.mount_area.has_point(Vector2(1608,715)) and bar.config_area.has_point(Vector2(1578,840)))
 		bar.admin.pressed.emit()
 		assert(bar.drain()==[{"op":"open_admin"}])
 		bar.admin.pressed.emit()

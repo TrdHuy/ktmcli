@@ -458,7 +458,7 @@ func survey():
 
 func signs() -> Array:
 	var result := [notifications.size,hud.visible,monster_face.visible,nearby.target.visible,top_functions.expanded,message_box.stack.size(),
-		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size(),spectator.visible,watch_bar.visible,watch_bar.grip,watch_bar.note.visible,guide.box.is_visible_in_tree(),guide.box.position]
+		client_dialog.visible,offline.visible,team.dialog.visible,friends.pending.visible,hud.state.get("focus"),hud.state.get("margin"),caption.shown().size(),spectator.visible,watch_bar.visible,watch_bar.grip,watch_bar.note.visible,guide.box.is_visible_in_tree(),guide.box.position,auto_panel.launch.menu.visible]
 	for window in layers.opened:
 		if is_instance_valid(window):
 			result.append_array([window.get_instance_id(),window.visible,window.position,window.size])
@@ -478,6 +478,8 @@ func uncovered(area:Vector2) -> Array:
 	result.append_array(watch_bar.places())
 	if guide.box.is_visible_in_tree():
 		result.append(guide.box.get_global_rect())
+	if auto_panel.launch.menu.is_visible_in_tree():
+		result.append(auto_panel.launch.menu.get_global_rect())
 	return (result+windows_shown(area)).filter(func(place): return place.has_area())
 
 # Chỗ của mọi cửa sổ và hộp đang mở.
@@ -574,7 +576,7 @@ func hud_pieces() -> Array:
 		return []
 	var result := [hud.cluster()]
 	for piece in [hud.strip,team.launcher,team.mini.frame,dojo_hud.change,dojo_hud.strip,profile.mode,profile.fold,radar,radar.fold,network,top_functions.fold,top_functions.unfold,
-			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.sit,bottom.lock_move]:
+			board.panel,board.launch,resource_bonus.launch,quick_items.bar,chat.preview.launcher,bottom.jump,bottom.setup,bottom.sit,bottom.lock_move]:
 		if piece.is_visible_in_tree():
 			result.append(piece.get_global_rect())
 	return result+[radar.plaque(),bottom.nearby,bottom.mount_area,bottom.config_area,chat_frame()].filter(func(place): return place.has_area())
@@ -1089,8 +1091,6 @@ func furnish(kit:Kit,textures:Dictionary):
 		control.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		control.clip_text = true
 		control.add_theme_font_size_override("font_size",12)
-	auto_panel.launch.tooltip_text = "Tự đánh"
-	auto_panel.launch.text = "" if auto_panel.launch.icon else "Tự đánh"
 	shortcuts = {"bag":bottom.bag,"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
 		"book":book.launch,"friends":friends.launch,"settings":settings.launch,"mail":mail.launch,
 		"crafting":crafting.launch,"people":people.search_button,"nearby":nearby.launch}
@@ -1132,6 +1132,7 @@ func draw_state(data:Dictionary):
 		mount.size = bottom.mount_area.size
 		auto_panel.launch.position = bottom.config_area.position
 		auto_panel.launch.size = bottom.config_area.size
+		auto_panel.launch.refresh(data.get("skill_mode",0),factor)
 		for key in shortcuts:
 			var link:Button = shortcuts[key]
 			var area:Rect2 = bottom.nearby if key=="nearby" else bottom.cells[key]

@@ -39,6 +39,12 @@ func handle(op:String,data:Dictionary) -> bool:
 		"tree":
 			if not desk.watching or data.get("action") in ["open","tab","close","info"]:
 				change_tree(data)
+		"auto_fight":
+			if can_act():
+				pick.stop()
+				field.set_combat({"train":field.skill_buttons.FARM,"pk":field.skill_buttons.PK}.get(data.mode,0))
+		"aim":
+			field.skill_buttons.directional = data.directional
 		"quick_item":
 			quick_events.append(data)
 		"settings":
@@ -188,22 +194,20 @@ func price(id:int) -> Dictionary:
 	return {}
 
 func on_button(slot:int) -> int:
-	if slot==5:
+	if slot==Quickbar.AURA:
 		return aura.get("id",-1)
 	return bar[slot].get("id",-1) if slot>=0 and slot<bar.size() else -1
 
+func can_act() -> bool:
+	return not desk.watching and field.online and not field.frozen and not desk.entering
+
 func press(action:Dictionary):
-	if desk.watching or not action or not field.online or field.frozen or desk.entering:
+	if not action or not can_act():
 		return
 	if action.has("edit"):
 		open_hotkeys()
-	elif action.has("settings"):
-		open_auto()
-	elif action.has("mode"):
-		pick.stop()
-		field.toggle_combat(action.mode)
 	elif action.skill==on_button(action.slot):
-		if action.slot==5:
+		if action.slot==Quickbar.AURA:
 			desk.order("toggle_aura")
 		elif action.slot<field.bar.size() and field.bar[action.slot]==action.skill:
 			desk.notice(field.queue_cast(action.slot,action.directional))

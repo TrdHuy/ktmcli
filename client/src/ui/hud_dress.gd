@@ -12,7 +12,7 @@ const SWAPS := {"Avarta_Class":"hud/khung_chan_dung","Background_Level":"hud/huy
 
 static func parts(view) -> Array:
 	return [view.hud,view.hud.popup,view.hud.skill_bar,view.radar,view.top_functions,view.team.mini,view.chat.preview,
-		view.monster_face,view.nearby.target,view.profile.modes,view.quick_items,view.board,view.board.streak,view.stall_labels,view.npc_talk]
+		view.monster_face,view.nearby.target,view.profile.modes,view.auto_panel.launch,view.quick_items,view.board,view.board.streak,view.stall_labels,view.npc_talk]
 
 static func art(view) -> Array:
 	var result := SWAPS.values()+["chung/nhan_nho","chung/nut_khoa"]
@@ -32,7 +32,7 @@ static func apply(view,kit,textures:Dictionary):
 	kit.hush(view.profile.fold)
 	view.profile.arrow.texture = kit.image("hud/nut_thu_gon")    # mini_team.gd đã khai món này
 	var bar = view.bottom
-	for row in [[bar.jump,"ngoc","thoi"],[view.mount,"ngoc","thoi"],[bar.lock_move,"bat","thoi"],[bar.sit,"menu","thoi"],[bar.quick.friends,"menu","tron"],
+	for row in [[bar.jump,"ngoc","tron"],[bar.setup,"menu","tron"],[view.auto_panel.launch,"bat","thoi"],[view.mount,"ngoc","thoi"],[bar.lock_move,"bat","thoi"],[bar.sit,"menu","thoi"],[bar.quick.friends,"menu","tron"],
 			[bar.quick.guild,"menu","tron"],[bar.toggle,"menu","tron"],[view.nearby.launch,"menu","thoi"],[view.chat.preview.launcher,"menu","thoi"],
 			[view.profile.portrait_hit,"menu","tron"],[view.profile.fold,"menu","tron"]]:
 		row[0].set_meta("loai",row[1])                       # loại và dáng của nút, xem motion_table.gd
