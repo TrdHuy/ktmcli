@@ -93,6 +93,14 @@ func check_names(tables:Dictionary):
 	assert(maps["7"].Name=="Cũ 7" and maps["8"].Name=="Cũ 8" and not maps["7"].ShowMiniMap,"ra khỏi chuỗi thì về như cũ")
 	feed({1:2})
 	assert(maps["8"].Name=="Rừng Trúc")
+	# Bái sư xong mà chưa rời bản đồ của chuỗi.
+	services.loaded_map = 8
+	feed({1:0,14:100})
+	assert(maps["8"].Name=="Rừng Trúc","còn đứng đó thì giữ tên")
+	services.loaded_map = 7
+	scene.take_frame()
+	assert(maps["8"].Name=="Cũ 8","sang bản đồ khác thì trả tên cũ")
+	feed({1:2})
 	driver.dojo = null
 	scene.take_frame()
 	assert(maps["8"].Name=="Cũ 8","nhân vật khác không có chuỗi")

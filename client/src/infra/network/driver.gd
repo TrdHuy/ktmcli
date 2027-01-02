@@ -523,7 +523,10 @@ func receive_dojo(data:PackedByteArray):
 	var before := dojo
 	dojo = next
 	# Gói đầu sau khi vào game thì thanh chiêu đã có trong dữ liệu nhân vật, có thể người chơi đã tự xếp.
+	# Trang xem mở giữa chừng thì dữ liệu đó là lúc bot vào game, có thể từ trước khi chọn phái: thanh còn trống thì xếp.
 	if before!=null and (before.faction!=next.faction or before.route!=next.route or (before.stage>0 and next.stage==0)):
+		arrange_dojo()
+	elif before==null and next.stage>0 and next.faction and not Array(str(character.get(30,"")).split("|")).any(func(slot): return int(slot)>0):
 		arrange_dojo()
 
 # Server xếp thanh chiêu theo bộ của nhánh lúc đổi phái thử và lúc bái sư (DojoManager.GetQuickKeys) mà không gửi lại, nên ở đây xếp y như vậy.

@@ -116,6 +116,9 @@ func name_places(dojo):
 	var next:Array = dojo.places if dojo!=null and dojo.stage>0 else []
 	if next==places or maps.is_empty():
 		return
+	# Vừa bái sư xong còn đứng lại một hai giây: giữ tên tới khi sang bản đồ khác.
+	if next.is_empty() and dojo!=null and places.any(func(place): return int(place[0])==loaded_map):
+		return
 	maps.merge(own_rows,true)
 	own_rows = {}
 	places = next
