@@ -187,6 +187,38 @@ func run():
 			show_cue(lesson,extent)
 			await process_frame
 		check(layer.visible and layer.target==spot and layer.lit.has_area(),"%s: visible=%s target=%s quiet=%s"%[spot,layer.visible,layer.target,layer.quiet()])
+	# Lời dẫn gọi tên một nghề, một công thức: tay chỉ đúng nút đó, danh sách tự cuộn tới dòng đang khuất.
+	var recipes := range(1,41).map(func(i): return {"id":i,"name":"Kiếm số %02d"%i,"kind":1,"level":i,"series":0,"color":Color.WHITE,"locked":false,"count":1,"source":{}})
+	recipes[29].name = "Nhuyễn Đồng Kiếm"
+	ui.crafting.refresh({"gene":1,"trade":1,"trades":[{"id":1,"name":"Khoáng","level":1},{"id":2,"name":"Vũ khí","level":1}],"kinds":{1:"Kiếm"},
+		"rows":recipes,"chosen":1,"back":"","reason":""},0)
+	for part in [["crafting.trades","Chọn nghề Vũ khí để rèn.",func(): return ui.crafting.trades[1]],
+			["crafting.list","Chạm Nhuyễn Đồng Kiếm.",func(): return ui.crafting.list.node_of(30)]]:
+		var called := cue(part[0],[part[0]],"tap")
+		called.text = part[1]
+		for i in 5:
+			show_cue(called,extent)
+			await process_frame
+		var button = part[2].call()
+		check(button!=null and layer.aim.has_area() and layer.aim.get_center().distance_to(button.get_global_rect().get_center())<8 and not layer.arrow.visible,
+			"tay chỉ sai chỗ ở %s: %s"%[part[0],layer.aim])
+	# Đã thấy rồi thì người chơi kéo đi đâu tùy ý.
+	ui.crafting.list.scroll_vertical = 0
+	var rest := cue("crafting.list",["crafting.list"],"tap")
+	rest.text = "Chạm Nhuyễn Đồng Kiếm."
+	for i in 3:
+		show_cue(rest,extent)
+		await process_frame
+	check(ui.crafting.list.scroll_vertical==0 and layer.visible and not layer.aim.has_area(),"kéo danh sách đi thì không giật lại")
+	# Sang nghề khác rồi quay lại: danh sách về đầu nên phải cuộn lại.
+	for rows in [recipes.slice(0,5),recipes]:
+		ui.crafting.list.display(rows,1,false)
+		ui.crafting.list.scroll_vertical = 0
+		for i in 5:
+			layer.look_at = 0
+			show_cue(rest,extent)
+			await process_frame
+	check(ui.crafting.list.scroll_vertical>0 and layer.aim.has_area(),"quay lại nghề cũ thì cuộn lại")
 	ui.crafting.panel.hide()
 	ui.message_box.show()
 	show_cue(cue("f"),extent)

@@ -47,6 +47,9 @@ const CONDITIONS := {
 	# Bảng Kỹ Năng Sống (KiemTheMobile#465)
 	"product": ["id"],                          # món đang chọn để chế
 	"crafted": [],                              # đã chế xong một món kể từ lúc bước hiện
+	"craft_gene": ["gene"],                     # đang ở Gia công (1) hoặc Chế tạo (0) (KiemTheMobile#492)
+	"craft_trade": ["id"],                      # đang mở nghề này
+	"crafting": [],                             # server đã nhận, món đang được chế
 	# Chỉ dùng trong when: người chơi vừa bấm nút hướng dẫn tên này, xem start() ở tutorial.gd. Bước có điều kiện này chỉ hiện
 	# trong lượt đó, kể cả khi đã bỏ qua hướng dẫn. Lượt đi theo thứ tự: xong một bước thì không quay lại bước đó và các bước
 	# trước nó, "times" không tính. Xong bước cuối, hoặc 10 giây không bước nào hợp, thì hết lượt.

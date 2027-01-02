@@ -20,10 +20,10 @@ func _initialize():
 	model.observe(state)
 	assert(model.request().has("warning"))
 	model.choose(4,9,1)
-	assert(model.choices().recipes.keys()==[21,22] and model.rank()==1)
-	assert(model.preview(37,2).source[9]==2 and model.quantity(37)==2)
+	assert(model.rows_of(4).map(func(row): return row.ID)==[21,22] and model.trade_level(4)==1)
+	assert(model.preview(37,2).source[9]==2 and model.stock[37]==2)
 	model.select(21)
-	assert(is_same(model.recipe,first) and model.details().contains("Vải · 2/2"))
+	assert(is_same(model.recipe,first) and model.components().materials[0].owned==2)
 	assert(model.request()=={"op":"craft","id":21})
 	state.production = [50058]
 	model.observe(state)

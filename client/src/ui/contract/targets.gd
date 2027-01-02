@@ -20,6 +20,10 @@ const NAMES := [
 	"item.use","item.wear",
 	"profile.points","profile.confirm","skills.points","skills.confirm",
 	"crafting.make",                            # nút Chế của món đang chọn
-	"crafting.filters","crafting.parts",        # bốn ô chọn nghề và loại; cột nguyên liệu
+	"crafting.filters","crafting.parts",        # ô tìm và các ô lọc; cột nguyên liệu
+	"crafting.refine","crafting.forge",         # nút Gia công, nút Chế tạo ở cột trái (KiemTheMobile#492)
+	"crafting.trades","crafting.list",          # hàng tab nghề; danh sách công thức
+	"crafting.goal",                            # dòng công thức đang chọn
+	"crafting.stage","crafting.amount",         # khung giữa có món và linh trận; cụm số lần chế
 	"crafting.close",
 ]

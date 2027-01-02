@@ -7,7 +7,7 @@ const Layouts = preload("panel_layouts.gd")
 # Nhóm hình của các màn đã chuyển.
 const GROUPS := ["chung"]
 # Nhóm thay hình cũ theo từng món, và nhóm của từng cụm màn. Thiếu hay hỏng một nhóm thì chỉ cụm đó giữ hình cũ.
-const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game","trang-bi","vat-pham","bieu-cam","nhan-ten","am","chuyen-dong","huong-dan","nguoi-dan"]
+const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game","trang-bi","vat-pham","bieu-cam","nhan-ten","am","chuyen-dong","huong-dan","nguoi-dan","che-tao"]
 # Hình của màn mở đầu, màn tải và màn đọc dữ liệu, nằm sẵn trong app vì các màn này hiện trước khi tải được gì.
 # Dựng bằng scripts/opening_pack.py.
 const OPENING := "opening.zip"

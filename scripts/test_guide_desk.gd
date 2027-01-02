@@ -6,7 +6,7 @@ const Guide = preload("res://src/game/guide_desk.gd")
 const Field = preload("res://src/game/field.gd")
 const Scenario = preload("res://src/game/tutorial/module.gd").Scenario
 
-const BENCH := {"product":0,"made":0,"needs":{}}
+const BENCH := {"product":0,"made":0,"needs":{},"gene":-1,"trade":0,"running":false}
 
 var game := Field.new()
 var desk := Desk.new()
@@ -135,7 +135,7 @@ func verify():
 	rows["2"].TargetType = 1.0
 	game.tasks.start(rows,[{1:51,2:2,3:0,4:0,5:0}],[{1:0,2:1}])
 	desk.show("shop",{"state":{"offers":[{"source":{2:81}},{"source":{2:70}}]}})
-	guide.advance(0.1,true,{"product":0,"made":0,"needs":{70:5}})
+	guide.advance(0.1,true,BENCH.merged({"needs":{70:5}},true))
 	assert(desk.take_views()[-1].data.state.offers.map(func(row): return row.goal)==[0,5])
 	# Bán món giá 0: tiền không đổi, chỉ có túi báo đổi. Tiệm phải nhận lại dấu theo túi mới, không đợi trả lời khác của server.
 	var bag = preload("res://src/game/bag_desk.gd").new(desk)
@@ -147,7 +147,7 @@ func verify():
 	assert(desk.take_views().is_empty(),"túi không đổi thì không báo gì")
 	desk.session.bag_events = [{}]
 	bag.shops()
-	guide.advance(0.1,true,{"product":0,"made":0,"needs":{70:5}})
+	guide.advance(0.1,true,BENCH.merged({"needs":{70:5}},true))
 	var news:Array = desk.take_views().filter(func(view): return view.panel=="shop")
 	assert(news.size()==1 and not news[0].data.state.open and news[0].data.state.offers[0].goal==5,"bán xong phải tính lại món cần mua")
 	desk.session.bag_events = []
