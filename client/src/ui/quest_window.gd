@@ -31,6 +31,9 @@ const Kit = preload("kit.gd")
 const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/khung_sang","chung/nut_dong","chung/nut_nguy_hiem",
 	"chung/dong_ds","chung/dong_ds_chon","chung/dau_muc","chung/mui_len","chung/mui_xuong","chung/dau_check","chung/duong_ke"]
 const SHEET := "MainGame/TaskBox/"
+# Tên nhiệm vụ nằm giữa lá tre và dấu hoàn thành. Cỡ này đủ chỗ cho hai dòng, nên tên dài hay ngắn đều to bằng nhau.
+const TITLE := [56,-1,240,80]
+const TITLE_SIZE := 21.0
 
 signal picked(value)                                        # {"kind"} của một nhóm hoặc số của một nhiệm vụ
 
@@ -102,8 +105,10 @@ func place(all:=false):
 		var line := {"path":stamp(QUEST,field),"row":null}
 		press(line.path).pressed.connect(func(): picked.emit(line.row.id))
 		lines.append(line)
-		if kit:                                              # tên hai dòng nằm gọn trong viền của món
-			specs[line.path+"/Task Name"].rect = [24,7,272,62]
+		if kit:
+			var title:Dictionary = specs[line.path+"/Task Name"]
+			title.rect = TITLE
+			title.text = title.text.merged({"size":TITLE_SIZE},true)
 	var first := maxi(0,floori(scroller(LIST).scroll_vertical/step()))
 	for i in range(first,first+lines.size()):
 		var line:Dictionary = lines[i%lines.size()]
@@ -116,7 +121,7 @@ func place(all:=false):
 		write(line.path+"/Task Name",row.name)
 		fit(line.path+"/Task Name")
 		if kit:
-			kit.place(at(line.path+"/Task Name"),Rect2(24,7,272,62))
+			kit.place(at(line.path+"/Task Name"),Kit.tile(TITLE))
 		at(line.path+"/Complete Icon").visible = row.done
 		turn(line.path,row.id==chosen)
 
