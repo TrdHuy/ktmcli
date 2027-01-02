@@ -53,7 +53,7 @@ func run(_root:Node):
 	check(flow.take_dialogs().size()==1,"tên quá ngắn thì báo lỗi")
 	at(flow,"playing")
 	flow.take_dialogs()
-	for op in ["mount","open_bag","open_map","talk_npc","visit_stall","quick_item","preview_pose","answer"]:
+	for op in ["mount","open_bag","open_map","talk_npc","visit_stall","quick_item","auto_fight","aim","preview_pose","answer"]:
 		check(flow.decide(op,{}).action==Action.PASS,"%s được phép khi đang chơi"%op)
 	check(flow.decide("login",{}).action==Action.IGNORE,"đang chơi thì không đăng nhập")
 	check(flow.decide("confirm_quit",{}).action==Action.IGNORE and flow.take_dialogs().size()==1,"thoát game phải hỏi lại")
@@ -106,7 +106,7 @@ func run(_root:Node):
 	at(viewer[0],"playing",func(frame): frame.watch.active = true)
 	for op in ["open_bag","profile","tree","inspect_item","book","settings","preview_pose","save_feel"]:
 		check(viewer[0].decide(op,{}).action==Action.PASS,"khán giả được mở %s"%op)
-	for op in ["login","mount","use_items","chat","shop","talk_npc","revive"]:
+	for op in ["login","mount","use_items","chat","shop","talk_npc","revive","auto_fight","aim"]:
 		check(viewer[0].decide(op,{}).action==Action.IGNORE,"khán giả không được %s"%op)
 	viewer[0].take_dialogs()
 	at(viewer[0],"playing",func(frame): frame.watch.active = true; frame.watch.ended = "bot dừng")

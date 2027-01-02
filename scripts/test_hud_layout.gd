@@ -3,8 +3,15 @@ extends "test_hud_effects.gd"
 const NEW := ["hud/nen_vai","hud/bang_nhiem_vu","hud/bang_chat","hud/nen_ten_ban_do","hud/bt_mau","hud/bt_noi","hud/bt_the",
 	"hud/nut_hao_huu","hud/nut_bang_hoi","hud/vong_phu"]
 
+# Không có server: gói gửi đi coi như đã gửi, không thì lưu thiết lập làm phiên bị coi là mất mạng.
+class Mute extends "res://src/infra/network/driver.gd":
+	func write_frame(_packet:PackedByteArray) -> Error:
+		return OK
+
 func enter(art:Dictionary):
 	scene = Scene.new()
+	scene.link.driver.free()
+	scene.link.driver = Mute.new()
 	root.add_child(scene)
 	var look := old_art()
 	for key in ["Avarta_Class","Background_Level","Joytick","Joytick_Click"]:
@@ -38,6 +45,7 @@ func run():
 		await check_ring()
 		await check_small()
 		await check_fight()
+		await check_route()
 		check_links()
 		await check_fold()
 		scene.free()
@@ -137,6 +145,82 @@ func check_small():
 	scene.paint()
 	check(bar.slots[0].visible and bar.at(bar.cells[0][0])==0,"nút đánh phải luôn hiện")
 	scene.data.bar = kept
+	scene.paint()
+
+# Trọn đường từ ngón tay tới game: ui, flow rồi game. Gọi thẳng controls().handle() thì không thấy flow chặn (KiemTheMobile#509).
+func check_route():
+	var ui = scene.view
+	var fight = ui.auto_panel.launch
+	var skills = scene.field.skill_buttons
+	scene.take_frame()
+	scene.field.online = true
+	scene.field.alive = true
+	scene.game.desk.context = {"aura":"-1_0","faction":0,"route":0,"level":87,"points":0,"learned":[]}
+	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{},"curves":{}})
+	scene.field.effect_tables = {"icons":{}}
+	scene.game.desk.options = preload("res://src/infra/network/preferences.gd").defaults()
+	var spot:Vector2 = fight.get_global_rect().get_center()
+	var tap := func(place:Vector2):
+		send(place,true,3)
+		await wait(0.05)
+		send(place,false,3)
+		scene.flush()
+		scene.data.skill_mode = scene.field.combat_indicator()
+		scene.paint()
+	skills.mode = 0
+	fight.last = fight.TRAIN
+	for mode in [fight.TRAIN,0]:
+		await tap.call(spot)
+		check(skills.mode==mode,"chạm nút tự đánh: game ở chế độ %d, cần %d"%[skills.mode,mode])
+	for i in 3:                                                   # Train, PK, Tắt trong bảng chọn
+		fight.menu.show()
+		await tap.call(fight.options[i].get_global_rect().get_center())
+		check(skills.mode==[fight.TRAIN,fight.PK,0][i],"bảng chọn dòng %d: game ở chế độ %d"%[i,skills.mode])
+	# Ngón đầu đang giữ cần điều khiển: ngón hai vẫn mở được bảng và chọn được từng dòng.
+	var pad = scene.field.pad
+	var stick:Vector2 = pad.presentation(root.get_visible_rect().size,0.0).center
+	send(stick,true,0)
+	await wait(0.05)
+	check(pad.owner_finger==0,"chạm cần điều khiển không ăn")
+	for i in 3:
+		send(spot,true,1)
+		await wait(0.6)
+		send(spot,false,1)
+		var place:Vector2 = fight.options[i].get_global_rect().get_center()
+		send(place,true,1)
+		await wait(0.05)
+		send(place,false,1)
+		scene.flush()
+		check(skills.mode==[fight.TRAIN,fight.PK,0][i] and not fight.menu.visible,"đang giữ cần thì ngón hai không chọn được dòng %d, game ở chế độ %d"%[i,skills.mode])
+		skills.mode = 0
+		fight.menu.hide()
+	send(stick,false,0)
+	for on in [true,false]:
+		scene.data.directional = skills.directional
+		scene.paint()
+		scene.act({"op":"auto_panel"})
+		check(ui.auto_panel.panel.visible and ui.auto_panel.aim.button_pressed!=on,"bảng Tự Đánh không mở, hoặc hiện sai cách nhắm")
+		ui.auto_panel.aim.button_pressed = on
+		ui.auto_panel.finish(true)
+		scene.flush()
+		check(skills.directional==on,"đổi cách nhắm trong bảng Tự Đánh mà game không đổi")
+	# Xem bot: chỉ người đang giữ quyền điều khiển mới bật được.
+	var rules = scene.flow.rules
+	rules.spectating = true
+	for grip in rules.Grip.values():
+		rules.grip = grip
+		var mine:bool = grip==rules.Grip.MINE
+		skills.mode = 0
+		skills.directional = false
+		scene.route("auto_fight",{"mode":"pk"})
+		scene.route("aim",{"directional":true})
+		scene.settle()
+		check((skills.mode==fight.PK)==mine and skills.directional==mine,"xem bot, quyền %d: tự đánh và cách nhắm %s"%[grip,"phải chạy" if mine else "phải bị chặn"])
+	rules.spectating = false
+	rules.grip = rules.Grip.NONE
+	skills.mode = 0
+	skills.directional = false
+	scene.data.skill_mode = 0
 	scene.paint()
 
 # Nút tự đánh (KiemTheMobile#509): chạm bật tắt theo chế độ chọn gần nhất, giữ nửa giây mở bảng chọn.

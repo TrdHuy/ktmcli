@@ -484,7 +484,7 @@ func check_flow() -> bool:
 		flow.observe(now,0)
 		var mine:bool = grip==Grip.MINE
 		assert(allowed.call("control_take")==(grip==Grip.BOT) and allowed.call("control_return")==(grip in [Grip.ASKING,Grip.MINE]),str(grip))
-		for op in ["mount","revive","sort_bag","open_map","talk_npc","quick_item"]:
+		for op in ["mount","revive","sort_bag","open_map","talk_npc","quick_item","auto_fight","aim"]:
 			assert(allowed.call(op)==mine,str([op,grip]))
 		for op in ["open_bag","profile"]:
 			assert(allowed.call(op),str([op,grip]))
